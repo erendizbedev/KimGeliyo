@@ -1,5 +1,15 @@
 {
+  "extraKnownMarketplaces": {
+    "kimgeliyo-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "erendizbedev/kimgeliyo",
+        "ref": "main"
+      }
+    }
+  },
   "enabledPlugins": {
-    "expo@claude-plugins-official": true
+    "expo@claude-plugins-official": true,
+    "earshot@kimgeliyo-plugins": true
   }
 }
