@@ -43,5 +43,6 @@ Secret'lar eklenmeden derlenen APK açılır ama karşılama ekranında "Sunucu 
   (Authentication → Emails → SMTP Settings).
 
 ## Akış
+Giriş, e-posta ya da kullanıcı adı + şifre ile yapılır.
 Karşılama → Hesap oluştur (ad, e-posta, şifre) → e-postadaki kod → Profil oluştur (ad, kullanıcı adı, foto) → Ana ekran.
 Oturum telefonda saklanır (expo-sqlite localStorage); uygulama kapatılıp açılınca giriş açık kalır.

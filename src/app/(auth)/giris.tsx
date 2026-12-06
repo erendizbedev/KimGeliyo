@@ -13,9 +13,19 @@ export default function SignInScreen() {
 
   async function onSubmit() {
     setError('');
-    const mail = email.trim().toLowerCase();
-    if (!mail || !password) return setError('E-posta ve şifreni yaz.');
+    const girdi = email.trim().toLowerCase();
+    if (!girdi || !password) return setError('E-posta / kullanıcı adı ve şifreni yaz.');
     setLoading(true);
+    let mail = girdi;
+    if (!girdi.includes('@')) {
+      // Kullanıcı adıyla giriş: kayıtlı e-postayı sunucudan bul.
+      const { data, error: rpcErr } = await supabase.rpc('login_email', { p_username: girdi });
+      if (rpcErr || !data) {
+        setLoading(false);
+        return setError(rpcErr ? authErrorMessage(rpcErr) : 'Bu kullanıcı adıyla bir hesap yok.');
+      }
+      mail = data as string;
+    }
     const { error: err } = await supabase.auth.signInWithPassword({ email: mail, password });
     setLoading(false);
     if (!err) return; // Oturum açıldı; yönlendirme otomatik.
@@ -30,13 +40,14 @@ export default function SignInScreen() {
   return (
     <AuthScreen title="GİRİŞ YAP" subtitle="Tekrar hoş geldin.">
       <Field
-        label="E-posta"
+        label="E-posta veya kullanıcı adı"
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
-        autoComplete="email"
+        autoCorrect={false}
+        autoComplete="username"
         keyboardType="email-address"
-        textContentType="emailAddress"
+        textContentType="username"
       />
       <Field
         label="Şifre"
@@ -51,7 +62,12 @@ export default function SignInScreen() {
       <PrimaryButton
         title="Şifremi unuttum"
         variant="text"
-        onPress={() => router.push({ pathname: '/sifre-sifirla', params: { email: email.trim().toLowerCase() } })}
+        onPress={() =>
+          router.push({
+            pathname: '/sifre-sifirla',
+            params: { email: email.includes('@') ? email.trim().toLowerCase() : '' },
+          })
+        }
       />
       <PrimaryButton title="Hesabın yok mu? Hesap oluştur" variant="text" onPress={() => router.replace('/kayit')} />
     </AuthScreen>

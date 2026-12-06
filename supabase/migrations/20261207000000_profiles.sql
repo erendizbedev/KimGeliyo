@@ -84,3 +84,16 @@ drop policy if exists "Avatar oku" on storage.objects;
 create policy "Avatar oku"
   on storage.objects for select to authenticated
   using (bucket_id = 'avatars');
+
+-- 5) Kullanıcı adıyla giriş: uygulama kullanıcı adından giriş e-postasını bulur.
+create or replace function public.login_email(p_username text)
+returns text language sql stable security definer set search_path = '' as $$
+  select u.email
+  from public.profiles p
+  join auth.users u on u.id = p.id
+  where p.username = lower(trim(p_username))
+  limit 1;
+$$;
+
+revoke all on function public.login_email(text) from public;
+grant execute on function public.login_email(text) to anon, authenticated;
