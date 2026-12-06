@@ -1,0 +1,41 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+import { AppHeader, Body, H1, H2, Screen } from '@/components/drawer/brand-ui';
+import { Brand, BrandFonts } from '@/constants/brand';
+
+const STEPS = [
+  ['Organizasyonu oluştur', 'Adını ve amacını yaz: yemek, kahvaltı, misafirlik.'],
+  ['Davetlileri seç', 'Takipleştiğin kişilerden seç, linki WhatsApp ile de paylaş.'],
+  ['Yanıtları gör', '"Evet, geliyorum" ya da mazeretiyle "Katılamıyorum".'],
+  ['Geri sayım başlasın', 'Gelenlerin profilinde sayaç döner, günü gelince hatırlatma gider.'],
+];
+
+export default function KimGeliyoScreen() {
+  return (
+    <Screen header={<AppHeader title="KimGeliyo" accent="?" />}>
+      <H1 accent="kim geliyor gör.">Kapıyı aç,</H1>
+      <Body lead>
+        Buluşma, davet ve ev misafirliklerini tek yerden kur. Kimin geleceğini, kimin gelemeyeceğini anında gör.
+      </Body>
+      <H2>Nasıl çalışır?</H2>
+      {STEPS.map(([title, text], i) => (
+        <View key={title} style={styles.step}>
+          <View style={styles.num}>
+            <Text style={styles.numText}>{i + 1}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.stepTitle}>{title}</Text>
+            <Body style={{ fontSize: 15, lineHeight: 23 }}>{text}</Body>
+          </View>
+        </View>
+      ))}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  step: { flexDirection: 'row', gap: 16, paddingVertical: 14 },
+  num: { width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
+  numText: { fontFamily: BrandFonts.heading, fontSize: 22, color: Brand.black },
+  stepTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 17, color: Brand.text, marginBottom: 4 },
+});

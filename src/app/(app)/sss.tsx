@@ -1,0 +1,76 @@
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { AppHeader, Body, H1, Screen } from '@/components/drawer/brand-ui';
+import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+
+const FAQ: [string, string][] = [
+  [
+    'Davet linki nasıl çalışır?',
+    'Davet senin adınla gelir. Kişi linke dokunur, "Evet, geliyorum" ya da "Katılamıyorum" seçer. Uygulaması olmayan da yanıt verebilir.',
+  ],
+  ['Katılamıyorsam ne olur?', '"Katılamıyorum" seçip kısa bir mazeret yazabilirsin. Organizatör yanıtını görür.'],
+  ['Hatırlatma ne zaman gider?', 'Buluşmadan önce, organizatörün belirlediği saatte gelecek kişilere onun mesajı gönderilir.'],
+  ['Geri sayım nerede görünür?', '"Evet, geliyorum" dediğin buluşmanın sayacı profil duvarında ve ana sayfada görünür.'],
+  ['Sosyal Puanı kimler görür?', 'Puanın profilinde görünür. Seni davet eden kişiler de görebilir.'],
+  ['Geçmiş buluşmalarım nerede?', 'Profilindeki zaman akışında, katılım durumlarıyla birlikte tutulur.'],
+];
+
+export default function SssScreen() {
+  const [openIdx, setOpenIdx] = useState<number | null>(0);
+  const toggle = (i: number) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setOpenIdx(openIdx === i ? null : i);
+  };
+
+  return (
+    <Screen header={<AppHeader title="S.s.s" />}>
+      <H1 accent="sorular">Sık sorulan</H1>
+      <View style={{ marginTop: 14 }}>
+        {FAQ.map(([q, a], i) => {
+          const open = openIdx === i;
+          return (
+            <View key={q} style={styles.item}>
+              <Pressable
+                onPress={() => toggle(i)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: open }}
+                style={styles.q}>
+                <Text style={styles.qText}>{q}</Text>
+                <Image
+                  source={require('@/assets/images/menu-icons/down.png')}
+                  style={{ width: 24, height: 24, transform: [{ rotate: open ? '180deg' : '0deg' }] }}
+                  tintColor={Brand.yellow}
+                />
+              </Pressable>
+              {open ? <Body style={{ paddingBottom: 18 }}>{a}</Body> : null}
+            </View>
+          );
+        })}
+      </View>
+      <View style={styles.help}>
+        <Body style={{ fontSize: 15 }}>Cevabını bulamadın mı?</Body>
+        <Pressable accessibilityRole="button" style={styles.ghost}>
+          <Text style={styles.ghostText}>Bize yaz</Text>
+        </Pressable>
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  item: { borderBottomWidth: 1, borderBottomColor: Brand.line },
+  q: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  qText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 17, color: Brand.text },
+  help: { marginTop: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  ghost: {
+    minHeight: TOUCH_MIN + 4,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: '#3A3A3A',
+    justifyContent: 'center',
+  },
+  ghostText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
+});
