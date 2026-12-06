@@ -1,0 +1,46 @@
+name: Android APK
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Android projesini üret (expo prebuild)
+        run: npx expo prebuild --platform android --clean --no-install
+        env:
+          CI: 1
+
+      - name: APK derle (release, debug imzalı)
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kimgeliyo-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
