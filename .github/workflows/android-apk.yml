@@ -17,6 +17,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      # Supabase'in herkese açık (publishable) değerleri. Repo > Settings > Secrets and variables > Actions'ta tanımlanır.
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v7
 
@@ -29,6 +33,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+
+      - name: Supabase ayarlarını kontrol et
+        run: |
+          if [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::warning::EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY secret'ları yok. APK derlenecek ama üyelik çalışmayacak."
+          fi
 
       - name: Bağımlılıkları kur
         run: npm ci

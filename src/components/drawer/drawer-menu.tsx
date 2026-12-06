@@ -5,6 +5,7 @@ import { Animated, BackHandler, Easing, Pressable, StyleSheet, Text, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { useAuth } from '@/lib/auth';
 
 const DRAWER_WIDTH = 312;
 
@@ -65,6 +66,9 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
 function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
+  const { profile, signOut } = useAuth();
+  const name = profile?.full_name || profile?.username || '';
+  const initial = (name || '?').charAt(0).toLocaleUpperCase('tr');
   const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [-DRAWER_WIDTH, 0] });
 
   const go = (href: Href) => {
@@ -84,15 +88,27 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
           <Pressable onPress={() => go('/')} accessibilityRole="button" accessibilityLabel="Ana sayfa" style={styles.logoHit}>
             <Image source={require('@/assets/logo/logo-horizontal-transparent.png')} style={styles.logo} contentFit="contain" />
           </Pressable>
-          <View style={styles.me}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>F</Text>
+          <Pressable
+            onPress={() => go('/profil')}
+            accessibilityRole="button"
+            accessibilityLabel="Profilini gör"
+            style={({ pressed }) => [styles.me, pressed && { opacity: 0.7 }]}>
+            {profile?.avatar_url ? (
+              <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
+            ) : (
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{initial}</Text>
+              </View>
+            )}
+            <View style={{ flex: 1 }}>
+              <Text style={styles.meName} numberOfLines={1}>
+                {name}
+              </Text>
+              <Text style={styles.meSub} numberOfLines={1}>
+                {profile?.username ? `@${profile.username} · ` : ''}Profilini gör
+              </Text>
             </View>
-            <View>
-              <Text style={styles.meName}>Fambo</Text>
-              <Text style={styles.meSub}>@fambo · Profilini gör</Text>
-            </View>
-          </View>
+          </Pressable>
         </View>
 
         <View style={styles.nav}>
@@ -114,7 +130,13 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
         </View>
 
         <View style={styles.foot}>
-          <Pressable style={styles.footBtn} accessibilityRole="button">
+          <Pressable
+            style={styles.footBtn}
+            accessibilityRole="button"
+            onPress={() => {
+              onClose();
+              signOut();
+            }}>
             <Image source={require('@/assets/images/menu-icons/logout.png')} style={styles.footIcon} tintColor={Brand.textMuted} />
             <Text style={styles.footText}>Çıkış yap</Text>
           </Pressable>
@@ -139,7 +161,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: 22, paddingBottom: 22, borderBottomWidth: 1, borderBottomColor: Brand.line },
   logoHit: { alignSelf: 'flex-start', minHeight: TOUCH_MIN, justifyContent: 'center' },
   logo: { width: 154, height: 46 },
-  me: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18 },
+  me: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, minHeight: 56 },
   avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 19, color: Brand.black },
   meName: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.text },

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Body, brandStyles, H1, H2, IconButton, Label, PrimaryButton, Screen } from '@/components/drawer/brand-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { useAuth } from '@/lib/auth';
 
 // Örnek veri: üyelik ve organizasyon altyapısı bağlanınca gerçek veriyle değişecek.
 const NEXT = { title: 'Cumartesi akşam yemeği', place: "Ayşe'lerde", when: new Date(Date.now() + (6 * 24 + 21) * 3600e3 + 34 * 60e3) };
@@ -31,6 +32,8 @@ function formatWhen(d: Date) {
 
 export default function HomeScreen() {
   const [d, h, m] = useCountdown(NEXT.when);
+  const { profile } = useAuth();
+  const firstName = (profile?.full_name || profile?.username || '').split(' ')[0];
   return (
     <Screen
       header={
@@ -41,7 +44,7 @@ export default function HomeScreen() {
         />
       }
       footer={<PrimaryButton label="Organizasyon oluştur" icon={require('@/assets/images/menu-icons/plus.png')} />}>
-      <H1 accent="kim geliyor bakalım.">Merhaba Fambo,</H1>
+      <H1 accent="kim geliyor bakalım.">{firstName ? `Merhaba ${firstName},` : 'Merhaba,'}</H1>
 
       <View style={[brandStyles.card, { marginTop: 20 }]}>
         <Label>Yaklaşan buluşma</Label>
