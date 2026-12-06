@@ -1,63 +1,143 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Brand, ErrorText, PrimaryButton } from '@/components/auth-ui';
+import { Brand, ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, uploadAvatar } from '@/lib/avatar';
 import { supabase } from '@/lib/supabase';
 
+const USERNAME_RE = /^[a-z0-9_.]{3,20}$/;
+
 export default function ProfileScreen() {
   const { session, profile, refreshProfile, signOut } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const [fullName, setFullName] = useState(profile?.full_name ?? '');
+  const [username, setUsername] = useState(profile?.username ?? '');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [info, setInfo] = useState('');
+  const [photoLoading, setPhotoLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   async function onChangePhoto() {
     if (!session) return;
     const asset = await pickAvatar();
     if (!asset) return;
     setError('');
-    setLoading(true);
+    setInfo('');
+    setPhotoLoading(true);
     try {
       const url = await uploadAvatar(session.user.id, asset);
       const { error: err } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', session.user.id);
       if (err) throw err;
       await refreshProfile();
+      setInfo('Fotoğraf güncellendi.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Fotoğraf yüklenemedi.');
     } finally {
-      setLoading(false);
+      setPhotoLoading(false);
     }
+  }
+
+  function startEdit() {
+    setFullName(profile?.full_name ?? '');
+    setUsername(profile?.username ?? '');
+    setError('');
+    setInfo('');
+    setEditing(true);
+  }
+
+  async function onSave() {
+    if (!session) return;
+    setError('');
+    setInfo('');
+    const name = fullName.trim();
+    const uname = username.trim().toLowerCase();
+    if (!name) return setError('Adını yaz.');
+    if (!USERNAME_RE.test(uname)) {
+      return setError('Kullanıcı adı 3-20 karakter olmalı; sadece küçük harf, rakam, _ ve . kullanılabilir.');
+    }
+    setSaving(true);
+    const { error: err } = await supabase
+      .from('profiles')
+      .update({ full_name: name, username: uname })
+      .eq('id', session.user.id);
+    setSaving(false);
+    if (err) {
+      return setError(err.code === '23505' ? 'Bu kullanıcı adı alınmış. Başka bir tane dene.' : err.message);
+    }
+    await refreshProfile();
+    setEditing(false);
+    setInfo('Profil kaydedildi.');
   }
 
   const initial = (profile?.full_name ?? profile?.username ?? '?').charAt(0).toLocaleUpperCase('tr');
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        {profile?.avatar_url ? (
-          <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
-        ) : (
-          <View style={[styles.avatar, styles.avatarEmpty]}>
-            <Text style={styles.initial}>{initial}</Text>
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <View style={styles.header}>
+          <Pressable onPress={onChangePhoto} accessibilityRole="button" accessibilityLabel="Fotoğrafı değiştir">
+            {profile?.avatar_url ? (
+              <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
+            ) : (
+              <View style={[styles.avatar, styles.avatarEmpty]}>
+                <Text style={styles.initial}>{initial}</Text>
+              </View>
+            )}
+          </Pressable>
+          {!editing ? (
+            <>
+              <Text style={styles.name}>{profile?.full_name}</Text>
+              <Text style={styles.username}>@{profile?.username}</Text>
+              <Text style={styles.email}>{session?.user.email}</Text>
+            </>
+          ) : null}
+        </View>
+
+        {editing ? (
+          <View style={styles.form}>
+            <Field label="Ad Soyad" value={fullName} onChangeText={setFullName} />
+            <Field
+              label="Kullanıcı adı"
+              value={username}
+              onChangeText={(t) => setUsername(t.toLowerCase())}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
           </View>
-        )}
-        <Text style={styles.name}>{profile?.full_name}</Text>
-        <Text style={styles.username}>@{profile?.username}</Text>
-        <Text style={styles.email}>{session?.user.email}</Text>
-      </View>
-      <View style={styles.actions}>
-        <ErrorText>{error}</ErrorText>
-        <PrimaryButton title="Fotoğrafı değiştir" variant="outline" onPress={onChangePhoto} loading={loading} />
-        <PrimaryButton title="Çıkış yap" variant="text" onPress={signOut} />
-      </View>
+        ) : null}
+
+        <View style={styles.actions}>
+          <ErrorText>{error}</ErrorText>
+          <InfoText>{info}</InfoText>
+          {editing ? (
+            <>
+              <PrimaryButton title="Kaydet" onPress={onSave} loading={saving} />
+              <PrimaryButton title="Vazgeç" variant="text" onPress={() => setEditing(false)} />
+            </>
+          ) : (
+            <>
+              <PrimaryButton title="Profili düzenle" onPress={startEdit} />
+              <PrimaryButton
+                title="Fotoğrafı değiştir"
+                variant="outline"
+                onPress={onChangePhoto}
+                loading={photoLoading}
+              />
+              <PrimaryButton title="Çıkış yap" variant="text" onPress={signOut} />
+            </>
+          )}
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Brand.black, padding: 24 },
+  safe: { flex: 1, backgroundColor: Brand.black },
+  scroll: { flexGrow: 1, padding: 24, paddingBottom: 96 },
   header: { alignItems: 'center', gap: 6, marginTop: 32 },
   avatar: { width: 120, height: 120, borderRadius: 60, marginBottom: 12 },
   avatarEmpty: { backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
@@ -65,5 +145,6 @@ const styles = StyleSheet.create({
   name: { fontFamily: Brand.display, fontSize: 32, color: Brand.cream, letterSpacing: 1 },
   username: { fontSize: 16, color: Brand.yellow, fontWeight: '700' },
   email: { fontSize: 14, color: Brand.muted },
-  actions: { marginTop: 'auto', gap: 12, paddingBottom: 96 },
+  form: { gap: 16, marginTop: 24 },
+  actions: { marginTop: 'auto', gap: 12, paddingTop: 24 },
 });
