@@ -1,6 +1,20 @@
+<p align="center">
+  <img src="assets/logo/logo-horizontal.svg" alt="Kim Geliyo!" width="420">
+</p>
+
+<p align="center">
+  <a href="https://github.com/erendizbedev/KimGeliyo/releases/latest"><b>📱 Android APK'yı indir</b></a>
+</p>
+
 # Kim Geliyo!
 
-Organizasyon, buluşma ve görüşme oluşturup "Kim Geliyo!" diye katılımcı toplayan sosyal buluşma uygulaması.
+Organizasyon, buluşma ve görüşme oluştur, arkadaşlarına sor: **Kim geliyo?** Katılanları tek yerde gör.
+
+- Etkinlik oluştur (organizasyon, buluşma, görüşme)
+- Davet et, "Geliyorum" yanıtlarını topla
+- Kimin geldiğini anlık takip et
+
+> Durum: erken geliştirme. Ekranlar adım adım ekleniyor.
 
 ## Teknoloji
 
@@ -25,7 +39,13 @@ Organizasyon, buluşma ve görüşme oluşturup "Kim Geliyo!" diye katılımcı 
 
 ### GitHub üzerinden (bilgisayar gerekmez)
 
-Her push'ta **Actions → Android APK** iş akışı çalışır. Bitince çalıştırmanın sayfasındaki **Artifacts** bölümünden `kimgeliyo-apk` dosyasını indir. İş akışını elle başlatmak için Actions sekmesinde **Run workflow** düğmesi var.
+Her push'ta **Actions → Android APK** iş akışı çalışır ve APK'yı derler.
+
+- `main` dalındaki her derleme [Releases](https://github.com/erendizbedev/KimGeliyo/releases) sayfasına yeni sürüm olarak eklenir. Telefondan [son sürüm](https://github.com/erendizbedev/KimGeliyo/releases/latest) sayfasını açıp `.apk` dosyasına dokunarak indirilir.
+- Diğer dallardaki derlemeler "pre-release" olarak eklenir.
+- İş akışını elle başlatmak için Actions sekmesinde **Run workflow** düğmesi var.
+
+APK yalnızca `arm64-v8a` (günümüz Android telefonları) için derlenir.
 
 ### Kendi bilgisayarında
 
