@@ -2,7 +2,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { AuthScreen, ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
-import { authErrorMessage } from '@/lib/auth';
+import { authErrorMessage, errorToMessage } from '@/lib/errors';
+import { digitsOnly, isValidEmail, MIN_PASSWORD_LENGTH, normalizeEmail } from '@/lib/validation';
 import { supabase } from '@/lib/supabase';
 
 export default function ResetPasswordScreen() {
@@ -15,31 +16,40 @@ export default function ResetPasswordScreen() {
   const [loading, setLoading] = useState(false);
 
   async function onSend() {
+    if (loading) return;
     setError('');
-    const mail = email.trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(mail)) return setError('Geçerli bir e-posta adresi yaz.');
+    const mail = normalizeEmail(email);
+    if (!isValidEmail(mail)) return setError('Geçerli bir e-posta adresi yaz.');
     setLoading(true);
-    const { error: err } = await supabase.auth.resetPasswordForEmail(mail);
-    setLoading(false);
-    if (err) return setError(authErrorMessage(err));
-    setEmail(mail);
-    setSent(true);
+    try {
+      const { error: err } = await supabase.auth.resetPasswordForEmail(mail);
+      if (err) return setError(authErrorMessage(err));
+      setEmail(mail);
+      setSent(true);
+    } catch (e) {
+      setError(errorToMessage(e));
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function onReset() {
+    if (loading) return;
     setError('');
-    const token = code.replace(/\D/g, '');
+    const token = digitsOnly(code);
     if (token.length < 6) return setError('E-postadaki kodu yaz.');
-    if (password.length < 8) return setError('Yeni şifre en az 8 karakter olmalı.');
+    if (password.length < MIN_PASSWORD_LENGTH) return setError('Yeni şifre en az 8 karakter olmalı.');
     setLoading(true);
-    const { error: otpErr } = await supabase.auth.verifyOtp({ email, token, type: 'recovery' });
-    if (otpErr) {
+    try {
+      const { error: otpErr } = await supabase.auth.verifyOtp({ email, token, type: 'recovery' });
+      if (otpErr) return setError(authErrorMessage(otpErr));
+      const { error: updErr } = await supabase.auth.updateUser({ password });
+      if (updErr) setError(authErrorMessage(updErr));
+    } catch (e) {
+      setError(errorToMessage(e));
+    } finally {
       setLoading(false);
-      return setError(authErrorMessage(otpErr));
     }
-    const { error: updErr } = await supabase.auth.updateUser({ password });
-    setLoading(false);
-    if (updErr) setError(authErrorMessage(updErr));
   }
 
   if (!sent) {

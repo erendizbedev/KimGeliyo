@@ -87,7 +87,7 @@ export function TelefonGirisEkrani({ onGeri, onKodGonder, onHesapOlustur, gonder
             Hesabın yok mu? <Text style={{ color: Marka.sari, fontFamily: MarkaFont.kalin }}>Hesap oluştur</Text>
           </Text>
         </Pressable>
-        <Text style={stil.kosul}>Devam ederek Kullanım Koşulları'nı kabul etmiş olursun.</Text>
+        <Text style={stil.kosul}>Devam ederek Kullanım Koşulları&apos;nı kabul etmiş olursun.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );

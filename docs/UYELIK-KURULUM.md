@@ -12,6 +12,7 @@ Aşağıdaki adımlar telefondan yapılabilir. Hepsi bir kez yapılır.
 1. https://supabase.com/dashboard/project/_/sql/new adresini aç (proje seçmeni ister).
 2. Depodaki `supabase/migrations/20261207000000_profiles.sql` dosyasının tamamını yapıştır → **Run**.
 3. "Success. No rows returned" görünmeli.
+4. Aynı şekilde `supabase/migrations/20261207010000_profil_sutun_yetkileri.sql` dosyasını yapıştır → **Run** (güvenlik sıkılaştırması).
 
 ## 3. Doğrulama e-postasında kod gönderilsin
 Uygulama, e-postadaki **6 haneli kodu** ister (link değil).

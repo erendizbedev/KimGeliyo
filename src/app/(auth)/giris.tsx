@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { AuthScreen, ErrorText, Field, PrimaryButton } from '@/components/auth-ui';
-import { authErrorMessage } from '@/lib/auth';
+import { authErrorMessage, errorToMessage } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 
 export default function SignInScreen() {
@@ -12,29 +12,33 @@ export default function SignInScreen() {
   const [loading, setLoading] = useState(false);
 
   async function onSubmit() {
+    if (loading) return;
     setError('');
     const girdi = email.trim().toLowerCase();
     if (!girdi || !password) return setError('E-posta / kullanıcı adı ve şifreni yaz.');
     setLoading(true);
-    let mail = girdi;
-    if (!girdi.includes('@')) {
-      // Kullanıcı adıyla giriş: kayıtlı e-postayı sunucudan bul.
-      const { data, error: rpcErr } = await supabase.rpc('login_email', { p_username: girdi });
-      if (rpcErr || !data) {
-        setLoading(false);
-        return setError(rpcErr ? authErrorMessage(rpcErr) : 'Bu kullanıcı adıyla bir hesap yok.');
+    try {
+      let mail = girdi;
+      if (!girdi.includes('@')) {
+        // Kullanıcı adıyla giriş: kayıtlı e-postayı sunucudan bul.
+        const { data, error: rpcErr } = await supabase.rpc('login_email', { p_username: girdi });
+        if (rpcErr) return setError(authErrorMessage(rpcErr));
+        if (typeof data !== 'string' || !data) return setError('Bu kullanıcı adıyla bir hesap yok.');
+        mail = data;
       }
-      mail = data as string;
+      const { error: err } = await supabase.auth.signInWithPassword({ email: mail, password });
+      if (!err) return; // Oturum açıldı; yönlendirme otomatik.
+      if (err.code === 'email_not_confirmed') {
+        await supabase.auth.resend({ type: 'signup', email: mail });
+        router.push({ pathname: '/dogrula', params: { email: mail } });
+        return;
+      }
+      setError(authErrorMessage(err));
+    } catch (e) {
+      setError(errorToMessage(e));
+    } finally {
+      setLoading(false);
     }
-    const { error: err } = await supabase.auth.signInWithPassword({ email: mail, password });
-    setLoading(false);
-    if (!err) return; // Oturum açıldı; yönlendirme otomatik.
-    if (err.code === 'email_not_confirmed') {
-      await supabase.auth.resend({ type: 'signup', email: mail });
-      router.push({ pathname: '/dogrula', params: { email: mail } });
-      return;
-    }
-    setError(authErrorMessage(err));
   }
 
   return (

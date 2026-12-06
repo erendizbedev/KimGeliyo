@@ -2,7 +2,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { AuthScreen, ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
-import { authErrorMessage } from '@/lib/auth';
+import { authErrorMessage, errorToMessage } from '@/lib/errors';
+import { digitsOnly } from '@/lib/validation';
 import { supabase } from '@/lib/supabase';
 
 export default function VerifyEmailScreen() {
@@ -14,22 +15,33 @@ export default function VerifyEmailScreen() {
   const [loading, setLoading] = useState(false);
 
   async function onVerify() {
+    if (loading) return;
     setError('');
-    const token = code.replace(/\D/g, '');
+    const token = digitsOnly(code);
     if (token.length < 6) return setError('E-postadaki kodu yaz.');
+    if (!email) return setError('E-posta adresi bulunamadı. Geri dönüp tekrar dene.');
     setLoading(true);
-    const { error: err } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
-    setLoading(false);
-    if (err) setError(authErrorMessage(err));
+    try {
+      const { error: err } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+      if (err) setError(authErrorMessage(err));
+    } catch (e) {
+      setError(errorToMessage(e));
+    } finally {
+      setLoading(false);
+    }
     // Başarılıysa oturum açılır, profil oluşturma ekranına otomatik geçilir.
   }
 
   async function onResend() {
     setError('');
     setInfo('');
-    const { error: err } = await supabase.auth.resend({ type: 'signup', email });
-    if (err) setError(authErrorMessage(err));
-    else setInfo('Yeni kod gönderildi.');
+    try {
+      const { error: err } = await supabase.auth.resend({ type: 'signup', email });
+      if (err) setError(authErrorMessage(err));
+      else setInfo('Yeni kod gönderildi.');
+    } catch (e) {
+      setError(errorToMessage(e));
+    }
   }
 
   return (

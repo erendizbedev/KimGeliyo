@@ -6,15 +6,16 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AuthScreen, Brand, ErrorText, Field, PrimaryButton } from '@/components/auth-ui';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, uploadAvatar } from '@/lib/avatar';
+import { errorToMessage } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
-
-const USERNAME_RE = /^[a-z0-9_.]{3,20}$/;
+import { isValidUsername, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
 
 export default function CreateProfileScreen() {
   const { session, profile, refreshProfile, signOut } = useAuth();
-  const user = session!.user;
+  // Guard sayesinde burada oturum hep var; yine de çıkış anındaki son render'da çökmesin.
+  const user = session?.user;
   const [fullName, setFullName] = useState(
-    profile?.full_name ?? (user.user_metadata?.full_name as string | undefined) ?? '',
+    profile?.full_name ?? (user?.user_metadata?.full_name as string | undefined) ?? '',
   );
   const [username, setUsername] = useState('');
   const [photo, setPhoto] = useState<ImagePickerAsset | null>(null);
@@ -22,18 +23,21 @@ export default function CreateProfileScreen() {
   const [loading, setLoading] = useState(false);
 
   async function onPick() {
-    const asset = await pickAvatar();
-    if (asset) setPhoto(asset);
+    try {
+      const asset = await pickAvatar();
+      if (asset) setPhoto(asset);
+    } catch (e) {
+      setError(errorToMessage(e, 'Fotoğraf seçilemedi.'));
+    }
   }
 
   async function onSave() {
+    if (loading || !user) return;
     setError('');
     const name = fullName.trim();
-    const uname = username.trim().toLowerCase();
+    const uname = normalizeUsername(username);
     if (!name) return setError('Adını yaz.');
-    if (!USERNAME_RE.test(uname)) {
-      return setError('Kullanıcı adı 3-20 karakter olmalı; sadece küçük harf, rakam, _ ve . kullanılabilir.');
-    }
+    if (!isValidUsername(uname)) return setError(USERNAME_RULE_MESSAGE);
     setLoading(true);
     try {
       let avatarUrl = profile?.avatar_url ?? null;
@@ -41,13 +45,10 @@ export default function CreateProfileScreen() {
       const { error: err } = await supabase
         .from('profiles')
         .upsert({ id: user.id, full_name: name, username: uname, avatar_url: avatarUrl });
-      if (err) {
-        if (err.code === '23505') throw new Error('Bu kullanıcı adı alınmış. Başka bir tane dene.');
-        throw err;
-      }
+      if (err) throw err;
       await refreshProfile();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Profil kaydedilemedi.');
+      setError(errorToMessage(e, 'Profil kaydedilemedi.'));
     } finally {
       setLoading(false);
     }
@@ -65,7 +66,7 @@ export default function CreateProfileScreen() {
         )}
         <Text style={styles.avatarLabel}>{photo ? 'Fotoğrafı değiştir' : 'Fotoğraf ekle (isteğe bağlı)'}</Text>
       </Pressable>
-      <Field label="Ad Soyad" value={fullName} onChangeText={setFullName} />
+      <Field label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} />
       <Field
         label="Kullanıcı adı"
         value={username}

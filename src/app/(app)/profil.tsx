@@ -8,9 +8,9 @@ import { AppHeader } from '@/components/drawer/brand-ui';
 import { Brand, ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, uploadAvatar } from '@/lib/avatar';
+import { errorToMessage } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
-
-const USERNAME_RE = /^[a-z0-9_.]{3,20}$/;
+import { isValidUsername, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
 
 export default function ProfileScreen() {
   const { session, profile, refreshProfile, signOut } = useAuth();
@@ -23,20 +23,20 @@ export default function ProfileScreen() {
   const [saving, setSaving] = useState(false);
 
   async function onChangePhoto() {
-    if (!session) return;
-    const asset = await pickAvatar();
-    if (!asset) return;
+    if (!session || photoLoading) return;
     setError('');
     setInfo('');
-    setPhotoLoading(true);
     try {
+      const asset = await pickAvatar();
+      if (!asset) return;
+      setPhotoLoading(true);
       const url = await uploadAvatar(session.user.id, asset);
       const { error: err } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', session.user.id);
       if (err) throw err;
       await refreshProfile();
       setInfo('Fotoğraf güncellendi.');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fotoğraf yüklenemedi.');
+      setError(errorToMessage(e, 'Fotoğraf yüklenemedi.'));
     } finally {
       setPhotoLoading(false);
     }
@@ -51,27 +51,28 @@ export default function ProfileScreen() {
   }
 
   async function onSave() {
-    if (!session) return;
+    if (!session || saving) return;
     setError('');
     setInfo('');
     const name = fullName.trim();
-    const uname = username.trim().toLowerCase();
+    const uname = normalizeUsername(username);
     if (!name) return setError('Adını yaz.');
-    if (!USERNAME_RE.test(uname)) {
-      return setError('Kullanıcı adı 3-20 karakter olmalı; sadece küçük harf, rakam, _ ve . kullanılabilir.');
-    }
+    if (!isValidUsername(uname)) return setError(USERNAME_RULE_MESSAGE);
     setSaving(true);
-    const { error: err } = await supabase
-      .from('profiles')
-      .update({ full_name: name, username: uname })
-      .eq('id', session.user.id);
-    setSaving(false);
-    if (err) {
-      return setError(err.code === '23505' ? 'Bu kullanıcı adı alınmış. Başka bir tane dene.' : err.message);
+    try {
+      const { error: err } = await supabase
+        .from('profiles')
+        .update({ full_name: name, username: uname })
+        .eq('id', session.user.id);
+      if (err) return setError(errorToMessage(err, 'Profil kaydedilemedi.'));
+      await refreshProfile();
+      setEditing(false);
+      setInfo('Profil kaydedildi.');
+    } catch (e) {
+      setError(errorToMessage(e, 'Profil kaydedilemedi.'));
+    } finally {
+      setSaving(false);
     }
-    await refreshProfile();
-    setEditing(false);
-    setInfo('Profil kaydedildi.');
   }
 
   const initial = (profile?.full_name ?? profile?.username ?? '?').charAt(0).toLocaleUpperCase('tr');
@@ -101,7 +102,7 @@ export default function ProfileScreen() {
 
         {editing ? (
           <View style={styles.form}>
-            <Field label="Ad Soyad" value={fullName} onChangeText={setFullName} />
+            <Field label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} />
             <Field
               label="Kullanıcı adı"
               value={username}

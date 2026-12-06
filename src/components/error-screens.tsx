@@ -1,0 +1,120 @@
+import type { ErrorBoundaryProps } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Brand, TOUCH_MIN } from '@/constants/brand';
+
+// Bu ekranlar özel yazı tipi kullanmaz: yazı tipi yüklenemese bile görünsünler.
+
+type MessageScreenProps = {
+  title: string;
+  message: string;
+  actionLabel: string;
+  onAction: () => void | Promise<void>;
+  secondaryLabel?: string;
+  onSecondary?: () => void | Promise<void>;
+};
+
+function MessageScreen({ title, message, actionLabel, onAction, secondaryLabel, onSecondary }: MessageScreenProps) {
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    // Hata açılışta olduysa splash ekranı açık kalmasın.
+    SplashScreen.hideAsync().catch(() => {});
+  }, []);
+
+  async function run(fn: () => void | Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await fn();
+    } catch {
+      // Tekrar dene başarısız olursa ekran yerinde kalır.
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={styles.root} accessibilityRole="alert">
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.message}>{message}</Text>
+      <Pressable
+        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+        onPress={() => run(onAction)}
+        disabled={busy}
+        accessibilityRole="button">
+        {busy ? <ActivityIndicator color={Brand.black} /> : <Text style={styles.buttonText}>{actionLabel}</Text>}
+      </Pressable>
+      {secondaryLabel && onSecondary ? (
+        <Pressable style={styles.link} onPress={() => run(onSecondary)} accessibilityRole="button">
+          <Text style={styles.linkText}>{secondaryLabel}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** Kısa bekleme ekranı (ör. girişten sonra profil yüklenirken). */
+export function LoadingScreen() {
+  return (
+    <View style={styles.root} accessibilityLabel="Yükleniyor">
+      <ActivityIndicator size="large" color={Brand.yellow} />
+    </View>
+  );
+}
+
+/** Beklenmeyen bir çökme olduğunda beyaz ekran yerine gösterilir (Expo Router ErrorBoundary). */
+export function AppErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  if (__DEV__) console.error(error);
+  return (
+    <MessageScreen
+      title="Bir şeyler ters gitti"
+      message="Beklenmeyen bir hata oluştu. Tekrar deneyebilirsin."
+      actionLabel="Tekrar dene"
+      onAction={retry}
+    />
+  );
+}
+
+/** Oturum var ama profil sunucudan alınamadı ve cihazda kopyası yok. */
+export function ConnectionErrorScreen({ onRetry, onSignOut }: { onRetry: () => Promise<void>; onSignOut: () => Promise<void> }) {
+  return (
+    <MessageScreen
+      title="Bağlantı yok"
+      message="İnternet bağlantısı yok ya da sunucuya ulaşılamadı. Bağlantını kontrol edip tekrar dene."
+      actionLabel="Tekrar dene"
+      onAction={onRetry}
+      secondaryLabel="Çıkış yap"
+      onSecondary={onSignOut}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: Brand.black,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 32,
+    gap: 16,
+  },
+  title: { color: Brand.text, fontSize: 24, fontWeight: '800', textAlign: 'center' },
+  message: { color: Brand.textMuted, fontSize: 16, lineHeight: 22, textAlign: 'center' },
+  button: {
+    marginTop: 8,
+    minHeight: TOUCH_MIN,
+    minWidth: 200,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+    backgroundColor: Brand.yellow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: { opacity: 0.8 },
+  buttonText: { color: Brand.black, fontSize: 16, fontWeight: '800' },
+  link: { minHeight: TOUCH_MIN, justifyContent: 'center', paddingHorizontal: 16 },
+  linkText: { color: Brand.yellow, fontSize: 15, fontWeight: '600' },
+});
