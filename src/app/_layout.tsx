@@ -1,11 +1,9 @@
-import { useFonts } from 'expo-font';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import { brandFontAssets } from '@/constants/brand';
 import { ConnectionErrorScreen, LoadingScreen } from '@/components/error-screens';
+import { useBrandFonts } from '@/hooks/use-brand-fonts';
 import { AuthProvider, useAuth } from '@/lib/auth';
 
 // Beklenmeyen çökmede beyaz ekran yerine "Tekrar dene" ekranı.
@@ -51,14 +49,14 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts(brandFontAssets);
+  // Android'de yazı tipleri APK'ya gömülü: bekleme yok. Web'de tarayıcıda yüklenir.
+  const fontsLoaded = useBrandFonts();
 
   if (!fontsLoaded) return null;
 
   return (
     <ThemeProvider value={DarkTheme}>
       <AuthProvider>
-        <AnimatedSplashOverlay />
         <RootNavigator />
       </AuthProvider>
     </ThemeProvider>
