@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { router, usePathname, type Href } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -6,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { useAuth } from '@/lib/auth';
+
+const APP_VERSION = Constants.expoConfig?.version ?? '';
 
 const DRAWER_WIDTH = 312;
 
@@ -140,7 +143,7 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
             <Image source={require('@/assets/images/menu-icons/logout.png')} style={styles.footIcon} tintColor={Brand.textMuted} />
             <Text style={styles.footText}>Çıkış yap</Text>
           </Pressable>
-          <Text style={styles.footText}>v0.1</Text>
+          <Text style={styles.footText}>v{APP_VERSION}</Text>
         </View>
       </Animated.View>
     </View>
