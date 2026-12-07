@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AuthScreen, Brand, ErrorText, Field, PrimaryButton } from '@/components/auth-ui';
+import { AuthScreen, Brand, ErrorText, Field, FormFrame, InfoText, PrimaryButton, SocialButtons } from '@/components/auth-ui';
+import { useSocialSignIn } from '@/components/use-social-sign-in';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
 import { errorToMessage } from '@/lib/errors';
@@ -18,6 +19,7 @@ export default function SignUpScreen() {
   const [photo, setPhoto] = useState<ImagePickerAsset | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const social = useSocialSignIn();
 
   async function onPick() {
     try {
@@ -60,6 +62,7 @@ export default function SignUpScreen() {
         )}
         <Text style={styles.avatarLabel}>{photo ? 'Fotoğrafı değiştir' : 'Fotoğraf ekle (isteğe bağlı)'}</Text>
       </Pressable>
+      <FormFrame>
       <Field testID="kayit-ad" label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} autoComplete="name" textContentType="name" />
       <Field
         testID="kayit-kullanici"
@@ -81,8 +84,12 @@ export default function SignUpScreen() {
         autoComplete="new-password"
         textContentType="newPassword"
       />
+      </FormFrame>
       <ErrorText>{error}</ErrorText>
       <PrimaryButton testID="kayit-gonder" title="Hesap oluştur" onPress={onSubmit} loading={loading} />
+      <SocialButtons action="üye ol" onPress={social.start} busy={social.busy} />
+      <InfoText>{social.info}</InfoText>
+      <ErrorText>{social.error}</ErrorText>
       <PrimaryButton title="Zaten hesabın var mı? Giriş yap" variant="text" onPress={() => router.replace('/giris')} />
     </AuthScreen>
   );

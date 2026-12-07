@@ -121,4 +121,11 @@ describe('yerel hesap servisi', () => {
     expect(await code(again.signIn('fambo', 'admin123'))).toBe('invalid_credentials');
     await expect(again.signIn('yeniad', 'admin123')).resolves.toMatchObject({ userId: s.userId });
   });
+
+  it('Google / Apple ile giriş henüz kapalıdır ve oturum açmaz', async () => {
+    const { service } = makeService();
+    expect(await code(service.signInWithProvider('google'))).toBe('not_supported');
+    expect(await code(service.signInWithProvider('apple'))).toBe('not_supported');
+    expect(await service.restoreSession()).toBeNull();
+  });
 });

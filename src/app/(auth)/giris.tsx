@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { AuthScreen, ErrorText, Field, PrimaryButton } from '@/components/auth-ui';
+import { AuthScreen, ErrorText, Field, FormFrame, InfoText, PrimaryButton, SocialButtons } from '@/components/auth-ui';
+import { useSocialSignIn } from '@/components/use-social-sign-in';
 import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
 
@@ -11,6 +12,7 @@ export default function SignInScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const social = useSocialSignIn();
 
   async function onSubmit() {
     if (loading) return;
@@ -28,6 +30,7 @@ export default function SignInScreen() {
 
   return (
     <AuthScreen title="GİRİŞ YAP" subtitle="Tekrar hoş geldin.">
+      <FormFrame>
       <Field
         testID="giris-kullanici"
         label="Kullanıcı adı"
@@ -48,8 +51,12 @@ export default function SignInScreen() {
         textContentType="password"
         onSubmitEditing={onSubmit}
       />
+      </FormFrame>
       <ErrorText>{error}</ErrorText>
       <PrimaryButton testID="giris-gonder" title="Giriş yap" onPress={onSubmit} loading={loading} />
+      <SocialButtons action="giriş yap" onPress={social.start} busy={social.busy} />
+      <InfoText>{social.info}</InfoText>
+      <ErrorText>{social.error}</ErrorText>
       <PrimaryButton title="Hesabın yok mu? Hesap oluştur" variant="text" onPress={() => router.replace('/kayit')} />
     </AuthScreen>
   );
