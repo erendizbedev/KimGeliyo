@@ -11,6 +11,27 @@ SONUC="$OUT/sonuc.txt"
 : > "$SONUC"
 
 adb wait-for-device
+# Emülatör yavaşken "System UI isn't responding" penceresi çıkabiliyor (uygulama değil, sistem).
+# Açılış tamamlanana kadar bekle, sistem hata pencerelerini gizle; çıkarsa "Wait"e bas.
+until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
+sleep 20
+adb shell settings put global hide_error_dialogs 1 || true
+anr_kapat() {
+  for _ in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 0
+    XY=$(adb shell cat /sdcard/ui.xml | python3 -c '
+import re,sys
+x=sys.stdin.read()
+if "responding" not in x: sys.exit(1)
+m=re.search(r"text=\"(Wait|Bekle)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", x)
+if not m: print("geri"); sys.exit(0)
+a,b,c,d=map(int,m.groups()[1:]); print((a+c)//2,(b+d)//2)') || return 0
+    echo "Sistem yanıt vermiyor penceresi kapatıldı" >> "$SONUC"
+    if [ "$XY" = "geri" ]; then adb shell input keyevent 4; else adb shell input tap $XY; fi
+    sleep 2
+  done
+}
+anr_kapat
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
@@ -41,10 +62,12 @@ for i in $(seq 1 20); do
   if echo "$D" | grep -q "state:started"; then ZIL=evet; echo "$D" | grep -B2 -A2 "state:started" > "$OUT/zil-dumpsys.txt"; break; fi
 done
 adb exec-out screencap -p > "$OUT/ekranlar/00-ilk-acilis-ham.png"
+anr_kapat
 echo "Kapı zili açılışta çaldı (dumpsys audio state:started): $ZIL" >> "$SONUC"
 
 cd "$OUT/ekranlar"
 for f in 01-acilis 02-giris 03-menu 04-profil 05-foto 08-etkinlik 09-arkadaslar 06-kalicilik 07-kayit; do
+  anr_kapat
   if maestro test "$FLOWS/$f.yaml" > "$OUT/$f.log" 2>&1; then
     echo "$f: GEÇTİ" >> "$SONUC"
   else
