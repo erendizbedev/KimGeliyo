@@ -158,6 +158,10 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
       return startSession(account);
     },
 
+    async signInWithProvider(provider) {
+      throw new AuthError('not_supported', `${provider} ile giriş henüz yok`);
+    },
+
     async signOut() {
       await store.removeItem(SESSION_KEY);
     },
