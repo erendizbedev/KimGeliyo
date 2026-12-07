@@ -86,6 +86,10 @@ export function demoHistory(selfId: string): KimGeliyoEvent[] {
       notes: '',
       createdAt: startsAt,
       attendees,
+      // Geçmiş etkinlikler organizatörce kapatılmış sayılır (puan kapanışta işlenir).
+      closedAt: new Date(day.getTime() + 3 * 3600_000).toISOString(),
+      comments: [],
+      reactions: [],
     });
   }
   return events;

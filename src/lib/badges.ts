@@ -82,7 +82,7 @@ export type PersonStats = {
   keepRate: number;
 };
 
-/** Kişinin puanı ve katılım sayıları. */
+/** Kişinin puanı ve katılım sayıları (kapanmış etkinliklerden; `now` geriye uyumluluk için). */
 export function personStats(personId: string, events: readonly KimGeliyoEvent[], now = Date.now()): PersonStats {
   let score: number = SCORE_RULES.start;
   const s = { invited: 0, organized: 0, kept: 0, broke: 0, declinedWithExcuse: 0, declinedNoExcuse: 0 };
@@ -92,7 +92,8 @@ export function personStats(personId: string, events: readonly KimGeliyoEvent[],
     if (!e.inviteeIds.includes(personId)) continue;
     s.invited++;
     const a = e.attendees?.[personId];
-    const done = Date.parse(e.startsAt) <= now;
+    // Puan ve rozetler yalnızca organizatörün kapattığı etkinliklerden işlenir.
+    const done = !!e.closedAt;
     score += attendeeDelta(a, done);
     if (!done || !a) continue;
     if (a.rsvp === 'going' && a.attended === true) {

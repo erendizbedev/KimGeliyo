@@ -17,11 +17,11 @@ export function topOrganizers(events: readonly KimGeliyoEvent[], limit = 5): Ran
   return top(m, limit);
 }
 
-/** En çok etkinliğe katılanlar ("katılıyorum" deyip gelenler, bitmiş etkinlikler). */
+/** En çok etkinliğe katılanlar ("katılıyorum" deyip gelenler, kapanmış etkinlikler). */
 export function topAttendees(events: readonly KimGeliyoEvent[], limit = 5, now = Date.now()): Ranked[] {
   const m = new Map<string, number>();
   for (const e of events) {
-    if (Date.parse(e.startsAt) > now) continue;
+    if (!e.closedAt) continue;
     for (const id of e.inviteeIds) {
       const a = e.attendees?.[id];
       if (a?.rsvp === 'going' && a.attended === true) m.set(id, (m.get(id) ?? 0) + 1);
@@ -55,10 +55,14 @@ export function personHistory(personId: string, events: readonly KimGeliyoEvent[
     }
     if (!e.inviteeIds.includes(personId)) continue;
     const a = e.attendees?.[personId];
-    const done = Date.parse(e.startsAt) <= now;
+    const started = Date.parse(e.startsAt) <= now;
     let status: HistoryStatus = 'pending';
     if (a?.rsvp === 'notGoing') status = a.excuse ? 'excused' : 'declined';
-    else if (a?.rsvp === 'going') status = !done ? 'going' : a.attended === true ? 'came' : a.attended === false ? 'noShow' : 'unmarked';
+    else if (a?.rsvp === 'going') {
+      // Geldi/gelmedi yalnızca kapanışta kesinleşir.
+      if (!e.closedAt) status = started ? 'unmarked' : 'going';
+      else status = a.attended === true ? 'came' : a.attended === false ? 'noShow' : 'unmarked';
+    }
     out.push({ event: e, status, excuse: a?.excuse });
   }
   return out.sort((x, y) => Date.parse(y.event.startsAt) - Date.parse(x.event.startsAt));
