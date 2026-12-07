@@ -2,12 +2,17 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Pro
 
 import { useAuth } from '@/lib/auth';
 import type { Friend } from '@/lib/demo-friends';
+import { demoHistory } from '@/lib/demo-history';
 import { kimGeliyoService } from '@/lib/kimgeliyo-backend';
-import type { KimGeliyoEvent, NewEventInput, Rsvp } from '@/lib/kimgeliyo-service';
+import { DEMO_ACCOUNT_USERNAME, type KimGeliyoEvent, type NewEventInput, type Rsvp } from '@/lib/kimgeliyo-service';
 
 type State = {
   friends: Friend[];
   events: KimGeliyoEvent[];
+  /** Puan ve geçmiş için tüm etkinlikler: kendi etkinliklerin + deneme hesabında demo geçmiş. */
+  history: KimGeliyoEvent[];
+  /** Giriş yapan kullanıcının kimliği (geçmişte organizatör/davetli olarak geçer). */
+  selfId: string | null;
   loading: boolean;
   createEvent: (input: NewEventInput) => Promise<KimGeliyoEvent>;
   deleteEvent: (id: string) => Promise<void>;
@@ -87,10 +92,14 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
   const current = data.userId === userId;
   const friends = useMemo(() => (current ? data.friends : []), [current, data.friends]);
   const events = useMemo(() => (current ? data.events : []), [current, data.events]);
+  const demo = useMemo(() => (userId && username === DEMO_ACCOUNT_USERNAME ? demoHistory(userId) : []), [userId, username]);
+  const history = useMemo(() => [...demo, ...events], [demo, events]);
   const value = useMemo<State>(
     () => ({
       friends,
       events,
+      history,
+      selfId: userId,
       loading: !!userId && !current,
       createEvent,
       deleteEvent,
@@ -98,7 +107,7 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
       setAttendance,
       friendById: (id) => friends.find((f) => f.id === id),
     }),
-    [friends, events, userId, current, createEvent, deleteEvent, setRsvp, setAttendance],
+    [friends, events, history, userId, current, createEvent, deleteEvent, setRsvp, setAttendance],
   );
   return <Ctx value={value}>{children}</Ctx>;
 }

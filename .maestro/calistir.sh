@@ -66,7 +66,7 @@ anr_kapat
 echo "Kapı zili açılışta çaldı (dumpsys audio state:started): $ZIL" >> "$SONUC"
 
 cd "$OUT/ekranlar"
-for f in 01-acilis 02-giris 03-menu 04-profil 05-foto 08-etkinlik 09-arkadaslar 06-kalicilik 07-kayit; do
+for f in 01-acilis 02-giris 03-menu 04-profil 05-foto 08-etkinlik 09-arkadaslar 10-sosyal-puan 06-kalicilik 07-kayit; do
   anr_kapat
   if maestro test "$FLOWS/$f.yaml" > "$OUT/$f.log" 2>&1; then
     echo "$f: GEÇTİ" >> "$SONUC"
