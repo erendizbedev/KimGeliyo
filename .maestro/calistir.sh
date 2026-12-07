@@ -53,6 +53,10 @@ for f in 01-acilis 02-giris 03-menu 04-profil 05-foto 06-kalicilik 07-kayit; do
   fi
 done
 
+# Maestro ekran görüntülerini akış klasörüne yazar: topla.
+find "$FLOWS" -maxdepth 1 -name '*.png' -exec mv {} "$OUT/ekranlar/" \;
+mkdir -p "$OUT/maestro-debug" && cp -r ~/.maestro/tests/* "$OUT/maestro-debug/" 2>/dev/null || true
+
 adb logcat -d > "$OUT/logcat.txt"
 PID_LINES=$(grep -E "FATAL EXCEPTION|ANR in $PKG|Process: $PKG|E ReactNativeJS|Fatal signal" "$OUT/logcat.txt" || true)
 if [ -n "$PID_LINES" ]; then

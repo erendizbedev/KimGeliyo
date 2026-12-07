@@ -31,6 +31,6 @@ appId: com.kimgeliyo.app
 - tapOn:
     id: "giris-gonder"
 - extendedWaitUntil:
-    visible: "Merhaba Fambo,"
+    visible: "(?s)Merhaba Fambo,.*"
     timeout: 20000
 - takeScreenshot: 04-ana-ekran

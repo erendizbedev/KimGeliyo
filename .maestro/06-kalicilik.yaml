@@ -4,7 +4,7 @@ appId: com.kimgeliyo.app
 - launchApp:
     stopApp: true
 - extendedWaitUntil:
-    visible: "Merhaba Fambo,"
+    visible: "(?s)Merhaba Fambo,.*"
     timeout: 30000
 - takeScreenshot: 14-yeniden-acilis-oturum-acik
 - tapOn:

@@ -30,13 +30,13 @@ appId: com.kimgeliyo.app
 - tapOn:
     id: "kayit-gonder"
 - extendedWaitUntil:
-    visible: "Merhaba Deneme,"
+    visible: "(?s)Merhaba Deneme,.*"
     timeout: 20000
 - takeScreenshot: 20-kayit-sonrasi-ana-ekran
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: "Merhaba Deneme,"
+    visible: "(?s)Merhaba Deneme,.*"
     timeout: 30000
 - takeScreenshot: 21-yeni-hesap-yeniden-acilis
 - tapOn:
@@ -57,6 +57,6 @@ appId: com.kimgeliyo.app
 - tapOn:
     id: "giris-gonder"
 - extendedWaitUntil:
-    visible: "Merhaba Fambo,"
+    visible: "(?s)Merhaba Fambo,.*"
     timeout: 20000
 - takeScreenshot: 22-fambo-tekrar-giris
