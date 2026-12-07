@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BirthDateField } from '@/components/burc/birth-date-picker';
 import { AuthScreen, Brand, ErrorText, Field, FormFrame, InfoText, PrimaryButton, SocialButtons } from '@/components/auth-ui';
 import { useSocialSignIn } from '@/components/use-social-sign-in';
 import { useAuth } from '@/lib/auth';
@@ -16,6 +17,7 @@ export default function SignUpScreen() {
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [birthDate, setBirthDate] = useState<string | null>(null);
   const [photo, setPhoto] = useState<ImagePickerAsset | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -38,7 +40,7 @@ export default function SignUpScreen() {
     if (password.length < MIN_PASSWORD_LENGTH) return setError('Şifre en az 8 karakter olmalı.');
     setLoading(true);
     try {
-      await signUp({ fullName, username: normalizeUsername(username), password });
+      await signUp({ fullName, username: normalizeUsername(username), password, birthDate });
       if (photo) {
         // Fotoğraf kaydedilemezse hesap yine açılır; Profil'den tekrar eklenebilir.
         await setAvatar(await prepareAvatar(photo)).catch(() => {});
@@ -84,6 +86,7 @@ export default function SignUpScreen() {
         autoComplete="new-password"
         textContentType="newPassword"
       />
+      <BirthDateField value={birthDate} onChange={setBirthDate} testID="kayit-dogum" />
       </FormFrame>
       <ErrorText>{error}</ErrorText>
       <PrimaryButton testID="kayit-gonder" title="Hesap oluştur" onPress={onSubmit} loading={loading} />

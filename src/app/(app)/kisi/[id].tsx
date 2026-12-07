@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader, Body, brandStyles, H2, Screen } from '@/components/drawer/brand-ui';
 import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
 import { FollowButton, FollowStats, PrivateNotice } from '@/components/takip/takip-ui';
@@ -48,6 +49,8 @@ export default function PersonScreen() {
             @{f.username} · {f.city}
           </Text>
         ) : null}
+        {/* Burç, gizli profilde diğer ayrıntılarla birlikte gizlenir. */}
+        <ZodiacBadge birthDate={p.canSeeDetails ? f.birth_date : null} testID="kisi-burc" />
         {p.followsMe && p.canSeeDetails ? <Text style={styles.tag}>Seni takip ediyor</Text> : null}
         {p.canSeeDetails ? <FollowStats counts={p.counts} /> : null}
         <View style={{ marginTop: 10 }}>

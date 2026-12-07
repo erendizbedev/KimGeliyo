@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BirthDateField } from '@/components/burc/birth-date-picker';
+import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader } from '@/components/drawer/brand-ui';
 import { FollowStats, PrivacyPicker } from '@/components/takip/takip-ui';
 
@@ -20,6 +22,7 @@ export default function ProfileScreen() {
   const [editing, setEditing] = useState(false);
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
   const [username, setUsername] = useState(profile?.username ?? '');
+  const [birthDate, setBirthDate] = useState<string | null>(profile?.birth_date ?? null);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [photoLoading, setPhotoLoading] = useState(false);
@@ -57,6 +60,7 @@ export default function ProfileScreen() {
   function startEdit() {
     setFullName(profile?.full_name ?? '');
     setUsername(profile?.username ?? '');
+    setBirthDate(profile?.birth_date ?? null);
     setError('');
     setInfo('');
     setEditing(true);
@@ -72,7 +76,7 @@ export default function ProfileScreen() {
     if (!isValidUsername(uname)) return setError(USERNAME_RULE_MESSAGE);
     setSaving(true);
     try {
-      await updateProfile({ full_name: name, username: uname });
+      await updateProfile({ full_name: name, username: uname, birth_date: birthDate });
       setEditing(false);
       setInfo('Profil kaydedildi.');
     } catch (e) {
@@ -102,6 +106,7 @@ export default function ProfileScreen() {
             <>
               <Text style={styles.name}>{profile?.full_name}</Text>
               <Text style={styles.username}>@{profile?.username}</Text>
+              <ZodiacBadge birthDate={profile?.birth_date} />
               <FollowStats counts={myCounts} />
             </>
           ) : null}
@@ -118,6 +123,7 @@ export default function ProfileScreen() {
               autoCapitalize="none"
               autoCorrect={false}
             />
+            <BirthDateField value={birthDate} onChange={setBirthDate} testID="profil-dogum" />
           </View>
         ) : (
           <View style={styles.form}>
