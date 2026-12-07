@@ -18,6 +18,7 @@ export const useDrawer = () => useContext(DrawerContext);
 
 export const MENU_ITEMS: { label: string; href: Href; icon: number; badge?: string }[] = [
   { label: 'KimGeliyo?', href: '/kimgeliyo', icon: require('@/assets/images/menu-icons/door.png') },
+  { label: 'Arkadaşlar', href: '/arkadaslar', icon: require('@/assets/images/menu-icons/users.png') },
   { label: 'Sosyal Puan', href: '/sosyal-puan', icon: require('@/assets/images/menu-icons/star.png'), badge: '780' },
   { label: 'S.s.s', href: '/sss', icon: require('@/assets/images/menu-icons/help.png') },
 ];
