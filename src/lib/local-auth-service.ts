@@ -23,8 +23,8 @@ import {
   type PasswordRecord,
   type Sha256Hex,
 } from '@/lib/password';
+import { BIO_MAX, isValidUsername, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, normalizeBio, normalizeUsername } from '@/lib/validation';
 import { isValidBirthDate } from '@/lib/zodiac';
-import { isValidUsername, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, normalizeUsername } from '@/lib/validation';
 
 /** Anahtar-değer deposu (cihazda expo-sqlite, testlerde bellek). */
 export type KeyValueStore = {
@@ -115,7 +115,14 @@ function checkBirthDate(value: string | null | undefined, now: number): string |
 }
 
 function toProfile(a: Account): Profile {
-  return { id: a.id, full_name: a.full_name, username: a.username, avatar_url: a.avatar_url, birth_date: a.birth_date ?? null };
+  return {
+    id: a.id,
+    full_name: a.full_name,
+    username: a.username,
+    avatar_url: a.avatar_url,
+    bio: a.bio ?? null,
+    birth_date: a.birth_date ?? null,
+  };
 }
 
 export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
@@ -306,6 +313,11 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
         next.username = uname;
       }
       if (patch.birth_date !== undefined) next.birth_date = checkBirthDate(patch.birth_date, now());
+      if (patch.bio !== undefined) {
+        const bio = normalizeBio(patch.bio);
+        if (bio.length > BIO_MAX) throw new AuthError('bio_too_long');
+        next.bio = bio || null;
+      }
       accounts[index] = next;
       await writeAccounts(accounts);
       return toProfile(next);

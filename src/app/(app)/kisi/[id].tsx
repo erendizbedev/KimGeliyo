@@ -51,6 +51,11 @@ export default function PersonScreen() {
         ) : null}
         {/* Burç, gizli profilde diğer ayrıntılarla birlikte gizlenir. */}
         <ZodiacBadge birthDate={p.canSeeDetails ? f.birth_date : null} testID="kisi-burc" />
+        {p.canSeeDetails && p.bio ? (
+          <Text style={styles.bio} testID="kisi-bio">
+            {p.bio}
+          </Text>
+        ) : null}
         {p.followsMe && p.canSeeDetails ? <Text style={styles.tag}>Seni takip ediyor</Text> : null}
         {p.canSeeDetails ? <FollowStats counts={p.counts} /> : null}
         <View style={{ marginTop: 10 }}>
@@ -93,6 +98,7 @@ const styles = StyleSheet.create({
   head: { alignItems: 'center', gap: 6, marginTop: 8 },
   name: { fontFamily: BrandFonts.heading, fontSize: 32, color: Brand.text, letterSpacing: 0.5, marginTop: 10, textAlign: 'center' },
   sub: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.yellow },
+  bio: { fontFamily: BrandFonts.body, fontSize: 15, lineHeight: 22, color: Brand.text, textAlign: 'center', maxWidth: 320 },
   tag: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted, backgroundColor: Brand.surfaceRaised, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   scoreCard: { alignItems: 'center', gap: 4 },
   scoreN: { fontFamily: BrandFonts.heading, fontSize: 44, color: Brand.yellow },

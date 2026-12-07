@@ -19,6 +19,7 @@ type PersonView = {
   /** false ise yalnızca ad, fotoğraf ve takip butonu gösterilir */
   canSeeDetails: boolean;
   counts: FollowCounts;
+  bio: string | null;
 };
 
 type State = {
@@ -101,6 +102,7 @@ export function FollowProvider({ children }: PropsWithChildren) {
           privacy,
           canSeeDetails: canSeeProfileDetails(userId ?? '', targetId, privacy),
           counts: personCounts(targetId, iFollow, followsMe),
+          bio: meta?.bio ?? null,
         };
       },
     }),

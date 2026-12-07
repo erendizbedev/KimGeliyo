@@ -17,7 +17,8 @@ export type AuthErrorCode =
   | 'not_signed_in'
   | 'not_supported'
   | 'too_many_attempts'
-  | 'invalid_birth_date';
+  | 'invalid_birth_date'
+  | 'bio_too_long';
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
@@ -42,7 +43,7 @@ export type SignUpInput = {
   birthDate?: string | null;
 };
 /** birth_date: null gönderilirse doğum tarihi silinir. */
-export type ProfilePatch = { full_name?: string; username?: string; birth_date?: string | null };
+export type ProfilePatch = { full_name?: string; username?: string; bio?: string; birth_date?: string | null };
 
 /**
  * Kimlik doğrulama arayüzü. Uygulama yalnızca bunu kullanır; şimdilik cihaz üzerinde

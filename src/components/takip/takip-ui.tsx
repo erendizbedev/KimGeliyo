@@ -79,8 +79,8 @@ export function PrivacyPicker({ value, onChange }: { value: ProfilePrivacy; onCh
       </View>
       <Text style={styles.hint}>
         {value === 'private'
-          ? 'Başkaları yalnızca adını, fotoğrafını ve Takip et butonunu görür. Sosyal puan, rozetler ve etkinlik geçmişin gizli kalır.'
-          : 'Herkes profilini, sosyal puanını ve etkinlik geçmişini görebilir.'}
+          ? 'Başkaları yalnızca adını, fotoğrafını ve Takip et butonunu görür. Hakkında yazın, sosyal puanın, rozetlerin ve etkinlik geçmişin gizli kalır.'
+          : 'Herkes profilini, hakkında yazını, sosyal puanını ve etkinlik geçmişini görebilir.'}
       </Text>
     </View>
   );
@@ -92,7 +92,7 @@ export function PrivateNotice() {
     <View style={styles.notice} testID="gizli-profil">
       <Text style={styles.lock}>🔒</Text>
       <Text style={styles.noticeTitle}>Bu profil gizli</Text>
-      <Text style={styles.noticeText}>Sosyal puan, rozetler ve etkinlik geçmişi yalnızca profil sahibine açık.</Text>
+      <Text style={styles.noticeText}>Hakkında yazısı, sosyal puan, rozetler ve etkinlik geçmişi yalnızca profil sahibine açık.</Text>
     </View>
   );
 }

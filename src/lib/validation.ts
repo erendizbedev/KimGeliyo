@@ -23,6 +23,14 @@ export function isValidEmail(input: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeEmail(input));
 }
 
+/** Profil tanıtım yazısı (bio) sınırı. */
+export const BIO_MAX = 150;
+
+/** Bio: baştaki/sondaki boşluk atılır, art arda 2'den fazla boş satır teke iner. */
+export function normalizeBio(input: string): string {
+  return input.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 /** Kod alanındaki rakam dışı karakterleri atar. */
 export function digitsOnly(input: string): string {
   return input.replace(/\D/g, '');
