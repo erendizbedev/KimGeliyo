@@ -1,52 +1,108 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Body, H2, Label, Screen } from '@/components/drawer/brand-ui';
+import { BadgeList, RankRow, usePeople } from '@/components/kimgeliyo/person';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { topAttendees, topOrganizers, type Ranked } from '@/lib/activity';
+import { earnedBadges, nextBadge, personStats } from '@/lib/badges';
+import { useNow } from '@/hooks/use-now';
+import { useKimGeliyo } from '@/lib/kimgeliyo-context';
+import { SCORE_RULES } from '@/lib/social-score';
 
-// Örnek puan kuralları: kesin kurallar belirlenince güncellenecek.
 const RULES: [string, number][] = [
-  ['Davete zamanında yanıt', 5],
-  ['"Geliyorum" deyip gelmek', 15],
-  ['Organizasyon düzenlemek', 20],
-  ['Mazeretini önceden bildirmek', 2],
-  ['Son dakika iptal', -10],
+  ['"Katılıyorum" deyip gelmek', SCORE_RULES.keptPromise],
+  ['Mazeretini yazarak "Katılamıyorum" demek', SCORE_RULES.declinedWithExcuse],
+  ['Mazeretsiz "Katılamıyorum"', SCORE_RULES.declinedNoExcuse],
+  ['"Katılıyorum" deyip gelmemek', SCORE_RULES.brokePromise],
 ];
 
-const SCORE = 780;
-const MAX = 1000;
+const pts = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
 
 export default function SosyalPuanScreen() {
+  const { history, selfId } = useKimGeliyo();
+  const person = usePeople();
+  const now = useNow(60_000);
+  const stats = personStats(selfId ?? '', history, now);
+  const earned = earnedBadges(stats);
+  const next = nextBadge(stats);
+  const level = earned.length ? earned[earned.length - 1].name : 'Rozet yok';
+  const target = next ? Math.max(next.minScore, stats.score) : stats.score;
+  const progress = next ? Math.min(1, stats.score / next.minScore) : 1;
+
+  const rankList = (list: Ranked[], unit: string) =>
+    list.length ? (
+      list.map((r, i) => {
+        const p = person(r.id);
+        return p ? <RankRow key={r.id} rank={i + 1} person={p} count={r.count} unit={unit} /> : null;
+      })
+    ) : (
+      <Body>Henüz etkinlik yok.</Body>
+    );
+
   return (
     <Screen header={<AppHeader title="Sosyal Puan" />}>
       <View style={styles.top}>
-        <View style={styles.ring} accessibilityLabel={`Sosyal Puan ${SCORE} / ${MAX}`}>
-          <Text style={styles.score}>{SCORE}</Text>
-          <Text style={styles.scoreMax}>/ {MAX}</Text>
+        <View style={styles.ring} accessibilityLabel={`Sosyal puanın ${stats.score}`}>
+          <Text testID="sosyal-puan-deger" style={styles.score} maxFontSizeMultiplier={1.2}>
+            {stats.score}
+          </Text>
+          <Text style={styles.scoreMax}>puan</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Label>Seviye</Label>
-          <Text style={styles.level}>SÖZÜNÜN ERİ</Text>
-          <Body style={{ fontSize: 14, lineHeight: 20 }}>Sonraki seviyeye {MAX - SCORE} puan.</Body>
+          <Label>Rozetin</Label>
+          <Text style={styles.level}>{level.toLocaleUpperCase('tr')}</Text>
+          <Body style={{ fontSize: 14, lineHeight: 20 }}>
+            {next ? `Sıradaki rozet: ${next.name}` : 'Bütün rozetler sende!'}
+          </Body>
         </View>
       </View>
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${(SCORE / MAX) * 100}%` }]} />
+      <View style={styles.track} accessibilityLabel={next ? `${next.name} için ${target} puan gerekir` : 'Tüm rozetler alındı'}>
+        <View style={[styles.fill, { width: `${progress * 100}%` }]} />
+      </View>
+      {next ? (
+        <Body style={{ fontSize: 13, marginTop: 6 }}>
+          {next.minScore > stats.score ? `${next.name} için ${next.minScore - stats.score} puan daha.` : `Puan yeterli; ${next.name} için diğer koşul eksik.`}
+        </Body>
+      ) : null}
+
+      <View style={styles.stats}>
+        <Stat n={stats.kept} label="Geldi" />
+        <Stat n={stats.broke} label="Gelmedi" />
+        <Stat n={stats.organized} label="Düzenledi" />
+        <Stat n={stats.invited} label="Davet" />
       </View>
 
-      <Body lead style={{ marginTop: 20 }}>
-        Sözünü tuttukça puanın artar. Davet edenler, gelecek kişinin güvenilir olduğunu bilir.
-      </Body>
+      <H2>Rozetler</H2>
+      <BadgeList stats={stats} showConditions />
 
-      <H2>Puan nasıl kazanılır?</H2>
-      {RULES.map(([text, pts]) => (
+      <H2>En çok düzenleyenler</H2>
+      {rankList(topOrganizers(history), 'etkinlik')}
+
+      <H2>En çok katılanlar</H2>
+      {rankList(topAttendees(history, 5, now), 'katılım')}
+
+      <H2>Puan nasıl değişir?</H2>
+      <Body style={{ marginBottom: 6 }}>Herkes {SCORE_RULES.start} puanla başlar.</Body>
+      {RULES.map(([text, n]) => (
         <View key={text} style={styles.rule}>
           <Text style={styles.ruleText}>{text}</Text>
-          <Text style={[styles.pts, { color: pts > 0 ? Brand.yellow : Brand.danger }]}>
-            {pts > 0 ? `+${pts}` : `−${Math.abs(pts)}`}
-          </Text>
+          <Text style={[styles.pts, { color: n > 0 ? Brand.yellow : n < 0 ? Brand.danger : Brand.textMuted }]}>{pts(n)}</Text>
         </View>
       ))}
     </Screen>
+  );
+}
+
+function Stat({ n, label }: { n: number; label: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statN} maxFontSizeMultiplier={1.2}>
+        {n}
+      </Text>
+      <Text style={styles.statL} maxFontSizeMultiplier={1.2}>
+        {label}
+      </Text>
+    </View>
   );
 }
 
@@ -63,9 +119,13 @@ const styles = StyleSheet.create({
   },
   score: { fontFamily: BrandFonts.heading, fontSize: 42, lineHeight: 48, color: Brand.yellow },
   scoreMax: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
-  level: { fontFamily: BrandFonts.heading, fontSize: 30, color: Brand.text, marginTop: 4 },
+  level: { fontFamily: BrandFonts.heading, fontSize: 28, lineHeight: 34, color: Brand.text, marginTop: 4 },
   track: { height: 8, borderRadius: 4, backgroundColor: Brand.surfaceRaised, marginTop: 18, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: Brand.yellow },
+  stats: { flexDirection: 'row', gap: 8, marginTop: 18 },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line },
+  statN: { fontFamily: BrandFonts.heading, fontSize: 22, color: Brand.text },
+  statL: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
   rule: {
     minHeight: 56,
     flexDirection: 'row',
