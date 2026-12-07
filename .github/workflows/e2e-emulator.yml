@@ -6,7 +6,7 @@ name: Emülatör testi (E2E)
 on:
   workflow_dispatch:
   push:
-    branches: ["claude/project-thread-rzb920"]
+    branches: ["claude/project-thread-rzb920", "claude/project-thread-9oi50u"]
 
 concurrency:
   group: e2e-${{ github.ref }}

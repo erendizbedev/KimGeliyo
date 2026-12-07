@@ -44,7 +44,7 @@ adb exec-out screencap -p > "$OUT/ekranlar/00-ilk-acilis-ham.png"
 echo "Kapı zili açılışta çaldı (dumpsys audio state:started): $ZIL" >> "$SONUC"
 
 cd "$OUT/ekranlar"
-for f in 01-acilis 02-giris 03-menu 04-profil 05-foto 06-kalicilik 07-kayit; do
+for f in 01-acilis 02-giris 03-menu 04-profil 05-foto 08-etkinlik 09-arkadaslar 06-kalicilik 07-kayit; do
   if maestro test "$FLOWS/$f.yaml" > "$OUT/$f.log" 2>&1; then
     echo "$f: GEÇTİ" >> "$SONUC"
   else

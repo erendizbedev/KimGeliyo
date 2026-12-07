@@ -105,6 +105,7 @@ export default function NewEventScreen() {
           onPress={() => setSheet('where')}
         />
         <TextRow
+          testID="etkinlik-baslik"
           icon="type"
           label="Başlık"
           value={title}
