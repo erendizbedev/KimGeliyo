@@ -1,0 +1,53 @@
+appId: com.kimgeliyo.app
+---
+# 5 hatalı şifreden sonra bekleme (30 sn)
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-cikis"
+- extendedWaitUntil:
+    visible: "Giriş yap"
+    timeout: 15000
+- tapOn: "Giriş yap"
+- tapOn:
+    id: "giris-kullanici"
+- inputText: "fambo"
+- tapOn:
+    id: "giris-sifre"
+- inputText: "yanlis999"
+- hideKeyboard
+- repeat:
+    times: 6
+    commands:
+      - tapOn:
+          id: "giris-gonder"
+      - extendedWaitUntil:
+          visible: "BEKLEME"
+          timeout: 2500
+          optional: true
+- extendedWaitUntil:
+    visible: "Çok fazla hatalı deneme.*"
+    timeout: 10000
+- takeScreenshot: 100-cok-fazla-deneme
+# Doğru şifre de bekleme bitene kadar kabul edilmez
+- tapOn:
+    id: "giris-sifre"
+- eraseText: 20
+- inputText: "admin123"
+- hideKeyboard
+- tapOn:
+    id: "giris-gonder"
+- extendedWaitUntil:
+    visible: "Çok fazla hatalı deneme.*"
+    timeout: 5000
+- takeScreenshot: 101-dogru-sifre-beklemede
+- extendedWaitUntil:
+    visible: "BEKLEME"
+    timeout: 35000
+    optional: true
+- tapOn:
+    id: "giris-gonder"
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Fambo,.*"
+    timeout: 20000
+- takeScreenshot: 102-bekleme-sonrasi-giris

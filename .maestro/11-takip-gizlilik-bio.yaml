@@ -1,0 +1,110 @@
+appId: com.kimgeliyo.app
+---
+# Profil: burç rozeti (fambo = Aslan), bio yaz, gizli/herkese açık ayarı
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-profil"
+- extendedWaitUntil:
+    visible:
+      id: "profil-duzenle"
+    timeout: 10000
+- assertVisible: "Aslan"
+- tapOn:
+    id: "profil-duzenle"
+- scrollUntilVisible:
+    element:
+      id: "profil-bio"
+    direction: DOWN
+    timeout: 5000
+- tapOn:
+    id: "profil-bio"
+- inputText: "Hali saha ve kahve sever"
+- hideKeyboard
+- takeScreenshot: 70-profil-bio-duzenle
+- scrollUntilVisible:
+    element:
+      id: "profil-kaydet"
+    direction: DOWN
+    timeout: 5000
+- tapOn:
+    id: "profil-kaydet"
+- extendedWaitUntil:
+    visible: "Profil kaydedildi."
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "profil-bio-metin"
+    direction: UP
+    timeout: 5000
+- assertVisible: "Hali saha ve kahve sever"
+- takeScreenshot: 71-profil-bio-burc
+- scrollUntilVisible:
+    element:
+      id: "gizlilik-private"
+    direction: DOWN
+    timeout: 5000
+- tapOn:
+    id: "gizlilik-private"
+- assertVisible: "Başkaları yalnızca adını.*"
+- takeScreenshot: 72-profil-gizli-secildi
+- tapOn:
+    id: "gizlilik-public"
+- assertVisible: "Herkes profilini.*"
+# Açık profil: Ayşe -> burç, bio, puan, rozet, Takip et
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-arkadaslar"
+- waitForAnimationToEnd
+- tapOn: "Ayşe Yılmaz.*"
+- extendedWaitUntil:
+    visible:
+      id: "takip-butonu"
+    timeout: 5000
+- assertVisible:
+    id: "profil-puan"
+- assertVisible:
+    id: "kisi-burc"
+- assertVisible: "Rozetler"
+- takeScreenshot: 73-acik-profil-takip-oncesi
+- tapOn:
+    id: "takip-butonu"
+- extendedWaitUntil:
+    visible: "Takiptesin ✓"
+    timeout: 5000
+- takeScreenshot: 74-takip-edildi
+# Üst çubuk geri tuşu -> Arkadaşlar
+- tapOn:
+    id: "geri"
+- extendedWaitUntil:
+    visible: "Arkadaşların.*"
+    timeout: 5000
+- assertVisible: ".*Takiptesin.*"
+- takeScreenshot: 75-arkadaslar-takiptesin
+# Gizli profil: Elif -> yalnızca ad + foto + Takip et (onaysız)
+- tapOn: "Elif Şahin.*"
+- extendedWaitUntil:
+    visible:
+      id: "gizli-profil"
+    timeout: 5000
+- assertNotVisible:
+    id: "profil-puan"
+- assertNotVisible:
+    id: "kisi-burc"
+- assertNotVisible:
+    id: "kisi-bio"
+- takeScreenshot: 76-gizli-profil
+- tapOn:
+    id: "takip-butonu"
+- extendedWaitUntil:
+    visible: "Takiptesin ✓"
+    timeout: 5000
+- assertVisible:
+    id: "gizli-profil"
+- takeScreenshot: 77-gizli-profil-takip
+- tapOn:
+    id: "geri"
+- extendedWaitUntil:
+    visible: "Arkadaşların.*"
+    timeout: 5000

@@ -34,12 +34,44 @@ appId: com.kimgeliyo.app
 - eraseText: 10
 - inputText: "deneme1234"
 - hideKeyboard
+# Doğum tarihi -> burç (15 Ocak 1995 = Oğlak)
+- scrollUntilVisible:
+    element:
+      id: "kayit-dogum"
+    direction: DOWN
+    timeout: 5000
+- tapOn:
+    id: "kayit-dogum"
+- extendedWaitUntil:
+    visible:
+      id: "dogum-ozet"
+    timeout: 5000
+- tapOn: "1990'ler"
+- tapOn:
+    id: "dogum-yil-1995"
+- tapOn: "Oca(k)?"
+- tapOn: "15"
+- assertVisible: ".*Oğlak.*"
+- takeScreenshot: 60-dogum-tarihi-secici
+- tapOn: "Tamam"
+- waitForAnimationToEnd
+- takeScreenshot: 61-kayit-dogum-dolu
 - tapOn:
     id: "kayit-gonder"
 - extendedWaitUntil:
     visible: "(?s)Merhaba Deneme,.*"
     timeout: 20000
 - takeScreenshot: 20-kayit-sonrasi-ana-ekran
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-profil"
+- extendedWaitUntil:
+    visible:
+      id: "profil-duzenle"
+    timeout: 10000
+- assertVisible: "Oğlak"
+- takeScreenshot: 62-yeni-hesap-profil-burc
 - stopApp
 - launchApp
 - extendedWaitUntil:

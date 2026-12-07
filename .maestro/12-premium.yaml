@@ -1,0 +1,26 @@
+appId: com.kimgeliyo.app
+---
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-premium"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Premium'a geç"
+    timeout: 5000
+- takeScreenshot: 80-premium
+- tapOn:
+    text: "(YILLIK|Yıllık plan.*)"
+    optional: true
+- tapOn: "Premium'a geç"
+- extendedWaitUntil:
+    visible: "Yakında"
+    timeout: 5000
+- takeScreenshot: 81-premium-yakinda
+- scroll
+- takeScreenshot: 82-premium-asagi
+# Üst çubuk geri tuşu: menüden açılan sayfada geçmiş yoksa ana ekrana döner
+- tapOn:
+    id: "geri"
+- waitForAnimationToEnd
+- takeScreenshot: 83-premium-geri

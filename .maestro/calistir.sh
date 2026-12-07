@@ -3,6 +3,8 @@
 # her adımın ekran görüntüsünü, logcat'i ve sonuç özetini e2e-sonuc/ altına yazar.
 set -u
 APK="$1"
+# İsteğe bağlı: eski sürüm APK'sı (güncelleme kurulumu testi için)
+OLD_APK="${2:-}"
 OUT="$(pwd)/e2e-sonuc"
 FLOWS="$(cd "$(dirname "$0")" && pwd)"
 PKG=com.kimgeliyo.app
@@ -35,6 +37,40 @@ anr_kapat
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
+# Saat ileri alma (etkinlik başlangıcı testi) için root adb (google_apis imajında var).
+adb root >/dev/null 2>&1 || true
+sleep 3
+adb wait-for-device
+
+calis() {
+  local f="$1"
+  anr_kapat
+  if maestro test "$FLOWS/$f.yaml" > "$OUT/$f.log" 2>&1; then
+    echo "$f: GEÇTİ" >> "$SONUC"
+  else
+    echo "$f: KALDI (ayrıntı: $f.log)" >> "$SONUC"
+    adb exec-out screencap -p > "$OUT/ekranlar/HATA-$f.png"
+  fi
+}
+
+# GÜNCELLEME KURULUMU: eski sürümü kur, veri oluştur, yeni sürümü üstüne kur (veri silinmeden).
+if [ -n "$OLD_APK" ] && [ -f "$OLD_APK" ]; then
+  if adb install "$OLD_APK" >/dev/null 2>&1; then
+    echo "Eski sürüm kuruldu: $(adb shell dumpsys package $PKG | grep -m1 versionName | tr -d ' \r')" >> "$SONUC"
+    (cd "$OUT/ekranlar" && calis 00a-eski-surum)
+    if adb install -r "$APK" > "$OUT/guncelleme-kurulum.log" 2>&1; then
+      echo "Güncelleme kurulumu (install -r, veri korunarak): tamam -> $(adb shell dumpsys package $PKG | grep -m1 versionName | tr -d ' \r')" >> "$SONUC"
+      (cd "$OUT/ekranlar" && calis 00b-guncelleme)
+    else
+      echo "Güncelleme kurulumu BAŞARISIZ: $(tail -1 "$OUT/guncelleme-kurulum.log")" >> "$SONUC"
+    fi
+  else
+    echo "Eski sürüm kurulamadı (güncelleme testi atlandı)" >> "$SONUC"
+  fi
+else
+  echo "Eski sürüm APK verilmedi (güncelleme testi atlandı)" >> "$SONUC"
+fi
+
 adb install -r "$APK" || { echo "KURULUM BAŞARISIZ" >> "$SONUC"; exit 1; }
 echo "Kurulum: tamam" >> "$SONUC"
 
@@ -66,14 +102,20 @@ anr_kapat
 echo "Kapı zili açılışta çaldı (dumpsys audio state:started): $ZIL" >> "$SONUC"
 
 cd "$OUT/ekranlar"
-for f in 01-acilis 02-giris 03-menu 04-profil 05-foto 08-etkinlik 09-arkadaslar 10-sosyal-puan 06-kalicilik 07-kayit; do
-  anr_kapat
-  if maestro test "$FLOWS/$f.yaml" > "$OUT/$f.log" 2>&1; then
-    echo "$f: GEÇTİ" >> "$SONUC"
-  else
-    echo "$f: KALDI (ayrıntı: $f.log)" >> "$SONUC"
-    adb exec-out screencap -p > "$OUT/ekranlar/HATA-$f.png"
-  fi
+for f in 01-acilis 02-giris 03-menu 04-profil 05-foto 08-etkinlik 09-arkadaslar 10-sosyal-puan 11-takip-gizlilik-bio 12-premium; do
+  calis "$f"
+done
+
+# Etkinlik başlangıcı: cihaz saatini 2 gün ileri al (oluşturulan etkinlik yarın).
+adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
+YENI=$(date -u -d '+2 days' +%m%d%H%M%Y.%S)
+if adb shell date "$YENI" >/dev/null 2>&1 || adb shell su 0 date "$YENI" >/dev/null 2>&1; then
+  echo "Cihaz saati 2 gün ileri alındı: $(adb shell date | tr -d '\r')" >> "$SONUC"
+else
+  echo "Cihaz saati değiştirilemedi (14-kapanis kalabilir)" >> "$SONUC"
+fi
+for f in 14-kapanis 06-kalicilik 07-kayit 15-hatali-sifre; do
+  calis "$f"
 done
 
 # Maestro ekran görüntülerini akış klasörüne yazar: topla.

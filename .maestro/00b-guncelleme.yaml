@@ -1,0 +1,30 @@
+appId: com.kimgeliyo.app
+---
+# GÜNCELLEME TESTİ 2/2: v0.5 eski sürümün üstüne kuruldu (veri silinmedi).
+# Oturum açık kalmalı, eski etkinlik açılmalı, deneme hesabına doğum tarihi (Aslan) eklenmiş olmalı.
+- launchApp
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Fambo,.*"
+    timeout: 30000
+- takeScreenshot: 51-v05-guncelleme-sonrasi-ana
+- assertVisible: "Eski surum etkinligi"
+- tapOn: "Eski surum etkinligi"
+- extendedWaitUntil:
+    visible: "\\d+ kişiye bildirim gönderildi"
+    timeout: 10000
+- takeScreenshot: 52-v05-eski-etkinlik-acildi
+- tapOn:
+    id: "geri"
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Fambo,.*"
+    timeout: 10000
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-profil"
+- extendedWaitUntil:
+    visible:
+      id: "profil-duzenle"
+    timeout: 10000
+- assertVisible: "Aslan"
+- takeScreenshot: 53-v05-profil-burc-gocu

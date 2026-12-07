@@ -6,7 +6,7 @@ name: Emülatör testi (E2E)
 on:
   workflow_dispatch:
   push:
-    branches: ["claude/project-thread-rzb920", "claude/project-thread-9oi50u"]
+    branches: ["claude/project-thread-rzb920", "claude/project-thread-9oi50u", "claude/project-thread-vx1ioc"]
 
 concurrency:
   group: e2e-${{ github.ref }}
@@ -18,7 +18,7 @@ permissions:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     env:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -91,6 +91,12 @@ jobs:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
+      # Güncelleme kurulumu testi: önceki sürümün (v0.4, e2e-8-1) test APK'sı.
+      - name: Eski sürümü indir (v0.4)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download e2e-8-1 -p KimGeliyo-test.apk -O eski-v04.apk || echo "eski sürüm indirilemedi"
+
       - name: Emülatörde test et
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -100,7 +106,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash .maestro/calistir.sh "$PWD/KimGeliyo-test.apk"
+          script: bash .maestro/calistir.sh "$PWD/KimGeliyo-test.apk" "$PWD/eski-v04.apk"
 
       - name: Sonuçları paketle
         if: always()

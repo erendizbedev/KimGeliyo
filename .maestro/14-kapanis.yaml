@@ -1,0 +1,90 @@
+appId: com.kimgeliyo.app
+---
+# Saat 2 gün ileri alındı: "Cumartesi mac" başladı. Yoklama, kapanış, tepki ve yorum.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Fambo,.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*Cumartesi mac.*başladı"
+    timeout: 10000
+- takeScreenshot: 90-baslangic-bildirimi-ana
+- tapOn: ".*Cumartesi mac.*başladı"
+- extendedWaitUntil:
+    visible: "Etkinlik başladı.*"
+    timeout: 10000
+- takeScreenshot: 91-etkinlik-basladi
+- scrollUntilVisible:
+    element: "Geliyor"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: "Geliyor"
+    index: 0
+- tapOn:
+    text: "Geliyor"
+    index: 0
+- tapOn:
+    text: "Geliyor"
+    index: 0
+- scrollUntilVisible:
+    element: "Gelmedi"
+    direction: UP
+    timeout: 10000
+- tapOn:
+    text: "Gelmedi"
+    index: 0
+- takeScreenshot: 92-yoklama
+- scrollUntilVisible:
+    element: "Etkinliği kapat.*"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Etkinliği kapat.*"
+- extendedWaitUntil:
+    visible: "Evet, kapat"
+    timeout: 5000
+- takeScreenshot: 93-kapatma-onayi
+- tapOn: "Evet, kapat"
+- scrollUntilVisible:
+    element: "Etkinlik kapandı. Puanlar işlendi."
+    direction: UP
+    timeout: 10000
+- takeScreenshot: 94-etkinlik-kapandi
+- scrollUntilVisible:
+    element: "Kalp.*"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Kalp.*"
+- extendedWaitUntil:
+    visible: "Kalp · 1"
+    timeout: 5000
+- takeScreenshot: 95-tepki-kalp
+- scrollUntilVisible:
+    element: "(Yorum yaz.*|Yorum)"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "(Yorum yaz.*|Yorum)"
+- inputText: "Harika macti"
+- hideKeyboard
+- tapOn: "Yorumu gönder"
+- extendedWaitUntil:
+    visible: "Harika macti"
+    timeout: 5000
+- takeScreenshot: 96-yorum-eklendi
+- tapOn:
+    id: "geri"
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Fambo,.*"
+    timeout: 10000
+- assertNotVisible: ".*Cumartesi mac.*başladı"
+# Puan kapanışta işlendi: Sosyal Puan sayfası
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-sosyal-puan"
+- extendedWaitUntil:
+    visible:
+      id: "sosyal-puan-deger"
+    timeout: 5000
+- takeScreenshot: 97-kapanis-sonrasi-sosyal-puan
