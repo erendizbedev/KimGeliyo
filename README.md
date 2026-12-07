@@ -66,4 +66,4 @@ npm run android    # Bağlı cihaz/emülatörde derleyip çalıştırır
 
 ## Not
 
-Release APK şu an Expo şablonunun debug anahtarıyla imzalanır; cihaza kurulup denenebilir. Google Play'e yüklemek için ayrı bir yükleme anahtarı (keystore) gerekir.
+APK, depo ayarlarında şu GitHub Secrets tanımlıysa yükleme anahtarıyla imzalanır: `KEYSTORE_BASE64`, `KEY_ALIAS`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD`. Tanımlı değilse deneme (debug) anahtarıyla imzalanır. Anahtar dosyası depoda tutulmaz. Güncellemelerin telefona üstüne kurulabilmesi için her sürüm aynı anahtarla imzalanmalıdır.
