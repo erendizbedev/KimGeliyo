@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kim Geliyo!",
     "slug": "kimgeliyo",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kimgeliyo",
@@ -16,7 +16,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.kimgeliyo.app",
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
       "output": "single",
@@ -52,7 +52,17 @@
           "microphonePermission": false
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "useLegacyPackaging": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

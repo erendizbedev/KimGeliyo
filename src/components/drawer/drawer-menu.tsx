@@ -8,6 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { useAuth } from '@/lib/auth';
 
+const APP_VERSION = Constants.expoConfig?.version ?? '';
+
 const DRAWER_WIDTH = 312;
 
 type DrawerCtx = { open: () => void; close: () => void; isOpen: boolean };
@@ -144,7 +146,7 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
             <Image source={require('@/assets/images/menu-icons/logout.png')} style={styles.footIcon} tintColor={Brand.textMuted} />
             <Text style={styles.footText}>Çıkış yap</Text>
           </Pressable>
-          <Text style={styles.footText}>v{Constants.expoConfig?.version ?? ''}</Text>
+          <Text style={styles.footText}>v{APP_VERSION}</Text>
         </View>
       </Animated.View>
     </View>

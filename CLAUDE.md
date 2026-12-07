@@ -1,0 +1,38 @@
+# Kim Geliyo! — Proje Rehberi
+
+## Amaç
+Kullanıcı organizasyon, buluşma, davet ve ev misafirliği oluşturur; takip ettiği kişileri davet eder.
+Davetli linkle "Katılacağım" ya da "Katılamayacağım" (mazeretli) yanıtı verir; link WhatsApp/sosyal medyada paylaşılır.
+Katılanların profilinde geri sayım görünür, buluşmadan önce hatırlatma gider. Geçmiş buluşmalar profilde zaman akışında durur.
+
+## Teknoloji
+- Expo SDK 58, React Native 0.88, React 19.3, TypeScript, Expo Router (`src/app/`)
+- Yerel hesap: `src/lib/local-auth-service.ts` (AuthService arayüzü `auth-service.ts`), veri expo-sqlite kv-store. Deneme hesabı: fambo / admin123
+- Supabase yok. `android/` depoda yok; `expo prebuild` ile üretilir.
+
+## Klasörler
+- `src/app/(auth)` giriş, kayıt, telefon · `src/app/(app)` giriş sonrası (çekmece menü `_layout.tsx`)
+- `src/components` arayüz parçaları · `src/lib` iş mantığı, testler `src/lib/__tests__`
+- `src/constants/brand.ts`, `marka.ts` renk ve yazı tipi · `assets/` logo, ikon, ses, yazı tipleri
+
+## Marka
+Siyah `#0B0B0B`, koyu sarı `#F2B705`. Başlık: Anton, metin: Inter.
+
+## Komutlar
+- `npm run check` = typecheck + lint + test (CI'da da çalışır)
+- `npm run build:apk` yerel APK (Android SDK gerekir)
+- Paket ekleme: `npx expo install <paket>` (bulut ortamında `EXPO_OFFLINE=1` ile)
+
+## Kurallar
+- Küçük, tek konulu PR; `main`'i taban al, PR'ı `main`'e aç; CI yeşilse birleştir.
+- Gizli anahtar, şifre, keystore depoya girmez. İmza anahtarı: `/mnt/project-files/imza/`. Her sürüm aynı anahtarla imzalanır.
+- Yeni sürümde `app.json` içinde `version` ve `android.versionCode` artırılır.
+- APK: GitHub Actions "Android APK" iş akışı (yalnızca arm64-v8a). Teslim edilen APK: `/mnt/project-files/apk/`.
+- Arayüz metinleri Türkçe.
+
+## Jeton tasarrufu
+- Bütün depoyu tarama; önce ilgili dosyayı hedefle, gerekeni oku.
+- Gereksiz dosya okuma/yazma yapma, aynı işi tekrarlama.
+- Uzun açıklama yok; kısa Türkçe cevap.
+- CI'ı bekleme döngüsüyle izleme; tek zamanlanmış kontrol yeterli.
+- Yalnızca hata veren testi tekrar çalıştır.

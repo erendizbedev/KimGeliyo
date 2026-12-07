@@ -19,4 +19,13 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return (oncekiCozumleyici ?? context.resolveRequest)(context, moduleName, platform);
 };
 
+// expo-sqlite web desteği (yalnızca web; Android'i etkilemez): wasm dosyası ve
+// SharedArrayBuffer için gerekli başlıklar. https://docs.expo.dev/versions/latest/sdk/sqlite/#web-setup
+config.resolver.assetExts.push('wasm');
+config.server.enhanceMiddleware = (middleware) => (req, res, next) => {
+  res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  middleware(req, res, next);
+};
+
 module.exports = config;
