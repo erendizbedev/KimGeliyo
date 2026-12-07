@@ -56,6 +56,7 @@ done
 # Maestro ekran görüntülerini akış klasörüne yazar: topla.
 find "$FLOWS" -maxdepth 1 -name '*.png' -exec mv {} "$OUT/ekranlar/" \;
 mkdir -p "$OUT/maestro-debug" && cp -r ~/.maestro/tests/* "$OUT/maestro-debug/" 2>/dev/null || true
+find "$OUT/maestro-debug" -path '*takeScreenshot*' -name '*.png' -exec cp {} "$OUT/ekranlar/" \;
 
 adb logcat -d > "$OUT/logcat.txt"
 PID_LINES=$(grep -E "FATAL EXCEPTION|ANR in $PKG|Process: $PKG|E ReactNativeJS|Fatal signal" "$OUT/logcat.txt" || true)
