@@ -24,6 +24,7 @@ import {
   type Sha256Hex,
 } from '@/lib/password';
 import { BIO_MAX, isValidUsername, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, normalizeBio, normalizeUsername } from '@/lib/validation';
+import { isValidBirthDate } from '@/lib/zodiac';
 
 /** Anahtar-değer deposu (cihazda expo-sqlite, testlerde bellek). */
 export type KeyValueStore = {
@@ -55,7 +56,7 @@ const ATTEMPTS_KEY = 'kimgeliyo.local.attempts';
 /** Hesap listesi okunamazsa ham hali buraya yedeklenir (veri sessizce kaybolmasın). */
 export const CORRUPT_BACKUP_KEY = 'kimgeliyo.local.accounts.bozuk';
 /** Yerel veri şeması sürümü. Değişince migrateAccounts'a adım eklenir. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /**
  * İlk açılışta hazır gelen deneme hesabı (kullanıcı adı "fambo").
@@ -68,6 +69,8 @@ export const SEED_ACCOUNT = {
   algo: PBKDF2_ALGO,
   iter: 10_000,
   hash: 'dbbf9a1b3cf662db135a82459b04124f59140d4cacd7e344800942393f90a884',
+  /** Örnek doğum tarihi (Aslan burcu). */
+  birth_date: '1994-08-09',
 } as const;
 
 /** Hesap yokken de aynı süre harcansın diye kullanılan sahte tuz. */
@@ -83,6 +86,7 @@ function isAccount(a: unknown): a is Account {
 /**
  * Eski şema sürümündeki hesap listesini güncel sürüme getirir.
  * v1 → v2: geçersiz kayıtları at, aynı kullanıcı adından yalnızca ilkini tut.
+ * v2 → v3: doğum tarihi alanı; deneme hesabına (fambo) örnek doğum tarihi.
  */
 export function migrateAccounts(list: unknown[], from: number): Account[] {
   let accounts = list.filter(isAccount);
@@ -95,11 +99,30 @@ export function migrateAccounts(list: unknown[], from: number): Account[] {
       return true;
     });
   }
+  if (from < 3) {
+    accounts = accounts.map((a) =>
+      a.username === SEED_ACCOUNT.username && a.birth_date === undefined ? { ...a, birth_date: SEED_ACCOUNT.birth_date } : a,
+    );
+  }
   return accounts;
 }
 
+/** Doğum tarihi girdisi: boş → null; geçersiz → hata. */
+function checkBirthDate(value: string | null | undefined, now: number): string | null {
+  if (value === null || value === undefined || value === '') return null;
+  if (!isValidBirthDate(value, now)) throw new AuthError('invalid_birth_date');
+  return value;
+}
+
 function toProfile(a: Account): Profile {
-  return { id: a.id, full_name: a.full_name, username: a.username, avatar_url: a.avatar_url, bio: a.bio ?? null };
+  return {
+    id: a.id,
+    full_name: a.full_name,
+    username: a.username,
+    avatar_url: a.avatar_url,
+    bio: a.bio ?? null,
+    birth_date: a.birth_date ?? null,
+  };
 }
 
 export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
@@ -155,6 +178,7 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
           algo: SEED_ACCOUNT.algo,
           iter: SEED_ACCOUNT.iter,
           hash: SEED_ACCOUNT.hash,
+          birth_date: SEED_ACCOUNT.birth_date,
           created_at: new Date().toISOString(),
         });
         await writeAccounts(accounts);
@@ -237,7 +261,7 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
       return startSession(account);
     },
 
-    async signUp({ fullName, username, password }: SignUpInput) {
+    async signUp({ fullName, username, password, birthDate }: SignUpInput) {
       const name = fullName.trim();
       const uname = normalizeUsername(username);
       if (!name) throw new AuthError('missing_name');
@@ -245,6 +269,7 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
       if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
         throw new AuthError('weak_password');
       }
+      const birth_date = checkBirthDate(birthDate, now());
       const accounts = await readAccounts();
       if (accounts.some((a) => a.username === uname)) throw new AuthError('username_taken');
       const account: Account = {
@@ -252,6 +277,7 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
         username: uname,
         full_name: name,
         avatar_url: null,
+        birth_date,
         ...(await createPasswordRecord(password, deps.newSalt())),
         created_at: new Date().toISOString(),
       };
@@ -286,6 +312,7 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
         if (accounts.some((a) => a.id !== userId && a.username === uname)) throw new AuthError('username_taken');
         next.username = uname;
       }
+      if (patch.birth_date !== undefined) next.birth_date = checkBirthDate(patch.birth_date, now());
       if (patch.bio !== undefined) {
         const bio = normalizeBio(patch.bio);
         if (bio.length > BIO_MAX) throw new AuthError('bio_too_long');

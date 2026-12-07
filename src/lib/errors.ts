@@ -36,6 +36,7 @@ const MESSAGES: Record<string, string> = {
   bio_too_long: 'Hakkında yazısı en fazla 150 karakter olabilir.',
   not_signed_in: 'Oturum bulunamadı. Tekrar giriş yap.',
   not_supported: 'Bu özellik henüz açık değil.',
+  invalid_birth_date: 'Geçerli bir doğum tarihi seç (bugünden sonra olamaz).',
 };
 
 /** Kimlik doğrulama hatalarını Türkçe metne çevirir. */

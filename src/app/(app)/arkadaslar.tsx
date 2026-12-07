@@ -1,13 +1,13 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader, Body, H1, Screen } from "@/components/drawer/brand-ui";
-import { FriendAvatar } from "@/components/kimgeliyo/friend-avatar";
-import { BadgeChips, openPerson } from "@/components/kimgeliyo/person";
-import { Brand, BrandFonts } from "@/constants/brand";
-import { useFollow } from "@/lib/follow-context";
-import { useKimGeliyo } from "@/lib/kimgeliyo-context";
-import { useNow } from "@/hooks/use-now";
-import { personStats } from "@/lib/badges";
+import { AppHeader, Body, H1, Screen } from '@/components/drawer/brand-ui';
+import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
+import { BadgeChips, openPerson } from '@/components/kimgeliyo/person';
+import { Brand, BrandFonts } from '@/constants/brand';
+import { useFollow } from '@/lib/follow-context';
+import { useKimGeliyo } from '@/lib/kimgeliyo-context';
+import { useNow } from '@/hooks/use-now';
+import { personStats } from '@/lib/badges';
 
 export default function FriendsScreen() {
   const { friends, history, loading } = useKimGeliyo();
@@ -16,13 +16,8 @@ export default function FriendsScreen() {
   return (
     <Screen header={<AppHeader title="KimGeliyo" accent="?" />}>
       <H1 accent={`${friends.length} kişi`}>Arkadaşların</H1>
-      <Body style={{ marginTop: 6, marginBottom: 10 }}>
-        Puan, sözünü tutmaya göre değişir. Profili açmak ve takip etmek için
-        kişiye dokun.
-      </Body>
-      {!friends.length ? (
-        <Body>{loading ? "Yükleniyor…" : "Henüz arkadaşın yok."}</Body>
-      ) : null}
+      <Body style={{ marginTop: 6, marginBottom: 10 }}>Puan, sözünü tutmaya göre değişir. Profili açmak ve takip etmek için kişiye dokun.</Body>
+      {!friends.length ? <Body>{loading ? 'Yükleniyor…' : 'Henüz arkadaşın yok.'}</Body> : null}
       {friends.map((f) => {
         const s = personStats(f.id, history, now);
         const p = person(f.id);
@@ -32,34 +27,21 @@ export default function FriendsScreen() {
             testID={`arkadas-${f.username}`}
             onPress={() => openPerson(f.id)}
             accessibilityRole="button"
-            accessibilityLabel={
-              p.canSeeDetails
-                ? `${f.full_name}, ${s.score} puan. Profili aç`
-                : `${f.full_name}, gizli profil. Profili aç`
-            }
-            style={({ pressed }) => [
-              styles.row,
-              pressed && { backgroundColor: Brand.surfaceRaised },
-            ]}
-          >
+            accessibilityLabel={p.canSeeDetails ? `${f.full_name}, ${s.score} puan. Profili aç` : `${f.full_name}, gizli profil. Profili aç`}
+            style={({ pressed }) => [styles.row, pressed && { backgroundColor: Brand.surfaceRaised }]}>
             <FriendAvatar look={f.avatar} size={48} />
             <View style={{ flex: 1 }}>
               <Text style={styles.name} numberOfLines={1}>
                 {f.full_name}
               </Text>
               <Text style={styles.sub} numberOfLines={1}>
-                {p.canSeeDetails
-                  ? `@${f.username} · ${f.city}`
-                  : "🔒 Gizli profil"}
-                {p.iFollow ? " · Takiptesin" : ""}
+                {p.canSeeDetails ? `@${f.username} · ${f.city}` : '🔒 Gizli profil'}
+                {p.iFollow ? ' · Takiptesin' : ''}
               </Text>
               {p.canSeeDetails ? <BadgeChips stats={s} /> : null}
             </View>
             {p.canSeeDetails ? (
-              <View
-                style={styles.score}
-                accessibilityLabel={`Sosyal puan ${s.score}`}
-              >
+              <View style={styles.score} accessibilityLabel={`Sosyal puan ${s.score}`}>
                 <Text style={styles.scoreN} maxFontSizeMultiplier={1.2}>
                   {s.score}
                 </Text>
@@ -77,8 +59,8 @@ export default function FriendsScreen() {
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 12,
     minHeight: 72,
     paddingVertical: 8,
@@ -94,7 +76,7 @@ const styles = StyleSheet.create({
   },
   score: {
     minWidth: 56,
-    alignItems: "center",
+    alignItems: 'center',
     backgroundColor: Brand.yellowSoft,
     borderRadius: 12,
     paddingVertical: 6,

@@ -64,6 +64,18 @@ describe('demo arkadaşlar', () => {
   });
 });
 
+describe('demo arkadaş doğum tarihi', () => {
+  it('doğum tarihi olmadan kaydedilmiş eski demo listesine örnek tarih eklenir', async () => {
+    const store = memoryStore();
+    const old = DEMO_FRIENDS.map(({ birth_date: _b, ...rest }) => rest);
+    await store.setItem('kimgeliyo.friends.u1', JSON.stringify([...old, { ...old[0], id: 'baska' }]));
+    const svc = createKimGeliyoService({ store, newId: () => 'x', now: () => NOW });
+    const list = await svc.listFriends('u1', 'fambo');
+    expect(list[0].birth_date).toBe(DEMO_FRIENDS[0].birth_date);
+    expect(list[25].birth_date).toBeUndefined();
+  });
+});
+
 describe('etkinlik', () => {
   it('denetim hataları', () => {
     expect(validateEvent(input({ reason: 'yok' }), NOW)).toBe('reason');

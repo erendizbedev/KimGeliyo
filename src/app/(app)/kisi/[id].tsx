@@ -1,31 +1,17 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { router, useLocalSearchParams } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import {
-  AppHeader,
-  Body,
-  H2,
-  Label,
-  Screen,
-} from "@/components/drawer/brand-ui";
-import { BadgeList, usePeople } from "@/components/kimgeliyo/person";
-import {
-  FollowButton,
-  FollowStats,
-  PrivateNotice,
-} from "@/components/takip/takip-ui";
-import { Brand, BrandFonts } from "@/constants/brand";
-import { useNow } from "@/hooks/use-now";
-import {
-  HISTORY_LABELS,
-  personHistory,
-  type HistoryStatus,
-} from "@/lib/activity";
-import { personStats } from "@/lib/badges";
-import { formatEventDate } from "@/lib/date-utils";
-import { findReason } from "@/lib/event-reasons";
-import { useFollow } from "@/lib/follow-context";
-import { useKimGeliyo } from "@/lib/kimgeliyo-context";
+import { AppHeader, Body, H2, Label, Screen } from '@/components/drawer/brand-ui';
+import { BadgeList, usePeople } from '@/components/kimgeliyo/person';
+import { FollowButton, FollowStats, PrivateNotice } from '@/components/takip/takip-ui';
+import { Brand, BrandFonts } from '@/constants/brand';
+import { useNow } from '@/hooks/use-now';
+import { HISTORY_LABELS, personHistory, type HistoryStatus } from '@/lib/activity';
+import { personStats } from '@/lib/badges';
+import { formatEventDate } from '@/lib/date-utils';
+import { findReason } from '@/lib/event-reasons';
+import { useFollow } from '@/lib/follow-context';
+import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 
 const STATUS_COLOR: Record<HistoryStatus, string> = {
   organized: Brand.yellow,
@@ -44,13 +30,13 @@ export default function PersonScreen() {
   const { history, events, loading, friendById } = useKimGeliyo();
   const { person: followView, toggleFollow } = useFollow();
   const people = usePeople();
-  const person = people(String(id ?? ""));
+  const person = people(String(id ?? ''));
   const now = useNow(60_000);
 
   if (!person) {
     return (
       <Screen header={<AppHeader title="Profil" />}>
-        <Body>{loading ? "Yükleniyor…" : "Kişi bulunamadı."}</Body>
+        <Body>{loading ? 'Yükleniyor…' : 'Kişi bulunamadı.'}</Body>
       </Screen>
     );
   }
@@ -68,25 +54,20 @@ export default function PersonScreen() {
         {person.avatar(84)}
         <View style={{ flex: 1 }}>
           <Text style={styles.name} numberOfLines={2} testID="kisi-ad">
-            {person.name.toLocaleUpperCase("tr")}
+            {person.name.toLocaleUpperCase('tr')}
           </Text>
           {canSee && person.username ? (
             <Text style={styles.user}>
               @{person.username}
-              {friend?.city ? ` · ${friend.city}` : ""}
+              {friend?.city ? ` · ${friend.city}` : ''}
             </Text>
           ) : null}
+          {/* Burç, gizli profilde diğer ayrıntılarla birlikte gizlenir. */}
+          <ZodiacBadge birthDate={canSee ? (friend?.birth_date ?? null) : null} testID="kisi-burc" />
         </View>
         {canSee ? (
-          <View
-            style={styles.score}
-            accessibilityLabel={`Sosyal puan ${stats.score}`}
-          >
-            <Text
-              testID="profil-puan"
-              style={styles.scoreN}
-              maxFontSizeMultiplier={1.2}
-            >
+          <View style={styles.score} accessibilityLabel={`Sosyal puan ${stats.score}`}>
+            <Text testID="profil-puan" style={styles.scoreN} maxFontSizeMultiplier={1.2}>
               {stats.score}
             </Text>
             <Text style={styles.scoreL}>puan</Text>
@@ -100,14 +81,9 @@ export default function PersonScreen() {
       ) : null}
       {p ? (
         <View style={styles.follow}>
-          {p.followsMe && canSee ? (
-            <Text style={styles.tag}>Seni takip ediyor</Text>
-          ) : null}
+          {p.followsMe && canSee ? <Text style={styles.tag}>Seni takip ediyor</Text> : null}
           {canSee ? <FollowStats counts={p.counts} /> : null}
-          <FollowButton
-            following={p.iFollow}
-            onPress={() => toggleFollow(person.id)}
-          />
+          <FollowButton following={p.iFollow} onPress={() => toggleFollow(person.id)} />
         </View>
       ) : null}
 
@@ -119,10 +95,7 @@ export default function PersonScreen() {
             <Stat n={stats.organized} label="Düzenledi" />
             <Stat n={stats.kept} label="Katıldı" />
             <Stat n={stats.broke} label="Gelmedi" />
-            <Stat
-              n={stats.declinedWithExcuse + stats.declinedNoExcuse}
-              label="Katılmadı"
-            />
+            <Stat n={stats.declinedWithExcuse + stats.declinedNoExcuse} label="Katılmadı" />
           </View>
 
           <H2>Rozetler</H2>
@@ -132,11 +105,11 @@ export default function PersonScreen() {
           {!items.length ? <Body>Henüz organizasyon yok.</Body> : null}
           {items.map(({ event: e, status, excuse }) => {
             const reason = findReason(e.reason);
-            const by = status === "organized" ? null : people(e.ownerId)?.name;
+            const by = status === 'organized' ? null : people(e.ownerId)?.name;
             const open = ownIds.has(e.id)
               ? () =>
                   router.push({
-                    pathname: "/etkinlik/[id]",
+                    pathname: '/etkinlik/[id]',
                     params: { id: e.id },
                   })
               : undefined;
@@ -146,12 +119,8 @@ export default function PersonScreen() {
                 onPress={open}
                 disabled={!open}
                 accessibilityLabel={`${e.title}, ${formatEventDate(e.startsAt)}, ${HISTORY_LABELS[status]}`}
-                style={({ pressed }) => [
-                  styles.item,
-                  pressed && { backgroundColor: Brand.surfaceRaised },
-                ]}
-              >
-                <Text style={styles.emoji}>{reason?.emoji ?? "✨"}</Text>
+                style={({ pressed }) => [styles.item, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+                <Text style={styles.emoji}>{reason?.emoji ?? '✨'}</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.title} numberOfLines={1}>
                     {e.title}
@@ -164,15 +133,13 @@ export default function PersonScreen() {
                       Düzenleyen: {by}
                     </Text>
                   ) : null}
-                  {excuse && status === "excused" ? (
+                  {excuse && status === 'excused' ? (
                     <Text style={styles.sub} numberOfLines={1}>
                       Mazeret: {excuse}
                     </Text>
                   ) : null}
                 </View>
-                <Text style={[styles.status, { color: STATUS_COLOR[status] }]}>
-                  {HISTORY_LABELS[status]}
-                </Text>
+                <Text style={[styles.status, { color: STATUS_COLOR[status] }]}>{HISTORY_LABELS[status]}</Text>
               </Pressable>
             );
           })}
@@ -199,7 +166,7 @@ function Stat({ n, label }: { n: number; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12 },
   name: {
     fontFamily: BrandFonts.heading,
     fontSize: 26,
@@ -214,7 +181,7 @@ const styles = StyleSheet.create({
   },
   score: {
     minWidth: 72,
-    alignItems: "center",
+    alignItems: 'center',
     backgroundColor: Brand.yellowSoft,
     borderRadius: 16,
     paddingVertical: 8,
@@ -229,7 +196,7 @@ const styles = StyleSheet.create({
     color: Brand.text,
     marginTop: 12,
   },
-  follow: { alignItems: "flex-start", gap: 8, marginTop: 12 },
+  follow: { alignItems: 'flex-start', gap: 8, marginTop: 12 },
   tag: {
     fontFamily: BrandFonts.body,
     fontSize: 12,
@@ -239,10 +206,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  stats: { flexDirection: "row", gap: 8, marginTop: 18 },
+  stats: { flexDirection: 'row', gap: 8, marginTop: 18 },
   stat: {
     flex: 1,
-    alignItems: "center",
+    alignItems: 'center',
     paddingVertical: 10,
     borderRadius: 14,
     backgroundColor: Brand.surface,
@@ -252,15 +219,15 @@ const styles = StyleSheet.create({
   statN: { fontFamily: BrandFonts.heading, fontSize: 22, color: Brand.text },
   statL: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
   item: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 12,
     minHeight: 64,
     paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: Brand.line,
   },
-  emoji: { fontSize: 24, width: 32, textAlign: "center" },
+  emoji: { fontSize: 24, width: 32, textAlign: 'center' },
   title: { fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text },
   sub: {
     fontFamily: BrandFonts.body,
@@ -272,6 +239,6 @@ const styles = StyleSheet.create({
     fontFamily: BrandFonts.bodySemiBold,
     fontSize: 13,
     maxWidth: 120,
-    textAlign: "right",
+    textAlign: 'right',
   },
 });

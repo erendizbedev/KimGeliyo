@@ -13,7 +13,44 @@ export type AvatarLook = {
   mustache?: boolean;
 };
 
-export type Friend = { id: string; full_name: string; username: string; city: string; avatar: AvatarLook };
+export type Friend = {
+  id: string;
+  full_name: string;
+  username: string;
+  city: string;
+  avatar: AvatarLook;
+  /** Doğum tarihi "YYYY-AA-GG" (burç bundan hesaplanır). */
+  birth_date?: string | null;
+};
+
+/** Demo arkadaşların örnek doğum tarihleri (sırası ROWS ile aynı; 12 burcun hepsi var). */
+const BIRTH_DATES = [
+  '1994-04-02', // Koç
+  '1990-05-11', // Boğa
+  '1996-06-03', // İkizler
+  '1993-07-08', // Yengeç
+  '1995-08-15', // Aslan
+  '1992-09-01', // Başak
+  '1997-10-10', // Terazi
+  '1991-11-05', // Akrep
+  '1998-12-12', // Yay
+  '1989-01-07', // Oğlak
+  '1994-02-02', // Kova
+  '1996-03-09', // Balık
+  '1999-03-28', // Koç
+  '1988-05-02', // Boğa
+  '1995-06-17', // İkizler
+  '1997-07-01', // Yengeç
+  '2000-07-30', // Aslan
+  '1985-09-14', // Başak
+  '1998-10-01', // Terazi
+  '1993-11-12', // Akrep
+  '2001-12-01', // Yay
+  '1996-01-15', // Oğlak
+  '1992-02-11', // Kova
+  '1990-02-25', // Balık
+  '1999-08-28', // Başak
+] as const;
 
 const S = ['#F5D0B0', '#E8B48F', '#D19A6E', '#B07A50', '#8A5A3C'];
 const H = { black: '#1E1A17', brown: '#5A3825', chestnut: '#7B4A2A', blond: '#D9B36A', red: '#A4472A', grey: '#9E9A94' };
@@ -54,6 +91,7 @@ export const DEMO_FRIENDS: readonly Friend[] = ROWS.map(([full_name, username, c
   full_name,
   username,
   city,
+  birth_date: BIRTH_DATES[i] ?? null,
   avatar: {
     bg: BG[i % BG.length],
     skin: S[skin],

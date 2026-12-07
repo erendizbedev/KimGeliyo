@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BirthDateField } from '@/components/burc/birth-date-picker';
+import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader } from '@/components/drawer/brand-ui';
 import { FollowStats, PrivacyPicker } from '@/components/takip/takip-ui';
 
@@ -20,6 +22,7 @@ export default function ProfileScreen() {
   const [editing, setEditing] = useState(false);
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
   const [username, setUsername] = useState(profile?.username ?? '');
+  const [birthDate, setBirthDate] = useState<string | null>(profile?.birth_date ?? null);
   const [bio, setBio] = useState(profile?.bio ?? '');
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -58,6 +61,7 @@ export default function ProfileScreen() {
   function startEdit() {
     setFullName(profile?.full_name ?? '');
     setUsername(profile?.username ?? '');
+    setBirthDate(profile?.birth_date ?? null);
     setBio(profile?.bio ?? '');
     setError('');
     setInfo('');
@@ -76,7 +80,7 @@ export default function ProfileScreen() {
     if (about.length > BIO_MAX) return setError(`Hakkında yazısı en fazla ${BIO_MAX} karakter olabilir.`);
     setSaving(true);
     try {
-      await updateProfile({ full_name: name, username: uname, bio: about });
+      await updateProfile({ full_name: name, username: uname, bio: about, birth_date: birthDate });
       setEditing(false);
       setInfo('Profil kaydedildi.');
     } catch (e) {
@@ -106,6 +110,7 @@ export default function ProfileScreen() {
             <>
               <Text style={styles.name}>{profile?.full_name}</Text>
               <Text style={styles.username}>@{profile?.username}</Text>
+              <ZodiacBadge birthDate={profile?.birth_date} />
               {profile?.bio ? (
                 <Text style={styles.bio} testID="profil-bio-metin">
                   {profile.bio}
@@ -127,6 +132,7 @@ export default function ProfileScreen() {
               autoCapitalize="none"
               autoCorrect={false}
             />
+            <BirthDateField value={birthDate} onChange={setBirthDate} testID="profil-dogum" />
             <Field
               testID="profil-bio"
               label={`Hakkında (${bio.length}/${BIO_MAX})`}
