@@ -14,13 +14,38 @@ permissions:
   contents: write
 
 jobs:
+  # Derlemeden önce hızlı kontrol: tip denetimi, lint ve birim testleri.
+  # Biri başarısız olursa APK derlenmez (uzun derleme boşa gitmez).
+  kontrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Tip denetimi (tsc)
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Birim testleri
+        run: npm test -- --ci
+
   build:
+    needs: kontrol
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      # Supabase'in herkese açık (publishable) değerleri. Repo > Settings > Secrets and variables > Actions'ta tanımlanır.
-      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
-      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       # Yükleme anahtarı GitHub Secrets'tan gelir; tanımlı değilse APK deneme anahtarıyla kalır.
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -38,12 +63,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-
-      - name: Supabase ayarlarını kontrol et
-        run: |
-          if [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" ]; then
-            echo "::warning::EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY secret'ları yok. APK derlenecek ama üyelik çalışmayacak."
-          fi
 
       - name: Bağımlılıkları kur
         run: npm ci

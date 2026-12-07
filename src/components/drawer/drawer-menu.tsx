@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, usePathname, type Href } from 'expo-router';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Animated, BackHandler, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,7 +23,7 @@ export const MENU_ITEMS: { label: string; href: Href; icon: number; badge?: stri
 export function DrawerProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
 
   const open = useCallback(() => {
     setMounted(true);

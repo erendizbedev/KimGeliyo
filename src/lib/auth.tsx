@@ -1,21 +1,27 @@
-import type { Session } from '@supabase/supabase-js';
-import { createContext, use, useCallback, useEffect, useState, type PropsWithChildren } from 'react';
+import { createContext, use, useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 
-import { supabase } from '@/lib/supabase';
+import { authService } from '@/lib/auth-backend';
+import type { Profile, ProfilePatch, Session, SignUpInput } from '@/lib/auth-service';
 
-export type Profile = {
-  id: string;
-  full_name: string | null;
-  username: string | null;
-  avatar_url: string | null;
-};
+export type { Profile, Session } from '@/lib/auth-service';
+export { authErrorMessage } from '@/lib/errors';
+
+/** 'error': profil cihazdan okunamadı. */
+export type ProfileStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 type AuthState = {
   session: Session | null;
   profile: Profile | null;
+  profileStatus: ProfileStatus;
+  /** Oturumdaki kullanıcının profili en az bir kez yüklendi mi? */
+  profileChecked: boolean;
   loading: boolean;
-  refreshProfile: () => Promise<void>;
+  signIn: (username: string, password: string) => Promise<void>;
+  signUp: (input: SignUpInput) => Promise<void>;
   signOut: () => Promise<void>;
+  updateProfile: (patch: ProfilePatch) => Promise<void>;
+  setAvatar: (sourceUri: string) => Promise<void>;
+  refreshProfile: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -23,51 +29,106 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileStatus, setProfileStatus] = useState<ProfileStatus>('idle');
+  const [checkedUserId, setCheckedUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const requestSeq = useRef(0);
 
   const loadProfile = useCallback(async (userId: string | undefined) => {
+    const seq = ++requestSeq.current;
     if (!userId) {
       setProfile(null);
+      setCheckedUserId(null);
+      setProfileStatus('idle');
       return;
     }
-    const { data } = await supabase
-      .from('profiles')
-      .select('id, full_name, username, avatar_url')
-      .eq('id', userId)
-      .maybeSingle();
-    setProfile(data ?? null);
+    setProfileStatus('loading');
+    try {
+      const p = await authService.getProfile(userId);
+      if (seq !== requestSeq.current) return;
+      setProfile(p);
+      setCheckedUserId(userId);
+      setProfileStatus('ready');
+    } catch {
+      if (seq !== requestSeq.current) return;
+      setProfileStatus('error');
+    }
   }, []);
+
+  const applySession = useCallback(
+    async (next: Session | null) => {
+      setSession(next);
+      await loadProfile(next?.userId);
+    },
+    [loadProfile],
+  );
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      await loadProfile(data.session?.user.id);
-      if (active) setLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
-      // Supabase çağrısını dinleyicinin dışında yap (kilitlenmeyi önler).
-      setTimeout(() => loadProfile(next?.user.id), 0);
-    });
+    authService
+      .restoreSession()
+      .catch(() => null)
+      .then(async (s) => {
+        if (!active) return;
+        await applySession(s);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => {
       active = false;
-      sub.subscription.unsubscribe();
     };
-  }, [loadProfile]);
+  }, [applySession]);
 
-  const refreshProfile = useCallback(
-    () => loadProfile(session?.user.id),
-    [loadProfile, session?.user.id],
+  const userId = session?.userId;
+  const profileChecked = !!userId && checkedUserId === userId;
+
+  const signIn = useCallback(
+    async (username: string, password: string) => applySession(await authService.signIn(username, password)),
+    [applySession],
   );
-
+  const signUp = useCallback(
+    async (input: SignUpInput) => applySession(await authService.signUp(input)),
+    [applySession],
+  );
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
-  }, []);
+    try {
+      await authService.signOut();
+    } finally {
+      await applySession(null);
+    }
+  }, [applySession]);
+  const updateProfile = useCallback(
+    async (patch: ProfilePatch) => {
+      if (!userId) return;
+      setProfile(await authService.updateProfile(userId, patch));
+    },
+    [userId],
+  );
+  const setAvatar = useCallback(
+    async (sourceUri: string) => {
+      if (!userId) return;
+      setProfile(await authService.setAvatar(userId, sourceUri));
+    },
+    [userId],
+  );
+  const refreshProfile = useCallback(() => loadProfile(userId), [loadProfile, userId]);
 
   return (
-    <AuthContext value={{ session, profile, loading, refreshProfile, signOut }}>
+    <AuthContext
+      value={{
+        session,
+        profile,
+        profileStatus,
+        profileChecked,
+        loading,
+        signIn,
+        signUp,
+        signOut,
+        updateProfile,
+        setAvatar,
+        refreshProfile,
+      }}>
       {children}
     </AuthContext>
   );
@@ -77,20 +138,4 @@ export function useAuth() {
   const ctx = use(AuthContext);
   if (!ctx) throw new Error('useAuth, AuthProvider içinde kullanılmalı');
   return ctx;
-}
-
-/** Supabase hata mesajlarını Türkçeye çevirir. */
-export function authErrorMessage(error: { message?: string; code?: string } | null): string {
-  if (!error) return '';
-  const code = error.code ?? '';
-  const msg = (error.message ?? '').toLowerCase();
-  if (code === 'invalid_credentials' || msg.includes('invalid login')) return 'E-posta veya şifre hatalı.';
-  if (code === 'email_not_confirmed' || msg.includes('not confirmed')) return 'E-posta adresin henüz doğrulanmadı.';
-  if (code === 'user_already_exists' || msg.includes('already registered')) return 'Bu e-posta ile zaten bir hesap var.';
-  if (code === 'weak_password' || msg.includes('password should')) return 'Şifre en az 8 karakter olmalı.';
-  if (code === 'over_email_send_rate_limit' || msg.includes('rate limit')) return 'Çok fazla deneme yapıldı. Biraz sonra tekrar dene.';
-  if (code === 'otp_expired' || msg.includes('expired') || msg.includes('invalid')) return 'Kod hatalı ya da süresi dolmuş.';
-  if (code === 'validation_failed' || msg.includes('email address')) return 'Geçerli bir e-posta adresi yaz.';
-  if (msg.includes('network') || msg.includes('fetch')) return 'İnternet bağlantısı yok ya da sunucuya ulaşılamadı.';
-  return error.message ?? 'Bir hata oluştu.';
 }

@@ -2,51 +2,39 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { AuthScreen, ErrorText, Field, PrimaryButton } from '@/components/auth-ui';
-import { authErrorMessage } from '@/lib/auth';
-import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/lib/auth';
+import { errorToMessage } from '@/lib/errors';
 
 export default function SignInScreen() {
-  const [email, setEmail] = useState('');
+  const { signIn } = useAuth();
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function onSubmit() {
+    if (loading) return;
     setError('');
-    const girdi = email.trim().toLowerCase();
-    if (!girdi || !password) return setError('E-posta / kullanıcı adı ve şifreni yaz.');
+    if (!username.trim() || !password) return setError('Kullanıcı adını ve şifreni yaz.');
     setLoading(true);
-    let mail = girdi;
-    if (!girdi.includes('@')) {
-      // Kullanıcı adıyla giriş: kayıtlı e-postayı sunucudan bul.
-      const { data, error: rpcErr } = await supabase.rpc('login_email', { p_username: girdi });
-      if (rpcErr || !data) {
-        setLoading(false);
-        return setError(rpcErr ? authErrorMessage(rpcErr) : 'Bu kullanıcı adıyla bir hesap yok.');
-      }
-      mail = data as string;
+    try {
+      await signIn(username, password); // Başarılıysa yönlendirme otomatik.
+    } catch (e) {
+      setError(errorToMessage(e));
+    } finally {
+      setLoading(false);
     }
-    const { error: err } = await supabase.auth.signInWithPassword({ email: mail, password });
-    setLoading(false);
-    if (!err) return; // Oturum açıldı; yönlendirme otomatik.
-    if (err.code === 'email_not_confirmed') {
-      await supabase.auth.resend({ type: 'signup', email: mail });
-      router.push({ pathname: '/dogrula', params: { email: mail } });
-      return;
-    }
-    setError(authErrorMessage(err));
   }
 
   return (
     <AuthScreen title="GİRİŞ YAP" subtitle="Tekrar hoş geldin.">
       <Field
-        label="E-posta veya kullanıcı adı"
-        value={email}
-        onChangeText={setEmail}
+        label="Kullanıcı adı"
+        value={username}
+        onChangeText={setUsername}
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="username"
-        keyboardType="email-address"
         textContentType="username"
       />
       <Field
@@ -56,19 +44,10 @@ export default function SignInScreen() {
         secureTextEntry
         autoComplete="current-password"
         textContentType="password"
+        onSubmitEditing={onSubmit}
       />
       <ErrorText>{error}</ErrorText>
       <PrimaryButton title="Giriş yap" onPress={onSubmit} loading={loading} />
-      <PrimaryButton
-        title="Şifremi unuttum"
-        variant="text"
-        onPress={() =>
-          router.push({
-            pathname: '/sifre-sifirla',
-            params: { email: email.includes('@') ? email.trim().toLowerCase() : '' },
-          })
-        }
-      />
       <PrimaryButton title="Hesabın yok mu? Hesap oluştur" variant="text" onPress={() => router.replace('/kayit')} />
     </AuthScreen>
   );

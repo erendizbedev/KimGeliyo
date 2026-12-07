@@ -14,7 +14,7 @@ const INVITES = [
 ];
 
 function useCountdown(target: Date) {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);

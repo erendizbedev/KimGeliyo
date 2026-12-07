@@ -1,6 +1,7 @@
 /**
  * KimGeliyo? marka renkleri ve yazı tipleri.
  * Başlıklar: Anton (kalın, marka). Açıklamalar: Inter (ince, rahat okunan).
+ * Android'de yazı tipleri APK'ya gömülüdür (app.json > expo-font); aile adı = dosya adı.
  */
 export const Brand = {
   yellow: '#F2B705',
@@ -18,18 +19,10 @@ export const Brand = {
 
 export const BrandFonts = {
   heading: 'Anton',
-  body: 'Inter',
+  body: 'Inter-Regular',
   bodyMedium: 'Inter-Medium',
   bodySemiBold: 'Inter-SemiBold',
 } as const;
-
-/** Uygulamada yüklenecek yazı tipleri (useFonts). */
-export const brandFontAssets = {
-  Anton: require('@/assets/fonts/Anton.ttf'),
-  Inter: require('@/assets/fonts/Inter-Regular.otf'),
-  'Inter-Medium': require('@/assets/fonts/Inter-Medium.otf'),
-  'Inter-SemiBold': require('@/assets/fonts/Inter-SemiBold.otf'),
-};
 
 /** Dokunma hedefi alt sınırı (dp). */
 export const TOUCH_MIN = 48;

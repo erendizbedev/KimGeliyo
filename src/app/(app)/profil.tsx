@@ -7,13 +7,12 @@ import { AppHeader } from '@/components/drawer/brand-ui';
 
 import { Brand, ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
 import { useAuth } from '@/lib/auth';
-import { pickAvatar, uploadAvatar } from '@/lib/avatar';
-import { supabase } from '@/lib/supabase';
-
-const USERNAME_RE = /^[a-z0-9_.]{3,20}$/;
+import { pickAvatar, prepareAvatar } from '@/lib/avatar';
+import { errorToMessage } from '@/lib/errors';
+import { isValidUsername, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
 
 export default function ProfileScreen() {
-  const { session, profile, refreshProfile, signOut } = useAuth();
+  const { session, profile, updateProfile, setAvatar, signOut } = useAuth();
   const [editing, setEditing] = useState(false);
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
   const [username, setUsername] = useState(profile?.username ?? '');
@@ -23,20 +22,17 @@ export default function ProfileScreen() {
   const [saving, setSaving] = useState(false);
 
   async function onChangePhoto() {
-    if (!session) return;
-    const asset = await pickAvatar();
-    if (!asset) return;
+    if (!session || photoLoading) return;
     setError('');
     setInfo('');
-    setPhotoLoading(true);
     try {
-      const url = await uploadAvatar(session.user.id, asset);
-      const { error: err } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', session.user.id);
-      if (err) throw err;
-      await refreshProfile();
+      const asset = await pickAvatar();
+      if (!asset) return;
+      setPhotoLoading(true);
+      await setAvatar(await prepareAvatar(asset));
       setInfo('Fotoğraf güncellendi.');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fotoğraf yüklenemedi.');
+      setError(errorToMessage(e, 'Fotoğraf kaydedilemedi.'));
     } finally {
       setPhotoLoading(false);
     }
@@ -51,27 +47,23 @@ export default function ProfileScreen() {
   }
 
   async function onSave() {
-    if (!session) return;
+    if (!session || saving) return;
     setError('');
     setInfo('');
     const name = fullName.trim();
-    const uname = username.trim().toLowerCase();
+    const uname = normalizeUsername(username);
     if (!name) return setError('Adını yaz.');
-    if (!USERNAME_RE.test(uname)) {
-      return setError('Kullanıcı adı 3-20 karakter olmalı; sadece küçük harf, rakam, _ ve . kullanılabilir.');
-    }
+    if (!isValidUsername(uname)) return setError(USERNAME_RULE_MESSAGE);
     setSaving(true);
-    const { error: err } = await supabase
-      .from('profiles')
-      .update({ full_name: name, username: uname })
-      .eq('id', session.user.id);
-    setSaving(false);
-    if (err) {
-      return setError(err.code === '23505' ? 'Bu kullanıcı adı alınmış. Başka bir tane dene.' : err.message);
+    try {
+      await updateProfile({ full_name: name, username: uname });
+      setEditing(false);
+      setInfo('Profil kaydedildi.');
+    } catch (e) {
+      setError(errorToMessage(e, 'Profil kaydedilemedi.'));
+    } finally {
+      setSaving(false);
     }
-    await refreshProfile();
-    setEditing(false);
-    setInfo('Profil kaydedildi.');
   }
 
   const initial = (profile?.full_name ?? profile?.username ?? '?').charAt(0).toLocaleUpperCase('tr');
@@ -94,14 +86,13 @@ export default function ProfileScreen() {
             <>
               <Text style={styles.name}>{profile?.full_name}</Text>
               <Text style={styles.username}>@{profile?.username}</Text>
-              <Text style={styles.email}>{session?.user.email}</Text>
             </>
           ) : null}
         </View>
 
         {editing ? (
           <View style={styles.form}>
-            <Field label="Ad Soyad" value={fullName} onChangeText={setFullName} />
+            <Field label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} />
             <Field
               label="Kullanıcı adı"
               value={username}
@@ -147,7 +138,6 @@ const styles = StyleSheet.create({
   initial: { fontFamily: Brand.display, fontSize: 56, color: Brand.black },
   name: { fontFamily: Brand.display, fontSize: 32, color: Brand.cream, letterSpacing: 1 },
   username: { fontSize: 16, color: Brand.yellow, fontWeight: '700' },
-  email: { fontSize: 14, color: Brand.muted },
   form: { gap: 16, marginTop: 24 },
   actions: { marginTop: 'auto', gap: 12, paddingTop: 24 },
 });
