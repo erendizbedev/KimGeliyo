@@ -1,18 +1,60 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { useEffect } from 'react';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { ConnectionErrorScreen, LoadingScreen } from '@/components/error-screens';
+import { useBrandFonts } from '@/hooks/use-brand-fonts';
+import { AuthProvider, useAuth } from '@/lib/auth';
+
+// Beklenmeyen çökmede beyaz ekran yerine "Tekrar dene" ekranı.
+export { AppErrorBoundary as ErrorBoundary } from '@/components/error-screens';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+function RootNavigator() {
+  const { session, profile, profileStatus, profileChecked, loading, refreshProfile, signOut } = useAuth();
+
+  useEffect(() => {
+    if (!loading) SplashScreen.hideAsync();
+  }, [loading]);
+
+  if (loading) return null;
+
+  const signedIn = !!session;
+
+  // Profil cihazdan okunamadıysa "Tekrar dene" ekranı.
+  if (signedIn && !profile && profileStatus === 'error') {
+    return <ConnectionErrorScreen onRetry={refreshProfile} onSignOut={signOut} />;
+  }
+  // Giriş yapıldı, profil henüz yüklenmedi.
+  if (signedIn && !profileChecked) {
+    return <LoadingScreen />;
+  }
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn}>
+        {/* Giriş yapılmış bölüm: sol üstte çekmece menü (src/app/(app)/_layout.tsx) */}
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  // Android'de yazı tipleri APK'ya gömülü: bekleme yok. Web'de tarayıcıda yüklenir.
+  const fontsLoaded = useBrandFonts();
+
+  if (!fontsLoaded) return null;
+
+  return (
+    <ThemeProvider value={DarkTheme}>
+      <AuthProvider>
+        <RootNavigator />
+      </AuthProvider>
     </ThemeProvider>
   );
 }

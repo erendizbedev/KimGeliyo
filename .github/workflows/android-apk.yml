@@ -14,7 +14,35 @@ permissions:
   contents: write
 
 jobs:
+  # Derlemeden önce hızlı kontrol: tip denetimi, lint ve birim testleri.
+  # Biri başarısız olursa APK derlenmez (uzun derleme boşa gitmez).
+  kontrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Tip denetimi (tsc)
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Birim testleri
+        run: npm test -- --ci
+
   build:
+    needs: kontrol
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:

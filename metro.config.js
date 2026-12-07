@@ -1,0 +1,22 @@
+// Metro ayarı: expo-router'ın isteğe bağlı olarak (try/catch ile) yüklediği,
+// uygulamada kullanılmayan paketleri pakete koymaz.
+// expo-symbols tek başına ~976 KB'lık Material Symbols yazı tipini ve büyük bir
+// simge tablosunu APK'ya ekliyordu. Bu paketler gerektiğinde listeden çıkarmak yeterli.
+const path = require('path');
+const { getDefaultConfig } = require('expo/metro-config');
+
+const config = getDefaultConfig(__dirname);
+
+const KULLANILMAYAN = new Set(['expo-symbols', '@expo/ui/jetpack-compose', '@expo/ui/jetpack-compose/modifiers', '@expo/ui/swift-ui', '@expo/ui/swift-ui/modifiers']);
+const YER_TUTUCU = path.resolve(__dirname, 'scripts/metro/optional-missing.js');
+const ROUTER_ISTEGE_BAGLI = `${path.sep}expo-router${path.sep}build${path.sep}optional-libraries${path.sep}`;
+
+const oncekiCozumleyici = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (platform !== 'web' && KULLANILMAYAN.has(moduleName) && context.originModulePath.includes(ROUTER_ISTEGE_BAGLI)) {
+    return { type: 'sourceFile', filePath: YER_TUTUCU };
+  }
+  return (oncekiCozumleyici ?? context.resolveRequest)(context, moduleName, platform);
+};
+
+module.exports = config;
