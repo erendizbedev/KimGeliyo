@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { DrawerProvider } from '@/components/drawer/drawer-menu';
+import { NotificationOpener } from '@/components/kimgeliyo/notification-opener';
 import { Brand } from '@/constants/brand';
 import { FollowProvider } from '@/lib/follow-context';
 import { KimGeliyoProvider } from '@/lib/kimgeliyo-context';
@@ -13,6 +14,7 @@ export default function AppLayout() {
       <FollowProvider>
       <DrawerProvider>
         <StatusBar style="light" />
+        <NotificationOpener />
         <Stack screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: Brand.black } }} />
       </DrawerProvider>
       </FollowProvider>

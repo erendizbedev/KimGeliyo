@@ -10,7 +10,7 @@ import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
 import { formatEventDate } from '@/lib/date-utils';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
-import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
+import { needsClosing, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 import { rsvpCounts } from '@/lib/social-score';
 
 // Başkalarından gelen davetler: arka uç bağlanınca gerçek veriyle değişecek (örnek).
@@ -30,6 +30,7 @@ export default function HomeScreen() {
 
   const upcoming = events.filter((e) => Date.parse(e.startsAt) > now);
   const past = events.filter((e) => Date.parse(e.startsAt) <= now).reverse();
+  const toClose = past.filter((e) => needsClosing(e, now));
   const next = upcoming[0];
   const rest = upcoming.slice(1);
 
@@ -46,6 +47,23 @@ export default function HomeScreen() {
       <Text style={styles.hello} maxFontSizeMultiplier={1.15} accessibilityRole="header">
         {firstName ? `Merhaba ${firstName},` : 'Merhaba,'} <Text style={{ color: Brand.yellow }}>kim geliyor bakalım.</Text>
       </Text>
+
+      {toClose.map((e) => (
+        <Pressable
+          key={e.id}
+          onPress={() => open(e)}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.startBanner, pressed && { opacity: 0.85 }]}>
+          <Icon name="bell-ring" size={22} color={Brand.black} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.startTitle} numberOfLines={1}>
+              &quot;{e.title}&quot; başladı
+            </Text>
+            <Text style={styles.startSub}>Kim geldi? Katılımı işaretle, etkinliği kapat.</Text>
+          </View>
+          <Icon name="chevron-right" size={20} color={Brand.black} />
+        </Pressable>
+      ))}
 
       {next ? (
         <Pressable onPress={() => open(next)} accessibilityRole="button" style={({ pressed }) => [brandStyles.card, styles.nextCard, pressed && { opacity: 0.85 }]}>
@@ -98,7 +116,7 @@ export default function HomeScreen() {
         <>
           <H2>Geçmiş buluşmalar</H2>
           {past.map((e) => (
-            <EventRow key={e.id} e={e} onPress={() => open(e)} sub={formatEventDate(e.startsAt)} pill="Yoklama" ok={false} />
+            <EventRow key={e.id} e={e} onPress={() => open(e)} sub={formatEventDate(e.startsAt)} pill={e.closedAt ? `Kapandı · ${e.comments.length} yorum` : 'Yoklama bekliyor'} ok={!!e.closedAt} />
           ))}
         </>
       ) : null}
@@ -163,6 +181,9 @@ function EventRow({
 const styles = StyleSheet.create({
   hello: { fontFamily: BrandFonts.heading, fontSize: 32, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
   nextCard: { marginTop: 18 },
+  startBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: Brand.yellow },
+  startTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.black },
+  startSub: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.black, marginTop: 2 },
   nextHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cardTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 18, color: Brand.text, marginTop: 4 },
   meta: { fontFamily: BrandFonts.body, fontSize: 14, color: Brand.textMuted, marginTop: 10 },

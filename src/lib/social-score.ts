@@ -16,7 +16,7 @@ export const SCORE_RULES = {
   declinedNoExcuse: -2,
 } as const;
 
-/** Tek bir yanıtın puan etkisi (etkinlik bitmediyse ya da yoklama yoksa 0). */
+/** Tek bir yanıtın puan etkisi (etkinlik kapanmadıysa ya da yoklama yoksa 0). */
 export function attendeeDelta(a: Attendee | undefined, eventDone: boolean): number {
   if (!a || !eventDone) return 0;
   if (a.rsvp === 'going') {
@@ -30,14 +30,17 @@ export function attendeeDelta(a: Attendee | undefined, eventDone: boolean): numb
 
 export type ScoreSummary = { score: number; kept: number; broke: number };
 
-/** Kişinin sosyal puanı (organizatörün etkinliklerindeki yoklamalara göre). */
-export function socialScore(friendId: string, events: KimGeliyoEvent[], now = Date.now()): ScoreSummary {
+/**
+ * Kişinin sosyal puanı. Yalnızca organizatörün kapattığı etkinlikler sayılır:
+ * yoklama kapanışta kesinleşir, puan o zaman işlenir.
+ */
+export function socialScore(friendId: string, events: Pick<KimGeliyoEvent, 'attendees' | 'closedAt'>[]): ScoreSummary {
   let score: number = SCORE_RULES.start;
   let kept = 0;
   let broke = 0;
   for (const e of events) {
     const a = e.attendees?.[friendId];
-    const done = Date.parse(e.startsAt) <= now;
+    const done = !!e.closedAt;
     score += attendeeDelta(a, done);
     if (done && a?.rsvp === 'going' && a.attended === true) kept++;
     if (done && a?.rsvp === 'going' && a.attended === false) broke++;

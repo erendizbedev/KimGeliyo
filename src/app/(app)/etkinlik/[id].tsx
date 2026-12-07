@@ -4,6 +4,7 @@ import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-nat
 
 import { AppHeader, Body, brandStyles, H2, Label, Screen } from '@/components/drawer/brand-ui';
 import { Countdown } from '@/components/kimgeliyo/countdown';
+import { EventComments, Reactions } from '@/components/kimgeliyo/event-comments';
 import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { ShareBar } from '@/components/kimgeliyo/share-bar';
@@ -16,18 +17,19 @@ import { findReason } from '@/lib/event-reasons';
 import { errorToMessage } from '@/lib/errors';
 import { useAuth } from '@/lib/auth';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
-import { inviteMessage, mapsUrl, type Attendee } from '@/lib/kimgeliyo-service';
+import { canSupport, inviteMessage, mapsUrl, REACTION_KINDS, type Attendee } from '@/lib/kimgeliyo-service';
 import { attendeeDelta, rsvpCounts, SCORE_RULES } from '@/lib/social-score';
 
 
 export default function EventDetailScreen() {
   const { id, yeni } = useLocalSearchParams<{ id: string; yeni?: string }>();
-  const { profile } = useAuth();
-  const { events, loading, friendById, setRsvp, setAttendance, deleteEvent } = useKimGeliyo();
+  const { profile, session } = useAuth();
+  const { events, loading, friendById, setRsvp, setAttendance, deleteEvent, closeEvent, addComment, deleteComment, toggleReaction } = useKimGeliyo();
   const now = useNow();
   const [excuseFor, setExcuseFor] = useState<Friend | null>(null);
   const [excuse, setExcuse] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const [err, setErr] = useState('');
   const ev = events.find((e) => e.id === id);
 
@@ -42,11 +44,15 @@ export default function EventDetailScreen() {
   const reason = findReason(ev.reason);
   const organizer = profile?.full_name || profile?.username || '';
   const started = Date.parse(ev.startsAt) <= now;
+  const closed = !!ev.closedAt;
+  const me = session?.userId ?? ev.ownerId;
   const counts = rsvpCounts(ev);
   const people = ev.inviteeIds.map((fid) => ({ f: friendById(fid), a: ev.attendees[fid] ?? ({ rsvp: 'pending', attended: null } as Attendee) }));
   const going = people.filter((p) => p.a.rsvp === 'going');
   const notGoing = people.filter((p) => p.a.rsvp === 'notGoing');
   const pending = people.filter((p) => p.a.rsvp === 'pending');
+  const absent = going.filter((p) => p.a.attended === false).length;
+  const closeLabel = !going.length ? 'Etkinliği kapat' : absent ? `Etkinliği kapat · ${absent} kişi gelmedi` : 'Herkes geldi · Etkinliği kapat';
 
   const run = (p: Promise<void>) => {
     setErr('');
@@ -69,7 +75,13 @@ export default function EventDetailScreen() {
             <InfoLine icon="map-pin" text={[ev.location.name, ev.location.address].filter(Boolean).join(' · ')} link />
           </Pressable>
         ) : null}
-        {!started ? <Countdown target={Date.parse(ev.startsAt)} now={now} /> : <Text style={styles.done}>Buluşma saati geldi. Yoklamayı al.</Text>}
+        {!started ? (
+          <Countdown target={Date.parse(ev.startsAt)} now={now} />
+        ) : closed ? (
+          <Text style={styles.done}>Etkinlik kapandı. Puanlar işlendi.</Text>
+        ) : (
+          <Text style={styles.done}>Etkinlik başladı. Kim geldi? Gelmeyenleri işaretle, sonra kapat.</Text>
+        )}
       </View>
 
       {ev.details ? (
@@ -91,6 +103,20 @@ export default function EventDetailScreen() {
         <Stat n={counts.pending} label="Bekleniyor" />
       </View>
 
+      <H2>Destekle</H2>
+      <Body style={{ fontSize: 14, lineHeight: 20 }}>
+        {supportText(ev.reactions.length, REACTION_KINDS.length)}
+      </Body>
+      <View style={{ marginTop: 10 }}>
+        <Reactions
+          list={ev.reactions}
+          me={me}
+          big
+          disabled={!canSupport(ev, me)}
+          onPress={(k) => run(toggleReaction(ev.id, k))}
+        />
+      </View>
+
       <View style={[styles.notice, yeni ? styles.noticeNew : null]} accessibilityLiveRegion="polite">
         <Icon name="send" size={20} color={yeni ? Brand.black : Brand.yellow} />
         <View style={{ flex: 1 }}>
@@ -109,8 +135,8 @@ export default function EventDetailScreen() {
       <Section title="Katılıyor" count={going.length}>
         {going.map(({ f, a }) =>
           f ? (
-            <PersonRow key={f.id} f={f} sub={started ? attendanceText(a) : 'Geliyorum dedi'}>
-              {started ? (
+            <PersonRow key={f.id} f={f} sub={started ? attendanceText(a, closed) : 'Geliyorum dedi'}>
+              {closed ? null : started ? (
                 <>
                   <Chip label="Geldi" on={a.attended === true} onPress={() => run(setAttendance(ev.id, f.id, a.attended === true ? null : true))} />
                   <Chip label="Gelmedi" danger on={a.attended === false} onPress={() => run(setAttendance(ev.id, f.id, a.attended === false ? null : false))} />
@@ -127,7 +153,7 @@ export default function EventDetailScreen() {
         {notGoing.map(({ f, a }) =>
           f ? (
             <PersonRow key={f.id} f={f} sub={a.excuse ? `Mazeret: ${a.excuse}` : 'Mazeret yazmadı'}>
-              <Chip label="Geri al" onPress={() => run(setRsvp(ev.id, f.id, 'pending'))} />
+              {closed ? null : <Chip label="Geri al" onPress={() => run(setRsvp(ev.id, f.id, 'pending'))} />}
             </PersonRow>
           ) : null,
         )}
@@ -136,24 +162,58 @@ export default function EventDetailScreen() {
       <Section title="Yanıt bekleniyor" count={pending.length}>
         {pending.map(({ f }) =>
           f ? (
-            <PersonRow key={f.id} f={f} sub={`@${f.username}`}>
-              <Chip label="Geliyor" on onPress={() => run(setRsvp(ev.id, f.id, 'going'))} />
-              <Chip
-                label="Gelmiyor"
-                onPress={() => {
-                  setExcuse('');
-                  setExcuseFor(f);
-                }}
-              />
+            <PersonRow key={f.id} f={f} sub={closed ? 'Yanıt vermedi' : `@${f.username}`}>
+              {closed ? null : (
+                <>
+                  <Chip label="Geliyor" on onPress={() => run(setRsvp(ev.id, f.id, 'going'))} />
+                  <Chip
+                    label="Gelmiyor"
+                    onPress={() => {
+                      setExcuse('');
+                      setExcuseFor(f);
+                    }}
+                  />
+                </>
+              )}
             </PersonRow>
           ) : null,
         )}
       </Section>
 
+      {started && !closed ? (
+        <View style={styles.closeBox}>
+          <Text style={styles.closeTitle}>Yoklamayı bitir</Text>
+          <Text style={styles.closeText}>
+            Gelmeyenleri &quot;Gelmedi&quot; diye işaretle. İşaretlemediğin herkes geldi sayılır. Kapatınca sosyal puanlar işlenir.
+          </Text>
+          <Pressable
+            onPress={() => setConfirmClose(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.8 }]}>
+            <Icon name="circle-check" size={20} color={Brand.black} />
+            <Text style={styles.closeBtnText}>{closeLabel}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {closed ? (
+        <EventComments
+          ev={ev}
+          me={me}
+          myName={organizer}
+          friendById={friendById}
+          onReact={(k, cid) => toggleReaction(ev.id, k, cid)}
+          onComment={(t) => addComment(ev.id, t)}
+          onDelete={(cid) => deleteComment(ev.id, cid)}
+          onError={(e) => setErr(errorToMessage(e, 'Kaydedilemedi.'))}
+        />
+      ) : null}
+      {closed && err ? <Text style={styles.err}>{err}</Text> : null}
+
       <H2>Sosyal puan</H2>
       <Body style={{ fontSize: 14, lineHeight: 21 }}>
         Sözünü tutan +{SCORE_RULES.keptPromise}. &quot;Katılıyorum&quot; deyip gelmeyen {SCORE_RULES.brokePromise}. Mazeretsiz &quot;katılmıyorum&quot;{' '}
-        {SCORE_RULES.declinedNoExcuse}. Yoklama buluşma saatinden sonra alınır.
+        {SCORE_RULES.declinedNoExcuse}. Puanlar organizatör etkinliği kapatınca işlenir.
       </Body>
 
       <Pressable
@@ -191,6 +251,24 @@ export default function EventDetailScreen() {
       </Sheet>
 
       <Sheet
+        visible={confirmClose}
+        title="Etkinlik kapansın mı?"
+        onClose={() => setConfirmClose(false)}
+        footer={
+          <SheetButton
+            label="Evet, kapat"
+            onPress={() => {
+              setConfirmClose(false);
+              run(closeEvent(ev.id));
+            }}
+          />
+        }>
+        <Body style={{ paddingHorizontal: 20 }}>
+          {absent ? `${absent} kişi gelmedi, ${going.length - absent} kişi geldi.` : going.length ? `${going.length} kişinin hepsi geldi.` : 'Gelen yok.'} Yoklama kesinleşir ve geri alınamaz. Sonra katılanlar yorum yapıp beğenebilir.
+        </Body>
+      </Sheet>
+
+      <Sheet
         visible={confirmDelete}
         title="Silinsin mi?"
         onClose={() => setConfirmDelete(false)}
@@ -209,10 +287,14 @@ export default function EventDetailScreen() {
   );
 }
 
-function attendanceText(a: Attendee) {
+function supportText(n: number, kinds: number) {
+  return n ? `${n} destek tepkisi. Katılanlar beğeni, kalp ya da minnetle destekleyebilir.` : `Katılanlar etkinliği ${kinds} tepkiyle destekleyebilir: beğeni, kalp, minnet.`;
+}
+
+function attendanceText(a: Attendee, closed: boolean) {
   if (a.attended === true) return `Geldi · +${attendeeDelta(a, true)} puan`;
   if (a.attended === false) return `Gelmedi · ${attendeeDelta(a, true)} puan`;
-  return 'Yoklama bekliyor';
+  return closed ? 'Geldi' : 'İşaretlenmezse geldi sayılır';
 }
 
 function InfoLine({ icon, text, link }: { icon: 'calendar-days' | 'map-pin'; text: string; link?: boolean }) {
@@ -298,6 +380,11 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: Brand.yellow },
   chipDanger: { backgroundColor: Brand.danger },
   chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.text },
+  closeBox: { marginTop: 22, padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: Brand.yellow, gap: 8 },
+  closeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 17, color: Brand.text },
+  closeText: { fontFamily: BrandFonts.body, fontSize: 14, lineHeight: 20, color: Brand.textMuted },
+  closeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 14, backgroundColor: Brand.yellow, marginTop: 4 },
+  closeBtnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.black },
   delete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, marginTop: 28 },
   deleteText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.danger },
   input: {
