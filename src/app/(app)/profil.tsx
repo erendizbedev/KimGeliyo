@@ -4,15 +4,19 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/drawer/brand-ui';
+import { FollowStats, PrivacyPicker } from '@/components/takip/takip-ui';
 
 import { Brand, ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
 import { errorToMessage } from '@/lib/errors';
+import { useFollow } from '@/lib/follow-context';
+import type { ProfilePrivacy } from '@/lib/follow-service';
 import { isValidUsername, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
 
 export default function ProfileScreen() {
   const { session, profile, updateProfile, setAvatar, signOut } = useAuth();
+  const { myCounts, myPrivacy, setMyPrivacy } = useFollow();
   const [editing, setEditing] = useState(false);
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
   const [username, setUsername] = useState(profile?.username ?? '');
@@ -35,6 +39,18 @@ export default function ProfileScreen() {
       setError(errorToMessage(e, 'Fotoğraf kaydedilemedi.'));
     } finally {
       setPhotoLoading(false);
+    }
+  }
+
+  async function onPrivacy(p: ProfilePrivacy) {
+    if (p === myPrivacy) return;
+    setError('');
+    setInfo('');
+    try {
+      await setMyPrivacy(p);
+      setInfo(p === 'private' ? 'Profilin artık gizli.' : 'Profilin artık herkese açık.');
+    } catch (e) {
+      setError(errorToMessage(e, 'Ayar kaydedilemedi.'));
     }
   }
 
@@ -86,6 +102,7 @@ export default function ProfileScreen() {
             <>
               <Text style={styles.name}>{profile?.full_name}</Text>
               <Text style={styles.username}>@{profile?.username}</Text>
+              <FollowStats counts={myCounts} />
             </>
           ) : null}
         </View>
@@ -102,7 +119,11 @@ export default function ProfileScreen() {
               autoCorrect={false}
             />
           </View>
-        ) : null}
+        ) : (
+          <View style={styles.form}>
+            <PrivacyPicker value={myPrivacy} onChange={onPrivacy} />
+          </View>
+        )}
 
         <View style={styles.actions}>
           <ErrorText>{error}</ErrorText>
