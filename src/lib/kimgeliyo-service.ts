@@ -2,6 +2,11 @@ import { DEMO_FRIENDS, type Friend } from '@/lib/demo-friends';
 import { findReason } from '@/lib/event-reasons';
 import type { KeyValueStore } from '@/lib/local-auth-service';
 
+const DEMO_BIRTH = new Map(DEMO_FRIENDS.map((f) => [f.id, f.birth_date ?? null]));
+function withDemoBirthDate(f: Friend): Friend {
+  return f.birth_date === undefined && DEMO_BIRTH.has(f.id) ? { ...f, birth_date: DEMO_BIRTH.get(f.id) } : f;
+}
+
 /** Etkinlik konumu. lat/lng şimdilik yok; harita uygulamasında ad + adresle aranır. */
 export type EventLocation = { name: string; address: string };
 
@@ -138,7 +143,8 @@ export function createKimGeliyoService(deps: { store: KeyValueStore; newId: () =
   return {
     async listFriends(userId, username) {
       const raw = await store.getItem(friendsKey(userId));
-      if (raw !== null) return parseList<Friend>(raw);
+      // Doğum tarihi sonradan eklendi: eski kayıtlı demo arkadaşlara örnek tarihi tamamla.
+      if (raw !== null) return parseList<Friend>(raw).map(withDemoBirthDate);
       const seed = username === DEMO_ACCOUNT_USERNAME ? [...DEMO_FRIENDS] : [];
       await store.setItem(friendsKey(userId), JSON.stringify(seed));
       return seed;
