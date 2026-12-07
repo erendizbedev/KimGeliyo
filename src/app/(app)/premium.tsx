@@ -1,0 +1,157 @@
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { AppHeader, Body, H1, H2, Label, PrimaryButton, Screen } from '@/components/drawer/brand-ui';
+import { Brand, BrandFonts } from '@/constants/brand';
+import {
+  PREMIUM_FEATURES,
+  PREMIUM_PLANS,
+  formatTry,
+  startPremiumPurchase,
+  yearlyPerMonth,
+  yearlySavingsPercent,
+  type PlanId,
+} from '@/lib/premium';
+
+const CROWN = require('@/assets/images/menu-icons/crown.png');
+
+export default function PremiumScreen() {
+  const [selected, setSelected] = useState<PlanId>('yearly');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const savings = yearlySavingsPercent();
+
+  const buy = async () => {
+    if (busy) return;
+    const plan = PREMIUM_PLANS.find((p) => p.id === selected);
+    if (!plan) return;
+    setBusy(true);
+    try {
+      const res = await startPremiumPurchase(plan);
+      if (res.status === 'not_available') setNotice(res.message);
+      else if (res.status === 'success') setNotice('Premium açıldı. Hoş geldin!');
+      else setNotice(null);
+    } catch {
+      setNotice('Şu an işlem yapılamadı. Biraz sonra tekrar dene.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen
+      header={<AppHeader title="Kim Geliyo " accent="Premium" />}
+      footer={
+        <View style={{ gap: 10 }}>
+          {notice ? (
+            <Pressable onPress={() => setNotice(null)} accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.notice}>
+              <Label>Yakında</Label>
+              <Body style={{ color: Brand.text, marginTop: 4 }}>{notice}</Body>
+            </Pressable>
+          ) : null}
+          <PrimaryButton label="Premium'a geç" icon={CROWN} onPress={buy} />
+        </View>
+      }>
+      <View style={styles.hero}>
+        <Image source={CROWN} style={{ width: 40, height: 40 }} tintColor={Brand.yellow} />
+      </View>
+      <H1 accent="DAHA ÇOK BULUŞ.">ARKADAŞLIĞIN HAKKINI VER,</H1>
+      <Body lead>
+        Kim Geliyo ücretsiz. Premium ise buluşmaları sık kuran, kalabalığı toplayan, bağlarına sahip çıkan senin gibiler için.
+      </Body>
+
+      <H2>Neler kazanırsın?</H2>
+      {PREMIUM_FEATURES.map((f) => (
+        <View key={f.title} style={styles.feature}>
+          <View style={styles.dot} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.featureTitle}>{f.title}</Text>
+            <Body style={{ fontSize: 15, lineHeight: 22 }}>{f.text}</Body>
+          </View>
+        </View>
+      ))}
+
+      <H2>Planını seç</H2>
+      <View style={{ gap: 12 }} accessibilityRole="radiogroup">
+        {PREMIUM_PLANS.map((p) => {
+          const on = p.id === selected;
+          return (
+            <Pressable
+              key={p.id}
+              onPress={() => {
+                setSelected(p.id);
+                setNotice(null);
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={`${p.title} plan, ${formatTry(p.price)} / ${p.period}`}
+              style={({ pressed }) => [styles.plan, on && styles.planOn, pressed && !on && { backgroundColor: Brand.surfaceRaised }]}>
+              <View style={[styles.radio, on && styles.radioOn]}>{on ? <View style={styles.radioDot} /> : null}</View>
+              <View style={{ flex: 1 }}>
+                <View style={styles.planHead}>
+                  <Text style={styles.planTitle}>{p.title.toLocaleUpperCase('tr')}</Text>
+                  {p.id === 'yearly' && savings > 0 ? <Text style={styles.save}>%{savings} kazançlı</Text> : null}
+                </View>
+                <Text style={styles.price}>
+                  {formatTry(p.price)}
+                  <Text style={styles.per}> / {p.period}</Text>
+                </Text>
+                <Text style={styles.planSub}>
+                  {p.id === 'yearly' ? `Aylık ${formatTry(yearlyPerMonth())}'e gelir.` : 'İstediğin zaman bırak.'}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: {
+    width: 72,
+    height: 72,
+    borderRadius: 22,
+    backgroundColor: Brand.yellowSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8,
+    marginBottom: 18,
+  },
+  feature: { flexDirection: 'row', gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Brand.line },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Brand.yellow, marginTop: 7 },
+  featureTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 17, color: Brand.text, marginBottom: 4 },
+  plan: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    backgroundColor: Brand.surface,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    borderRadius: 20,
+    padding: 18,
+  },
+  planOn: { borderColor: Brand.yellow, borderWidth: 2, backgroundColor: Brand.surfaceRaised },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: Brand.textMuted, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: Brand.yellow },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: Brand.yellow },
+  planHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  planTitle: { fontFamily: BrandFonts.heading, fontSize: 22, letterSpacing: 0.5, color: Brand.text },
+  save: {
+    fontFamily: BrandFonts.bodySemiBold,
+    fontSize: 12,
+    color: Brand.black,
+    backgroundColor: Brand.yellow,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  price: { fontFamily: BrandFonts.heading, fontSize: 30, color: Brand.yellow, marginTop: 4 },
+  per: { fontFamily: BrandFonts.body, fontSize: 15, color: Brand.textMuted },
+  planSub: { fontFamily: BrandFonts.body, fontSize: 14, color: Brand.textMuted, marginTop: 2 },
+  notice: { borderWidth: 1, borderColor: Brand.yellow, borderRadius: 18, padding: 14, backgroundColor: '#2A2208' },
+});
