@@ -40,6 +40,12 @@ jobs:
       - name: Bağımlılıkları kur
         run: npm ci
 
+      # Bağımlılık/eklenti denetimi (sonuç e2e-sonuc/expo-doctor.txt içinde).
+      - name: Expo Doctor
+        run: |
+          mkdir -p e2e-sonuc
+          npx -y expo-doctor@latest 2>&1 | tee e2e-sonuc/expo-doctor.txt || true
+
       - name: Android projesini üret (expo prebuild)
         run: npx expo prebuild --platform android --clean --no-install
         env:
