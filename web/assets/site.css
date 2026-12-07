@@ -229,3 +229,10 @@ body{padding-bottom:84px}
 .faq .a{padding:0 20px 20px;color:var(--mute)}
 .faq .a p+p{margin-top:10px}
 [id]{scroll-margin-top:84px}
+
+/* Tanıtım filmi: dikey 9:16, telefon çerçevesinde */
+.film{padding-bottom:0}
+.film-grid{display:grid;gap:32px;align-items:center}
+.film-phone{width:min(72%,300px)}
+.film-phone video{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:26px;background:#111;object-fit:cover}
+@media (min-width:900px){.film-grid{grid-template-columns:1fr 1fr;gap:64px}.film-phone{width:320px}}
