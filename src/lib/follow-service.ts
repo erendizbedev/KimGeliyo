@@ -14,7 +14,7 @@ export const PRIVACY_LABELS: Record<ProfilePrivacy, string> = {
  * - Kendi profilini her zaman tam görürsün.
  * - Herkese açık profilde herkes her şeyi görür.
  * - Gizli profilde başkaları yalnızca ad, fotoğraf ve "Takip et" butonunu görür;
- *   kullanıcı adı, şehir, takipçi/takip sayıları, sosyal puan, rozetler ve etkinlik geçmişi gizlidir.
+ *   kullanıcı adı, şehir, hakkında yazısı (bio), takipçi/takip sayıları, sosyal puan, rozetler ve etkinlik geçmişi gizlidir.
  *   Takip isteği onayı henüz yok; bu yüzden takip etmek de gizli profili açmaz.
  */
 export function canSeeProfileDetails(viewerId: string, ownerId: string, privacy: ProfilePrivacy): boolean {
@@ -31,7 +31,17 @@ export type DemoProfileMeta = {
   followsDemoAccount: boolean;
   /** Kullanıcının takibi hariç takipçi / takip sayısı */
   base: FollowCounts;
+  /** Kısa tanıtım yazısı (bazı demo kişilerde var) */
+  bio: string | null;
 };
+
+const DEMO_BIOS = [
+  'Kahve, kitap, uzun yürüyüşler ☕',
+  'Hafta sonu maç, hafta içi kod.',
+  'Söz verdiysem gelirim. 🚪',
+  'Konser kaçırmam 🎸',
+  'Yeni yerler, yeni tatlar.',
+];
 
 const DEMO_IDS = new Set(DEMO_FRIENDS.map((f) => f.id));
 
@@ -44,6 +54,7 @@ export function demoProfileMeta(friendId: string): DemoProfileMeta | null {
     // Tek sıradakiler deneme hesabını takip ediyor
     followsDemoAccount: n % 2 === 1,
     base: { followers: 40 + ((n * 37) % 260), following: 25 + ((n * 53) % 180) },
+    bio: n % 3 === 0 ? null : DEMO_BIOS[n % DEMO_BIOS.length],
   };
 }
 

@@ -81,5 +81,7 @@ describe('profil gizliliği', () => {
     const priv = DEMO_FRIENDS.filter((f) => demoProfileMeta(f.id)?.privacy === 'private').map((f) => f.id);
     expect(priv).toEqual(['demo-05', 'demo-10', 'demo-15', 'demo-20', 'demo-25']);
     expect(demoProfileMeta('yok')).toBeNull();
+    expect(demoProfileMeta('demo-01')?.bio).toBeTruthy();
+    expect(demoProfileMeta('demo-03')?.bio).toBeNull();
   });
 });
