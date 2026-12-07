@@ -1,0 +1,47 @@
+import type { Profile } from '@/lib/profile-cache';
+
+export type { Profile } from '@/lib/profile-cache';
+
+/** Açık oturum. İleride gerçek bir arka uç takılınca token vb. buraya eklenir. */
+export type Session = {
+  userId: string;
+  username: string;
+};
+
+export type AuthErrorCode =
+  | 'invalid_credentials'
+  | 'username_taken'
+  | 'invalid_username'
+  | 'weak_password'
+  | 'missing_name'
+  | 'not_signed_in'
+  | 'not_supported';
+
+export class AuthError extends Error {
+  readonly code: AuthErrorCode;
+  constructor(code: AuthErrorCode, message?: string) {
+    super(message ?? code);
+    this.name = 'AuthError';
+    this.code = code;
+  }
+}
+
+export type SignUpInput = { fullName: string; username: string; password: string };
+export type ProfilePatch = { full_name?: string; username?: string };
+
+/**
+ * Kimlik doğrulama arayüzü. Uygulama yalnızca bunu kullanır; şimdilik cihaz üzerinde
+ * çalışan yerel uygulaması var (local-auth-service.ts). Gerçek bir arka uca geçince
+ * aynı arayüzü uygulayan yeni bir sınıf yazılıp auth-backend.ts'te değiştirilir.
+ */
+export interface AuthService {
+  /** Uygulama açılışında kayıtlı oturumu geri yükler. */
+  restoreSession(): Promise<Session | null>;
+  signIn(username: string, password: string): Promise<Session>;
+  signUp(input: SignUpInput): Promise<Session>;
+  signOut(): Promise<void>;
+  getProfile(userId: string): Promise<Profile | null>;
+  updateProfile(userId: string, patch: ProfilePatch): Promise<Profile>;
+  /** Seçilen (küçültülmüş) fotoğrafı kalıcı yere kopyalar ve profile bağlar. */
+  setAvatar(userId: string, sourceUri: string): Promise<Profile>;
+}

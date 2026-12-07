@@ -21,13 +21,12 @@ function RootNavigator() {
   if (loading) return null;
 
   const signedIn = !!session;
-  const profileReady = !!profile?.username;
 
-  // Profil alınamadıysa (çevrimdışı ilk açılış) "profil oluştur"a yanlışlıkla düşme.
+  // Profil cihazdan okunamadıysa "Tekrar dene" ekranı.
   if (signedIn && !profile && profileStatus === 'error') {
     return <ConnectionErrorScreen onRetry={refreshProfile} onSignOut={signOut} />;
   }
-  // Giriş yapıldı, profil henüz gelmedi: "profil oluştur" ekranı bir an görünüp kaybolmasın.
+  // Giriş yapıldı, profil henüz yüklenmedi.
   if (signedIn && !profileChecked) {
     return <LoadingScreen />;
   }
@@ -37,10 +36,7 @@ function RootNavigator() {
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn && !profileReady}>
-        <Stack.Screen name="profil-olustur" />
-      </Stack.Protected>
-      <Stack.Protected guard={signedIn && profileReady}>
+      <Stack.Protected guard={signedIn}>
         {/* Giriş yapılmış bölüm: sol üstte çekmece menü (src/app/(app)/_layout.tsx) */}
         <Stack.Screen name="(app)" />
       </Stack.Protected>

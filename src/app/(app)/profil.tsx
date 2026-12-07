@@ -7,13 +7,12 @@ import { AppHeader } from '@/components/drawer/brand-ui';
 
 import { Brand, ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
 import { useAuth } from '@/lib/auth';
-import { pickAvatar, uploadAvatar } from '@/lib/avatar';
+import { pickAvatar, prepareAvatar } from '@/lib/avatar';
 import { errorToMessage } from '@/lib/errors';
-import { supabase } from '@/lib/supabase';
 import { isValidUsername, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
 
 export default function ProfileScreen() {
-  const { session, profile, refreshProfile, signOut } = useAuth();
+  const { session, profile, updateProfile, setAvatar, signOut } = useAuth();
   const [editing, setEditing] = useState(false);
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
   const [username, setUsername] = useState(profile?.username ?? '');
@@ -30,13 +29,10 @@ export default function ProfileScreen() {
       const asset = await pickAvatar();
       if (!asset) return;
       setPhotoLoading(true);
-      const url = await uploadAvatar(session.user.id, asset);
-      const { error: err } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', session.user.id);
-      if (err) throw err;
-      await refreshProfile();
+      await setAvatar(await prepareAvatar(asset));
       setInfo('Fotoğraf güncellendi.');
     } catch (e) {
-      setError(errorToMessage(e, 'Fotoğraf yüklenemedi.'));
+      setError(errorToMessage(e, 'Fotoğraf kaydedilemedi.'));
     } finally {
       setPhotoLoading(false);
     }
@@ -60,12 +56,7 @@ export default function ProfileScreen() {
     if (!isValidUsername(uname)) return setError(USERNAME_RULE_MESSAGE);
     setSaving(true);
     try {
-      const { error: err } = await supabase
-        .from('profiles')
-        .update({ full_name: name, username: uname })
-        .eq('id', session.user.id);
-      if (err) return setError(errorToMessage(err, 'Profil kaydedilemedi.'));
-      await refreshProfile();
+      await updateProfile({ full_name: name, username: uname });
       setEditing(false);
       setInfo('Profil kaydedildi.');
     } catch (e) {
@@ -95,7 +86,6 @@ export default function ProfileScreen() {
             <>
               <Text style={styles.name}>{profile?.full_name}</Text>
               <Text style={styles.username}>@{profile?.username}</Text>
-              <Text style={styles.email}>{session?.user.email}</Text>
             </>
           ) : null}
         </View>
@@ -148,7 +138,6 @@ const styles = StyleSheet.create({
   initial: { fontFamily: Brand.display, fontSize: 56, color: Brand.black },
   name: { fontFamily: Brand.display, fontSize: 32, color: Brand.cream, letterSpacing: 1 },
   username: { fontSize: 16, color: Brand.yellow, fontWeight: '700' },
-  email: { fontSize: 14, color: Brand.muted },
   form: { gap: 16, marginTop: 24 },
   actions: { marginTop: 'auto', gap: 12, paddingTop: 24 },
 });

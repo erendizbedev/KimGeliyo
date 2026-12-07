@@ -1,62 +1,75 @@
+import type { ImagePickerAsset } from 'expo-image-picker';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AuthScreen, ErrorText, Field, PrimaryButton } from '@/components/auth-ui';
-import { authErrorMessage, errorToMessage } from '@/lib/errors';
-import { isValidEmail, MIN_PASSWORD_LENGTH, normalizeEmail } from '@/lib/validation';
-import { supabase } from '@/lib/supabase';
+import { AuthScreen, Brand, ErrorText, Field, PrimaryButton } from '@/components/auth-ui';
+import { useAuth } from '@/lib/auth';
+import { pickAvatar, prepareAvatar } from '@/lib/avatar';
+import { errorToMessage } from '@/lib/errors';
+import { isValidUsername, MIN_PASSWORD_LENGTH, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
 
 export default function SignUpScreen() {
+  const { signUp, setAvatar } = useAuth();
   const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [photo, setPhoto] = useState<ImagePickerAsset | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  async function onPick() {
+    try {
+      const asset = await pickAvatar();
+      if (asset) setPhoto(asset);
+    } catch (e) {
+      setError(errorToMessage(e, 'Fotoğraf seçilemedi.'));
+    }
+  }
 
   async function onSubmit() {
     if (loading) return;
     setError('');
-    const mail = normalizeEmail(email);
     if (!fullName.trim()) return setError('Adını yaz.');
-    if (!isValidEmail(mail)) return setError('Geçerli bir e-posta adresi yaz.');
+    if (!isValidUsername(username)) return setError(USERNAME_RULE_MESSAGE);
     if (password.length < MIN_PASSWORD_LENGTH) return setError('Şifre en az 8 karakter olmalı.');
-
     setLoading(true);
-    let result: Awaited<ReturnType<typeof supabase.auth.signUp>>;
     try {
-      result = await supabase.auth.signUp({
-        email: mail,
-        password,
-        options: { data: { full_name: fullName.trim() } },
-      });
+      await signUp({ fullName, username: normalizeUsername(username), password });
+      if (photo) {
+        // Fotoğraf kaydedilemezse hesap yine açılır; Profil'den tekrar eklenebilir.
+        await setAvatar(await prepareAvatar(photo)).catch(() => {});
+      }
     } catch (e) {
-      return setError(errorToMessage(e));
+      setError(errorToMessage(e));
     } finally {
       setLoading(false);
     }
-    const { data, error: err } = result;
-
-    if (err) return setError(authErrorMessage(err));
-    // "Confirm email" kapalıysa oturum hemen açılır; yönlendirme otomatik olur.
-    if (data.session) return;
-    // Supabase, kayıtlı e-postayı sızdırmamak için boş "identities" döner.
-    if (data.user && data.user.identities?.length === 0) {
-      return setError('Bu e-posta ile zaten bir hesap var. Giriş yap.');
-    }
-    router.push({ pathname: '/dogrula', params: { email: mail } });
   }
 
   return (
-    <AuthScreen title="HESAP OLUŞTUR" subtitle="E-posta adresinle üye ol.">
+    <AuthScreen title="HESAP OLUŞTUR" subtitle="Profilini oluştur, hemen başla.">
+      <Pressable onPress={onPick} style={styles.avatarWrap} accessibilityRole="button" accessibilityLabel="Fotoğraf ekle">
+        {photo ? (
+          <Image source={{ uri: photo.uri }} style={styles.avatar} />
+        ) : (
+          <View style={[styles.avatar, styles.avatarEmpty]}>
+            <Text style={styles.avatarPlus}>+</Text>
+          </View>
+        )}
+        <Text style={styles.avatarLabel}>{photo ? 'Fotoğrafı değiştir' : 'Fotoğraf ekle (isteğe bağlı)'}</Text>
+      </Pressable>
       <Field label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} autoComplete="name" textContentType="name" />
       <Field
-        label="E-posta"
-        value={email}
-        onChangeText={setEmail}
+        label="Kullanıcı adı"
+        value={username}
+        onChangeText={(t) => setUsername(t.toLowerCase())}
         autoCapitalize="none"
-        autoComplete="email"
-        keyboardType="email-address"
-        textContentType="emailAddress"
+        autoCorrect={false}
+        autoComplete="username-new"
+        placeholder="ornek_ad"
+        maxLength={20}
       />
       <Field
         label="Şifre (en az 8 karakter)"
@@ -72,3 +85,18 @@ export default function SignUpScreen() {
     </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  avatarWrap: { alignItems: 'center', gap: 8 },
+  avatar: { width: 104, height: 104, borderRadius: 52 },
+  avatarEmpty: {
+    backgroundColor: Brand.panel,
+    borderWidth: 2,
+    borderColor: Brand.yellow,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarPlus: { color: Brand.yellow, fontSize: 40, fontWeight: '300' },
+  avatarLabel: { color: Brand.muted, fontSize: 14 },
+});

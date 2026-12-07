@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { AuthError } from '@/lib/auth-service';
 import { authErrorMessage, errorToMessage, isNetworkError, NETWORK_ERROR_MESSAGE } from '@/lib/errors';
 
 describe('authErrorMessage', () => {
@@ -10,37 +11,12 @@ describe('authErrorMessage', () => {
   it('ağ hatalarını tanır', () => {
     expect(authErrorMessage({ message: 'TypeError: Network request failed' })).toBe(NETWORK_ERROR_MESSAGE);
     expect(authErrorMessage({ message: 'Failed to fetch' })).toBe(NETWORK_ERROR_MESSAGE);
-    expect(authErrorMessage({ name: 'AuthRetryableFetchError', message: '{}' })).toBe(NETWORK_ERROR_MESSAGE);
   });
 
-  it('hatalı giriş bilgisini çevirir', () => {
-    expect(authErrorMessage({ code: 'invalid_credentials', message: 'Invalid login credentials' })).toBe(
-      'E-posta veya şifre hatalı.',
-    );
-  });
-
-  it('geçersiz e-postayı kod hatası sanmaz', () => {
-    expect(authErrorMessage({ code: 'email_address_invalid', message: 'Email address "x" is invalid' })).toBe(
-      'Geçerli bir e-posta adresi yaz.',
-    );
-  });
-
-  it('süresi dolmuş kodu çevirir', () => {
-    expect(authErrorMessage({ code: 'otp_expired', message: 'Token has expired or is invalid' })).toBe(
-      'Kod hatalı ya da süresi dolmuş.',
-    );
-  });
-
-  it('alınmış kullanıcı adını çevirir', () => {
-    expect(authErrorMessage({ code: '23505', message: 'duplicate key value violates unique constraint' })).toBe(
-      'Bu kullanıcı adı alınmış. Başka bir tane dene.',
-    );
-  });
-
-  it('hız sınırını çevirir', () => {
-    expect(authErrorMessage({ code: 'over_email_send_rate_limit', message: 'x' })).toBe(
-      'Çok fazla deneme yapıldı. Biraz sonra tekrar dene.',
-    );
+  it('yerel hesap hatalarını çevirir', () => {
+    expect(authErrorMessage(new AuthError('invalid_credentials'))).toBe('Kullanıcı adı veya şifre hatalı.');
+    expect(authErrorMessage(new AuthError('username_taken'))).toBe('Bu kullanıcı adı alınmış. Başka bir tane dene.');
+    expect(authErrorMessage(new AuthError('weak_password'))).toBe('Şifre en az 8 karakter olmalı.');
   });
 
   it('bilinmeyen hatada mesajı korur', () => {

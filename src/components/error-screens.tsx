@@ -82,8 +82,8 @@ export function AppErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 export function ConnectionErrorScreen({ onRetry, onSignOut }: { onRetry: () => Promise<void>; onSignOut: () => Promise<void> }) {
   return (
     <MessageScreen
-      title="Bağlantı yok"
-      message="İnternet bağlantısı yok ya da sunucuya ulaşılamadı. Bağlantını kontrol edip tekrar dene."
+      title="Profil yüklenemedi"
+      message="Profil bilgilerin okunamadı. Tekrar dene."
       actionLabel="Tekrar dene"
       onAction={onRetry}
       secondaryLabel="Çıkış yap"

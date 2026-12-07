@@ -7,7 +7,6 @@ export function isNetworkError(error: ErrorLike): boolean {
   if (!error) return false;
   const msg = (error.message ?? '').toLowerCase();
   return (
-    error.name === 'AuthRetryableFetchError' ||
     msg.includes('network request failed') ||
     msg.includes('failed to fetch') ||
     msg.includes('network error') ||
@@ -16,23 +15,22 @@ export function isNetworkError(error: ErrorLike): boolean {
   );
 }
 
-/** Supabase hata mesajlarını Türkçeye çevirir. */
+const MESSAGES: Record<string, string> = {
+  invalid_credentials: 'Kullanıcı adı veya şifre hatalı.',
+  username_taken: 'Bu kullanıcı adı alınmış. Başka bir tane dene.',
+  invalid_username: 'Kullanıcı adı 3-20 karakter olmalı; sadece küçük harf, rakam, _ ve . kullanılabilir.',
+  weak_password: 'Şifre en az 8 karakter olmalı.',
+  missing_name: 'Adını yaz.',
+  not_signed_in: 'Oturum bulunamadı. Tekrar giriş yap.',
+  not_supported: 'Bu özellik henüz açık değil.',
+};
+
+/** Kimlik doğrulama hatalarını Türkçe metne çevirir. */
 export function authErrorMessage(error: ErrorLike): string {
   if (!error) return '';
-  const code = error.code ?? '';
-  const msg = (error.message ?? '').toLowerCase();
   if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE;
-  if (code === '23505') return 'Bu kullanıcı adı alınmış. Başka bir tane dene.';
-  if (code === 'invalid_credentials' || msg.includes('invalid login')) return 'E-posta veya şifre hatalı.';
-  if (code === 'email_not_confirmed' || msg.includes('not confirmed')) return 'E-posta adresin henüz doğrulanmadı.';
-  if (code === 'user_already_exists' || code === 'email_exists' || msg.includes('already registered'))
-    return 'Bu e-posta ile zaten bir hesap var.';
-  if (code === 'weak_password' || msg.includes('password should')) return 'Şifre en az 8 karakter olmalı.';
-  if (code.startsWith('over_') || msg.includes('rate limit')) return 'Çok fazla deneme yapıldı. Biraz sonra tekrar dene.';
-  if (code === 'email_address_invalid' || code === 'validation_failed' || msg.includes('email address'))
-    return 'Geçerli bir e-posta adresi yaz.';
-  if (code === 'otp_expired' || msg.includes('expired') || msg.includes('otp') || msg.includes('token has'))
-    return 'Kod hatalı ya da süresi dolmuş.';
+  const known = error.code ? MESSAGES[error.code] : undefined;
+  if (known) return known;
   return error.message || 'Bir hata oluştu.';
 }
 
