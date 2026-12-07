@@ -21,6 +21,11 @@ jobs:
       # Supabase'in herkese açık (publishable) değerleri. Repo > Settings > Secrets and variables > Actions'ta tanımlanır.
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      # Yükleme anahtarı GitHub Secrets'tan gelir; tanımlı değilse APK deneme anahtarıyla kalır.
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
 
@@ -61,6 +66,16 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "$NAME"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "tag=apk-${SAFE_BRANCH}-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - name: APK'yı yükleme anahtarıyla imzala
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD "${{ steps.apk.outputs.name }}"
+          "$BT/apksigner" verify --print-certs "${{ steps.apk.outputs.name }}"
+          rm -f "$RUNNER_TEMP/release.jks"
 
       - uses: actions/upload-artifact@v7
         with:
