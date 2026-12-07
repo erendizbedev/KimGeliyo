@@ -1,0 +1,11 @@
+appId: com.kimgeliyo.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Giriş yap"
+    timeout: 30000
+- assertNotVisible: ".*Welcome to Expo.*"
+- assertNotVisible: ".*Open up.*"
+- assertVisible: "Hesap oluştur"
+- assertVisible: "Telefonumla giriş yap"
+- takeScreenshot: 01-karsilama

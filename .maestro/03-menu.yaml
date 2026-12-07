@@ -1,0 +1,33 @@
+appId: com.kimgeliyo.app
+---
+- tapOn:
+    id: "menu-ac"
+- extendedWaitUntil:
+    visible:
+      id: "menu-sss"
+    timeout: 5000
+- takeScreenshot: 05-menu-acik
+- tapOn:
+    id: "menu-kimgeliyo"
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "menu-sss"
+- takeScreenshot: 06-kimgeliyo
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-sosyal-puan"
+- waitForAnimationToEnd
+- takeScreenshot: 07-sosyal-puan
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-sss"
+- waitForAnimationToEnd
+- takeScreenshot: 08-sss
+- tapOn:
+    id: "menu-ac"
+- pressKey: Back
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "menu-sss"

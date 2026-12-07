@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Emülatörde uçtan uca test: APK'yı kurar, Maestro akışlarını sırayla çalıştırır,
+# her adımın ekran görüntüsünü, logcat'i ve sonuç özetini e2e-sonuc/ altına yazar.
+set -u
+APK="$1"
+OUT="$(pwd)/e2e-sonuc"
+FLOWS="$(cd "$(dirname "$0")" && pwd)"
+PKG=com.kimgeliyo.app
+mkdir -p "$OUT/ekranlar"
+SONUC="$OUT/sonuc.txt"
+: > "$SONUC"
+
+adb wait-for-device
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global animator_duration_scale 0
+adb install -r "$APK" || { echo "KURULUM BAŞARISIZ" >> "$SONUC"; exit 1; }
+echo "Kurulum: tamam" >> "$SONUC"
+
+# Galeriye bir deneme fotoğrafı koy (profil fotoğrafı adımı için).
+python3 - "$OUT/deneme-foto.png" <<'PY'
+import sys, zlib, struct
+w = h = 600
+raw = b''.join(b'\x00' + bytes((255, 190 + (y * 60 // h), 0) * w) for y in range(h))
+def chunk(t, d): return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b'')
+open(sys.argv[1], 'wb').write(png)
+PY
+adb push "$OUT/deneme-foto.png" /sdcard/Pictures/deneme-foto.png
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/deneme-foto.png >/dev/null
+adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+
+adb logcat -c
+# İlk açılış: kapı zili çalıyor mu? (Android ses servisinde uygulamanın oynatıcısı "started" olmalı)
+adb shell pm clear "$PKG" >/dev/null
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+ZIL=hayir
+for i in $(seq 1 20); do
+  sleep 0.5
+  D=$(adb shell dumpsys audio)
+  if echo "$D" | grep -q "state:started"; then ZIL=evet; echo "$D" | grep -B2 -A2 "state:started" > "$OUT/zil-dumpsys.txt"; break; fi
+done
+adb exec-out screencap -p > "$OUT/ekranlar/00-ilk-acilis-ham.png"
+echo "Kapı zili açılışta çaldı (dumpsys audio state:started): $ZIL" >> "$SONUC"
+
+cd "$OUT/ekranlar"
+for f in 01-acilis 02-giris 03-menu 04-profil 05-foto 06-kalicilik 07-kayit; do
+  if maestro test "$FLOWS/$f.yaml" > "$OUT/$f.log" 2>&1; then
+    echo "$f: GEÇTİ" >> "$SONUC"
+  else
+    echo "$f: KALDI (ayrıntı: $f.log)" >> "$SONUC"
+    adb exec-out screencap -p > "$OUT/ekranlar/HATA-$f.png"
+  fi
+done
+
+adb logcat -d > "$OUT/logcat.txt"
+PID_LINES=$(grep -E "FATAL EXCEPTION|ANR in $PKG|Process: $PKG|E ReactNativeJS|Fatal signal" "$OUT/logcat.txt" || true)
+if [ -n "$PID_LINES" ]; then
+  echo "Logcat: çökme/ANR/JS hatası BULUNDU" >> "$SONUC"
+  echo "$PID_LINES" > "$OUT/logcat-hatalar.txt"
+else
+  echo "Logcat: çökme, ANR veya JS hatası yok" >> "$SONUC"
+fi
+cat "$SONUC"

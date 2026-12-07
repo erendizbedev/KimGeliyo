@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { router, usePathname, type Href } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -89,6 +90,7 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
             <Image source={require('@/assets/logo/logo-horizontal-transparent.png')} style={styles.logo} contentFit="contain" />
           </Pressable>
           <Pressable
+            testID="menu-profil"
             onPress={() => go('/profil')}
             accessibilityRole="button"
             accessibilityLabel="Profilini gör"
@@ -117,6 +119,7 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
             return (
               <Pressable
                 key={item.label}
+                testID={`menu-${String(item.href).slice(1)}`}
                 onPress={() => go(item.href)}
                 accessibilityRole="menuitem"
                 accessibilityState={{ selected: active }}
@@ -132,6 +135,7 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
         <View style={styles.foot}>
           <Pressable
             style={styles.footBtn}
+            testID="menu-cikis"
             accessibilityRole="button"
             onPress={() => {
               onClose();
@@ -140,7 +144,7 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
             <Image source={require('@/assets/images/menu-icons/logout.png')} style={styles.footIcon} tintColor={Brand.textMuted} />
             <Text style={styles.footText}>Çıkış yap</Text>
           </Pressable>
-          <Text style={styles.footText}>v0.1</Text>
+          <Text style={styles.footText}>v{Constants.expoConfig?.version ?? ''}</Text>
         </View>
       </Animated.View>
     </View>

@@ -1,0 +1,36 @@
+appId: com.kimgeliyo.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Giriş yap"
+    timeout: 30000
+- tapOn: "Giriş yap"
+- extendedWaitUntil:
+    visible:
+      id: "giris-kullanici"
+    timeout: 10000
+- takeScreenshot: 02-giris-formu
+- tapOn:
+    id: "giris-kullanici"
+- inputText: "fambo"
+- tapOn:
+    id: "giris-sifre"
+- inputText: "yanlis999"
+- hideKeyboard
+- tapOn:
+    id: "giris-gonder"
+- extendedWaitUntil:
+    visible: "Kullanıcı adı veya şifre hatalı."
+    timeout: 15000
+- takeScreenshot: 03-yanlis-sifre
+- tapOn:
+    id: "giris-sifre"
+- eraseText: 20
+- inputText: "admin123"
+- hideKeyboard
+- tapOn:
+    id: "giris-gonder"
+- extendedWaitUntil:
+    visible: "Merhaba Fambo,"
+    timeout: 20000
+- takeScreenshot: 04-ana-ekran

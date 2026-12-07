@@ -60,8 +60,9 @@ export default function SignUpScreen() {
         )}
         <Text style={styles.avatarLabel}>{photo ? 'Fotoğrafı değiştir' : 'Fotoğraf ekle (isteğe bağlı)'}</Text>
       </Pressable>
-      <Field label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} autoComplete="name" textContentType="name" />
+      <Field testID="kayit-ad" label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} autoComplete="name" textContentType="name" />
       <Field
+        testID="kayit-kullanici"
         label="Kullanıcı adı"
         value={username}
         onChangeText={(t) => setUsername(t.toLowerCase())}
@@ -72,6 +73,7 @@ export default function SignUpScreen() {
         maxLength={20}
       />
       <Field
+        testID="kayit-sifre"
         label="Şifre (en az 8 karakter)"
         value={password}
         onChangeText={setPassword}
@@ -80,7 +82,7 @@ export default function SignUpScreen() {
         textContentType="newPassword"
       />
       <ErrorText>{error}</ErrorText>
-      <PrimaryButton title="Hesap oluştur" onPress={onSubmit} loading={loading} />
+      <PrimaryButton testID="kayit-gonder" title="Hesap oluştur" onPress={onSubmit} loading={loading} />
       <PrimaryButton title="Zaten hesabın var mı? Giriş yap" variant="text" onPress={() => router.replace('/giris')} />
     </AuthScreen>
   );

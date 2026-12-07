@@ -29,6 +29,7 @@ export default function SignInScreen() {
   return (
     <AuthScreen title="GİRİŞ YAP" subtitle="Tekrar hoş geldin.">
       <Field
+        testID="giris-kullanici"
         label="Kullanıcı adı"
         value={username}
         onChangeText={setUsername}
@@ -38,6 +39,7 @@ export default function SignInScreen() {
         textContentType="username"
       />
       <Field
+        testID="giris-sifre"
         label="Şifre"
         value={password}
         onChangeText={setPassword}
@@ -47,7 +49,7 @@ export default function SignInScreen() {
         onSubmitEditing={onSubmit}
       />
       <ErrorText>{error}</ErrorText>
-      <PrimaryButton title="Giriş yap" onPress={onSubmit} loading={loading} />
+      <PrimaryButton testID="giris-gonder" title="Giriş yap" onPress={onSubmit} loading={loading} />
       <PrimaryButton title="Hesabın yok mu? Hesap oluştur" variant="text" onPress={() => router.replace('/kayit')} />
     </AuthScreen>
   );

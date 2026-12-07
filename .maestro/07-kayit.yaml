@@ -1,0 +1,62 @@
+appId: com.kimgeliyo.app
+---
+- tapOn: "Hesap oluştur"
+- extendedWaitUntil:
+    visible:
+      id: "kayit-ad"
+    timeout: 10000
+- takeScreenshot: 18-kayit-formu
+- tapOn:
+    id: "kayit-ad"
+- inputText: "Deneme Kisi"
+- tapOn:
+    id: "kayit-kullanici"
+- inputText: "deneme_1"
+- tapOn:
+    id: "kayit-sifre"
+- inputText: "kisa"
+- hideKeyboard
+- tapOn:
+    id: "kayit-gonder"
+- extendedWaitUntil:
+    visible: "Şifre en az 8 karakter olmalı."
+    timeout: 5000
+- takeScreenshot: 19-kayit-kisa-sifre
+- tapOn:
+    id: "kayit-sifre"
+- eraseText: 10
+- inputText: "deneme1234"
+- hideKeyboard
+- tapOn:
+    id: "kayit-gonder"
+- extendedWaitUntil:
+    visible: "Merhaba Deneme,"
+    timeout: 20000
+- takeScreenshot: 20-kayit-sonrasi-ana-ekran
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Merhaba Deneme,"
+    timeout: 30000
+- takeScreenshot: 21-yeni-hesap-yeniden-acilis
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-cikis"
+- extendedWaitUntil:
+    visible: "Giriş yap"
+    timeout: 15000
+- tapOn: "Giriş yap"
+- tapOn:
+    id: "giris-kullanici"
+- inputText: "fambo"
+- tapOn:
+    id: "giris-sifre"
+- inputText: "admin123"
+- hideKeyboard
+- tapOn:
+    id: "giris-gonder"
+- extendedWaitUntil:
+    visible: "Merhaba Fambo,"
+    timeout: 20000
+- takeScreenshot: 22-fambo-tekrar-giris

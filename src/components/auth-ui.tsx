@@ -53,14 +53,17 @@ export function PrimaryButton({
   onPress,
   loading,
   variant = 'solid',
+  testID,
 }: {
   title: string;
+  testID?: string;
   onPress: () => void;
   loading?: boolean;
   variant?: 'solid' | 'outline' | 'text';
 }) {
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       disabled={loading}
       onPress={onPress}

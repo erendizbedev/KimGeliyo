@@ -1,0 +1,25 @@
+appId: com.kimgeliyo.app
+---
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-profil"
+- extendedWaitUntil:
+    visible:
+      id: "profil-duzenle"
+    timeout: 10000
+- takeScreenshot: 09-profil
+- tapOn:
+    id: "profil-duzenle"
+- tapOn:
+    id: "profil-ad"
+- eraseText: 40
+- inputText: "Fambo Test"
+- hideKeyboard
+- tapOn:
+    id: "profil-kaydet"
+- extendedWaitUntil:
+    visible: "Profil kaydedildi."
+    timeout: 10000
+- assertVisible: "Fambo Test"
+- takeScreenshot: 10-profil-kaydedildi

@@ -12,6 +12,7 @@ export function AppHeader({ title, accent, right }: { title: string; accent?: st
   return (
     <View style={styles.bar}>
       <Pressable
+        testID="menu-ac"
         onPress={open}
         hitSlop={4}
         accessibilityRole="button"
