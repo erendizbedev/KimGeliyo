@@ -41,6 +41,12 @@ jobs:
       - name: Birim testleri
         run: npm test -- --ci
 
+      # Gradle'ın yaptığı JS paketlemeyi önceden dener (uzun derlemeden önce hatayı yakalar).
+      - name: Android JS paketini dene
+        run: mkdir -p /tmp/kg && npx expo export:embed --platform android --dev false --entry-file node_modules/expo-router/entry.js --bundle-output /tmp/kg/index.android.bundle --assets-dest /tmp/kg
+        env:
+          CI: 1
+
   build:
     needs: kontrol
     runs-on: ubuntu-latest
