@@ -4,7 +4,7 @@ import { countdownParts, formatEventDate, monthGrid } from '@/lib/date-utils';
 import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 import { rsvpCounts, SCORE_RULES, socialScore } from '@/lib/social-score';
 
-const ev = (startsAt: string, attendees: KimGeliyoEvent['attendees']): KimGeliyoEvent => ({
+const ev = (startsAt: string, attendees: KimGeliyoEvent['attendees'], closed = true): KimGeliyoEvent => ({
   id: startsAt,
   ownerId: 'u1',
   reason: 'konser',
@@ -16,8 +16,10 @@ const ev = (startsAt: string, attendees: KimGeliyoEvent['attendees']): KimGeliyo
   notes: '',
   createdAt: startsAt,
   attendees,
+  closedAt: closed ? startsAt : null,
+  comments: [],
+  reactions: [],
 });
-const NOW = Date.parse('2026-12-20T00:00:00Z');
 
 describe('sosyal puan', () => {
   it('sözünü tutan kazanır, tutmayan kaybeder', () => {
@@ -26,16 +28,17 @@ describe('sosyal puan', () => {
       ev('2026-12-11T10:00:00Z', { a: { rsvp: 'going', attended: true }, b: { rsvp: 'notGoing', attended: null } }),
       ev('2026-12-12T10:00:00Z', { b: { rsvp: 'notGoing', attended: null, excuse: 'iş' } }),
     ];
-    expect(socialScore('a', events, NOW)).toEqual({ score: SCORE_RULES.start + 2 * SCORE_RULES.keptPromise, kept: 2, broke: 0 });
-    expect(socialScore('b', events, NOW)).toEqual({
+    expect(socialScore('a', events)).toEqual({ score: SCORE_RULES.start + 2 * SCORE_RULES.keptPromise, kept: 2, broke: 0 });
+    expect(socialScore('b', events)).toEqual({
       score: SCORE_RULES.start + SCORE_RULES.brokePromise + SCORE_RULES.declinedNoExcuse + SCORE_RULES.declinedWithExcuse,
       kept: 0,
       broke: 1,
     });
   });
-  it('gelecek etkinlik puanı etkilemez', () => {
-    const events = [ev('2026-12-30T10:00:00Z', { a: { rsvp: 'going', attended: false } })];
-    expect(socialScore('a', events, NOW).score).toBe(SCORE_RULES.start);
+  it('kapanmamış etkinlik puanı etkilemez', () => {
+    const events = [ev('2026-12-10T10:00:00Z', { a: { rsvp: 'going', attended: false }, b: { rsvp: 'notGoing', attended: null } }, false)];
+    expect(socialScore('a', events).score).toBe(SCORE_RULES.start);
+    expect(socialScore('b', events).score).toBe(SCORE_RULES.start);
   });
   it('yanıt sayıları', () => {
     const e = ev('2026-12-30T10:00:00Z', { a: { rsvp: 'going', attended: null }, b: { rsvp: 'notGoing', attended: null }, c: { rsvp: 'pending', attended: null } });
