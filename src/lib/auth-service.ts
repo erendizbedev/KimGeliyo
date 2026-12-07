@@ -16,7 +16,8 @@ export type AuthErrorCode =
   | 'missing_name'
   | 'not_signed_in'
   | 'not_supported'
-  | 'too_many_attempts';
+  | 'too_many_attempts'
+  | 'bio_too_long';
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
@@ -34,7 +35,7 @@ export class AuthError extends Error {
 export type SocialProvider = 'google' | 'apple';
 
 export type SignUpInput = { fullName: string; username: string; password: string };
-export type ProfilePatch = { full_name?: string; username?: string };
+export type ProfilePatch = { full_name?: string; username?: string; bio?: string };
 
 /**
  * Kimlik doğrulama arayüzü. Uygulama yalnızca bunu kullanır; şimdilik cihaz üzerinde

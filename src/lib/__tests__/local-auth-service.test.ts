@@ -104,6 +104,17 @@ describe('yerel hesap servisi', () => {
     await expect(service.signIn('aliveli', 'gizlisifre1')).resolves.toMatchObject({ userId: s.userId });
   });
 
+  it('hakkında yazısını (bio) kaydeder, uzununu reddeder', async () => {
+    const { service } = makeService();
+    const s = await service.signIn('fambo', 'admin123');
+    expect((await service.getProfile(s.userId))?.bio).toBeNull();
+    const p = await service.updateProfile(s.userId, { bio: '  Kahve sever.\n\n\n\nKonser kaçırmaz.  ' });
+    expect(p.bio).toBe('Kahve sever.\n\nKonser kaçırmaz.');
+    expect((await service.getProfile(s.userId))?.bio).toBe(p.bio);
+    expect(await code(service.updateProfile(s.userId, { bio: 'a'.repeat(151) }))).toBe('bio_too_long');
+    expect((await service.updateProfile(s.userId, { bio: '   ' })).bio).toBeNull();
+  });
+
   it('profil fotoğrafını kaydeder', async () => {
     const { service } = makeService();
     const s = await service.signIn('fambo', 'admin123');

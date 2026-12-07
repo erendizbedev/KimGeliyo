@@ -33,6 +33,7 @@ const MESSAGES: Record<string, string> = {
   invalid_username: 'Kullanıcı adı 3-20 karakter olmalı; sadece küçük harf, rakam, _ ve . kullanılabilir.',
   weak_password: 'Şifre 8-128 karakter olmalı.',
   missing_name: 'Adını yaz.',
+  bio_too_long: 'Hakkında yazısı en fazla 150 karakter olabilir.',
   not_signed_in: 'Oturum bulunamadı. Tekrar giriş yap.',
   not_supported: 'Bu özellik henüz açık değil.',
 };

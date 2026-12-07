@@ -23,7 +23,7 @@ import {
   type PasswordRecord,
   type Sha256Hex,
 } from '@/lib/password';
-import { isValidUsername, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, normalizeUsername } from '@/lib/validation';
+import { BIO_MAX, isValidUsername, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, normalizeBio, normalizeUsername } from '@/lib/validation';
 
 /** Anahtar-değer deposu (cihazda expo-sqlite, testlerde bellek). */
 export type KeyValueStore = {
@@ -99,7 +99,7 @@ export function migrateAccounts(list: unknown[], from: number): Account[] {
 }
 
 function toProfile(a: Account): Profile {
-  return { id: a.id, full_name: a.full_name, username: a.username, avatar_url: a.avatar_url };
+  return { id: a.id, full_name: a.full_name, username: a.username, avatar_url: a.avatar_url, bio: a.bio ?? null };
 }
 
 export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
@@ -285,6 +285,11 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
         if (!isValidUsername(uname)) throw new AuthError('invalid_username');
         if (accounts.some((a) => a.id !== userId && a.username === uname)) throw new AuthError('username_taken');
         next.username = uname;
+      }
+      if (patch.bio !== undefined) {
+        const bio = normalizeBio(patch.bio);
+        if (bio.length > BIO_MAX) throw new AuthError('bio_too_long');
+        next.bio = bio || null;
       }
       accounts[index] = next;
       await writeAccounts(accounts);
