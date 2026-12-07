@@ -16,7 +16,8 @@ export type AuthErrorCode =
   | 'missing_name'
   | 'not_signed_in'
   | 'not_supported'
-  | 'too_many_attempts';
+  | 'too_many_attempts'
+  | 'invalid_birth_date';
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
@@ -33,8 +34,15 @@ export class AuthError extends Error {
 /** Dış kimlik sağlayıcılarıyla giriş / üye olma. */
 export type SocialProvider = 'google' | 'apple';
 
-export type SignUpInput = { fullName: string; username: string; password: string };
-export type ProfilePatch = { full_name?: string; username?: string };
+export type SignUpInput = {
+  fullName: string;
+  username: string;
+  password: string;
+  /** "YYYY-AA-GG", isteğe bağlı. Gelecek ya da takvimde olmayan tarih reddedilir. */
+  birthDate?: string | null;
+};
+/** birth_date: null gönderilirse doğum tarihi silinir. */
+export type ProfilePatch = { full_name?: string; username?: string; birth_date?: string | null };
 
 /**
  * Kimlik doğrulama arayüzü. Uygulama yalnızca bunu kullanır; şimdilik cihaz üzerinde
