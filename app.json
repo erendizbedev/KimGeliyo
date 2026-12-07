@@ -16,6 +16,10 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.kimgeliyo.app",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "versionCode": 3
     },
     "web": {
