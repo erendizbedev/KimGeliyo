@@ -15,16 +15,23 @@ export type AuthErrorCode =
   | 'weak_password'
   | 'missing_name'
   | 'not_signed_in'
-  | 'not_supported';
+  | 'not_supported'
+  | 'too_many_attempts';
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
-  constructor(code: AuthErrorCode, message?: string) {
+  /** 'too_many_attempts' için: tekrar denemeye kalan süre (ms). */
+  readonly retryAfterMs?: number;
+  constructor(code: AuthErrorCode, message?: string, retryAfterMs?: number) {
     super(message ?? code);
     this.name = 'AuthError';
     this.code = code;
+    this.retryAfterMs = retryAfterMs;
   }
 }
+
+/** Dış kimlik sağlayıcılarıyla giriş / üye olma. */
+export type SocialProvider = 'google' | 'apple';
 
 export type SignUpInput = { fullName: string; username: string; password: string };
 export type ProfilePatch = { full_name?: string; username?: string };
@@ -39,6 +46,11 @@ export interface AuthService {
   restoreSession(): Promise<Session | null>;
   signIn(username: string, password: string): Promise<Session>;
   signUp(input: SignUpInput): Promise<Session>;
+  /**
+   * Google / Apple ile giriş; hesap yoksa açar. Yerel uygulamada henüz yok ('not_supported').
+   * Gerçek bağlantı için Google OAuth istemci kimliği ve Apple geliştirici hesabı gerekir.
+   */
+  signInWithProvider(provider: SocialProvider): Promise<Session>;
   signOut(): Promise<void>;
   getProfile(userId: string): Promise<Profile | null>;
   updateProfile(userId: string, patch: ProfilePatch): Promise<Profile>;

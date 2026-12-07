@@ -1,0 +1,24 @@
+appId: com.kimgeliyo.app
+---
+- stopApp
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Fambo,.*"
+    timeout: 30000
+- takeScreenshot: 14-yeniden-acilis-oturum-acik
+- tapOn:
+    id: "menu-ac"
+- takeScreenshot: 15-menu-profil-bilgisi
+- tapOn:
+    id: "menu-cikis"
+- extendedWaitUntil:
+    visible: "Giriş yap"
+    timeout: 15000
+- takeScreenshot: 16-cikis-sonrasi
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Giriş yap"
+    timeout: 30000
+- takeScreenshot: 17-cikistan-sonra-yeniden-acilis

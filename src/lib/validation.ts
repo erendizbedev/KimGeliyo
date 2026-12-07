@@ -3,6 +3,8 @@ export const USERNAME_RE = /^[a-z0-9_.]{3,20}$/;
 export const USERNAME_RULE_MESSAGE =
   'Kullanıcı adı 3-20 karakter olmalı; sadece küçük harf, rakam, _ ve . kullanılabilir.';
 export const MIN_PASSWORD_LENGTH = 8;
+/** Çok uzun şifre karma hesabını gereksiz uzatmasın. */
+export const MAX_PASSWORD_LENGTH = 128;
 
 /** Kullanıcı adını karşılaştırma/kayıt biçimine getirir (Türkçe büyük İ/I güvenli). */
 export function normalizeUsername(input: string): string {

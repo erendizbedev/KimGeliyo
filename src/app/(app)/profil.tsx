@@ -92,8 +92,9 @@ export default function ProfileScreen() {
 
         {editing ? (
           <View style={styles.form}>
-            <Field label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} />
+            <Field testID="profil-ad" label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} />
             <Field
+              testID="profil-kullanici"
               label="Kullanıcı adı"
               value={username}
               onChangeText={(t) => setUsername(t.toLowerCase())}
@@ -108,19 +109,20 @@ export default function ProfileScreen() {
           <InfoText>{info}</InfoText>
           {editing ? (
             <>
-              <PrimaryButton title="Kaydet" onPress={onSave} loading={saving} />
+              <PrimaryButton testID="profil-kaydet" title="Kaydet" onPress={onSave} loading={saving} />
               <PrimaryButton title="Vazgeç" variant="text" onPress={() => setEditing(false)} />
             </>
           ) : (
             <>
-              <PrimaryButton title="Profili düzenle" onPress={startEdit} />
+              <PrimaryButton testID="profil-duzenle" title="Profili düzenle" onPress={startEdit} />
               <PrimaryButton
+                testID="profil-foto"
                 title="Fotoğrafı değiştir"
                 variant="outline"
                 onPress={onChangePhoto}
                 loading={photoLoading}
               />
-              <PrimaryButton title="Çıkış yap" variant="text" onPress={signOut} />
+              <PrimaryButton testID="profil-cikis" title="Çıkış yap" variant="text" onPress={signOut} />
             </>
           )}
         </View>

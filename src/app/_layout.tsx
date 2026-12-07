@@ -9,13 +9,13 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 // Beklenmeyen çökmede beyaz ekran yerine "Tekrar dene" ekranı.
 export { AppErrorBoundary as ErrorBoundary } from '@/components/error-screens';
 
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   const { session, profile, profileStatus, profileChecked, loading, refreshProfile, signOut } = useAuth();
 
   useEffect(() => {
-    if (!loading) SplashScreen.hideAsync();
+    if (!loading) SplashScreen.hideAsync().catch(() => {});
   }, [loading]);
 
   if (loading) return null;

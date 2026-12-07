@@ -1,7 +1,7 @@
 import { createContext, use, useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 
 import { authService } from '@/lib/auth-backend';
-import type { Profile, ProfilePatch, Session, SignUpInput } from '@/lib/auth-service';
+import type { Profile, ProfilePatch, Session, SignUpInput, SocialProvider } from '@/lib/auth-service';
 
 export type { Profile, Session } from '@/lib/auth-service';
 export { authErrorMessage } from '@/lib/errors';
@@ -18,6 +18,7 @@ type AuthState = {
   loading: boolean;
   signIn: (username: string, password: string) => Promise<void>;
   signUp: (input: SignUpInput) => Promise<void>;
+  signInWithProvider: (provider: SocialProvider) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (patch: ProfilePatch) => Promise<void>;
   setAvatar: (sourceUri: string) => Promise<void>;
@@ -91,12 +92,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
     async (input: SignUpInput) => applySession(await authService.signUp(input)),
     [applySession],
   );
+  const signInWithProvider = useCallback(
+    async (provider: SocialProvider) => applySession(await authService.signInWithProvider(provider)),
+    [applySession],
+  );
   const signOut = useCallback(async () => {
     try {
       await authService.signOut();
-    } finally {
-      await applySession(null);
+    } catch {
+      // Depodan silinemese bile ekrandaki oturum kapanır; bir sonraki açılışta tekrar denenir.
     }
+    await applySession(null);
   }, [applySession]);
   const updateProfile = useCallback(
     async (patch: ProfilePatch) => {
@@ -124,6 +130,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         loading,
         signIn,
         signUp,
+        signInWithProvider,
         signOut,
         updateProfile,
         setAvatar,

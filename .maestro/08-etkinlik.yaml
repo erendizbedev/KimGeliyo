@@ -1,0 +1,58 @@
+appId: com.kimgeliyo.app
+---
+# Yeni etkinlik: sebep, kişiler, tarih, konum, başlık -> kaydet -> etkinlik sayfası
+- tapOn:
+    id: "menu-ac"
+- tapOn: "Ana sayfa"
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Fambo,.*"
+    timeout: 10000
+- tapOn: "Kim Geliyo\\?"
+- extendedWaitUntil:
+    visible: "Buluşma sebebi"
+    timeout: 10000
+- takeScreenshot: 30-yeni-etkinlik-form
+- tapOn: "Buluşma sebebi"
+- extendedWaitUntil:
+    visible: "Ne için buluşuyoruz\\?"
+    timeout: 5000
+- takeScreenshot: 31-sebep-listesi
+- tapOn: "Halı saha"
+- waitForAnimationToEnd
+- tapOn: "Kimler gelsin\\?"
+- extendedWaitUntil:
+    visible: "Hepsi"
+    timeout: 5000
+- takeScreenshot: 32-arkadas-secici
+- tapOn: "Hepsi"
+- tapOn: "\\d+ kişiyi seç"
+- waitForAnimationToEnd
+- tapOn: "Tarih ve saat"
+- extendedWaitUntil:
+    visible: "Ne zaman\\?"
+    timeout: 5000
+- takeScreenshot: 33-tarih-secici
+- tapOn: "Tamam"
+- waitForAnimationToEnd
+- tapOn:
+    id: "etkinlik-baslik"
+- inputText: "Cumartesi mac"
+- hideKeyboard
+- takeScreenshot: 34-form-dolu
+- tapOn: "Kimler geliyor, gönder"
+- extendedWaitUntil:
+    visible: "\\d+ kişiye bildirim gönderildi"
+    timeout: 15000
+- takeScreenshot: 35-etkinlik-detay
+- assertVisible: "WhatsApp"
+- scrollUntilVisible:
+    element: "Katılıyor.*"
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- takeScreenshot: 36-etkinlik-katilim
+- back
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Fambo,.*"
+    timeout: 10000
+- takeScreenshot: 37-ana-ekran-etkinlik
