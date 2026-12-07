@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader, Body, H2, Label, Screen } from '@/components/drawer/brand-ui';
 import { BadgeList, usePeople } from '@/components/kimgeliyo/person';
 import { FollowButton, FollowStats, PrivateNotice } from '@/components/takip/takip-ui';

@@ -21,6 +21,10 @@ const ev = (ownerId: string, startsAt: string, attendees: KimGeliyoEvent['attend
   notes: '',
   createdAt: startsAt,
   attendees,
+  // Testte başlamış etkinlikler kapanmış sayılır (puan kapanışta işlenir).
+  closedAt: Date.parse(startsAt) <= NOW ? startsAt : null,
+  comments: [],
+  reactions: [],
 });
 const stats = (p: Partial<PersonStats>): PersonStats => ({
   score: 100, invited: 0, organized: 0, kept: 0, broke: 0, declinedWithExcuse: 0, declinedNoExcuse: 0, organizers: 0, keepRate: 0, ...p,
@@ -100,5 +104,20 @@ describe('demo geçmiş', () => {
     for (const b of BADGES) expect(all.some((list) => list.includes(b))).toBe(true);
     expect(topOrganizers(h).length).toBe(5);
     expect(topAttendees(h, 5, NOW).length).toBe(5);
+  });
+});
+
+describe('kapanış kuralı', () => {
+  it('başlamış ama kapanmamış etkinlik puana ve rozete sayılmaz', () => {
+    const open: KimGeliyoEvent = { ...ev('o', '2026-12-01T10:00:00Z', { a: { rsvp: 'going', attended: false } }), closedAt: null };
+    const s = personStats('a', [open], NOW);
+    expect(s.score).toBe(SCORE_RULES.start);
+    expect(s.broke).toBe(0);
+    expect(personHistory('a', [open], NOW)[0].status).toBe('unmarked');
+    expect(topAttendees([{ ...open, attendees: { a: { rsvp: 'going', attended: true } } }])).toEqual([]);
+  });
+  it('kapanınca işlenir', () => {
+    const closed = ev('o', '2026-12-01T10:00:00Z', { a: { rsvp: 'going', attended: false } });
+    expect(personStats('a', [closed], NOW).score).toBe(SCORE_RULES.start + SCORE_RULES.brokePromise);
   });
 });
