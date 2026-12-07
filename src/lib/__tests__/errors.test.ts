@@ -1,7 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { AuthError } from '@/lib/auth-service';
-import { authErrorMessage, errorToMessage, isNetworkError, NETWORK_ERROR_MESSAGE } from '@/lib/errors';
+import {
+  authErrorMessage,
+  errorToMessage,
+  GENERIC_ERROR_MESSAGE,
+  isNetworkError,
+  NETWORK_ERROR_MESSAGE,
+} from '@/lib/errors';
 
 describe('authErrorMessage', () => {
   it('boş hatada boş metin döner', () => {
@@ -16,12 +22,21 @@ describe('authErrorMessage', () => {
   it('yerel hesap hatalarını çevirir', () => {
     expect(authErrorMessage(new AuthError('invalid_credentials'))).toBe('Kullanıcı adı veya şifre hatalı.');
     expect(authErrorMessage(new AuthError('username_taken'))).toBe('Bu kullanıcı adı alınmış. Başka bir tane dene.');
-    expect(authErrorMessage(new AuthError('weak_password'))).toBe('Şifre en az 8 karakter olmalı.');
+    expect(authErrorMessage(new AuthError('weak_password'))).toBe('Şifre 8-128 karakter olmalı.');
   });
 
-  it('bilinmeyen hatada mesajı korur', () => {
-    expect(authErrorMessage({ message: 'Başka bir şey' })).toBe('Başka bir şey');
-    expect(authErrorMessage({ message: '' })).toBe('Bir hata oluştu.');
+  it('bilinmeyen hatanın iç metnini göstermez', () => {
+    expect(authErrorMessage({ message: '/data/user/0/com.kimgeliyo.app/files: EACCES' })).toBe(GENERIC_ERROR_MESSAGE);
+    expect(authErrorMessage({ message: '' })).toBe(GENERIC_ERROR_MESSAGE);
+  });
+
+  it('çok fazla deneme hatasında kalan süreyi yazar', () => {
+    expect(authErrorMessage(new AuthError('too_many_attempts', undefined, 29_100))).toBe(
+      'Çok fazla hatalı deneme. 30 saniye sonra tekrar dene.',
+    );
+    expect(authErrorMessage(new AuthError('too_many_attempts', undefined, 61_000))).toBe(
+      'Çok fazla hatalı deneme. 2 dakika sonra tekrar dene.',
+    );
   });
 });
 
@@ -32,6 +47,8 @@ describe('errorToMessage', () => {
   it('bilinmeyen değerde yedek metni döner', () => {
     expect(errorToMessage(undefined, 'Yedek')).toBe('Yedek');
     expect(errorToMessage(42, 'Yedek')).toBe('Yedek');
+    expect(errorToMessage(new Error('iç hata'), 'Yedek')).toBe('Yedek');
+    expect(errorToMessage(new AuthError('missing_name'), 'Yedek')).toBe('Adını yaz.');
   });
 });
 

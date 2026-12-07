@@ -6,8 +6,24 @@ import {
   type Session,
   type SignUpInput,
 } from '@/lib/auth-service';
-import { hashPassword, safeEqual, type Sha256Hex } from '@/lib/password';
-import { isValidUsername, MIN_PASSWORD_LENGTH, normalizeUsername } from '@/lib/validation';
+import {
+  clearAttempts,
+  parseAttempts,
+  recordFailure,
+  remainingLock,
+  type AttemptMap,
+} from '@/lib/login-throttle';
+import {
+  createPasswordRecord,
+  needsRehash,
+  PBKDF2_ALGO,
+  PBKDF2_ITERATIONS,
+  pbkdf2Hex,
+  verifyPassword,
+  type PasswordRecord,
+  type Sha256Hex,
+} from '@/lib/password';
+import { isValidUsername, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, normalizeUsername } from '@/lib/validation';
 
 /** Anahtar-değer deposu (cihazda expo-sqlite, testlerde bellek). */
 export type KeyValueStore = {
@@ -25,13 +41,21 @@ export type LocalAuthDeps = {
   persistAvatar: (userId: string, sourceUri: string) => Promise<string>;
   /** Eski fotoğraf dosyasını siler (hata yutulur). */
   removeAvatar?: (uri: string) => Promise<void>;
+  /** Şimdiki zaman (ms). Testlerde sabitlenir. */
+  now?: () => number;
 };
 
-type Account = Profile & { salt: string; hash: string; created_at: string };
+type Account = Profile & PasswordRecord & { created_at: string };
 
 const ACCOUNTS_KEY = 'kimgeliyo.local.accounts';
 const SESSION_KEY = 'kimgeliyo.local.session';
 const SEEDED_KEY = 'kimgeliyo.local.seeded';
+const SCHEMA_KEY = 'kimgeliyo.local.schema';
+const ATTEMPTS_KEY = 'kimgeliyo.local.attempts';
+/** Hesap listesi okunamazsa ham hali buraya yedeklenir (veri sessizce kaybolmasın). */
+export const CORRUPT_BACKUP_KEY = 'kimgeliyo.local.accounts.bozuk';
+/** Yerel veri şeması sürümü. Değişince migrateAccounts'a adım eklenir. */
+export const SCHEMA_VERSION = 2;
 
 /**
  * İlk açılışta hazır gelen deneme hesabı (kullanıcı adı "fambo").
@@ -40,9 +64,39 @@ const SEEDED_KEY = 'kimgeliyo.local.seeded';
 export const SEED_ACCOUNT = {
   username: 'fambo',
   full_name: 'Fambo',
-  salt: '9beeb7209b37461db80c9021c8942448',
-  hash: '9da79913d2457a6b50f18f152280af5de9385b74fa2faebd0f91a74d8c674e91',
+  salt: '41b967df8aa6f4108ddb9e0c1b2ba81c',
+  algo: PBKDF2_ALGO,
+  iter: 10_000,
+  hash: 'dbbf9a1b3cf662db135a82459b04124f59140d4cacd7e344800942393f90a884',
 } as const;
+
+/** Hesap yokken de aynı süre harcansın diye kullanılan sahte tuz. */
+const DUMMY_SALT = '00000000000000000000000000000000';
+
+function isAccount(a: unknown): a is Account {
+  if (!a || typeof a !== 'object') return false;
+  const { id, salt, hash, username } = a as Account;
+  return typeof id === 'string' && !!id && typeof salt === 'string' && typeof hash === 'string' && !!hash &&
+    (username === null || typeof username === 'string');
+}
+
+/**
+ * Eski şema sürümündeki hesap listesini güncel sürüme getirir.
+ * v1 → v2: geçersiz kayıtları at, aynı kullanıcı adından yalnızca ilkini tut.
+ */
+export function migrateAccounts(list: unknown[], from: number): Account[] {
+  let accounts = list.filter(isAccount);
+  if (from < 2) {
+    const seen = new Set<string>();
+    accounts = accounts.filter((a) => {
+      if (!a.username) return true;
+      if (seen.has(a.username)) return false;
+      seen.add(a.username);
+      return true;
+    });
+  }
+  return accounts;
+}
 
 function toProfile(a: Account): Profile {
   return { id: a.id, full_name: a.full_name, username: a.username, avatar_url: a.avatar_url };
@@ -50,21 +104,30 @@ function toProfile(a: Account): Profile {
 
 export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
   const { store } = deps;
+  const now = deps.now ?? Date.now;
 
   async function readAccounts(): Promise<Account[]> {
-    await ensureSeed();
+    await ensureReady();
     return readRaw();
   }
 
-  async function readRaw(): Promise<Account[]> {
+  async function readList(): Promise<unknown[]> {
     const raw = await store.getItem(ACCOUNTS_KEY);
     if (!raw) return [];
+    let parsed: unknown;
     try {
-      const parsed: unknown = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as Account[]) : [];
+      parsed = JSON.parse(raw);
     } catch {
-      return [];
+      parsed = undefined;
     }
+    if (Array.isArray(parsed)) return parsed;
+    // Bozuk veri: üzerine yazılmadan önce ham halini sakla.
+    if (!(await store.getItem(CORRUPT_BACKUP_KEY))) await store.setItem(CORRUPT_BACKUP_KEY, raw);
+    return [];
+  }
+
+  async function readRaw(): Promise<Account[]> {
+    return (await readList()).filter(isAccount);
   }
 
   async function writeAccounts(accounts: Account[]) {
@@ -72,8 +135,14 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
   }
 
   let seeding: Promise<void> | null = null;
-  function ensureSeed(): Promise<void> {
+  function ensureReady(): Promise<void> {
     seeding ??= (async () => {
+      const version = Number(await store.getItem(SCHEMA_KEY)) || 1;
+      if (version < SCHEMA_VERSION) {
+        const raw = await store.getItem(ACCOUNTS_KEY);
+        if (raw) await writeAccounts(migrateAccounts(await readList(), version));
+        await store.setItem(SCHEMA_KEY, String(SCHEMA_VERSION));
+      }
       if (await store.getItem(SEEDED_KEY)) return;
       const accounts = await readRaw();
       if (!accounts.some((a) => a.username === SEED_ACCOUNT.username)) {
@@ -83,6 +152,8 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
           full_name: SEED_ACCOUNT.full_name,
           avatar_url: null,
           salt: SEED_ACCOUNT.salt,
+          algo: SEED_ACCOUNT.algo,
+          iter: SEED_ACCOUNT.iter,
           hash: SEED_ACCOUNT.hash,
           created_at: new Date().toISOString(),
         });
@@ -102,6 +173,14 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
     return session;
   }
 
+  async function readAttempts(): Promise<AttemptMap> {
+    return parseAttempts(await store.getItem(ATTEMPTS_KEY), now());
+  }
+
+  async function writeAttempts(map: AttemptMap) {
+    await store.setItem(ATTEMPTS_KEY, JSON.stringify(map));
+  }
+
   async function findById(userId: string) {
     const accounts = await readAccounts();
     const index = accounts.findIndex((a) => a.id === userId);
@@ -109,7 +188,7 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
     return { accounts, index };
   }
 
-  return {
+  const service: AuthService = {
     async restoreSession() {
       const raw = await store.getItem(SESSION_KEY);
       if (!raw) return null;
@@ -129,10 +208,32 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
 
     async signIn(username, password) {
       const uname = normalizeUsername(username);
-      const account = (await readAccounts()).find((a) => a.username === uname);
-      // Hesap yoksa da karma hesaplanır: yanıt süresi hesabın varlığını ele vermesin.
-      const hash = await hashPassword(password, account?.salt ?? SEED_ACCOUNT.salt, deps.sha256);
-      if (!account || !safeEqual(hash, account.hash)) throw new AuthError('invalid_credentials');
+      const attempts = await readAttempts();
+      const wait = remainingLock(attempts, uname, now());
+      if (wait > 0) throw new AuthError('too_many_attempts', undefined, wait);
+      const accounts = await readAccounts();
+      const account = accounts.find((a) => a.username === uname);
+      let ok = false;
+      if (account && password.length <= MAX_PASSWORD_LENGTH) {
+        ok = await verifyPassword(password, account, deps.sha256);
+      } else {
+        // Hesap yoksa da karma hesaplanır: yanıt süresi hesabın varlığını ele vermesin.
+        await pbkdf2Hex(password.slice(0, MAX_PASSWORD_LENGTH), DUMMY_SALT, PBKDF2_ITERATIONS);
+      }
+      if (!account || !ok) {
+        await writeAttempts(recordFailure(attempts, uname, now()));
+        throw new AuthError('invalid_credentials');
+      }
+      if (uname in attempts) await writeAttempts(clearAttempts(attempts, uname));
+      if (needsRehash(account)) {
+        // Eski biçimdeki karmayı güncel biçime yükselt; olmazsa giriş yine geçerli.
+        try {
+          const upgraded = { ...account, ...(await createPasswordRecord(password, deps.newSalt())) };
+          await writeAccounts(accounts.map((a) => (a.id === account.id ? upgraded : a)));
+        } catch {
+          // Bir sonraki girişte tekrar denenir.
+        }
+      }
       return startSession(account);
     },
 
@@ -141,17 +242,17 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
       const uname = normalizeUsername(username);
       if (!name) throw new AuthError('missing_name');
       if (!isValidUsername(uname)) throw new AuthError('invalid_username');
-      if (password.length < MIN_PASSWORD_LENGTH) throw new AuthError('weak_password');
+      if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
+        throw new AuthError('weak_password');
+      }
       const accounts = await readAccounts();
       if (accounts.some((a) => a.username === uname)) throw new AuthError('username_taken');
-      const salt = deps.newSalt();
       const account: Account = {
         id: deps.newId(),
         username: uname,
         full_name: name,
         avatar_url: null,
-        salt,
-        hash: await hashPassword(password, salt, deps.sha256),
+        ...(await createPasswordRecord(password, deps.newSalt())),
         created_at: new Date().toISOString(),
       };
       await writeAccounts([...accounts, account]);
@@ -194,9 +295,33 @@ export function createLocalAuthService(deps: LocalAuthDeps): AuthService {
       const old = accounts[index]?.id === userId ? accounts[index] : accounts.find((a) => a.id === userId);
       if (!old) throw new AuthError('not_signed_in');
       const next = { ...old, avatar_url: uri };
-      await writeAccounts(accounts.map((a) => (a.id === userId ? next : a)));
+      try {
+        await writeAccounts(accounts.map((a) => (a.id === userId ? next : a)));
+      } catch (e) {
+        // Kayıt yazılamadıysa yeni kopya sahipsiz kalmasın.
+        await deps.removeAvatar?.(uri).catch(() => {});
+        throw e;
+      }
       if (old.avatar_url && old.avatar_url !== uri) await deps.removeAvatar?.(old.avatar_url).catch(() => {});
       return toProfile(next);
     },
+  };
+
+  // Hesap listesini okuyup yazan işlemler sırayla çalışır: aynı anda iki yazma birbirini ezmesin.
+  let queue: Promise<unknown> = Promise.resolve();
+  function exclusive<A extends unknown[], R>(fn: (...args: A) => Promise<R>) {
+    return (...args: A): Promise<R> => {
+      const run = queue.then(() => fn(...args));
+      queue = run.catch(() => {});
+      return run;
+    };
+  }
+
+  return {
+    ...service,
+    signIn: exclusive(service.signIn),
+    signUp: exclusive(service.signUp),
+    updateProfile: exclusive(service.updateProfile),
+    setAvatar: exclusive(service.setAvatar),
   };
 }

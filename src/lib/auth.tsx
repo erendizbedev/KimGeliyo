@@ -94,9 +94,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const signOut = useCallback(async () => {
     try {
       await authService.signOut();
-    } finally {
-      await applySession(null);
+    } catch {
+      // Depodan silinemese bile ekrandaki oturum kapanır; bir sonraki açılışta tekrar denenir.
     }
+    await applySession(null);
   }, [applySession]);
   const updateProfile = useCallback(
     async (patch: ProfilePatch) => {

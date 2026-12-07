@@ -15,14 +15,18 @@ export type AuthErrorCode =
   | 'weak_password'
   | 'missing_name'
   | 'not_signed_in'
-  | 'not_supported';
+  | 'not_supported'
+  | 'too_many_attempts';
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
-  constructor(code: AuthErrorCode, message?: string) {
+  /** 'too_many_attempts' için: tekrar denemeye kalan süre (ms). */
+  readonly retryAfterMs?: number;
+  constructor(code: AuthErrorCode, message?: string, retryAfterMs?: number) {
     super(message ?? code);
     this.name = 'AuthError';
     this.code = code;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
