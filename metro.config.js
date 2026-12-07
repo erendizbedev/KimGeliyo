@@ -11,8 +11,15 @@ const KULLANILMAYAN = new Set(['expo-symbols', '@expo/ui/jetpack-compose', '@exp
 const YER_TUTUCU = path.resolve(__dirname, 'scripts/metro/optional-missing.js');
 const ROUTER_ISTEGE_BAGLI = `${path.sep}expo-router${path.sep}build${path.sep}optional-libraries${path.sep}`;
 
+// Arayüz ölçeği her ekrandan önce yüklensin: expo-router/entry → src/giris-noktasi.ts → expo-router/entry-classic.
+const GIRIS_NOKTASI = path.resolve(__dirname, 'src/giris-noktasi.ts');
+const ROUTER_GIRISI = `${path.sep}expo-router${path.sep}entry.js`;
+
 const oncekiCozumleyici = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === 'expo-router/entry-classic' && context.originModulePath.endsWith(ROUTER_GIRISI)) {
+    return { type: 'sourceFile', filePath: GIRIS_NOKTASI };
+  }
   if (platform !== 'web' && KULLANILMAYAN.has(moduleName) && context.originModulePath.includes(ROUTER_ISTEGE_BAGLI)) {
     return { type: 'sourceFile', filePath: YER_TUTUCU };
   }
