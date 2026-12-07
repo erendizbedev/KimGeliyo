@@ -2,8 +2,9 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Pro
 
 import { useAuth } from '@/lib/auth';
 import type { Friend } from '@/lib/demo-friends';
+import { nativeReminders } from '@/lib/event-reminders-native';
 import { kimGeliyoService } from '@/lib/kimgeliyo-backend';
-import type { KimGeliyoEvent, NewEventInput, Rsvp } from '@/lib/kimgeliyo-service';
+import type { KimGeliyoEvent, NewEventInput, ReactionKind, Rsvp } from '@/lib/kimgeliyo-service';
 
 type State = {
   friends: Friend[];
@@ -13,8 +14,16 @@ type State = {
   deleteEvent: (id: string) => Promise<void>;
   setRsvp: (eventId: string, friendId: string, rsvp: Rsvp, excuse?: string) => Promise<void>;
   setAttendance: (eventId: string, friendId: string, attended: boolean | null) => Promise<void>;
+  closeEvent: (eventId: string) => Promise<void>;
+  /** Giriş yapan kullanıcı adına yorum */
+  addComment: (eventId: string, text: string) => Promise<void>;
+  deleteComment: (eventId: string, commentId: string) => Promise<void>;
+  toggleReaction: (eventId: string, kind: ReactionKind, commentId?: string) => Promise<void>;
   friendById: (id: string) => Friend | undefined;
 };
+
+/** Bildirim kurulamazsa (izin yok vb.) etkinlik yine kaydedilir. */
+const quiet = (p: Promise<void>) => p.catch(() => {});
 
 const Ctx = createContext<State | null>(null);
 
@@ -48,6 +57,7 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
     async (input: NewEventInput) => {
       if (!userId) throw new Error('Oturum yok.');
       const ev = await kimGeliyoService.createEvent(userId, input);
+      quiet(nativeReminders.scheduleStart(ev));
       const events = await kimGeliyoService.listEvents(userId);
       setData((d) => ({ ...d, events }));
       return ev;
@@ -59,6 +69,7 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
     async (id: string) => {
       if (!userId) return;
       await kimGeliyoService.deleteEvent(userId, id);
+      quiet(nativeReminders.cancel(id));
       setData((d) => ({ ...d, events: d.events.filter((e) => e.id !== id) }));
     },
     [userId],
@@ -84,6 +95,39 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
     [userId, replace],
   );
 
+  const closeEvent = useCallback(
+    async (eventId: string) => {
+      if (!userId) return;
+      replace(await kimGeliyoService.closeEvent(userId, eventId));
+      quiet(nativeReminders.cancel(eventId));
+    },
+    [userId, replace],
+  );
+
+  const addComment = useCallback(
+    async (eventId: string, text: string) => {
+      if (!userId) return;
+      replace(await kimGeliyoService.addComment(userId, eventId, userId, text));
+    },
+    [userId, replace],
+  );
+
+  const deleteComment = useCallback(
+    async (eventId: string, commentId: string) => {
+      if (!userId) return;
+      replace(await kimGeliyoService.deleteComment(userId, eventId, commentId, userId));
+    },
+    [userId, replace],
+  );
+
+  const toggleReaction = useCallback(
+    async (eventId: string, kind: ReactionKind, commentId?: string) => {
+      if (!userId) return;
+      replace(await kimGeliyoService.toggleReaction(userId, eventId, userId, kind, commentId));
+    },
+    [userId, replace],
+  );
+
   const current = data.userId === userId;
   const friends = useMemo(() => (current ? data.friends : []), [current, data.friends]);
   const events = useMemo(() => (current ? data.events : []), [current, data.events]);
@@ -96,9 +140,13 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
       deleteEvent,
       setRsvp,
       setAttendance,
+      closeEvent,
+      addComment,
+      deleteComment,
+      toggleReaction,
       friendById: (id) => friends.find((f) => f.id === id),
     }),
-    [friends, events, userId, current, createEvent, deleteEvent, setRsvp, setAttendance],
+    [friends, events, userId, current, createEvent, deleteEvent, setRsvp, setAttendance, closeEvent, addComment, deleteComment, toggleReaction],
   );
   return <Ctx value={value}>{children}</Ctx>;
 }
