@@ -94,7 +94,18 @@ export function IconButton({ icon, label, onPress }: { icon: number; label: stri
 }
 
 /** Sayfa iskeleti: güvenli alan + başlık + kaydırılabilir içerik. */
-export function Screen({ header, children, footer }: { header: ReactNode; children: ReactNode; footer?: ReactNode }) {
+/** `bareFooter`: alt şerit kendi arka planını ve güvenli alan boşluğunu çizer (ör. ana ekranın alt menüsü). */
+export function Screen({
+  header,
+  children,
+  footer,
+  bareFooter,
+}: {
+  header: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+  bareFooter?: boolean;
+}) {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: Brand.black, paddingTop: insets.top }}>
@@ -107,7 +118,7 @@ export function Screen({ header, children, footer }: { header: ReactNode; childr
         {children}
       </ScrollView>
       {/* Alt buton sabit şeritte: listenin üstüne binmez. */}
-      {footer ? <View style={[styles.footer, { paddingBottom: insets.bottom + 14 }]}>{footer}</View> : null}
+      {footer ? bareFooter ? footer : <View style={[styles.footer, { paddingBottom: insets.bottom + 14 }]}>{footer}</View> : null}
     </View>
   );
 }

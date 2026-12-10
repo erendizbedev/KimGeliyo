@@ -1,5 +1,5 @@
 import { useAudioPlayer } from 'expo-audio';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 
 const ZIL = require('@/assets/sounds/kapi-zili.mp3');
 
@@ -16,4 +16,17 @@ export function useKapiZili(cal = true) {
       // Web'de kullanıcı etkileşimi olmadan ses çalınamayabilir; sessizce geç.
     }
   }, [cal, oynatici]);
+}
+
+/** Dokununca kapı zilini baştan çalan fonksiyon döndürür. */
+export function useZilCal() {
+  const oynatici = useAudioPlayer(ZIL);
+  return useCallback(() => {
+    try {
+      oynatici.seekTo(0);
+      oynatici.play();
+    } catch {
+      // Ses çalınamazsa sessizce geç.
+    }
+  }, [oynatici]);
 }

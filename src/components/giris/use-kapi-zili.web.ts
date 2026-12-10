@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 
 const ZIL = require('@/assets/sounds/kapi-zili.mp3');
 
@@ -13,4 +13,13 @@ export function useKapiZili(cal = true) {
     ses.play().catch(() => {});
     return () => ses.pause();
   }, [cal]);
+}
+
+/** Web sürümü: dokununca kapı zilini çalar. */
+export function useZilCal() {
+  return useCallback(() => {
+    if (typeof window === 'undefined' || typeof window.Audio === 'undefined') return;
+    const kaynak = typeof ZIL === 'string' ? ZIL : (ZIL?.uri ?? ZIL?.default);
+    if (kaynak) new window.Audio(kaynak).play().catch(() => {});
+  }, []);
 }
