@@ -4,11 +4,12 @@ Saf statik HTML/CSS (çerçeve yok, derleme yok). Tüm yollar göreli; klasör h
 
 ## Dosyalar
 - `index.html` ana sayfa · `hakkimizda.html` · `sss.html` · `gizlilik.html` · `kosullar.html`
-- `assets/site.css` tek stil dosyası · `assets/site.js` kapı zili ve mobil menü (JS kapalıyken de site çalışır)
+- `assets/site.css` tek stil dosyası · `assets/site.js` kapı zili, mobil menü ve kaydırınca beliriş (JS kapalıyken de site çalışır)
+- İkonlar `index.html` başındaki tek SVG ikon setinde (`<symbol id="i-…">`); kullanım: `<svg class="i"><use href="#i-door"/></svg>`
 - `assets/fonts/` Anton ve Inter (Türkçe karakter alt kümesi, woff2) · `assets/img/` logo, ekran görüntüleri (webp), paylaşım görseli
 
 ## Yayına almadan önce
-1. **İndirme bağlantısı:** `index.html` içinde `APK_LINK` yorumunu bul; `href` değerini APK ya da Google Play adresiyle değiştir, `aria-disabled="true"` kısmını sil.
+1. **İndirme bağlantısı:** `index.html` içinde `APK_LINK` yorumunu bul; altındaki `<span class="btn btn-soon" …>` öğesini yorumdaki `<a …>` satırıyla değiştir ve `href` değerine APK ya da Google Play adresini yaz. Sayfanın üstündeki ve alt çubuktaki "Yakında Android'de" düğmelerinin yazısını da "Android için indir" yapabilirsin.
 2. **Gizlilik ve koşullar:** `[ ]` içindeki alanları (ad/unvan, adres, e-posta, tarih) doldur. Metinler taslaktır, hukuki danışmanlık değildir; bir hukukçuya kontrol ettir.
 3. **İletişim e-postası:** `hakkimizda.html` ve `sss.html` içindeki `[iletisim@alanadiniz.com]`.
 4. **Paylaşım görseli (isteğe bağlı):** Alan adı belli olunca `og:image` değerini tam adresle yaz (ör. `https://alanadiniz.com/assets/img/og.png`); bazı uygulamalar göreli adresi okumaz.
