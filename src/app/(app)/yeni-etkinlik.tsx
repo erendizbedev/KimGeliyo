@@ -2,13 +2,13 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader, Body, H1, PrimaryButton, Screen } from '@/components/drawer/brand-ui';
+import { AppHeader, H1, PrimaryButton, Screen } from '@/components/drawer/brand-ui';
 import { CardPicker } from '@/components/kimgeliyo/card-picker';
 import { DateTimePicker } from '@/components/kimgeliyo/date-time-picker';
 import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
 import { FriendPicker } from '@/components/kimgeliyo/friend-picker';
 import { Icon, iconForReason } from '@/components/kimgeliyo/icon';
-import { PickerRow, TextRow } from '@/components/kimgeliyo/form-row';
+import { FORM_YAZI_SINIRI, PickerRow, TextRow } from '@/components/kimgeliyo/form-row';
 import { LocationSheet } from '@/components/kimgeliyo/location-sheet';
 import { PremiumLockSheet, PremiumTag, type LockTopic } from '@/components/kimgeliyo/premium-lock';
 import { ReasonPicker } from '@/components/kimgeliyo/reason-picker';
@@ -57,6 +57,9 @@ export default function NewEventScreen() {
     place: location ? [location.name, location.address].filter(Boolean).join(', ') : '',
   };
   const limitReached = !quota.canCreate;
+  // Zorunlu üç adım: sebep, kişiler, tarih. Alt çubukta ilerleme olarak gösterilir.
+  const steps = [!!reason, inviteeIds.length > 0, !!startsAt];
+  const doneCount = steps.filter(Boolean).length;
 
   /** Sebep değişince o sebebe ait olmayan kart seçimi düşer. */
   function setReason(key: string) {
@@ -92,14 +95,38 @@ export default function NewEventScreen() {
     <Screen
       header={<AppHeader title="KimGeliyo" accent="?" />}
       footer={
-        <PrimaryButton
-          label={limitReached ? "Bu ayın hakkı doldu · Premium'a bak" : saving ? 'Kaydediliyor…' : 'Kimler geliyor, gönder'}
-          onPress={onSave}
-          disabled={saving}
-        />
+        <View style={{ gap: 10 }}>
+          <View style={styles.progress} accessibilityLabel={`Zorunlu adımlar: 3 adımdan ${doneCount} tanesi tamam`}>
+            <View style={styles.bars}>
+              {steps.map((ok, i) => (
+                <View key={i} style={[styles.bar, ok && styles.barOn]} />
+              ))}
+            </View>
+            <Text style={styles.progressText} maxFontSizeMultiplier={FORM_YAZI_SINIRI} numberOfLines={1}>
+              {doneCount === 3 ? 'Hazır, gönderebilirsin' : `${doneCount}/3 · sebep, kişiler, tarih`}
+            </Text>
+          </View>
+          <PrimaryButton
+            compact
+            label={limitReached ? "Bu ayın hakkı doldu · Premium'a bak" : saving ? 'Kaydediliyor…' : 'Kimler geliyor, gönder'}
+            onPress={onSave}
+            disabled={saving}
+            trailing={
+              limitReached || saving ? null : (
+                <View style={styles.go}>
+                  <Icon name="arrow-right" size={16} strokeWidth={2.6} color={Brand.yellow} />
+                </View>
+              )
+            }
+          />
+        </View>
       }>
-      <H1 accent="kim geliyor?">Buluşma kur,</H1>
-      <Body style={{ marginTop: 6, marginBottom: 18 }}>Sebebi seç, kişileri ekle, gerisi kolay.</Body>
+      <H1 compact accent="kim geliyor?">
+        Buluşma kur,
+      </H1>
+      <Text style={styles.sub} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+        Sebebi seç, kişileri ekle, gerisi kolay.
+      </Text>
 
       {!quota.isPremium && quota.limit !== null ? (
         <View testID="aylik-hak" style={[styles.quota, limitReached && styles.quotaFull]} accessibilityLiveRegion="polite">
@@ -115,7 +142,7 @@ export default function NewEventScreen() {
         </View>
       ) : null}
 
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: 10 }}>
         <PickerRow
           icon={iconForReason(reason)}
           label="Buluşma sebebi"
@@ -146,8 +173,8 @@ export default function NewEventScreen() {
           {picked.length ? (
             <View style={styles.faces}>
               {picked.slice(0, 8).map((f, i) => (
-                <View key={f.id} style={[styles.face, { marginLeft: i ? -10 : 0 }]}>
-                  <FriendAvatar look={f.avatar} size={30} />
+                <View key={f.id} style={[styles.face, { marginLeft: i ? -8 : 0 }]}>
+                  <FriendAvatar look={f.avatar} size={26} />
                 </View>
               ))}
               {picked.length > 8 ? <Text style={styles.more}>+{picked.length - 8}</Text> : null}
@@ -206,6 +233,13 @@ export default function NewEventScreen() {
 }
 
 const styles = StyleSheet.create({
+  sub: { fontFamily: BrandFonts.body, fontSize: 14, lineHeight: 20, color: Brand.textMuted, marginTop: 6, marginBottom: 16 },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  bars: { flexDirection: 'row', gap: 4 },
+  bar: { width: 18, height: 4, borderRadius: 2, backgroundColor: Brand.line },
+  barOn: { backgroundColor: Brand.yellow },
+  progressText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 12, color: Brand.textMuted },
+  go: { width: 28, height: 28, borderRadius: 14, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center' },
   faces: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   face: { borderRadius: 16, borderWidth: 2, borderColor: Brand.surface },
   more: { fontFamily: BrandFonts.bodySemiBold, fontSize: 13, color: Brand.yellow, marginLeft: 6 },

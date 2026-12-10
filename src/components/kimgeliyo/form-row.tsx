@@ -5,7 +5,16 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { Brand, BrandFonts } from '@/constants/brand';
 
-/** Dokununca pencere açan form satırı (sarı çerçeveli). */
+/**
+ * Telefonun yazı boyutu büyütülse de form satırları taşmasın diye yazı büyümesi sınırlanır (6.9).
+ * Erişilebilirlik için büyüme tamamen kapatılmaz.
+ */
+export const FORM_YAZI_SINIRI = 1.15;
+
+/**
+ * Dokununca alttan pencere açan form satırı.
+ * Boşken ince çerçeve ve aşağı ok; seçim yapılınca sarı çerçeve ve onay işareti.
+ */
 export function PickerRow({
   icon,
   label,
@@ -23,39 +32,48 @@ export function PickerRow({
   error?: boolean;
   children?: ReactNode;
 }) {
+  const filled = !!value;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${value || placeholder}`}
-      style={({ pressed }) => [styles.box, error && { borderColor: Brand.danger }, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-      <View style={styles.iconWrap}>
-        <Icon name={icon} size={22} />
+      style={({ pressed }) => [styles.box, filled && styles.boxFilled, error && { borderColor: Brand.danger }, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+      <View style={[styles.iconWrap, filled && styles.iconWrapFilled]}>
+        <Icon name={icon} size={18} color={filled ? Brand.black : Brand.yellow} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={styles.label}>{label}</Text>
-        <Text style={[styles.value, !value && { color: Brand.textMuted }]} numberOfLines={2}>
+        <Text style={styles.label} maxFontSizeMultiplier={FORM_YAZI_SINIRI} numberOfLines={1}>
+          {label}
+        </Text>
+        <Text style={[styles.value, !filled && styles.placeholder]} numberOfLines={2} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
           {value || placeholder}
         </Text>
         {children}
       </View>
-      <Icon name="chevron-right" size={20} color={Brand.textMuted} />
+      <View style={[styles.chev, filled && styles.chevFilled]}>
+        <Icon name={filled ? 'check' : 'chevron-down'} size={14} strokeWidth={2.6} color={filled ? Brand.black : Brand.yellow} />
+      </View>
     </Pressable>
   );
 }
 
-/** Yazı alanı (sarı çerçeveli). */
+/** Yazı alanı. Yazı girilince çerçeve sarıya döner. */
 export function TextRow({ icon, label, ...props }: TextInputProps & { icon: IconName; label: string }) {
+  const filled = !!props.value?.trim();
   return (
-    <View style={[styles.box, { alignItems: 'flex-start' }]}>
-      <View style={[styles.iconWrap, { marginTop: 2 }]}>
-        <Icon name={icon} size={22} />
+    <View style={[styles.box, { alignItems: 'flex-start' }, filled && styles.boxFilled]}>
+      <View style={[styles.iconWrap, { marginTop: 1 }]}>
+        <Icon name={icon} size={18} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={styles.label}>{label}</Text>
+        <Text style={styles.label} maxFontSizeMultiplier={FORM_YAZI_SINIRI} numberOfLines={1}>
+          {label}
+        </Text>
         <TextInput
           placeholderTextColor={Brand.textMuted}
-          style={[styles.input, props.multiline && { minHeight: 72, textAlignVertical: 'top' }]}
+          maxFontSizeMultiplier={FORM_YAZI_SINIRI}
+          style={[styles.input, props.multiline && styles.inputMulti]}
           accessibilityLabel={label}
           {...props}
         />
@@ -69,16 +87,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 72,
-    borderWidth: 1.5,
-    borderColor: 'rgba(242,183,5,0.55)',
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    minHeight: 60,
+    borderWidth: 1,
+    borderColor: 'rgba(242,183,5,0.28)',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     backgroundColor: Brand.surface,
   },
-  iconWrap: { width: 40, height: 40, borderRadius: 12, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: 12, letterSpacing: 1.1, textTransform: 'uppercase', color: Brand.yellow },
-  value: { fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text, marginTop: 3 },
-  input: { fontFamily: BrandFonts.body, fontSize: 16, color: Brand.text, paddingVertical: 4, marginTop: 2 },
+  boxFilled: { borderColor: Brand.yellow },
+  iconWrap: { width: 34, height: 34, borderRadius: 10, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
+  iconWrapFilled: { backgroundColor: Brand.yellow },
+  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11, letterSpacing: 0.9, textTransform: 'uppercase', color: Brand.yellow },
+  value: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text, marginTop: 2 },
+  placeholder: { fontFamily: BrandFonts.body, color: Brand.textMuted },
+  chev: { width: 26, height: 26, borderRadius: 13, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  chevFilled: { backgroundColor: Brand.yellow },
+  input: { fontFamily: BrandFonts.body, fontSize: 15, color: Brand.text, paddingVertical: 2, paddingHorizontal: 0, marginTop: 2 },
+  inputMulti: { minHeight: 48, textAlignVertical: 'top' },
 });

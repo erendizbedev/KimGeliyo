@@ -1,6 +1,6 @@
-import { FlatList, Pressable, StyleSheet, Text } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ReasonBadge } from '@/components/kimgeliyo/icon';
+import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { PremiumTag } from '@/components/kimgeliyo/premium-lock';
 import { Sheet } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
@@ -32,7 +32,7 @@ export function ReasonPicker({
       <FlatList
         data={EVENT_REASONS}
         keyExtractor={(r) => r.key}
-        contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 8 }}
+        contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 8, gap: 2 }}
         renderItem={({ item }) => {
           const on = item.key === value;
           const locked = isReasonLocked(item.key, isPremium);
@@ -52,10 +52,14 @@ export function ReasonPicker({
               accessibilityState={{ selected: on }}
               accessibilityLabel={locked ? `${item.label}, Premium'a özel, kilitli` : item.label}
               style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && !on && { backgroundColor: Brand.surfaceRaised }]}>
-              <ReasonBadge reason={item.key} size={40} active={on} style={locked ? { opacity: 0.55 } : undefined} />
-              <Text style={[styles.label, on && { color: Brand.black }, locked && { color: Brand.textMuted }]}>{item.label}</Text>
+              <ReasonBadge reason={item.key} size={34} active={on} style={locked ? { opacity: 0.55 } : undefined} />
+              <Text style={[styles.label, on && { color: Brand.black }, locked && { color: Brand.textMuted }]} maxFontSizeMultiplier={1.15} numberOfLines={1}>{item.label}</Text>
               {item.premium ? <PremiumTag locked={locked} dark={on} /> : null}
-              {on ? <Text style={styles.check}>✓</Text> : null}
+              {on ? (
+                <View style={styles.check}>
+                  <Icon name="check" size={14} strokeWidth={2.8} color={Brand.yellow} />
+                </View>
+              ) : null}
             </Pressable>
           );
         }}
@@ -65,8 +69,8 @@ export function ReasonPicker({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingHorizontal: 12, borderRadius: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingHorizontal: 10, borderRadius: 12 },
   rowOn: { backgroundColor: Brand.yellow },
-  label: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 17, color: Brand.text },
-  check: { fontFamily: BrandFonts.bodySemiBold, fontSize: 18, color: Brand.black },
+  label: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text },
+  check: { width: 24, height: 24, borderRadius: 12, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center' },
 });

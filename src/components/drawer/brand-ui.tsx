@@ -124,9 +124,9 @@ export function Screen({
 }
 
 /** Kalın marka başlığı (Anton). İkinci satır sarı yazılır. */
-export function H1({ children, accent }: { children: ReactNode; accent?: string }) {
+export function H1({ children, accent, compact }: { children: ReactNode; accent?: string; compact?: boolean }) {
   return (
-    <Text style={styles.h1} accessibilityRole="header">
+    <Text style={[styles.h1, compact && styles.h1Compact]} accessibilityRole="header" maxFontSizeMultiplier={compact ? 1.1 : undefined}>
       {children}
       {accent ? (
         <>
@@ -159,11 +159,17 @@ export function PrimaryButton({
   icon,
   onPress,
   disabled,
+  compact,
+  trailing,
 }: {
   label: string;
   icon?: number;
   onPress?: () => void;
   disabled?: boolean;
+  /** Daha alçak buton, yazı büyümesi sınırlı. */
+  compact?: boolean;
+  /** Yazının sağında gösterilecek öğe (ör. ok). */
+  trailing?: ReactNode;
 }) {
   return (
     <Pressable
@@ -171,11 +177,12 @@ export function PrimaryButton({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      style={({ pressed }) => [styles.primary, (pressed || disabled) && { opacity: 0.7 }]}>
+      style={({ pressed }) => [styles.primary, compact && styles.primaryCompact, (pressed || disabled) && { opacity: 0.7 }]}>
       {icon ? <Image source={icon} style={{ width: 22, height: 22 }} tintColor={Brand.black} /> : null}
-      <Text style={styles.primaryText} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.primaryText, compact && styles.primaryTextCompact]} numberOfLines={1} maxFontSizeMultiplier={compact ? 1.15 : 1.3}>
         {label}
       </Text>
+      {trailing}
     </Pressable>
   );
 }
@@ -190,6 +197,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: BrandFonts.heading, fontSize: 26, letterSpacing: 0.3, color: Brand.text, marginLeft: 6 },
   titleFlex: { flex: 1 },
   h1: { fontFamily: BrandFonts.heading, fontSize: 40, lineHeight: 46, letterSpacing: 0.3, color: Brand.text },
+  h1Compact: { fontSize: 34, lineHeight: 39 },
   h2: { fontFamily: BrandFonts.heading, fontSize: 22, letterSpacing: 0.4, color: Brand.text, marginTop: 26, marginBottom: 10 },
   body: { fontFamily: BrandFonts.body, fontSize: 16, lineHeight: 25, color: Brand.textMuted },
   lead: { fontFamily: BrandFonts.body, fontSize: 17, lineHeight: 27, color: Brand.text, marginTop: 12 },
@@ -205,5 +213,7 @@ const styles = StyleSheet.create({
     gap: 10,
     elevation: 8,
   },
+  primaryCompact: { height: 52, borderRadius: 16, paddingHorizontal: 18 },
+  primaryTextCompact: { fontSize: 16, flexShrink: 1 },
   primaryText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 17, color: Brand.black },
 });

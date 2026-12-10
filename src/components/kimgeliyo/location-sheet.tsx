@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Icon } from '@/components/kimgeliyo/icon';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { mapsUrl, type EventLocation } from '@/lib/kimgeliyo-service';
@@ -49,19 +50,26 @@ export function LocationSheet({
         <View style={styles.chips}>
           {QUICK.map((q) => (
             <Pressable key={q} onPress={() => setName(q)} style={[styles.chip, name === q && styles.chipOn]} accessibilityRole="button">
-              <Text style={[styles.chipText, name === q && { color: Brand.black }]}>{q}</Text>
+              <Text style={[styles.chipText, name === q && { color: Brand.black }]} maxFontSizeMultiplier={1.15}>
+                {q}
+              </Text>
             </Pressable>
           ))}
         </View>
-        <Text style={styles.label}>Yer adı</Text>
-        <TextInput value={name} onChangeText={setName} placeholder="Örn. Moda Sahili" placeholderTextColor={Brand.textMuted} style={styles.input} maxLength={80} />
-        <Text style={styles.label}>Adres</Text>
+        <Text style={styles.label} maxFontSizeMultiplier={1.15}>
+          Yer adı
+        </Text>
+        <TextInput value={name} onChangeText={setName} placeholder="Örn. Moda Sahili" placeholderTextColor={Brand.textMuted} style={styles.input} maxLength={80} maxFontSizeMultiplier={1.15} />
+        <Text style={styles.label} maxFontSizeMultiplier={1.15}>
+          Adres
+        </Text>
         <TextInput
           value={address}
           onChangeText={setAddress}
           placeholder="Mahalle, sokak, ilçe, şehir"
           placeholderTextColor={Brand.textMuted}
-          style={[styles.input, { height: 84, textAlignVertical: 'top', paddingTop: 12 }]}
+          style={[styles.input, styles.inputMulti]}
+          maxFontSizeMultiplier={1.15}
           multiline
           maxLength={200}
         />
@@ -70,7 +78,10 @@ export function LocationSheet({
           onPress={() => Linking.openURL(mapsUrl({ name, address }))}
           accessibilityRole="link"
           style={({ pressed }) => [styles.map, !has && { opacity: 0.4 }, pressed && { opacity: 0.7 }]}>
-          <Text style={styles.mapText}>📍 Haritada gör</Text>
+          <Icon name="map-pin" size={16} />
+          <Text style={styles.mapText} maxFontSizeMultiplier={1.15}>
+            Haritada gör
+          </Text>
         </Pressable>
       </ScrollView>
     </Sheet>
@@ -78,21 +89,23 @@ export function LocationSheet({
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
-  chipText: { fontFamily: BrandFonts.bodyMedium, fontSize: 14, color: Brand.text },
-  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: 12, letterSpacing: 1.2, color: Brand.yellow, marginBottom: -4 },
+  chipText: { fontFamily: BrandFonts.bodyMedium, fontSize: 13, color: Brand.text },
+  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow, marginBottom: -4 },
   input: {
-    height: 52,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: Brand.yellow,
-    paddingHorizontal: 14,
+    height: 46,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(242,183,5,0.45)',
+    backgroundColor: Brand.black,
+    paddingHorizontal: 12,
     color: Brand.text,
     fontFamily: BrandFonts.body,
-    fontSize: 16,
+    fontSize: 15,
   },
-  map: { height: 50, borderRadius: 14, borderWidth: 1, borderColor: Brand.line, alignItems: 'center', justifyContent: 'center' },
-  mapText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.yellow },
+  inputMulti: { height: 76, textAlignVertical: 'top', paddingTop: 10 },
+  map: { height: 46, borderRadius: 12, borderWidth: 1, borderColor: Brand.line, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  mapText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.yellow },
 });

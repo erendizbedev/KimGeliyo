@@ -69,5 +69,11 @@ export const ICONS = {
   'ticket': [{"t": "path", "a": {"d": "M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"}}, {"t": "path", "a": {"d": "M13 5v2"}}, {"t": "path", "a": {"d": "M13 17v2"}}, {"t": "path", "a": {"d": "M13 11v2"}}],
   'user-round-plus': [{"t": "path", "a": {"d": "M2 21a8 8 0 0 1 13.292-6"}}, {"t": "circle", "a": {"cx": "10", "cy": "8", "r": "5"}}, {"t": "path", "a": {"d": "M19 16v6"}}, {"t": "path", "a": {"d": "M22 19h-6"}}],
   'info': [{"t": "circle", "a": {"cx": "12", "cy": "12", "r": "10"}}, {"t": "path", "a": {"d": "M12 16v-4"}}, {"t": "path", "a": {"d": "M12 8h.01"}}],
+  'chevron-down': [{"t": "path", "a": {"d": "m6 9 6 6 6-6"}}],
+  'chevron-left': [{"t": "path", "a": {"d": "m15 18-6-6 6-6"}}],
+  'check': [{"t": "path", "a": {"d": "M20 6 9 17l-5-5"}}],
+  'x': [{"t": "path", "a": {"d": "M18 6 6 18"}}, {"t": "path", "a": {"d": "m6 6 12 12"}}],
+  'search': [{"t": "path", "a": {"d": "m21 21-4.34-4.34"}}, {"t": "circle", "a": {"cx": "11", "cy": "11", "r": "8"}}],
+  'arrow-right': [{"t": "path", "a": {"d": "M5 12h14"}}, {"t": "path", "a": {"d": "m12 5 7 7-7 7"}}],
 } satisfies Record<string, IconEl[]>;
 export type IconName = keyof typeof ICONS;
