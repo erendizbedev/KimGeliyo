@@ -70,18 +70,9 @@ body{padding-bottom:84px}
 .hero .lead{margin:18px 0 28px}
 .hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
 .hero .note{margin-top:16px;font-size:14px;color:var(--dim)}
-.door-box{position:relative;width:min(100%,420px);margin:0 auto;order:-1;isolation:isolate}
-.door-box svg{width:100%;height:auto}
-.bell{position:absolute;left:84%;top:41%;width:56px;height:76px;border:0;background:transparent;border-radius:14px;cursor:pointer}
-.bell:hover+.bell-tip,.bell:focus-visible+.bell-tip{opacity:1}
-.bell-tip{position:absolute;left:calc(84% + 6px);top:calc(41% + 82px);font:600 12px/1.2 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--y);opacity:.8;transition:opacity .2s;white-space:nowrap;pointer-events:none}
-.door-box.ring svg #zil{animation:ring .5s ease 2}
-@keyframes ring{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
 @media (min-width:900px){
   .hero .wrap{grid-template-columns:1.15fr .85fr;gap:40px}
-  .door-box{order:0;margin-right:0}
 }
-@media (max-width:899px){.door-box{width:min(64%,300px);margin-bottom:-4px}}
 
 /* Sebep bandı */
 .band{background:var(--y);color:var(--k);overflow:hidden;border-block:1px solid var(--y2)}
@@ -95,7 +86,6 @@ body{padding-bottom:84px}
   .band ul{animation:none;flex-wrap:wrap;width:auto;justify-content:center;padding:6px var(--pad)}
   .band li{padding:8px 0;font-size:24px}
   .band li[aria-hidden="true"]{display:none}
-  .door-box.ring svg #zil{animation:none}
 }
 
 /* Bölümler */
@@ -241,29 +231,13 @@ body{padding-bottom:84px}
 .kicker .i{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
 .choices .i{width:20px;height:20px;stroke-width:2.6}
 
-/* Hero: slogan, kısa bilgiler, kapı ışığı ve yanıt rozetleri */
+/* Hero: slogan ve kısa bilgiler */
 .motto{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin-top:20px;color:var(--w)}
 .motto b{font-weight:400;color:var(--y)}
 .facts{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
 .facts li{display:flex;align-items:center;gap:10px;padding:9px 14px 9px 12px;border:1px solid var(--line);border-radius:999px;background:var(--k2);font-size:14px;line-height:1.2;color:var(--mute)}
 .facts .i{width:20px;height:20px;color:var(--y)}
 .facts b{color:var(--w);font-weight:700}
-.door-box::before{content:"";position:absolute;z-index:-1;left:-20%;right:-20%;bottom:-8%;height:60%;background:radial-gradient(ellipse 50% 60% at 42% 100%,rgba(242,183,5,.38),rgba(242,183,5,0) 72%);opacity:.85;pointer-events:none;animation:isik 5s ease-in-out infinite}
-@keyframes isik{50%{opacity:.6}}
-.door-box.ring::before{animation:parla .9s ease}
-@keyframes parla{35%{opacity:1;transform:scale(1.08)}}
-.chips{list-style:none}
-.chip{position:absolute;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;background:rgba(20,20,20,.94);border:1px solid #333;border-radius:999px;font:700 13px/1.1 Inter,sans-serif;color:var(--w);box-shadow:0 14px 34px rgba(0,0,0,.55);white-space:nowrap;pointer-events:none;animation:pop .55s cubic-bezier(.2,.9,.3,1.25) both}
-.chip i{font:400 15px/1 Anton,Impact,sans-serif;font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--y);color:var(--k)}
-.chip small{display:block;font-weight:400;font-size:11px;color:var(--mute);margin-top:2px}
-.chip .i{width:18px;height:18px;stroke-width:2.8}
-.chip .ok{color:var(--y)} .chip .no{color:#FF6B5A}
-.c3 i{background:var(--k3);color:var(--mute)}
-.c1{left:-6%;top:1%;animation-delay:.5s}
-.c2{display:none;right:-8%;top:60%;animation-delay:1s}
-.c3{right:-6%;bottom:2%;animation-delay:1.5s}
-@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.9)}}
-@media (min-width:900px){.c2{display:flex}.chip{font-size:14px}}
 
 /* Kimler için */
 .tiles{list-style:none;display:grid;gap:14px}
@@ -303,9 +277,58 @@ body{padding-bottom:84px}
 .rv .gz.in{opacity:1;transform:none}
 
 @media (prefers-reduced-motion:reduce){
-  .door-box::before,.door-box.ring::before,.chip{animation:none}
   .tiles li,.tiles li:hover{transition:none;transform:none}
 }
 .sub-quote{display:block;margin-top:10px;font-size:.62em;color:var(--w)}
 .prose .faq+h2{margin-top:44px}
 @media (max-width:420px){.choices .i{display:none}}
+
+/* ---- 6.3–6.5 (Aralık 2026): sade giriş, tipografi, menüler ---- */
+/* Tipografi: başlıklar dengeli kırılır, metin daha okunaklı */
+body{font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.d,h1,h2,h3{text-wrap:balance}
+p,li{text-wrap:pretty}
+.lead{color:#CFC8B8;line-height:1.6}
+.kicker{display:inline-flex;align-items:center;gap:10px;letter-spacing:.16em}
+.kicker::before{content:"";width:22px;height:3px;border-radius:2px;background:currentColor}
+.mission .kicker::before{background:var(--k)}
+.get .kicker{display:inline-flex}
+
+/* Sade giriş: tek sütun, animasyon yok */
+.hero{padding:clamp(48px,9vw,120px) 0 clamp(48px,7vw,96px);border-bottom:1px solid #1d1d1d;background:radial-gradient(ellipse 60% 70% at 85% 0%,rgba(242,183,5,.10),rgba(242,183,5,0) 70%)}
+.hero .wrap{display:block;max-width:var(--max)}
+.hero h1{font-size:clamp(60px,11.5vw,156px);line-height:.9;max-width:11ch}
+.hero h1 .y{display:inline}
+.hero .motto{margin-top:22px}
+.hero .lead{margin:16px 0 32px;max-width:48ch}
+.hero .note{display:flex;align-items:center;gap:8px;margin-top:18px;font-size:14px;color:var(--dim)}
+.hero .note::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--y);flex:0 0 auto}
+
+/* Üst menü: sarı alt çizgi, etkin bölüm vurgusu */
+.top .wrap{height:72px}
+.nav{gap:2px}
+.nav a:not(.btn){position:relative;background:none;padding:10px 14px;color:var(--mute);transition:color .15s}
+.nav a:not(.btn)::after{content:"";position:absolute;left:14px;right:14px;bottom:4px;height:2px;border-radius:2px;background:var(--y);transform:scaleX(0);transform-origin:left;transition:transform .2s ease}
+.nav a:not(.btn):hover,.nav a:not(.btn)[aria-current]{color:var(--w);background:none}
+.nav a:not(.btn):hover::after,.nav a:not(.btn)[aria-current]::after{transform:scaleX(1)}
+.nav .btn{margin-left:14px;border-radius:14px}
+.top.scrolled{border-bottom-color:#262626;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+
+/* Mobil menü: uygulamadaki çekmece gibi (Anton yazı, sarı çizgi ikon) */
+.sheet{padding:10px;border-radius:24px}
+.sheet a{gap:16px;justify-content:flex-start;min-height:58px;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;letter-spacing:.01em;line-height:1}
+.sheet a .i{width:24px;height:24px;color:var(--y)}
+.sheet a::after{margin-left:auto;font-family:Inter,sans-serif;font-size:18px}
+.sheet a[aria-current]{background:var(--k3);color:var(--y)}
+.sheet .sheet-foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:12px 16px 6px;border-top:1px solid var(--line);font-size:14px;color:var(--dim)}
+.sheet .sheet-foot b{color:var(--y);font-weight:600}
+
+/* Bölüm başlıkları arasında daha net ritim */
+.sec-head .kicker{margin-bottom:18px}
+h2.d{line-height:.95}
+.step p,.feat span,.checks li{line-height:1.6}
+.foot nav a{font-weight:600}
+@media (prefers-reduced-motion:reduce){.nav a:not(.btn)::after{transition:none}}
+.hero .note{display:block}
+.hero .note::before{display:inline-block;margin-right:8px;vertical-align:1px}
+@media (max-width:599px){.kicker{font-size:12px;letter-spacing:.12em}.hero .ctas .btn{flex:1 1 100%}}
