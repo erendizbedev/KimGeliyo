@@ -49,3 +49,11 @@ SOFTWARE.
 ## Simple Icons — WhatsApp logosu (src/components/kimgeliyo/share-bar.tsx)
 
 CC0 1.0 Universal. https://simpleicons.org — WhatsApp adı ve logosu Meta'nın markasıdır; yalnızca paylaşım düğmesinde kullanılır.
+
+---
+
+## "kim, kim" bildirim sesi (assets/sounds/kim_kim.wav)
+
+Ses, espeak-ng ve MBROLA programı ile MBROLA "tr2" Türkçe ses veritabanı kullanılarak sentezlendi, sonra işlendi (üretici: assets/sounds/kim_kim.gen.py.txt). Uygulamada veritabanının kendisi yok; yalnızca ondan üretilen kısa ses dosyası var.
+
+MBROLA tr2 veritabanı: Copyright (C) 1996-2008 Faculte Polytechnique de Mons - mbrola team. Asıl difon veritabanı Baris Bozkurt - Faculte Polytechnique de Mons'a aittir. Lisans koşulu: veritabanı yalnızca MBROLA programıyla konuşma sentezi için kullanılabilir; veritabanının kendisi önceden izin alınmadan satılamaz ya da satılan bir ürüne konamaz.

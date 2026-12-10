@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kim Geliyo!",
     "slug": "kimgeliyo",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kimgeliyo",
@@ -20,7 +20,7 @@
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 5
+      "versionCode": 6
     },
     "web": {
       "output": "single",
@@ -52,7 +52,8 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",
-          "color": "#F2B705"
+          "color": "#F2B705",
+          "sounds": ["./assets/sounds/kim_kim.wav"]
         }
       ],
       [

@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+"""KimGeliyo? "kim, kim" bildirim sesi, 2. tur: daha ozgun ve karakterli varyantlar.
+
+Taban ses: espeak-ng + MBROLA tr2 (gercek insan kaydindan yapilmis Turkce kadin
+sesi difon veritabani). Isleme: pyworld (WORLD) ile perde, formant, sure,
+nefes; numpy/scipy ile katmanlama, zil/marimba sentezi, yanki.
+Gerekenler: espeak-ng, mbrola, mbrola-tr2, ffmpeg, numpy, scipy, soundfile, pyworld.
+Kullanim: python3 uret_kim_kim_v2.py [cikti_klasoru]
+"""
+import os, sys, subprocess, tempfile
+import numpy as np, soundfile as sf, pyworld as pw, pyloudnorm as pyln
+from scipy.signal import resample_poly, butter, sosfilt, fftconvolve
+from scipy.ndimage import gaussian_filter1d
+
+SR, FP = 44100, 5.0
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
+RNG = np.random.default_rng(11)
+
+
+def note(n):  # "A4" gibi nota -> Hz
+    names = {"C": -9, "C#": -8, "D": -7, "D#": -6, "E": -5, "F": -4, "F#": -3,
+             "G": -2, "G#": -1, "A": 0, "A#": 1, "B": 2}
+    return 440.0 * 2 ** ((names[n[:-1]] + 12 * (int(n[-1]) - 4)) / 12)
+
+
+def espeak(text="kim", voice="mb-tr2", speed=140, pitch=60):
+    with tempfile.NamedTemporaryFile(suffix=".wav") as f:
+        subprocess.run(["espeak-ng", "-v", voice, "-s", str(speed), "-p", str(pitch), "-w", f.name, text],
+                       check=True)
+        x, sr = sf.read(f.name)
+    x = resample_poly(x, SR, sr)
+    nz = np.where(np.abs(x) > 0.01 * np.abs(x).max())[0]
+    return x[max(nz[0] - int(0.004 * SR), 0): nz[-1] + int(0.01 * SR)].astype(np.float64)
+
+
+class Hece:
+    """Bir "kim" hecesinin WORLD cozumlemesi."""
+    def __init__(self, x):
+        self.f0, t = pw.harvest(x, SR, f0_floor=80, f0_ceil=600, frame_period=FP)
+        self.sp = pw.cheaptrick(x, self.f0, t, SR)
+        self.ap = pw.d4c(x, self.f0, t, SR)
+        v = np.where(self.f0 > 0)[0]
+        self.v0, self.v1 = v[0], v[-1]
+        self.K = self.sp.shape[1]
+        self.freqs = np.arange(self.K) * SR / (2 * (self.K - 1))
+
+
+def _rows(m, idx):
+    i0 = np.floor(idx).astype(int); i1 = np.minimum(i0 + 1, len(m) - 1); fr = (idx - i0)[:, None]
+    return m[i0] * (1 - fr) + m[i1] * fr
+
+
+def sing(h, contour, dur, alpha=1.0, burst=0.045, breath=0.15, bright=3.0, vib=0.010,
+         robot=False, whisper=False, alpha_end=None):
+    """h hecesini soyler. contour(k)->Hz, k 0..1 sesli bolum boyunca.
+    dur: sesli bolum suresi (sn), burst: "k" patlamasi suresi, alpha: formant carpani
+    (alpha_end verilirse hece boyunca kayar), breath: ust frekans nefesi, bright: 3,5 kHz dB."""
+    nb = max(int(round(burst * 1000 / FP)), 1); nv = int(round(dur * 1000 / FP))
+    idx = np.concatenate([np.linspace(0, max(h.v0 - 1, 0), nb), np.linspace(h.v0, h.v1, nv),
+                          np.minimum(np.arange(h.v1 + 1, h.v1 + 5), len(h.f0) - 1)])
+    voiced = np.zeros(len(idx), bool); voiced[nb:nb + nv] = True
+    sp, ap = _rows(h.sp, idx), _rows(h.ap, idx)
+    a = np.full(len(idx), alpha) if alpha_end is None else np.concatenate(
+        [np.full(nb, alpha), np.linspace(alpha, alpha_end, nv), np.full(len(idx) - nb - nv, alpha_end)])
+    src = np.arange(h.K)[None, :] / a[:, None]
+    j0 = np.floor(src).astype(int); j1 = np.minimum(j0 + 1, h.K - 1); fr = src - j0
+    sp = np.take_along_axis(sp, j0, 1) * (1 - fr) + np.take_along_axis(sp, j1, 1) * fr
+    ap = np.take_along_axis(ap, j0, 1) * (1 - fr) + np.take_along_axis(ap, j1, 1) * fr
+    sp = np.exp(gaussian_filter1d(np.log(sp + 1e-16), 1.2, axis=0))  # titrek, ham dokuyu yumusat
+    g = 10 ** (bright / 10 * np.exp(-0.5 * (np.log2(h.freqs + 1) - np.log2(3500)) ** 2 / 0.5 ** 2))
+    sp = sp * g[None, :]
+    f0 = np.zeros(len(idx))
+    k = np.linspace(0, 1, nv)
+    c = np.array([contour(kk) for kk in k])
+    if not robot:
+        tt = np.arange(nv) * FP / 1000
+        c = c * (1 + vib * np.clip((tt - 0.06) / 0.08, 0, 1) * np.sin(2 * np.pi * 6.0 * tt))
+    f0[voiced] = c
+    if whisper:
+        f0[:] = 0; ap[:] = 1.0
+    elif robot:
+        ap[voiced] = 0.001
+    else:
+        ramp = np.clip((h.freqs - 2500) / 5500, 0, 1) * breath
+        ap[voiced] = np.maximum(ap[voiced], ramp[None, :])
+    y = pw.synthesize(np.ascontiguousarray(f0), np.ascontiguousarray(sp),
+                      np.ascontiguousarray(np.clip(ap, 0, 1)), SR, frame_period=FP)
+    fo = int(0.015 * SR); y[-fo:] *= np.linspace(1, 0, fo)
+    return y / (np.abs(y).max() + 1e-9), nb * FP / 1000  # (ses, sesli bolumun basladigi an)
+
+
+# --- perde egrileri ---
+def bounce(f, end=1.0):
+    """Asagidan kayip hafif tasan, sonra oturan sevimli giris; end: sondaki egilim."""
+    def c(k):
+        if k < 0.18: return f * (0.86 + 0.17 * k / 0.18)
+        if k < 0.35: return f * (1.03 - 0.03 * (k - 0.18) / 0.17)
+        return f * (1 + (end - 1) * ((k - 0.35) / 0.65) ** 2)
+    return c
+
+
+def step(f):
+    return lambda k: f
+
+
+# --- calgilar ---
+def bell(freq, dur=0.8, tau=0.25, gain_hi=1.0):
+    t = np.arange(int(dur * SR)) / SR
+    parts = [(1.0, 1.0, tau), (2.0, 0.28 * gain_hi, tau * .6), (3.0, .09 * gain_hi, tau * .4),
+             (4.16, .06 * gain_hi, tau * .25), (5.43, .03 * gain_hi, tau * .15)]
+    y = sum(a * np.sin(2 * np.pi * freq * r * t) * np.exp(-t / tt) for r, a, tt in parts)
+    y *= np.minimum(1, t / 0.002); fo = int(0.05 * SR); y[-fo:] *= np.linspace(1, 0, fo) ** 2
+    return y / np.abs(y).max()
+
+
+def marimba(freq, dur=0.6):
+    t = np.arange(int(dur * SR)) / SR
+    y = (np.sin(2 * np.pi * freq * t) * np.exp(-t / 0.16) + 0.35 * np.sin(2 * np.pi * freq * 3.93 * t) *
+         np.exp(-t / 0.03) + 0.12 * np.sin(2 * np.pi * freq * 9.2 * t) * np.exp(-t / 0.008))
+    y *= np.minimum(1, t / 0.001); fo = int(0.04 * SR); y[-fo:] *= np.linspace(1, 0, fo) ** 2
+    return y / np.abs(y).max()
+
+
+def sparkle(freq, dur=0.35):
+    t = np.arange(int(dur * SR)) / SR
+    y = sum(np.sin(2 * np.pi * freq * r * t) * np.exp(-t / d) * a
+            for r, a, d in [(1, 1, .09), (2.76, .4, .04), (5.4, .2, .02)])
+    y *= np.minimum(1, t / 0.001); fo = int(0.03 * SR); y[-fo:] *= np.linspace(1, 0, fo)
+    return y / np.abs(y).max()
+
+
+# --- efektler ---
+def mix(parts):
+    end = max(int(s * SR) + len(y) for s, y, g in parts); out = np.zeros(end)
+    for s, y, g in parts:
+        i = int(s * SR); out[i:i + len(y)] += g * y
+    return out
+
+
+def filt(y, lo=150, hi=11000):
+    y = sosfilt(butter(2, lo, "highpass", fs=SR, output="sos"), y)
+    return sosfilt(butter(2, hi, "lowpass", fs=SR, output="sos"), y)
+
+
+def reverb(y, mix_=0.15, length=0.6, decay=0.14, pre=0.012, shimmer=0.0):
+    t = np.arange(int(length * SR)) / SR
+    ir = RNG.standard_normal(len(t)) * np.exp(-t / decay)
+    ir = sosfilt(butter(1, 6000, "lowpass", fs=SR, output="sos"), ir)
+    ir = np.concatenate([np.zeros(int(pre * SR)), ir])
+    src = y.copy()
+    if shimmer:  # oktav ustu yanki: parilti hissi
+        up = resample_poly(y, 1, 2); src = src + shimmer * np.concatenate([up, np.zeros(len(y) - len(up))])
+    wet = fftconvolve(src, ir); wet = wet / (np.abs(wet).max() + 1e-9) * np.abs(y).max()
+    dry = np.concatenate([y, np.zeros(len(wet) - len(y))])
+    return dry + mix_ * wet
+
+
+def echo(y, delay=0.11, gain=0.3, n=2, hi=4000):
+    d = int(delay * SR); out = np.concatenate([y, np.zeros(d * n)]); e = y
+    for i in range(1, n + 1):
+        e = sosfilt(butter(1, hi, "lowpass", fs=SR, output="sos"), e)
+        out[i * d:i * d + len(y)] += (gain ** i) * e
+    return out
+
+
+def finish(y, drive=2.0, tail=0.06, lufs=-13.0):
+    y = y / np.abs(y).max(); y = np.tanh(drive * y) / np.tanh(drive)
+    nz = np.where(np.abs(y) > 1e-3)[0]; y = y[max(nz[0] - int(0.003 * SR), 0): nz[-1] + 1]
+    fi, fo = int(0.002 * SR), int(tail * SR)
+    y[:fi] *= np.linspace(0, 1, fi); y[-fo:] *= np.linspace(1, 0, fo) ** 2
+    y = y - y.mean(); y = y / np.abs(y).max() * 10 ** (-1 / 20)
+    meter = pyln.Meter(SR, block_size=0.2)  # tum sesler ayni gurlukte olsun
+    for _ in range(4):
+        y = y * 10 ** ((lufs - meter.integrated_loudness(y)) / 20)
+        pk = np.abs(y).max(); lim = 10 ** (-1 / 20)
+        if pk > lim:  # yumusak tepe sinirlayici
+            y = lim * np.tanh(y / lim)
+    return y
+
+
+def save(name, y):
+    wav = os.path.join(OUT, name + ".wav"); sf.write(wav, y, SR, subtype="PCM_16")
+    for ext, args in (("ogg", ["-c:a", "libvorbis", "-q:a", "6"]), ("mp3", ["-c:a", "libmp3lame", "-b:a", "192k"])):
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, *args, os.path.join(OUT, f"{name}.{ext}")],
+                       check=True)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    h = Hece(espeak("kim", "mb-tr2", 140, 60))
+
+    # 1. Sevimli karakter: maskot gibi zipzip "kim? kim?", cift ses (koro), minik parilti
+    parts = []
+    for st, f, d, end in ((0.0, note("D5"), 0.17, 1.0), (0.26, note("G5"), 0.22, 1.12)):
+        a, v = sing(h, bounce(f, end), d, alpha=1.27, breath=0.2)
+        b, _ = sing(h, bounce(f * 1.007, end), d, alpha=1.30, breath=0.3)
+        parts += [(st, a, 1.0), (st + 0.012, b, 0.45), (st + v, sparkle(f * 4), 0.10)]
+    save("kim-kim-v2-1-sevimli-karakter", finish(reverb(filt(mix(parts)), 0.14), 2.0))
+
+    # 2. Sihirli parilti: yumusak ses + sese ayarli zil pariltilari + oktav ustu yanki
+    parts = []
+    for st, f, d in ((0.0, note("E5"), 0.19), (0.28, note("B5"), 0.24)):
+        a, v = sing(h, bounce(f, 1.02), d, alpha=1.22, breath=0.35, bright=2.0)
+        parts += [(st, a, 1.0), (st + v, bell(2 * f, 0.7, 0.22, 0.6), 0.22),
+                  (st + v + 0.05, sparkle(4 * f), 0.07)]
+    save("kim-kim-v2-2-sihirli-parilti", finish(reverb(filt(mix(parts)), 0.24, 0.6, 0.15, shimmer=0.5), 1.8, 0.1))
+
+    # 3. Kapi zili kim-kim: "kim" (ince) - "kim" (kalin), ding-dong gibi inen iki nota, zil kuyrugu
+    parts = []
+    for st, f, d in ((0.0, note("E5"), 0.22), (0.34, note("C5"), 0.26)):
+        a, v = sing(h, bounce(f, 0.99), d, alpha=1.20, breath=0.2)
+        parts += [(st, a, 1.0), (st + v, bell(f, 0.8, 0.24), 0.38), (st + v, bell(2 * f, 0.6, 0.18), 0.12)]
+    save("kim-kim-v2-3-kapi-zili-kim", finish(reverb(filt(mix(parts)), 0.18, 0.6, 0.14), 1.8, 0.12))
+
+    # 4. Dijital pop: basamakli perde, hece icinde formant kaymasi (wah), oktav katmani, kisa eko
+    parts = []
+    for st, f, d in ((0.0, note("C#5"), 0.16), (0.22, note("F#5"), 0.20)):
+        a, _ = sing(h, step(f), d, alpha=1.05, alpha_end=1.40, robot=True, bright=4.0)
+        b, _ = sing(h, step(2 * f), d, alpha=1.25, alpha_end=1.55, robot=True)
+        parts += [(st, a, 1.0), (st, b, 0.3)]
+    save("kim-kim-v2-4-dijital-pop", finish(echo(filt(mix(parts), 200), 0.105, 0.32, 2), 1.6))
+
+    # 5. Fisilti + marimba: fisildanan "kim, kim" ustunde iki tatli marimba notasi
+    parts = []
+    for st, f, d in ((0.0, note("A5"), 0.15), (0.24, note("E6"), 0.17)):
+        w, v = sing(h, step(f), d, alpha=1.25, whisper=True, bright=4.0)
+        parts += [(st, w, 1.0), (st + v, marimba(f), 0.55)]
+    save("kim-kim-v2-5-fisilti-marimba", finish(reverb(filt(mix(parts), 250), 0.12), 2.4))
+
+    # 6. Ikili ahenk: ince cocuk sesi ve kadin sesi aralikli (uclu) birlikte soyler
+    parts = []
+    for st, hi_, lo_, d, end in ((0.0, "G5", "E5", 0.18, 1.0), (0.27, "B5", "G5", 0.22, 1.06)):
+        a, _ = sing(h, bounce(note(hi_), end), d, alpha=1.32, breath=0.25)
+        b, _ = sing(h, bounce(note(lo_), end), d, alpha=1.10, breath=0.2)
+        parts += [(st, a, 0.8), (st + 0.008, b, 0.9)]
+    save("kim-kim-v2-6-ikili-ahenk", finish(reverb(filt(mix(parts)), 0.16), 2.4))
+
+
+if __name__ == "__main__":
+    main()
