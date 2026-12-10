@@ -1,0 +1,59 @@
+appId: com.kimgeliyo.app
+---
+# Premium kilidi (Yastık partisi), aylık buluşma hakkı ve menüdeki Sorumluluk Reddi sayfası
+- tapOn:
+    id: "menu-ac"
+- tapOn: "Ana sayfa"
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Fambo,.*"
+    timeout: 10000
+- tapOn: "Kim Geliyo\\?"
+- extendedWaitUntil:
+    visible: "Buluşma sebebi"
+    timeout: 10000
+# Ücretsiz planda aylık hak kutusu görünür
+- assertVisible:
+    id: "aylik-hak"
+- takeScreenshot: 90-aylik-hak
+- tapOn: "Buluşma sebebi"
+- extendedWaitUntil:
+    visible: "Ne için buluşuyoruz\\?"
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "sebep-yastik-partisi"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: 91-kilitli-sebep
+- tapOn:
+    id: "sebep-yastik-partisi"
+- extendedWaitUntil:
+    visible: "Yastık partisi Premium'a özel"
+    timeout: 5000
+- takeScreenshot: 92-premium-kilit-penceresi
+- tapOn: "Kapat"
+- waitForAnimationToEnd
+# Kilitli sebep seçilmedi: alan boş kaldı
+- assertVisible: "Listeden seç"
+- back
+- waitForAnimationToEnd
+# Menü: Sorumluluk Reddi
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-yasal"
+- extendedWaitUntil:
+    visible: "Kısaca"
+    timeout: 5000
+- takeScreenshot: 93-yasal
+- tapOn:
+    id: "yasal-kvkk"
+- waitForAnimationToEnd
+- takeScreenshot: 94-yasal-kvkk
+- tapOn:
+    id: "yasal-kullanicilar-arasi"
+- waitForAnimationToEnd
+- takeScreenshot: 95-yasal-kullanicilar-arasi
+- tapOn:
+    id: "geri"
+- waitForAnimationToEnd

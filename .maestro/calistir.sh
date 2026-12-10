@@ -102,7 +102,7 @@ anr_kapat
 echo "Kapı zili açılışta çaldı (dumpsys audio state:started): $ZIL" >> "$SONUC"
 
 cd "$OUT/ekranlar"
-for f in 01-acilis 02-giris 03-menu 04-profil 05-foto 08-etkinlik 09-arkadaslar 10-sosyal-puan 11-takip-gizlilik-bio 12-premium; do
+for f in 01-acilis 02-giris 03-menu 04-profil 05-foto 08-etkinlik 09-arkadaslar 10-sosyal-puan 11-takip-gizlilik-bio 12-premium 16-premium-kilit-yasal; do
   calis "$f"
 done
 
