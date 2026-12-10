@@ -34,5 +34,49 @@
     }, { rootMargin: '0px 0px -8% 0px' });
     gz.forEach(function (el) { el.classList.add('gz'); io.observe(el); });
   }
+  // Ekranlar slider'ı: sekme, ok, kaydırma (swipe), kendiliğinden geçiş
+  var gal = document.querySelector('[data-galeri]');
+  if (gal) {
+    var tel = gal.querySelectorAll('.gph'), sek = gal.querySelectorAll('[data-go]'), n = tel.length, cur = 0, zam = null;
+    var bas = gal.querySelector('.galeri-yazi b'), met = gal.querySelector('.galeri-yazi p');
+    var azHareket = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var git = function (k) {
+      cur = (k % n + n) % n;
+      tel.forEach(function (el, j) {
+        var o = ((j - cur) % n + n) % n; if (o > n / 2) o -= n;
+        el.style.setProperty('--o', o); el.style.setProperty('--a', Math.abs(o));
+        el.classList.toggle('on', o === 0);
+        if (o === 0) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', 'true');
+      });
+      sek.forEach(function (b, j) { b.classList.toggle('on', j === cur); b.setAttribute('aria-selected', j === cur ? 'true' : 'false'); });
+      bas.textContent = tel[cur].getAttribute('data-baslik'); met.textContent = tel[cur].getAttribute('data-metin');
+    };
+    var dur = function () { clearInterval(zam); zam = null; };
+    var oynat = function () { dur(); if (!azHareket && !document.hidden) zam = setInterval(function () { git(cur + 1); }, 3800); };
+    gal.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-go],[data-next],[data-prev],.gph');
+      if (!b) return;
+      if (b.hasAttribute('data-go')) git(+b.getAttribute('data-go'));
+      else if (b.hasAttribute('data-next')) git(cur + 1);
+      else if (b.hasAttribute('data-prev')) git(cur - 1);
+      else git(+b.getAttribute('data-i'));
+      oynat();
+    });
+    var x0 = null;
+    gal.addEventListener('pointerdown', function (e) { x0 = e.clientX; });
+    gal.addEventListener('pointerup', function (e) {
+      if (x0 === null) return; var dx = e.clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) { git(cur + (dx < 0 ? 1 : -1)); oynat(); }
+    });
+    gal.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { git(cur + 1); oynat(); } else if (e.key === 'ArrowLeft') { git(cur - 1); oynat(); }
+    });
+    gal.addEventListener('mouseenter', dur); gal.addEventListener('mouseleave', oynat);
+    gal.addEventListener('focusin', dur); gal.addEventListener('focusout', oynat);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) dur(); else oynat(); });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (g) { if (g[0].isIntersecting) oynat(); else dur(); }, { threshold: .3 }).observe(gal);
+    } else oynat();
+  }
   document.querySelectorAll('[data-yil]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();
