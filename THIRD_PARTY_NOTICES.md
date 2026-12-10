@@ -1,6 +1,6 @@
 # Üçüncü taraf lisansları
 
-## Lucide ikonları (src/components/kimgeliyo/icon-data.ts, assets/images/menu-icons/users.png)
+## Lucide ikonları (src/components/kimgeliyo/icon-data.ts, assets/images/menu-icons/users.png, assets/images/menu-icons/scale.png)
 
 ISC License
 

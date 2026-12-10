@@ -22,6 +22,7 @@ export const MENU_ITEMS: { label: string; href: Href; icon: number; badge?: stri
   { label: 'Sosyal Puan', href: '/sosyal-puan', icon: require('@/assets/images/menu-icons/star.png'), badge: '780' },
   { label: 'Kim Geliyo Premium', href: '/premium', icon: require('@/assets/images/menu-icons/crown.png') },
   { label: 'S.s.s', href: '/sss', icon: require('@/assets/images/menu-icons/help.png') },
+  { label: 'Sorumluluk Reddi', href: '/yasal', icon: require('@/assets/images/menu-icons/scale.png') },
 ];
 
 /** Uygulamayı saran çekmece: sol üstteki menü düğmesiyle açılır. */
