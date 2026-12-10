@@ -90,6 +90,9 @@ export function demoHistory(selfId: string): KimGeliyoEvent[] {
       closedAt: new Date(day.getTime() + 3 * 3600_000).toISOString(),
       comments: [],
       reactions: [],
+      inviteCardId: null,
+      helperOrganizerId: null,
+      inviteCode: null,
     });
   }
   return events;

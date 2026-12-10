@@ -25,6 +25,9 @@ const ev = (ownerId: string, startsAt: string, attendees: KimGeliyoEvent['attend
   closedAt: Date.parse(startsAt) <= NOW ? startsAt : null,
   comments: [],
   reactions: [],
+  inviteCardId: null,
+  helperOrganizerId: null,
+  inviteCode: null,
 });
 const stats = (p: Partial<PersonStats>): PersonStats => ({
   score: 100, invited: 0, organized: 0, kept: 0, broke: 0, declinedWithExcuse: 0, declinedNoExcuse: 0, organizers: 0, keepRate: 0, ...p,

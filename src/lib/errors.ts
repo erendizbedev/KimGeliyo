@@ -1,3 +1,5 @@
+import { MONTHLY_LIMIT_MESSAGE, PREMIUM_REQUIRED_MESSAGE } from '@/lib/entitlements';
+
 type ErrorLike =
   | { message?: string; code?: string; status?: number; name?: string; retryAfterMs?: number }
   | null
@@ -37,6 +39,8 @@ const MESSAGES: Record<string, string> = {
   not_signed_in: 'Oturum bulunamadı. Tekrar giriş yap.',
   not_supported: 'Bu özellik henüz açık değil.',
   invalid_birth_date: 'Geçerli bir doğum tarihi seç (bugünden sonra olamaz).',
+  premium_required: PREMIUM_REQUIRED_MESSAGE,
+  monthly_limit: MONTHLY_LIMIT_MESSAGE,
 };
 
 /** Kimlik doğrulama hatalarını Türkçe metne çevirir. */

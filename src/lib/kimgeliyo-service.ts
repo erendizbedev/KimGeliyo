@@ -1,5 +1,7 @@
 import { DEMO_FRIENDS, type Friend } from '@/lib/demo-friends';
+import type { EntitlementService } from '@/lib/entitlements';
 import { findReason } from '@/lib/event-reasons';
+import { isCardForReason } from '@/lib/invite-cards';
 import type { KeyValueStore } from '@/lib/local-auth-service';
 
 const DEMO_BIRTH = new Map(DEMO_FRIENDS.map((f) => [f.id, f.birth_date ?? null]));
@@ -71,9 +73,39 @@ export type KimGeliyoEvent = {
   comments: EventComment[];
   /** Etkinliğe verilen destek tepkileri (beğeni, kalp, minnet) */
   reactions: Reaction[];
+  /**
+   * Premium özel davet kartı (invite-cards.ts, madde 5.4). null = kart yok.
+   * Yalnızca Premium kullanıcı ve o sebebe ait kartla dolar.
+   */
+  inviteCardId: string | null;
+  /**
+   * YER TUTUCU (madde 5.3, "konuşma bekliyor"): Premium'da 1 yardımcı etkinlik sorumlusu.
+   * Şimdilik her zaman null; kurallar konuşulunca doldurulacak.
+   */
+  helperOrganizerId: string | null;
+  /**
+   * YER TUTUCU (madde 5.5, karar bekliyor): özel davet ve buluşmalara özel kod.
+   * Şimdilik her zaman null.
+   */
+  inviteCode: string | null;
 };
 
-export type NewEventInput = Omit<KimGeliyoEvent, 'id' | 'ownerId' | 'createdAt' | 'attendees' | 'closedAt' | 'comments' | 'reactions'>;
+type ServerManaged =
+  | 'id'
+  | 'ownerId'
+  | 'createdAt'
+  | 'attendees'
+  | 'closedAt'
+  | 'comments'
+  | 'reactions'
+  | 'inviteCardId'
+  | 'helperOrganizerId'
+  | 'inviteCode';
+
+export type NewEventInput = Omit<KimGeliyoEvent, ServerManaged> & {
+  /** Premium davet kartı seçimi; ücretsiz kullanıcıda ya da sebebe uymayan kartta yok sayılır. */
+  inviteCardId?: string | null;
+};
 
 export type EventFieldError = 'reason' | 'startsAt' | 'past' | 'invitees' | 'title';
 
@@ -204,8 +236,17 @@ function parseList<T>(raw: string | null): T[] {
   }
 }
 
-export function createKimGeliyoService(deps: { store: KeyValueStore; newId: () => string; now?: () => number }): KimGeliyoService {
-  const { store, newId } = deps;
+export function createKimGeliyoService(deps: {
+  store: KeyValueStore;
+  newId: () => string;
+  now?: () => number;
+  /**
+   * Premium kuralları (kilitli sebepler, ücretsizde ayda 2 etkinlik). Verilmezse sınır yok
+   * (eski testler ve demo geçmişi için).
+   */
+  entitlements?: EntitlementService;
+}): KimGeliyoService {
+  const { store, newId, entitlements } = deps;
   const now = deps.now ?? Date.now;
 
   async function readEvents(userId: string) {
@@ -215,6 +256,9 @@ export function createKimGeliyoService(deps: { store: KeyValueStore; newId: () =
       closedAt: e.closedAt ?? null,
       comments: (e.comments ?? []).map((c) => ({ ...c, reactions: c.reactions ?? [] })),
       reactions: e.reactions ?? [],
+      inviteCardId: e.inviteCardId ?? null,
+      helperOrganizerId: e.helperOrganizerId ?? null,
+      inviteCode: e.inviteCode ?? null,
     }));
   }
 
@@ -254,6 +298,10 @@ export function createKimGeliyoService(deps: { store: KeyValueStore; newId: () =
       const err = validateEvent(input, now());
       if (err) throw new EventValidationError(err);
       const reason = findReason(input.reason)!;
+      // Kilitli sebep ve aylık hak kontrolü (Premium kuralları).
+      if (entitlements) await entitlements.assertCanCreate(userId, reason.key);
+      const premium = entitlements ? (await entitlements.getStatus(userId)).isPremium : false;
+      const inviteCardId = premium && isCardForReason(input.inviteCardId, reason.key) ? input.inviteCardId! : null;
       const inviteeIds = [...new Set(input.inviteeIds)];
       const event: KimGeliyoEvent = {
         id: newId(),
@@ -273,10 +321,15 @@ export function createKimGeliyoService(deps: { store: KeyValueStore; newId: () =
         closedAt: null,
         comments: [],
         reactions: [],
+        inviteCardId,
+        helperOrganizerId: null,
+        inviteCode: null,
       };
       const events = await readEvents(userId);
       events.push(event);
       await store.setItem(eventsKey(userId), JSON.stringify(events));
+      // Aylık sayaca yaz: silmek hakkı geri vermez.
+      if (entitlements) await entitlements.recordCreation(userId, event.createdAt);
       // Eklenen her kişiye davet bildirimi (arka uç bağlanınca gönderilecek).
       const queue = parseList<InviteNotification>(await store.getItem(notificationsKey(userId)));
       for (const id of inviteeIds) {

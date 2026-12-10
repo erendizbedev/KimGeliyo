@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppHeader, Body, brandStyles, H2, Label, Screen } from '@/components/drawer/brand-ui';
 import { Countdown } from '@/components/kimgeliyo/countdown';
 import { EventComments, Reactions } from '@/components/kimgeliyo/event-comments';
 import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
+import { InviteCard } from '@/components/kimgeliyo/invite-card';
 import { ShareBar } from '@/components/kimgeliyo/share-bar';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
@@ -15,6 +16,7 @@ import { formatEventDate } from '@/lib/date-utils';
 import type { Friend } from '@/lib/demo-friends';
 import { findReason } from '@/lib/event-reasons';
 import { errorToMessage } from '@/lib/errors';
+import { findCard } from '@/lib/invite-cards';
 import { useAuth } from '@/lib/auth';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { canSupport, inviteMessage, mapsUrl, REACTION_KINDS, type Attendee } from '@/lib/kimgeliyo-service';
@@ -31,6 +33,7 @@ export default function EventDetailScreen() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [err, setErr] = useState('');
+  const [cardFor, setCardFor] = useState<string | null>(null);
   const ev = events.find((e) => e.id === id);
 
   if (!ev) {
@@ -52,6 +55,8 @@ export default function EventDetailScreen() {
   const notGoing = people.filter((p) => p.a.rsvp === 'notGoing');
   const pending = people.filter((p) => p.a.rsvp === 'pending');
   const absent = going.filter((p) => p.a.attended === false).length;
+  const card = findCard(ev.inviteCardId);
+  const cardGuest = friendById(cardFor ?? ev.inviteeIds[0] ?? '');
   const closeLabel = !going.length ? 'Etkinliği kapat' : absent ? `Etkinliği kapat · ${absent} kişi gelmedi` : 'Herkes geldi · Etkinliği kapat';
 
   const run = (p: Promise<void>) => {
@@ -83,6 +88,30 @@ export default function EventDetailScreen() {
           <Text style={styles.done}>Etkinlik başladı. Kim geldi? Gelmeyenleri işaretle, sonra kapat.</Text>
         )}
       </View>
+
+      {card ? (
+        <>
+          <H2>Davet kartı</H2>
+          <Body style={{ fontSize: 14, lineHeight: 20, marginBottom: 10 }}>Her davetliye kendi adıyla gider. Kimin kartını görmek istersin?</Body>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+            {people.map(({ f }) =>
+              f ? (
+                <Chip key={f.id} label={f.full_name.split(' ')[0]} on={f.id === cardGuest?.id} onPress={() => setCardFor(f.id)} />
+              ) : null,
+            )}
+          </ScrollView>
+          <InviteCard
+            template={card}
+            text={{
+              guestName: cardGuest?.full_name.split(' ')[0] ?? 'Davetli',
+              hostName: organizer,
+              title: ev.title,
+              when: formatEventDate(ev.startsAt),
+              place: ev.location ? [ev.location.name, ev.location.address].filter(Boolean).join(', ') : '',
+            }}
+          />
+        </>
+      ) : null}
 
       {ev.details ? (
         <>
