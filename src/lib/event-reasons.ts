@@ -1,6 +1,16 @@
 /** "Kim Geliyo?" buluşma sebepleri. Seçim penceresinde bu sırayla listelenir. */
-/** icon: components/kimgeliyo/icon-data.ts içindeki çizim adı. */
-export type EventReason = { key: string; label: string; icon: string; emoji: string };
+/**
+ * icon: components/kimgeliyo/icon-data.ts içindeki çizim adı.
+ * premium: true ise sebep yalnızca Premium kullanıcılara açıktır; listede kilitle görünür.
+ *
+ * Kilitli sebepler (notlar/sonraki-guncelleme.md, bölüm 4):
+ * - 4.1 Bazı sebepler Premium'a özel, yanında kilit (Fambo'nun kararı)  → `premium: true`
+ * - 4.2 "Yastık partisi" eklendi ve kilitli (Fambo'nun kararı)
+ * - 4.3 Kilitlenecek diğer sebepler: KARAR BEKLİYOR. Seçilince ilgili satıra `premium: true` yazmak yeter.
+ * - 4.4 "Balo" ve 4.5 "Kitap okuma": KARAR BEKLİYOR, listeye eklenmedi.
+ *   Eklenirse: { key: 'balo', ... } / { key: 'kitap-okuma', ... } satırı yazılır, ikon icon-data.ts'e eklenir.
+ */
+export type EventReason = { key: string; label: string; icon: string; emoji: string; premium?: true };
 
 export const EVENT_REASONS: readonly EventReason[] = [
   { key: 'konser', label: 'Konser', icon: 'mic-vocal', emoji: '🎤' },
@@ -39,9 +49,18 @@ export const EVENT_REASONS: readonly EventReason[] = [
   { key: 'bayramlasma', label: 'Bayramlaşma', icon: 'handshake', emoji: '🤝' },
   { key: 'ugurlama', label: 'Uğurlama / karşılama', icon: 'plane', emoji: '✈️' },
   { key: 'parti', label: 'Parti', icon: 'party-popper', emoji: '🎉' },
+  { key: 'yastik-partisi', label: 'Yastık partisi', icon: 'bed-double', emoji: '🛏️', premium: true },
   { key: 'diger', label: 'Diğer', icon: 'sparkles', emoji: '✨' },
 ];
 
 export function findReason(key: string | null | undefined): EventReason | undefined {
   return EVENT_REASONS.find((r) => r.key === key);
 }
+
+/** Sebep Premium'a özel mi? Bilinmeyen sebep kilitli sayılmaz (doğrulama ayrıca reddeder). */
+export function isPremiumReason(key: string | null | undefined): boolean {
+  return findReason(key)?.premium === true;
+}
+
+/** Premium'a özel sebeplerin anahtarları (liste sırasıyla). */
+export const PREMIUM_REASON_KEYS: readonly string[] = EVENT_REASONS.filter((r) => r.premium).map((r) => r.key);

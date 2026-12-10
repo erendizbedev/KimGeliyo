@@ -3,27 +3,35 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Body, H1, PrimaryButton, Screen } from '@/components/drawer/brand-ui';
+import { CardPicker } from '@/components/kimgeliyo/card-picker';
 import { DateTimePicker } from '@/components/kimgeliyo/date-time-picker';
 import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
 import { FriendPicker } from '@/components/kimgeliyo/friend-picker';
-import { iconForReason } from '@/components/kimgeliyo/icon';
+import { Icon, iconForReason } from '@/components/kimgeliyo/icon';
 import { PickerRow, TextRow } from '@/components/kimgeliyo/form-row';
 import { LocationSheet } from '@/components/kimgeliyo/location-sheet';
+import { PremiumLockSheet, PremiumTag, type LockTopic } from '@/components/kimgeliyo/premium-lock';
 import { ReasonPicker } from '@/components/kimgeliyo/reason-picker';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { useAuth } from '@/lib/auth';
 import { formatEventDate } from '@/lib/date-utils';
+import { MonthlyLimitError, PremiumRequiredError, isPerkEnabled } from '@/lib/entitlements';
 import { findReason } from '@/lib/event-reasons';
+import { cardsForReason, findCard } from '@/lib/invite-cards';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { EVENT_ERROR_MESSAGES, MAX_TITLE, validateEvent, type EventFieldError, type EventLocation } from '@/lib/kimgeliyo-service';
 import { errorToMessage } from '@/lib/errors';
 
-type SheetName = 'reason' | 'people' | 'when' | 'where' | null;
+type SheetName = 'reason' | 'people' | 'when' | 'where' | 'card' | null;
 
 /** "Kim Geliyo?" — yeni buluşma oluşturma. */
 export default function NewEventScreen() {
-  const { friends, createEvent, friendById } = useKimGeliyo();
+  const { friends, createEvent, friendById, premium, quota, refreshPremium } = useKimGeliyo();
+  const { profile } = useAuth();
   const [sheet, setSheet] = useState<SheetName>(null);
-  const [reason, setReason] = useState<string | null>(null);
+  const [lock, setLock] = useState<LockTopic | null>(null);
+  const [reason, setReasonState] = useState<string | null>(null);
+  const [cardId, setCardId] = useState<string | null>(null);
   const [inviteeIds, setInviteeIds] = useState<string[]>([]);
   const [startsAt, setStartsAt] = useState<string | null>(null);
   const [location, setLocation] = useState<EventLocation | null>(null);
@@ -37,10 +45,32 @@ export default function NewEventScreen() {
   const r = findReason(reason);
   const close = () => setSheet(null);
   const picked = inviteeIds.map(friendById).filter((f) => !!f);
+  // Premium davet kartları: yalnızca Premium'da ve kartı olan sebeplerde.
+  const cards = premium.isPremium && isPerkEnabled('inviteCards') ? cardsForReason(reason) : [];
+  const card = findCard(cardId);
+  const host = profile?.full_name || profile?.username || '';
+  const cardSample = {
+    guestName: picked[0]?.full_name.split(' ')[0] ?? 'Davetli',
+    hostName: host,
+    title: title.trim() || r?.label || '',
+    when: startsAt ? formatEventDate(startsAt) : '',
+    place: location ? [location.name, location.address].filter(Boolean).join(', ') : '',
+  };
+  const limitReached = !quota.canCreate;
+
+  /** Sebep değişince o sebebe ait olmayan kart seçimi düşer. */
+  function setReason(key: string) {
+    setReasonState(key);
+    if (cardId && findCard(cardId)?.reasonKey !== key) setCardId(null);
+  }
 
   async function onSave() {
     if (saving) return;
-    const input = { reason: reason ?? '', title, startsAt: startsAt ?? '', inviteeIds, location, details, notes };
+    if (limitReached) {
+      setLock({ kind: 'limit' });
+      return;
+    }
+    const input = { reason: reason ?? '', title, startsAt: startsAt ?? '', inviteeIds, location, details, notes, inviteCardId: cardId };
     const err = validateEvent(input);
     setError(err);
     setSaveError('');
@@ -52,15 +82,38 @@ export default function NewEventScreen() {
     } catch (e) {
       setSaveError(errorToMessage(e, 'Kaydedilemedi.'));
       setSaving(false);
+      if (e instanceof MonthlyLimitError) setLock({ kind: 'limit' });
+      if (e instanceof PremiumRequiredError) setLock({ kind: 'reason', reason: e.reason });
+      refreshPremium();
     }
   }
 
   return (
     <Screen
       header={<AppHeader title="KimGeliyo" accent="?" />}
-      footer={<PrimaryButton label={saving ? 'Kaydediliyor…' : 'Kimler geliyor, gönder'} onPress={onSave} disabled={saving} />}>
+      footer={
+        <PrimaryButton
+          label={limitReached ? "Bu ayın hakkı doldu · Premium'a bak" : saving ? 'Kaydediliyor…' : 'Kimler geliyor, gönder'}
+          onPress={onSave}
+          disabled={saving}
+        />
+      }>
       <H1 accent="kim geliyor?">Buluşma kur,</H1>
       <Body style={{ marginTop: 6, marginBottom: 18 }}>Sebebi seç, kişileri ekle, gerisi kolay.</Body>
+
+      {!quota.isPremium && quota.limit !== null ? (
+        <View testID="aylik-hak" style={[styles.quota, limitReached && styles.quotaFull]} accessibilityLiveRegion="polite">
+          <Icon name={limitReached ? 'lock' : 'calendar-days'} size={20} color={limitReached ? Brand.black : Brand.yellow} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.quotaTitle, limitReached && { color: Brand.black }]}>
+              {limitReached ? 'Bu ayki buluşma hakkın doldu' : `Bu ay ${quota.remaining} buluşma hakkın kaldı`}
+            </Text>
+            <Text style={[styles.quotaText, limitReached && { color: Brand.black }]}>
+              Ücretsiz planda ayda {quota.limit} buluşma. Yeni hakkın ayın 1&apos;inde gelir. Katılmak hep ücretsiz.
+            </Text>
+          </View>
+        </View>
+      ) : null}
 
       <View style={{ gap: 12 }}>
         <PickerRow
@@ -71,6 +124,18 @@ export default function NewEventScreen() {
           onPress={() => setSheet('reason')}
           error={error === 'reason'}
         />
+        {cards.length ? (
+          <PickerRow
+            icon="ticket"
+            label="Davet kartı"
+            value={card?.name}
+            placeholder={`${cards.length} özel kart arasından seç`}
+            onPress={() => setSheet('card')}>
+            <View style={{ marginTop: 6, alignSelf: 'flex-start' }}>
+              <PremiumTag />
+            </View>
+          </PickerRow>
+        ) : null}
         <PickerRow
           icon="users"
           label="Kimler gelsin?"
@@ -123,7 +188,16 @@ export default function NewEventScreen() {
         </Text>
       ) : null}
 
-      <ReasonPicker visible={sheet === 'reason'} value={reason} onSelect={setReason} onClose={close} />
+      <ReasonPicker
+        visible={sheet === 'reason'}
+        value={reason}
+        isPremium={premium.isPremium}
+        onSelect={setReason}
+        onLocked={(key) => setLock({ kind: 'reason', reason: key })}
+        onClose={close}
+      />
+      <CardPicker visible={sheet === 'card'} reason={reason} value={cardId} sample={cardSample} onSelect={setCardId} onClose={close} />
+      <PremiumLockSheet topic={lock} onClose={() => setLock(null)} />
       <FriendPicker visible={sheet === 'people'} friends={friends} value={inviteeIds} onDone={setInviteeIds} onClose={close} />
       <DateTimePicker visible={sheet === 'when'} value={startsAt} onDone={setStartsAt} onClose={close} />
       <LocationSheet visible={sheet === 'where'} value={location} onDone={setLocation} onClose={close} />
@@ -136,4 +210,18 @@ const styles = StyleSheet.create({
   face: { borderRadius: 16, borderWidth: 2, borderColor: Brand.surface },
   more: { fontFamily: BrandFonts.bodySemiBold, fontSize: 13, color: Brand.yellow, marginLeft: 6 },
   error: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.danger, marginTop: 14 },
+  quota: {
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'flex-start',
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.surface,
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 14,
+  },
+  quotaFull: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
+  quotaTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
+  quotaText: { fontFamily: BrandFonts.body, fontSize: 13, lineHeight: 19, color: Brand.textMuted, marginTop: 2 },
 });

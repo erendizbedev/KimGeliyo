@@ -19,6 +19,9 @@ const ev = (startsAt: string, attendees: KimGeliyoEvent['attendees'], closed = t
   closedAt: closed ? startsAt : null,
   comments: [],
   reactions: [],
+  inviteCardId: null,
+  helperOrganizerId: null,
+  inviteCode: null,
 });
 
 describe('sosyal puan', () => {

@@ -4,7 +4,9 @@ import { useAuth } from '@/lib/auth';
 import type { Friend } from '@/lib/demo-friends';
 import { demoHistory } from '@/lib/demo-history';
 import { nativeReminders } from '@/lib/event-reminders-native';
-import { kimGeliyoService } from '@/lib/kimgeliyo-backend';
+import { computeQuota, FREE_STATUS, type EventQuota, type PremiumStatus } from '@/lib/entitlements';
+import { entitlementService, kimGeliyoService } from '@/lib/kimgeliyo-backend';
+import type { PlanId } from '@/lib/premium';
 import { DEMO_ACCOUNT_USERNAME, type KimGeliyoEvent, type NewEventInput, type ReactionKind, type Rsvp } from '@/lib/kimgeliyo-service';
 
 type State = {
@@ -25,6 +27,14 @@ type State = {
   deleteComment: (eventId: string, commentId: string) => Promise<void>;
   toggleReaction: (eventId: string, kind: ReactionKind, commentId?: string) => Promise<void>;
   friendById: (id: string) => Friend | undefined;
+  /** Premium durumu (ücretsizde isPremium: false). */
+  premium: PremiumStatus;
+  /** Bu ayki etkinlik hakkı (ücretsizde ayda 2). */
+  quota: EventQuota;
+  /** Ödeme başarılı olunca Premium'u açar. */
+  activatePremium: (plan: PlanId, expiresAt?: string | null) => Promise<void>;
+  /** Premium durumunu ve hakkı yeniden okur. */
+  refreshPremium: () => Promise<void>;
 };
 
 /** Bildirim kurulamazsa (izin yok vb.) etkinlik yine kaydedilir. */
@@ -42,6 +52,45 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
     friends: [],
     events: [],
   });
+  const [ent, setEnt] = useState<{ userId: string | null; premium: PremiumStatus; quota: EventQuota }>(() => ({
+    userId: null,
+    premium: FREE_STATUS,
+    quota: computeQuota(false, 0),
+  }));
+
+  const refreshPremium = useCallback(async () => {
+    if (!userId) return;
+    try {
+      const [premium, quota] = await Promise.all([entitlementService.getStatus(userId), entitlementService.getQuota(userId)]);
+      setEnt({ userId, premium, quota });
+    } catch {
+      setEnt({ userId, premium: FREE_STATUS, quota: computeQuota(false, 0) });
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    Promise.all([entitlementService.getStatus(userId), entitlementService.getQuota(userId)])
+      .then(([premium, quota]) => {
+        if (alive) setEnt({ userId, premium, quota });
+      })
+      .catch(() => {
+        if (alive) setEnt({ userId, premium: FREE_STATUS, quota: computeQuota(false, 0) });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+
+  const activatePremium = useCallback(
+    async (plan: PlanId, expiresAt?: string | null) => {
+      if (!userId) return;
+      await entitlementService.activate(userId, plan, expiresAt ?? null);
+      await refreshPremium();
+    },
+    [userId, refreshPremium],
+  );
 
   useEffect(() => {
     if (!userId) return;
@@ -65,9 +114,10 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
       quiet(nativeReminders.scheduleStart(ev));
       const events = await kimGeliyoService.listEvents(userId);
       setData((d) => ({ ...d, events }));
+      await refreshPremium();
       return ev;
     },
-    [userId],
+    [userId, refreshPremium],
   );
 
   const deleteEvent = useCallback(
@@ -138,6 +188,9 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
   const events = useMemo(() => (current ? data.events : []), [current, data.events]);
   const demo = useMemo(() => (userId && username === DEMO_ACCOUNT_USERNAME ? demoHistory(userId) : []), [userId, username]);
   const history = useMemo(() => [...demo, ...events], [demo, events]);
+  const entCurrent = ent.userId === userId;
+  const premium = entCurrent ? ent.premium : FREE_STATUS;
+  const quota = useMemo(() => (entCurrent ? ent.quota : computeQuota(false, 0)), [entCurrent, ent.quota]);
   const value = useMemo<State>(
     () => ({
       friends,
@@ -154,8 +207,30 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
       deleteComment,
       toggleReaction,
       friendById: (id) => friends.find((f) => f.id === id),
+      premium,
+      quota,
+      activatePremium,
+      refreshPremium,
     }),
-    [friends, events, history, userId, current, createEvent, deleteEvent, setRsvp, setAttendance, closeEvent, addComment, deleteComment, toggleReaction],
+    [
+      friends,
+      events,
+      history,
+      userId,
+      current,
+      createEvent,
+      deleteEvent,
+      setRsvp,
+      setAttendance,
+      closeEvent,
+      addComment,
+      deleteComment,
+      toggleReaction,
+      premium,
+      quota,
+      activatePremium,
+      refreshPremium,
+    ],
   );
   return <Ctx value={value}>{children}</Ctx>;
 }

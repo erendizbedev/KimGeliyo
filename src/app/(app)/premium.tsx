@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Body, H1, H2, Label, PrimaryButton, Screen } from '@/components/drawer/brand-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import {
   PREMIUM_FEATURES,
   PREMIUM_PLANS,
@@ -20,6 +21,7 @@ export default function PremiumScreen() {
   const [selected, setSelected] = useState<PlanId>('yearly');
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { premium, activatePremium } = useKimGeliyo();
   const savings = yearlySavingsPercent();
 
   const buy = async () => {
@@ -30,7 +32,11 @@ export default function PremiumScreen() {
     try {
       const res = await startPremiumPurchase(plan);
       if (res.status === 'not_available') setNotice(res.message);
-      else if (res.status === 'success') setNotice('Premium açıldı. Hoş geldin!');
+      else if (res.status === 'success') {
+        // Ödeme sağlayıcısı onaylayınca Premium bu hesapta açılır (kilitli sebepler, sınırsız etkinlik, kartlar).
+        await activatePremium(plan.id);
+        setNotice('Premium açıldı. Hoş geldin!');
+      }
       else setNotice(null);
     } catch {
       setNotice('Şu an işlem yapılamadı. Biraz sonra tekrar dene.');
@@ -56,6 +62,12 @@ export default function PremiumScreen() {
       <View style={styles.hero}>
         <Image source={CROWN} style={{ width: 40, height: 40 }} tintColor={Brand.yellow} />
       </View>
+      {premium.isPremium ? (
+        <View style={styles.active} accessibilityLiveRegion="polite">
+          <Image source={CROWN} style={{ width: 20, height: 20 }} tintColor={Brand.black} />
+          <Text style={styles.activeText}>Premium üyesisin. Teşekkürler!</Text>
+        </View>
+      ) : null}
       <H1 accent="DAHA ÇOK BULUŞ.">ARKADAŞLIĞIN HAKKINI VER,</H1>
       <Body lead>
         Kim Geliyo ücretsiz. Premium ise buluşmaları sık kuran, kalabalığı toplayan, bağlarına sahip çıkan senin gibiler için.
@@ -153,5 +165,16 @@ const styles = StyleSheet.create({
   price: { fontFamily: BrandFonts.heading, fontSize: 30, color: Brand.yellow, marginTop: 4 },
   per: { fontFamily: BrandFonts.body, fontSize: 15, color: Brand.textMuted },
   planSub: { fontFamily: BrandFonts.body, fontSize: 14, color: Brand.textMuted, marginTop: 2 },
+  active: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: Brand.yellow,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 14,
+  },
+  activeText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.black },
   notice: { borderWidth: 1, borderColor: Brand.yellow, borderRadius: 18, padding: 14, backgroundColor: '#2A2208' },
 });
