@@ -1,30 +1,82 @@
 import { Image } from 'expo-image';
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { router, useFocusEffect, useRoute } from 'expo-router';
+import { useCallback, type ReactNode } from 'react';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { goBackOrHome, handleHardwareBack, isHomeRoute } from '@/lib/navigation';
 
-/** Üst çubuk: sol üstte çekmece menü düğmesi + başlık. */
-export function AppHeader({ title, accent, right }: { title: string; accent?: string; right?: ReactNode }) {
+/**
+ * Sabit üst çubuk. Her sayfada aynı yerde durur (kaydırılan içeriğin dışında).
+ * - Ana ekran: solda menü, başlık, sağda `right` (ör. bildirim).
+ * - İç sayfalar: solda geri tuşu, başlık, sağda `right` + menü.
+ * Geri tuşu: geçmiş varsa bir önceki sayfa, yoksa ana ekran. Android geri tuşu da aynı kurala uyar.
+ * `back` verilmezse ana ekran olup olmadığına bakılarak kendiliğinden seçilir.
+ */
+export function AppHeader({
+  title,
+  accent,
+  right,
+  back,
+}: {
+  title: string;
+  accent?: string;
+  right?: ReactNode;
+  back?: boolean;
+}) {
   const { open } = useDrawer();
+  // Ekranın kendi rotası: arkada bekleyen ana ekran da doğru çizilir.
+  const route = useRoute();
+  const showBack = back ?? !isHomeRoute(route.name);
+
+  // Sistem geri tuşu: iç sayfa linkle doğrudan açıldıysa uygulamadan çıkmak yerine ana ekrana dön.
+  useFocusEffect(
+    useCallback(() => {
+      if (!showBack) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => handleHardwareBack(false, router));
+      return () => sub.remove();
+    }, [showBack]),
+  );
+
+  const menuBtn = (
+    <Pressable
+      testID="menu-ac"
+      onPress={open}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityLabel="Menüyü aç"
+      style={({ pressed }) => [styles.iconBtn, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+      <Image source={require('@/assets/images/menu-icons/menu.png')} style={{ width: 26, height: 26 }} tintColor={Brand.text} />
+    </Pressable>
+  );
+
   return (
     <View style={styles.bar}>
-      <Pressable
-        onPress={open}
-        hitSlop={4}
-        accessibilityRole="button"
-        accessibilityLabel="Menüyü aç"
-        style={({ pressed }) => [styles.iconBtn, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-        <Image source={require('@/assets/images/menu-icons/menu.png')} style={{ width: 26, height: 26 }} tintColor={Brand.text} />
-      </Pressable>
-      <Text style={styles.title} numberOfLines={1}>
+      {showBack ? (
+        <Pressable
+          testID="geri"
+          onPress={() => goBackOrHome(router)}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel="Geri"
+          style={({ pressed }) => [styles.iconBtn, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+          <Image
+            source={require('@/assets/images/menu-icons/down.png')}
+            style={{ width: 28, height: 28, transform: [{ rotate: '90deg' }] }}
+            tintColor={Brand.yellow}
+          />
+        </Pressable>
+      ) : (
+        menuBtn
+      )}
+      <Text style={[styles.title, styles.titleFlex]} numberOfLines={1}>
         {title}
         {accent ? <Text style={{ color: Brand.yellow }}>{accent}</Text> : null}
       </Text>
-      <View style={{ flex: 1 }} />
       {right}
+      {showBack ? menuBtn : null}
     </View>
   );
 }
@@ -48,11 +100,14 @@ export function Screen({ header, children, footer }: { header: ReactNode; childr
     <View style={{ flex: 1, backgroundColor: Brand.black, paddingTop: insets.top }}>
       {header}
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: insets.bottom + (footer ? 110 : 32) }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: footer ? 20 : insets.bottom + 32 }}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
         {children}
       </ScrollView>
-      {footer ? <View style={[styles.footer, { bottom: insets.bottom + 20 }]}>{footer}</View> : null}
+      {/* Alt buton sabit şeritte: listenin üstüne binmez. */}
+      {footer ? <View style={[styles.footer, { paddingBottom: insets.bottom + 14 }]}>{footer}</View> : null}
     </View>
   );
 }
@@ -88,14 +143,28 @@ export function Label({ children }: { children: ReactNode }) {
   return <Text style={styles.label}>{children}</Text>;
 }
 
-export function PrimaryButton({ label, icon, onPress }: { label: string; icon?: number; onPress?: () => void }) {
+export function PrimaryButton({
+  label,
+  icon,
+  onPress,
+  disabled,
+}: {
+  label: string;
+  icon?: number;
+  onPress?: () => void;
+  disabled?: boolean;
+}) {
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.primary, pressed && { opacity: 0.85 }]}>
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [styles.primary, (pressed || disabled) && { opacity: 0.7 }]}>
       {icon ? <Image source={icon} style={{ width: 22, height: 22 }} tintColor={Brand.black} /> : null}
-      <Text style={styles.primaryText}>{label}</Text>
+      <Text style={styles.primaryText} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -108,12 +177,13 @@ const styles = StyleSheet.create({
   bar: { height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 4 },
   iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: BrandFonts.heading, fontSize: 26, letterSpacing: 0.3, color: Brand.text, marginLeft: 6 },
+  titleFlex: { flex: 1 },
   h1: { fontFamily: BrandFonts.heading, fontSize: 40, lineHeight: 46, letterSpacing: 0.3, color: Brand.text },
   h2: { fontFamily: BrandFonts.heading, fontSize: 22, letterSpacing: 0.4, color: Brand.text, marginTop: 26, marginBottom: 10 },
   body: { fontFamily: BrandFonts.body, fontSize: 16, lineHeight: 25, color: Brand.textMuted },
   lead: { fontFamily: BrandFonts.body, fontSize: 17, lineHeight: 27, color: Brand.text, marginTop: 12 },
   label: { fontFamily: BrandFonts.bodySemiBold, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow },
-  footer: { position: 'absolute', left: 20, right: 20 },
+  footer: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: Brand.line, backgroundColor: Brand.black },
   primary: {
     height: 58,
     borderRadius: 18,

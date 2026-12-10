@@ -1,0 +1,229 @@
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { ZodiacIcon } from '@/components/burc/zodiac-badge';
+import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
+import { Brand, BrandFonts } from '@/constants/brand';
+import { useNow } from '@/hooks/use-now';
+import { MONTHS_TR } from '@/lib/date-utils';
+import {
+  daysInMonth,
+  formatBirthDate,
+  isValidBirthDate,
+  MIN_BIRTH_YEAR,
+  parseBirthDate,
+  toBirthDate,
+  todayBirthDate,
+  zodiacFromBirthDate,
+} from '@/lib/zodiac';
+
+type Ymd = { y: number; m: number; d: number };
+
+function initial(value: string | null, now: number): Ymd {
+  const p = parseBirthDate(value);
+  if (p) return p;
+  const y = Math.min(2000, new Date(now).getFullYear());
+  return { y, m: 1, d: 1 };
+}
+
+/** Ay/yıl değişince gün o ayda yoksa ayın son gününe çekilir. */
+function clamp(s: Ymd): Ymd {
+  return { ...s, d: Math.min(s.d, daysInMonth(s.y, s.m)) };
+}
+
+/** Doğum tarihi seçimi: on yıl → yıl → ay → gün. Gelecek tarih seçilemez. */
+export function BirthDatePicker({
+  visible,
+  value,
+  onDone,
+  onClose,
+}: {
+  visible: boolean;
+  value: string | null;
+  onDone: (birthDate: string) => void;
+  onClose: () => void;
+}) {
+  const now = useNow(60_000);
+  const thisYear = new Date(now).getFullYear();
+  const [s, setS] = useState(() => initial(value, now));
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) setS(initial(value, now));
+  }
+
+  const picked = toBirthDate(s.y, s.m, s.d);
+  const ok = isValidBirthDate(picked, now);
+  const sign = zodiacFromBirthDate(picked);
+  const decade = Math.floor(s.y / 10) * 10;
+  const decades: number[] = [];
+  for (let dec = Math.floor(thisYear / 10) * 10; dec >= MIN_BIRTH_YEAR; dec -= 10) decades.push(dec);
+  const years = Array.from({ length: 10 }, (_, i) => decade + i).filter((y) => y >= MIN_BIRTH_YEAR && y <= thisYear);
+  const days = Array.from({ length: daysInMonth(s.y, s.m) }, (_, i) => i + 1);
+  const today = todayBirthDate(now);
+  const future = (y: number, m: number, d: number) => toBirthDate(y, m, d) > today;
+
+  return (
+    <Sheet
+      visible={visible}
+      title="Doğum tarihi"
+      onClose={onClose}
+      tall
+      footer={
+        <View style={{ gap: 8 }}>
+          <View style={styles.summaryRow}>
+            {ok && sign ? <ZodiacIcon sign={sign.id} size={20} /> : null}
+            <Text style={[styles.summary, !ok && { color: Brand.danger }]} testID="dogum-ozet">
+              {ok ? `${formatBirthDate(picked)}${sign ? ` · ${sign.name}` : ''}` : 'Bugünden sonraki bir tarih seçilemez.'}
+            </Text>
+          </View>
+          <SheetButton
+            label="Tamam"
+            disabled={!ok}
+            onPress={() => {
+              onDone(picked);
+              onClose();
+            }}
+          />
+        </View>
+      }>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8 }}>
+        <Text style={styles.section}>Yıl</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+          {decades.map((dec) => (
+            <Chip
+              key={dec}
+              wide
+              label={`${dec}'ler`}
+              on={dec === decade}
+              onPress={() => setS((p) => clamp({ ...p, y: Math.min(dec + (p.y % 10), thisYear) }))}
+            />
+          ))}
+        </ScrollView>
+        <View style={[styles.chips, { marginTop: 8 }]}>
+          {years.map((y) => (
+            <Chip key={y} wide label={String(y)} on={y === s.y} onPress={() => setS((p) => clamp({ ...p, y }))} testID={`dogum-yil-${y}`} />
+          ))}
+        </View>
+
+        <Text style={styles.section}>Ay</Text>
+        <View style={styles.chips}>
+          {MONTHS_TR.map((name, i) => (
+            <Chip
+              key={name}
+              wide
+              label={name.slice(0, 3)}
+              a11y={name}
+              on={i + 1 === s.m}
+              disabled={future(s.y, i + 1, 1)}
+              onPress={() => setS((p) => clamp({ ...p, m: i + 1 }))}
+            />
+          ))}
+        </View>
+
+        <Text style={styles.section}>Gün</Text>
+        <View style={styles.chips}>
+          {days.map((d) => (
+            <Chip key={d} label={String(d)} on={d === s.d} disabled={future(s.y, s.m, d)} onPress={() => setS((p) => ({ ...p, d }))} />
+          ))}
+        </View>
+      </ScrollView>
+    </Sheet>
+  );
+}
+
+function Chip({
+  label,
+  a11y,
+  on,
+  onPress,
+  disabled,
+  wide,
+  testID,
+}: {
+  label: string;
+  a11y?: string;
+  on: boolean;
+  onPress: () => void;
+  disabled?: boolean;
+  wide?: boolean;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={a11y ?? label}
+      accessibilityState={{ selected: on, disabled }}
+      style={[styles.chip, wide && styles.chipWide, on && styles.chipOn, disabled && { opacity: 0.3 }]}>
+      <Text style={[styles.chipText, on && { color: Brand.black }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Formda doğum tarihi satırı: dokununca seçici açılır; seçilen tarih ve burç görünür. */
+export function BirthDateField({
+  label = 'Doğum tarihi (isteğe bağlı)',
+  value,
+  onChange,
+  testID = 'dogum-tarihi',
+}: {
+  label?: string;
+  value: string | null;
+  onChange: (birthDate: string | null) => void;
+  testID?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const sign = zodiacFromBirthDate(value);
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.box}>
+        <Pressable
+          testID={testID}
+          onPress={() => setOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={value ? `${label}: ${formatBirthDate(value)}` : `${label}: seç`}
+          style={styles.boxPress}>
+          {sign ? <ZodiacIcon sign={sign.id} size={20} /> : null}
+          <Text style={[styles.boxText, !value && { color: Brand.textMuted }]}>
+            {value ? `${formatBirthDate(value)}${sign ? ` · ${sign.name}` : ''}` : 'Gün / Ay / Yıl seç'}
+          </Text>
+        </Pressable>
+        {value ? (
+          <Pressable onPress={() => onChange(null)} accessibilityRole="button" accessibilityLabel="Doğum tarihini temizle" hitSlop={8} style={styles.clear}>
+            <Text style={styles.clearText}>✕</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <BirthDatePicker visible={open} value={value} onDone={onChange} onClose={() => setOpen(false)} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { fontFamily: BrandFonts.bodySemiBold, fontSize: 12, letterSpacing: 1.2, color: Brand.yellow, marginTop: 18, marginBottom: 8 },
+  row: { flexDirection: 'row', gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { width: 44, height: 44, borderRadius: 12, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  chipWide: { width: 72 },
+  chipOn: { backgroundColor: Brand.yellow },
+  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  summary: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text, textAlign: 'center' },
+  label: { color: '#FFF8E6', fontSize: 14, fontWeight: '600' },
+  box: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1C1C1C',
+    borderColor: 'rgba(242,183,5,0.55)',
+    borderWidth: 2,
+    borderRadius: 12,
+  },
+  boxPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 14 },
+  boxText: { fontSize: 16, color: '#FFF8E6' },
+  clear: { paddingHorizontal: 14, paddingVertical: 12 },
+  clearText: { color: Brand.yellow, fontSize: 16 },
+});

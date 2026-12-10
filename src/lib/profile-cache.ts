@@ -3,6 +3,10 @@ export type Profile = {
   full_name: string | null;
   username: string | null;
   avatar_url: string | null;
+  /** Doğum tarihi "YYYY-AA-GG"; girilmemişse null/yok. Burç bundan hesaplanır. */
+  birth_date?: string | null;
+  /** Kısa tanıtım yazısı (en fazla BIO_MAX karakter) */
+  bio?: string | null;
 };
 
 const key = (userId: string) => `kimgeliyo.profile.${userId}`;

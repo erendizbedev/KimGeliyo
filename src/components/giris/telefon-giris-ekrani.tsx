@@ -34,7 +34,7 @@ export function TelefonGirisEkrani({ onGeri, onKodGonder, onHesapOlustur, gonder
   if (!fontlar) return <View style={stil.ekran} />;
 
   return (
-    <KeyboardAvoidingView style={stil.ekran} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={stil.ekran} behavior="padding">
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={[stil.kapsayici, { paddingTop: ic.top + 20, paddingBottom: ic.bottom + 20 }]} keyboardShouldPersistTaps="handled">
         <View style={stil.ust}>

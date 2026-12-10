@@ -3,19 +3,27 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BirthDateField } from '@/components/burc/birth-date-picker';
+import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader } from '@/components/drawer/brand-ui';
+import { FollowStats, PrivacyPicker } from '@/components/takip/takip-ui';
 
 import { Brand, ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
 import { errorToMessage } from '@/lib/errors';
-import { isValidUsername, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
+import { useFollow } from '@/lib/follow-context';
+import type { ProfilePrivacy } from '@/lib/follow-service';
+import { BIO_MAX, isValidUsername, normalizeBio, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
 
 export default function ProfileScreen() {
   const { session, profile, updateProfile, setAvatar, signOut } = useAuth();
+  const { myCounts, myPrivacy, setMyPrivacy } = useFollow();
   const [editing, setEditing] = useState(false);
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
   const [username, setUsername] = useState(profile?.username ?? '');
+  const [birthDate, setBirthDate] = useState<string | null>(profile?.birth_date ?? null);
+  const [bio, setBio] = useState(profile?.bio ?? '');
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [photoLoading, setPhotoLoading] = useState(false);
@@ -38,9 +46,23 @@ export default function ProfileScreen() {
     }
   }
 
+  async function onPrivacy(p: ProfilePrivacy) {
+    if (p === myPrivacy) return;
+    setError('');
+    setInfo('');
+    try {
+      await setMyPrivacy(p);
+      setInfo(p === 'private' ? 'Profilin artık gizli.' : 'Profilin artık herkese açık.');
+    } catch (e) {
+      setError(errorToMessage(e, 'Ayar kaydedilemedi.'));
+    }
+  }
+
   function startEdit() {
     setFullName(profile?.full_name ?? '');
     setUsername(profile?.username ?? '');
+    setBirthDate(profile?.birth_date ?? null);
+    setBio(profile?.bio ?? '');
     setError('');
     setInfo('');
     setEditing(true);
@@ -54,9 +76,11 @@ export default function ProfileScreen() {
     const uname = normalizeUsername(username);
     if (!name) return setError('Adını yaz.');
     if (!isValidUsername(uname)) return setError(USERNAME_RULE_MESSAGE);
+    const about = normalizeBio(bio);
+    if (about.length > BIO_MAX) return setError(`Hakkında yazısı en fazla ${BIO_MAX} karakter olabilir.`);
     setSaving(true);
     try {
-      await updateProfile({ full_name: name, username: uname });
+      await updateProfile({ full_name: name, username: uname, bio: about, birth_date: birthDate });
       setEditing(false);
       setInfo('Profil kaydedildi.');
     } catch (e) {
@@ -86,41 +110,65 @@ export default function ProfileScreen() {
             <>
               <Text style={styles.name}>{profile?.full_name}</Text>
               <Text style={styles.username}>@{profile?.username}</Text>
+              <ZodiacBadge birthDate={profile?.birth_date} />
+              {profile?.bio ? (
+                <Text style={styles.bio} testID="profil-bio-metin">
+                  {profile.bio}
+                </Text>
+              ) : null}
+              <FollowStats counts={myCounts} />
             </>
           ) : null}
         </View>
 
         {editing ? (
           <View style={styles.form}>
-            <Field label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} />
+            <Field testID="profil-ad" label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} />
             <Field
+              testID="profil-kullanici"
               label="Kullanıcı adı"
               value={username}
               onChangeText={(t) => setUsername(t.toLowerCase())}
               autoCapitalize="none"
               autoCorrect={false}
             />
+            <BirthDateField value={birthDate} onChange={setBirthDate} testID="profil-dogum" />
+            <Field
+              testID="profil-bio"
+              label={`Hakkında (${bio.length}/${BIO_MAX})`}
+              value={bio}
+              onChangeText={setBio}
+              maxLength={BIO_MAX}
+              multiline
+              placeholder="Kendinden kısaca bahset"
+              style={styles.bioInput}
+            />
           </View>
-        ) : null}
+        ) : (
+          <View style={styles.form}>
+            <PrivacyPicker value={myPrivacy} onChange={onPrivacy} />
+          </View>
+        )}
 
         <View style={styles.actions}>
           <ErrorText>{error}</ErrorText>
           <InfoText>{info}</InfoText>
           {editing ? (
             <>
-              <PrimaryButton title="Kaydet" onPress={onSave} loading={saving} />
+              <PrimaryButton testID="profil-kaydet" title="Kaydet" onPress={onSave} loading={saving} />
               <PrimaryButton title="Vazgeç" variant="text" onPress={() => setEditing(false)} />
             </>
           ) : (
             <>
-              <PrimaryButton title="Profili düzenle" onPress={startEdit} />
+              <PrimaryButton testID="profil-duzenle" title="Profili düzenle" onPress={startEdit} />
               <PrimaryButton
+                testID="profil-foto"
                 title="Fotoğrafı değiştir"
                 variant="outline"
                 onPress={onChangePhoto}
                 loading={photoLoading}
               />
-              <PrimaryButton title="Çıkış yap" variant="text" onPress={signOut} />
+              <PrimaryButton testID="profil-cikis" title="Çıkış yap" variant="text" onPress={signOut} />
             </>
           )}
         </View>
@@ -139,5 +187,7 @@ const styles = StyleSheet.create({
   name: { fontFamily: Brand.display, fontSize: 32, color: Brand.cream, letterSpacing: 1 },
   username: { fontSize: 16, color: Brand.yellow, fontWeight: '700' },
   form: { gap: 16, marginTop: 24 },
+  bio: { fontSize: 15, lineHeight: 22, color: Brand.cream, textAlign: 'center', marginTop: 4, maxWidth: 320 },
+  bioInput: { minHeight: 96, textAlignVertical: 'top' },
   actions: { marginTop: 'auto', gap: 12, paddingTop: 24 },
 });

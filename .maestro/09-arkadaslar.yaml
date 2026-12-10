@@ -1,0 +1,10 @@
+appId: com.kimgeliyo.app
+---
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-arkadaslar"
+- waitForAnimationToEnd
+- takeScreenshot: 38-arkadaslar
+- scroll
+- takeScreenshot: 39-arkadaslar-asagi

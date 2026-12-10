@@ -1,0 +1,38 @@
+appId: com.kimgeliyo.app
+---
+- tapOn:
+    id: "profil-foto"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 11-foto-secici
+- runFlow:
+    when:
+      visible: "Photo taken on.*"
+    commands:
+      - tapOn:
+          text: "Photo taken on.*"
+          index: 0
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 12-kirpma
+- runFlow:
+    when:
+      visible: "(?i)crop"
+    commands:
+      - tapOn: "(?i)crop"
+- runFlow:
+    when:
+      visible:
+        id: ".*crop_image_menu_crop.*"
+    commands:
+      - tapOn:
+          id: ".*crop_image_menu_crop.*"
+- extendedWaitUntil:
+    visible: "Fotoğraf güncellendi."
+    timeout: 20000
+- takeScreenshot: 13-foto-guncellendi

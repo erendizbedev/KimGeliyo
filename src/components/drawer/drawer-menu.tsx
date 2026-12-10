@@ -18,7 +18,9 @@ export const useDrawer = () => useContext(DrawerContext);
 
 export const MENU_ITEMS: { label: string; href: Href; icon: number; badge?: string }[] = [
   { label: 'KimGeliyo?', href: '/kimgeliyo', icon: require('@/assets/images/menu-icons/door.png') },
+  { label: 'Arkadaşlar', href: '/arkadaslar', icon: require('@/assets/images/menu-icons/users.png') },
   { label: 'Sosyal Puan', href: '/sosyal-puan', icon: require('@/assets/images/menu-icons/star.png'), badge: '780' },
+  { label: 'Kim Geliyo Premium', href: '/premium', icon: require('@/assets/images/menu-icons/crown.png') },
   { label: 'S.s.s', href: '/sss', icon: require('@/assets/images/menu-icons/help.png') },
 ];
 
@@ -92,6 +94,7 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
             <Image source={require('@/assets/logo/logo-horizontal-transparent.png')} style={styles.logo} contentFit="contain" />
           </Pressable>
           <Pressable
+            testID="menu-profil"
             onPress={() => go('/profil')}
             accessibilityRole="button"
             accessibilityLabel="Profilini gör"
@@ -120,6 +123,7 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
             return (
               <Pressable
                 key={item.label}
+                testID={`menu-${String(item.href).slice(1)}`}
                 onPress={() => go(item.href)}
                 accessibilityRole="menuitem"
                 accessibilityState={{ selected: active }}
@@ -135,6 +139,7 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
         <View style={styles.foot}>
           <Pressable
             style={styles.footBtn}
+            testID="menu-cikis"
             accessibilityRole="button"
             onPress={() => {
               onClose();

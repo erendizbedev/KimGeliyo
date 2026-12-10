@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kim Geliyo!",
     "slug": "kimgeliyo",
-    "version": "0.3.0",
+    "version": "0.5.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kimgeliyo",
@@ -16,7 +16,11 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.kimgeliyo.app",
-      "versionCode": 3
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "versionCode": 5
     },
     "web": {
       "output": "single",
@@ -45,6 +49,13 @@
       ],
       "expo-sqlite",
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#F2B705"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "Profil fotoğrafı seçebilmen için galerine erişim gerekiyor.",
@@ -52,6 +63,7 @@
           "microphonePermission": false
         }
       ],
+      "expo-asset",
       [
         "expo-build-properties",
         {

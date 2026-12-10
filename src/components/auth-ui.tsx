@@ -1,8 +1,7 @@
-import type { PropsWithChildren } from 'react';
+import { useState, type PropsWithChildren } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +11,9 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
+
+import type { SocialProvider } from '@/lib/auth-service';
 
 export const Brand = {
   black: '#0B0B0B',
@@ -28,7 +30,7 @@ export const Brand = {
 export function AuthScreen({ title, subtitle, children }: PropsWithChildren<{ title: string; subtitle?: string }>) {
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
@@ -39,12 +41,122 @@ export function AuthScreen({ title, subtitle, children }: PropsWithChildren<{ ti
   );
 }
 
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+/** Yazı alanlarını saran sarı çizgili pencere: nereye ne yazılacağı belli olsun. */
+export function FormFrame({ children }: PropsWithChildren) {
+  return <View style={styles.frame}>{children}</View>;
+}
+
+/** Yazı alanı. secureTextEntry verilirse sağda şifreyi göster/gizle göz ikonu çıkar. */
+export function Field({ label, secureTextEntry, onFocus, onBlur, style, ...props }: TextInputProps & { label: string }) {
+  const [hidden, setHidden] = useState(true);
+  const [focused, setFocused] = useState(false);
+  const isPassword = !!secureTextEntry;
   return (
     <View style={{ gap: 6 }}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput placeholderTextColor={Brand.muted} style={styles.input} {...props} />
+      <View style={[styles.inputBox, focused && styles.inputBoxFocused]}>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={Brand.muted}
+          style={[styles.input, style]}
+          secureTextEntry={isPassword && hidden}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          {...props}
+        />
+        {isPassword ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Şifreyi göster' : 'Şifreyi gizle'}
+            hitSlop={8}
+            onPress={() => setHidden((h) => !h)}
+            style={styles.eye}>
+            <GozIkon acik={!hidden} />
+          </Pressable>
+        ) : null}
+      </View>
     </View>
+  );
+}
+
+function GozIkon({ acik }: { acik: boolean }) {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={Brand.yellow} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+      <Path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+      {acik ? null : <Path d="M3 3l18 18" />}
+    </Svg>
+  );
+}
+
+const SOCIAL_NAMES: Record<SocialProvider, string> = { google: 'Google', apple: 'Apple' };
+
+/** "veya" çizgisi ve Google / Apple butonları. */
+export function SocialButtons({
+  action,
+  onPress,
+  busy,
+}: {
+  action: string;
+  onPress: (provider: SocialProvider) => void;
+  busy?: SocialProvider | null;
+}) {
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={styles.dividerRow}>
+        <View style={styles.dividerLine} />
+        <Text style={styles.dividerText}>veya</Text>
+        <View style={styles.dividerLine} />
+      </View>
+      {(['google', 'apple'] as const).map((p) => (
+        <Pressable
+          key={p}
+          accessibilityRole="button"
+          accessibilityLabel={`${SOCIAL_NAMES[p]} ile ${action}`}
+          disabled={!!busy}
+          onPress={() => onPress(p)}
+          style={({ pressed }) => [styles.social, p === 'apple' && styles.socialApple, pressed && { opacity: 0.8 }]}>
+          {busy === p ? (
+            <ActivityIndicator color={p === 'apple' ? Brand.black : Brand.cream} />
+          ) : (
+            <>
+              {p === 'google' ? <GoogleLogo /> : <AppleLogo />}
+              <Text style={[styles.socialLabel, p === 'apple' && { color: Brand.black }]}>
+                {SOCIAL_NAMES[p]} ile {action}
+              </Text>
+            </>
+          )}
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function GoogleLogo() {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 48 48">
+      <Path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <Path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <Path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <Path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </Svg>
+  );
+}
+
+function AppleLogo() {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24">
+      <Path
+        fill={Brand.black}
+        d="M16.37 12.6c-.02-2.27 1.86-3.37 1.94-3.42-1.06-1.55-2.7-1.76-3.28-1.78-1.4-.14-2.73.82-3.44.82-.71 0-1.8-.8-2.96-.78-1.52.02-2.93.89-3.71 2.25-1.58 2.75-.4 6.81 1.14 9.04.75 1.09 1.65 2.31 2.82 2.27 1.13-.05 1.56-.73 2.93-.73 1.37 0 1.75.73 2.95.71 1.22-.02 1.99-1.11 2.73-2.2.86-1.26 1.22-2.49 1.24-2.55-.03-.01-2.37-.91-2.4-3.63zM14.12 5.94c.62-.76 1.04-1.81.93-2.86-.9.04-1.99.6-2.63 1.36-.58.67-1.09 1.74-.95 2.77 1 .08 2.03-.51 2.65-1.27z"
+      />
+    </Svg>
   );
 }
 
@@ -53,14 +165,17 @@ export function PrimaryButton({
   onPress,
   loading,
   variant = 'solid',
+  testID,
 }: {
   title: string;
+  testID?: string;
   onPress: () => void;
   loading?: boolean;
   variant?: 'solid' | 'outline' | 'text';
 }) {
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       disabled={loading}
       onPress={onPress}
@@ -96,16 +211,48 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 16, color: Brand.muted, marginBottom: 8 },
   body: { gap: 16, marginTop: 16 },
   label: { color: Brand.cream, fontSize: 14, fontWeight: '600' },
-  input: {
+  frame: {
+    borderWidth: 2,
+    borderColor: Brand.yellow,
+    borderRadius: 18,
+    padding: 16,
+    gap: 16,
+    backgroundColor: 'rgba(242,183,5,0.05)',
+  },
+  inputBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: Brand.panel,
-    borderColor: Brand.border,
-    borderWidth: 1,
+    borderColor: 'rgba(242,183,5,0.55)',
+    borderWidth: 2,
     borderRadius: 12,
+  },
+  inputBoxFocused: { borderColor: Brand.yellow },
+  input: {
+    flex: 1,
+    minWidth: 0,
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 16,
     color: Brand.cream,
   },
+  eye: { paddingHorizontal: 14, paddingVertical: 12 },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: Brand.border },
+  dividerText: { color: Brand.muted, fontSize: 14 },
+  social: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    minHeight: 52,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: Brand.border,
+    backgroundColor: Brand.panel,
+  },
+  socialApple: { backgroundColor: Brand.cream, borderColor: Brand.cream },
+  socialLabel: { color: Brand.cream, fontSize: 16, fontWeight: '700' },
   button: {
     backgroundColor: Brand.yellow,
     borderRadius: 14,
