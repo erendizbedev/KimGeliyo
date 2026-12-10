@@ -1,10 +1,19 @@
 # Kim Geliyo! — Proje durumu
 
-Tarih: 10 Aralık 2026 (Türkiye saati), son güncelleme 23:25
+Tarih: 10 Aralık 2026 (Türkiye saati), son güncelleme 11 Aralık 2026 01:35
 Kaynak: Fambo ile yapılan proje konuşmaları ve `notlar/sonraki-guncelleme.md` dosyası (proje dosyalarında).
 Bu belge Fambo'nun isteğiyle ("Tüm detayları hem proje belleğine hem de derleme deposuna kaydet", 10 Aralık 2026) depoya eklendi.
 
 > İmza anahtarı ve şifreleri bu belgede ve depoda yer almaz. Anahtar yalnızca proje dosyalarındaki `imza/` klasöründe durur.
+
+## 0. Güncelleme (11 Aralık 2026, 01:35 TR)
+
+- `main`: sürüm **0.7.0 (versionCode 7)**. PR 28 (ana ekran "Kapı zili" düğmesi, `docs/tasarim/buton-v2/` seçenek 2) ve PR 29 (demo "fambo" hesabı Premium, sınır yok; Premium kullanıcıya satın alma düğmesi gizli) PR 30 ile `main`'e birleşti.
+- v0.6 ve v0.7 APK'ları teslim edildi (proje dosyalarında `apk/`). v0.7 test edilmedi.
+- Depo herkese açık yapıldı (GitHub Actions ücretsiz çalışsın diye). Bu yüzden imza anahtarı ve şifreler depoya konmaz.
+- Proje dosyalarındaki belgeler, tasarımlar, sesler, reklam görselleri ve test ekranları `docs/` altına eklendi. Dizin: [README.md](README.md).
+
+Aşağıdaki bölümler 10 Aralık 23:25 durumudur.
 
 ## 1. Son durum (10 Aralık 2026, 23:25 TR)
 

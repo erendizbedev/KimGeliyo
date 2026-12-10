@@ -1,0 +1,12 @@
+Kurulum: tamam
+Kapı zili açılışta çaldı (dumpsys audio state:started): evet
+01-acilis: GEÇTİ
+02-giris: GEÇTİ
+03-menu: GEÇTİ
+04-profil: GEÇTİ
+05-foto: GEÇTİ
+08-etkinlik: GEÇTİ
+09-arkadaslar: GEÇTİ
+06-kalicilik: GEÇTİ
+07-kayit: GEÇTİ
+Logcat: çökme, ANR veya JS hatası yok

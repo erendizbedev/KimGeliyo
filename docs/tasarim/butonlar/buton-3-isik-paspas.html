@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>KimGeliyo? - Buton 3</title>
+<style>
+@font-face{font-family:"Anton";src:url("fonts/Anton.ttf")}
+:root{--y:#F2B705;--y2:#D99A00;--k:#0B0B0B;--w:#FFF8E6;--m:#BDB6A6;--d1:#191919;--d2:#1C1C1C}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:390px;height:844px;overflow:hidden;background:var(--k)}
+.screen{position:relative;width:390px;height:844px;overflow:hidden;background:var(--k)}
+.frame{position:absolute;left:60px;top:82px;width:270px;height:458px;border:10px solid #1C1C1C;border-bottom:none}
+.bell{position:absolute;left:346px;top:300px;width:18px;height:30px;border-radius:5px;background:#1C1C1C}.bell:after{content:"";position:absolute;left:4px;top:10px;width:10px;height:10px;border-radius:50%;background:var(--y)}
+.light{position:absolute;inset:0;background:var(--y);clip-path:polygon(70px 92px,258px 92px,258px 540px,318px 636px,14px 636px,70px 540px);-webkit-mask-image:linear-gradient(#000 0,#000 540px,rgba(0,0,0,0) 636px)}
+.panel{position:absolute;inset:0;background:#191919;clip-path:polygon(258px 114px,320px 92px,320px 540px,258px 520px)}
+.knob{position:absolute;left:266px;top:322px;width:9px;height:9px;border-radius:50%;background:var(--y2)}
+.txt{position:absolute;inset:0;font-family:Anton;line-height:.86;text-transform:none;}
+.txt .l{position:absolute;white-space:nowrap}
+.y{color:var(--y)}
+.b{color:var(--k);clip-path:polygon(70px 92px,258px 92px,258px 540px,70px 540px)}
+.l1{left:74px;top:124px;font-size:126px}
+.l2{left:82px;top:246px;font-size:134px}
+.l3{left:28px;top:368px;font-size:172px}
+.ui{position:absolute;left:24px;right:24px;font-family:Inter,sans-serif}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;height:56px;border-radius:16px;font-weight:600;font-size:17px;letter-spacing:-.1px;width:100%;border:0;font-family:inherit;cursor:pointer;text-decoration:none}
+
+.mat{position:absolute;left:14px;right:14px;bottom:14px;height:200px;background:var(--y);border-radius:26px}
+.ui{left:32px;right:32px;bottom:24px}
+.p{background:var(--k);color:var(--y)}
+.s{margin-top:10px;background:transparent;border:2px solid var(--k);color:var(--k)}
+.ph{margin-top:6px;height:44px;background:transparent;color:var(--k);font-size:15px;gap:8px}
+.ph u{text-decoration:none;border-bottom:2px solid rgba(11,11,11,.35);padding-bottom:1px}
+
+</style></head><body>
+<div class="screen">
+  <div class="frame"></div>
+  <div class="light"></div>
+  <div class="panel"></div><div class="bell"></div>
+  <div class="txt y" id="t">
+    <div class="l l1">KİM</div><div class="l l2">GEL<span style="margin-left:9px">İ</span></div><div class="l l3">YO?</div>
+  </div>
+  <div class="mat"></div>
+  <div class="ui">
+    <button class="btn p">Giriş yap</button>
+    <button class="btn s">Hesap oluştur</button>
+    <button class="btn ph"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><u>Telefonumla giriş yap</u></button>
+  </div>
+</div>
+<script>
+document.fonts.ready.then(()=>{const t=document.getElementById('t');if(t){const c=t.cloneNode(true);c.className='txt b';c.id='';t.after(c);}window.__ready=true;});
+</script>
+</body></html>
