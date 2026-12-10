@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader, brandStyles, H2, IconButton, Label, PrimaryButton, Screen } from '@/components/drawer/brand-ui';
+import { AppHeader, brandStyles, H2, IconButton, Label, Screen } from '@/components/drawer/brand-ui';
+import { ZilAltMenu } from '@/components/kimgeliyo/zil-alt-menu';
 import { Countdown } from '@/components/kimgeliyo/countdown';
 import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
@@ -43,7 +44,8 @@ export default function HomeScreen() {
           right={<IconButton icon={require('@/assets/images/menu-icons/bell.png')} label="Bildirimler" />}
         />
       }
-      footer={<PrimaryButton label="Kim Geliyo?" icon={require('@/assets/images/menu-icons/plus.png')} onPress={() => router.push('/yeni-etkinlik')} />}>
+      bareFooter
+      footer={<ZilAltMenu />}>
       <Text style={styles.hello} maxFontSizeMultiplier={1.15} accessibilityRole="header">
         {firstName ? `Merhaba ${firstName},` : 'Merhaba,'} <Text style={{ color: Brand.yellow }}>kim geliyor bakalım.</Text>
       </Text>
