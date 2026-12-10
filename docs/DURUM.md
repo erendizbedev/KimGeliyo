@@ -1,35 +1,69 @@
 # Kim Geliyo! — Proje durumu
 
-Tarih: 10 Aralık 2026 (Türkiye saati)
+Tarih: 10 Aralık 2026 (Türkiye saati), son güncelleme 23:15
 Kaynak: Fambo ile yapılan proje konuşmaları ve `notlar/sonraki-guncelleme.md` dosyası (proje dosyalarında).
 Bu belge Fambo'nun isteğiyle ("Tüm detayları hem proje belleğine hem de derleme deposuna kaydet", 10 Aralık 2026) depoya eklendi.
 
 > İmza anahtarı ve şifreleri bu belgede ve depoda yer almaz. Anahtar yalnızca proje dosyalarındaki `imza/` klasöründe durur.
 
-## 1. Şu an yapılan iş
+## 1. Son durum (10 Aralık 2026, 23:15 TR)
 
-Dal: `claude/project-thread-68v04t` (taban: PR 22, sürüm 0.5.0). Bu belgeyi ekleyen PR, birleştirme onayı bekler.
+Kodlama bitti. En güncel kod: dal `claude/project-thread-58nix9` (PR 27), sürüm **0.6.0 (versionCode 6)**. APK'yı Fambo KimGeliyo? projesinde alacak; bu bulut çalışma alanında APK derlenmedi.
+
+### 1.1 PR 25: Premium altyapısı ve yasal metinler (dal `claude/project-thread-68v04t`, PR 22'nin üstünde)
 
 - Premium altyapısı: yetki servisi (`src/lib/entitlements.ts`), kilitli sebepler, ücretsizde ayda 2 etkinlik sınırı, Premium davet kartları (taslak tasarımlar), yardımcı sorumlu ve özel davet kodu için veri modelinde boş alan.
 - Menüye "Sorumluluk Reddi" sayfası (`src/app/(app)/yasal.tsx`, metinler `src/lib/legal.ts`): sorumluluk reddi, kullanıcılar arası ilişkiler, KVKK aydınlatma metni, gizlilik ve özel hayat, kullanım koşulları, iletişim. Taslak; hukukçu kontrolü bekliyor.
-- APK istenmedi, yapılmadı. Sürüm numarası değiştirilmedi.
+
+### 1.2 PR 27: Etkinlik bildirimine "kim, kim" sesi ve sürüm 0.6.0 (dal `claude/project-thread-58nix9`, PR 25'in üstünde)
+
+- Ses: "İkili ahenk" (ince çocuk sesi ile kadın sesi iki notada birlikte "kim, kim", yaklaşık 1,1 saniye). Fambo'nun seçimi, 10 Aralık 2026.
+- Dosya: `assets/sounds/kim_kim.wav`; `app.json` içinde `expo-notifications` eklentisinin `sounds` listesinde. Prebuild sırasında `android/app/src/main/res/raw/kim_kim.wav` olarak pakete girer. Üretici betik: `assets/sounds/kim_kim.gen.py.txt`. Diğer ses (`kapi-zili.mp3`) değişmedi.
+- Hangi bildirim: "Etkinlik başladı" bildirimi. Etkinlik oluşturulunca başlangıç saatine telefonda kurulur (sunucu yok), organizatöre gider.
+- Android bildirim kanalı: `etkinlik` yerine `etkinlik-kimkim` (Android, kanal oluşturulduktan sonra sesini değiştirmeye izin vermez). Eski `etkinlik` kanalı uygulama açılınca silinir. Kod: `src/lib/event-reminders.ts`, `src/lib/event-reminders-native.ts`.
+- Sürüm: `app.json` `version` 0.6.0, `android.versionCode` 6; paket adı `com.kimgeliyo.app` aynı. v0.5 ile aynı anahtarla imzalanırsa güncelleme olarak kurulur.
+- Test: `src/lib/__tests__/bildirim-sesi.test.ts`. Lisans notu: `THIRD_PARTY_NOTICES.md` (ses MBROLA tr2 Türkçe ses veritabanıyla üretildi; veritabanının kendisi uygulamada yok).
+- Bilinen durum: Android 12 ve sonrasında "Alarmlar ve hatırlatıcılar" (tam saat alarmı) izni yoksa bildirim birkaç dakika gecikmeyle gelebilir. Değiştirilmedi.
+- Not: Cansu madde 2.5 ("N kişiye bildirim gönderildi" yazıyor, bildirim gitmiyor) davetlilere giden bildirimle ilgili; sunucu olmadığı için davetlilere bildirim gitmiyor. PR 27 o maddeyi değiştirmedi.
 
 ## 2. Birleştirme onayı bekleyen PR'lar
 
 Hiçbiri ana dala (`main`) birleştirilmedi.
 
-| PR | Konu | Not |
-|----|------|-----|
-| [#22](https://github.com/erendizbedev/KimGeliyo/pull/22) | Sürüm 0.5.0: PR 13 ve 15–21 birleşimi | Premium sayfası, takip / gizli profil, rozetler, etkinlik kapanışı ve yorumlar, geri tuşu, doğum tarihi / burç, %10 küçük arayüz. APK v0.5 teslim edildi. |
-| [#23](https://github.com/erendizbedev/KimGeliyo/pull/23) | Tanıtım web sitesi (`web/`) | |
-| [#24](https://github.com/erendizbedev/KimGeliyo/pull/24) | Reklam videosu sitede | Önce PR 23 birleşmeli. |
-| Bu PR | Premium altyapısı, hukuki metinler, bu belge | PR 22'nin üstüne kuruldu; PR 22'den sonra birleşmeli. |
+| PR | Konu | Taban | Not |
+|----|------|-------|-----|
+| [#22](https://github.com/erendizbedev/KimGeliyo/pull/22) | Sürüm 0.5.0: PR 13 ve 15–21 birleşimi | `main` | Premium sayfası, takip / gizli profil, rozetler, etkinlik kapanışı ve yorumlar, geri tuşu, doğum tarihi / burç, %10 küçük arayüz. APK v0.5 teslim edildi. |
+| [#25](https://github.com/erendizbedev/KimGeliyo/pull/25) | Premium altyapısı, yasal metinler | PR 22 dalı | |
+| [#27](https://github.com/erendizbedev/KimGeliyo/pull/27) | "Kim, kim" bildirim sesi, sürüm 0.6.0, bu belge | PR 25 dalı | |
+| [#23](https://github.com/erendizbedev/KimGeliyo/pull/23) | Tanıtım web sitesi (`web/`) | `main` | |
+| [#26](https://github.com/erendizbedev/KimGeliyo/pull/26) | Web: tasarım, slogan ve ikon iyileştirmeleri (filmsiz) | PR 23 dalı | |
+| [#24](https://github.com/erendizbedev/KimGeliyo/pull/24) | Web: tanıtım filmi ana sayfada | PR 23 dalı | PR 26'nın açıklamasına göre PR 26 ile gereksiz kalıyor. |
 
-Birleştirme sırası: 22 → bu PR; 23 → 24.
+Birleştirme sırası: uygulama 22 → 25 → 27; web 23 → 26 (PR 24 gereksiz).
 
-## 3. Fambo'nun yapması gerekenler
+## 3. APK ve Fambo'nun yapması gerekenler
 
-- GitHub ödeme ayarı: otomatik testler ve APK derlemeleri (GitHub Actions) "ödeme başarısız ya da harcama limiti dolu" uyarısıyla başlamıyor. Ayar yeri: GitHub hesabı > Settings > Billing.
+### 3.1 APK'yı engelleyenler
+
+- GitHub Actions: işler "recent account payments have failed or your spending limit needs to be increased" uyarısıyla hiç başlamıyor (PR 25 ve PR 27'de görüldü). Ayar yeri: GitHub hesabı > Settings > Billing. Düzelirse "Android APK" iş akışı APK'yı derler; depo sırları (`KEYSTORE_BASE64` vb.) tanımlıysa yükleme anahtarıyla imzalar.
+- Bulut çalışma alanı (Claude projesi): Android SDK'nın indirildiği `dl.google.com` ağ ayarlarında kapalı, bu yüzden Gradle derlemesi yapılamadı. İmza anahtarı da o çalışma alanında yok.
+
+### 3.2 İmzalı APK (güncelleme olarak kurulacak) nasıl alınır
+
+İmza anahtarının bulunduğu KimGeliyo? projesinde, dal `claude/project-thread-58nix9`:
+
+```bash
+git fetch origin && git checkout claude/project-thread-58nix9
+npm ci
+npx expo prebuild --platform android --clean --no-install
+cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+# çıktı: android/app/build/outputs/apk/release/app-release.apk
+```
+
+Sonra APK, v0.5 ile aynı anahtarla imzalanır (`apksigner sign --ks <imza/ içindeki anahtar> ...`, ardından `apksigner verify --print-certs`). Farklı anahtarla (ör. hata ayıklama imzası) imzalanan APK telefondaki v0.5'in üstüne kurulmaz; kurmak için eski uygulamayı silmek gerekir ve hesaplar yalnızca telefonda durduğu için veriler gider. Teslim yeri: proje dosyalarında `apk/`.
+
+### 3.3 Diğerleri
+
 - Web sitesinde doldurulacaklar: APK indirme bağlantısı, iletişim e-postası, gizlilik ve koşullar sayfasındaki boş alanlar (unvan, adres, e-posta, tarih).
 - Uygulamadaki yasal metinlerde aynı boş alanlar: `src/lib/legal.ts` içindeki `LEGAL_CONTACT`.
 
@@ -82,8 +116,8 @@ Kayıt olarak tutuluyor; nasıl ele alınacağı belirlenmedi.
 
 | # | Madde | Durum (10 Aralık) |
 |---|-------|-------------------|
-| 4.1 | Bazı sebepler Premium'a özel, yanında kilit | Bu PR'da yapıldı (`premium: true` alanı, listede kilit ve "Premium" etiketi) |
-| 4.2 | "Yastık partisi" eklenecek, kilitli | Bu PR'da yapıldı |
+| 4.1 | Bazı sebepler Premium'a özel, yanında kilit | PR 25'te yapıldı (`premium: true` alanı, listede kilit ve "Premium" etiketi) |
+| 4.2 | "Yastık partisi" eklenecek, kilitli | PR 25'te yapıldı |
 | 4.3 | Kilitli olacak diğer sebepler | Karar bekliyor. Seçilince ilgili satıra `premium: true` yazmak yeter |
 | 4.4 | "Balo" eklensin mi | Karar bekliyor, eklenmedi |
 | 4.5 | "Kitap okuma" eklensin mi | Karar bekliyor, eklenmedi |
@@ -97,10 +131,10 @@ Fambo'nun mesajı (7 Aralık 2026 22:42, olduğu gibi):
 
 | # | Madde | Durum (10 Aralık) |
 |---|-------|-------------------|
-| 5.1 | Ücretsiz kullanıcı ayda en fazla 2 etkinlik oluşturabilir | Bu PR'da yapıldı. Silmek hakkı geri vermez, ayın 1'inde yenilenir. Hesaplar telefonda durduğu için uygulama yeniden kurulursa sayaç sıfırlanır |
-| 5.2 | Katılım ücretsiz | Bu PR'da korundu; yanıt ve yoklama hiçbir sınıra bağlı değil (testle güvence altında) |
+| 5.1 | Ücretsiz kullanıcı ayda en fazla 2 etkinlik oluşturabilir | PR 25'te yapıldı. Silmek hakkı geri vermez, ayın 1'inde yenilenir. Hesaplar telefonda durduğu için uygulama yeniden kurulursa sayaç sıfırlanır |
+| 5.2 | Katılım ücretsiz | PR 25'te korundu; yanıt ve yoklama hiçbir sınıra bağlı değil (testle güvence altında) |
 | 5.3 | Premium'da 1 yardımcı etkinlik sorumlusu | Konuşma bekliyor. Yalnızca veri modelinde boş alan (`helperOrganizerId`), özellik kapalı |
-| 5.4 | Premium özel tasarım kartları (3-4 kart, davetlinin adı yazılır) | Bu PR'da altyapı ve 4 taslak kart (Yastık partisi). Son tasarımlar ve hangi sebeplerde olacağı belirlenmedi |
+| 5.4 | Premium özel tasarım kartları (3-4 kart, davetlinin adı yazılır) | PR 25'te altyapı ve 4 taslak kart (Yastık partisi). Son tasarımlar ve hangi sebeplerde olacağı belirlenmedi |
 | 5.5 | Özel davet ve buluşmalara özel kod | Karar bekliyor. Yalnızca veri modelinde boş alan (`inviteCode`), özellik kapalı |
 
 ## 6. Premium'un bugünkü durumu
@@ -111,5 +145,6 @@ Fambo'nun mesajı (7 Aralık 2026 22:42, olduğu gibi):
 
 ## 7. Kontroller
 
-- `npm run check` (tip kontrolü + lint + testler) bu dalda geçiyor.
-- Yeni uçtan uca akış: `.maestro/16-premium-kilit-yasal.yaml` (emülatörde çalıştırılmadı; GitHub Actions ödeme sorunu çözülünce ya da yerel emülatörde çalıştırılabilir).
+- `npm run check` (tip kontrolü + lint + 217 test) PR 27 dalında 10 Aralık'ta geçti. Bu belge güncellenirken testler yeniden çalıştırılmadı.
+- PR 27'de `expo prebuild` sesi `res/raw` içine koydu, sürüm 0.6.0 / 6 olarak çıktı; Android JS paketi (`expo export:embed`) derlendi. Gradle derlemesi ve telefonda dinleme yapılmadı.
+- PR 25'in uçtan uca akışı: `.maestro/16-premium-kilit-yasal.yaml` (emülatörde çalıştırılmadı; GitHub Actions ödeme sorunu çözülünce ya da yerel emülatörde çalıştırılabilir).
