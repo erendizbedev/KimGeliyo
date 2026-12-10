@@ -256,3 +256,26 @@ describe('Premium davet kartları (5.4)', () => {
     expect(isCardForReason(null, 'yastik-partisi')).toBe(false);
   });
 });
+
+describe('deneme hesabı Premium (6.2)', () => {
+  it('fambo Premium sayılır: sınırsız etkinlik, kilitli sebep ve kart açık', async () => {
+    const { svc, ent, store } = make();
+    ent.setDemoPremium('fambo-id', true);
+    expect(await ent.getStatus('fambo-id')).toMatchObject({ isPremium: true, source: 'demo', expiresAt: null });
+    for (let i = 0; i < 5; i++) await svc.createEvent('fambo-id', input());
+    const ev = await svc.createEvent('fambo-id', input({ reason: 'yastik-partisi', inviteCardId: 'yastik-pamuk' }));
+    expect(ev).toMatchObject({ reason: 'yastik-partisi', inviteCardId: 'yastik-pamuk' });
+    expect(await ent.getQuota('fambo-id')).toMatchObject({ limit: null, remaining: null, canCreate: true });
+    // Cihaza Premium kaydı yazılmaz.
+    expect(store.data.has('kimgeliyo.premium.fambo-id')).toBe(false);
+  });
+
+  it('başka hesaplar etkilenmez; kapatılınca ücretsiz kurallar döner', async () => {
+    const { svc, ent } = make();
+    ent.setDemoPremium('fambo-id', true);
+    expect((await ent.getStatus('u2')).isPremium).toBe(false);
+    await expect(svc.createEvent('u2', input({ reason: 'yastik-partisi' }))).rejects.toBeInstanceOf(PremiumRequiredError);
+    ent.setDemoPremium('fambo-id', false);
+    expect((await ent.getStatus('fambo-id')).isPremium).toBe(false);
+  });
+});

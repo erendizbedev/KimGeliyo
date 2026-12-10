@@ -71,6 +71,8 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     if (!userId) return;
     let alive = true;
+    // 6.2: deneme hesabı (fambo) Premium, sınırsız.
+    entitlementService.setDemoPremium(userId, username === DEMO_ACCOUNT_USERNAME);
     Promise.all([entitlementService.getStatus(userId), entitlementService.getQuota(userId)])
       .then(([premium, quota]) => {
         if (alive) setEnt({ userId, premium, quota });
@@ -81,7 +83,7 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
     return () => {
       alive = false;
     };
-  }, [userId]);
+  }, [userId, username]);
 
   const activatePremium = useCallback(
     async (plan: PlanId, expiresAt?: string | null) => {

@@ -49,7 +49,8 @@ export default function PremiumScreen() {
     <Screen
       header={<AppHeader title="Kim Geliyo " accent="Premium" />}
       footer={
-        <View style={{ gap: 10 }}>
+        premium.isPremium ? undefined : (
+          <View style={{ gap: 10 }}>
           {notice ? (
             <Pressable onPress={() => setNotice(null)} accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.notice}>
               <Label>Yakında</Label>
@@ -57,7 +58,8 @@ export default function PremiumScreen() {
             </Pressable>
           ) : null}
           <PrimaryButton label="Premium'a geç" icon={CROWN} onPress={buy} />
-        </View>
+          </View>
+        )
       }>
       <View style={styles.hero}>
         <Image source={CROWN} style={{ width: 40, height: 40 }} tintColor={Brand.yellow} />
@@ -65,7 +67,12 @@ export default function PremiumScreen() {
       {premium.isPremium ? (
         <View style={styles.active} accessibilityLiveRegion="polite">
           <Image source={CROWN} style={{ width: 20, height: 20 }} tintColor={Brand.black} />
-          <Text style={styles.activeText}>Premium üyesisin. Teşekkürler!</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.activeText}>Premium üyesisin. Teşekkürler!</Text>
+            {premium.source === 'demo' ? (
+              <Text style={styles.activeSub}>Deneme hesabı: tüm Premium özellikleri açık, sınırsız etkinlik.</Text>
+            ) : null}
+          </View>
         </View>
       ) : null}
       <H1 accent="DAHA ÇOK BULUŞ.">ARKADAŞLIĞIN HAKKINI VER,</H1>
@@ -84,7 +91,8 @@ export default function PremiumScreen() {
         </View>
       ))}
 
-      <H2>Planını seç</H2>
+      {premium.isPremium ? null : <H2>Planını seç</H2>}
+      {premium.isPremium ? null : (
       <View style={{ gap: 12 }} accessibilityRole="radiogroup">
         {PREMIUM_PLANS.map((p) => {
           const on = p.id === selected;
@@ -117,7 +125,7 @@ export default function PremiumScreen() {
           );
         })}
       </View>
-
+      )}
     </Screen>
   );
 }
@@ -176,5 +184,6 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   activeText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.black },
+  activeSub: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.black, marginTop: 2 },
   notice: { borderWidth: 1, borderColor: Brand.yellow, borderRadius: 18, padding: 14, backgroundColor: '#2A2208' },
 });
