@@ -1,21 +1,21 @@
 # Kim Geliyo! — Proje durumu
 
-Tarih: 10 Aralık 2026 (Türkiye saati), son güncelleme 23:15
+Tarih: 10 Aralık 2026 (Türkiye saati), son güncelleme 23:25
 Kaynak: Fambo ile yapılan proje konuşmaları ve `notlar/sonraki-guncelleme.md` dosyası (proje dosyalarında).
 Bu belge Fambo'nun isteğiyle ("Tüm detayları hem proje belleğine hem de derleme deposuna kaydet", 10 Aralık 2026) depoya eklendi.
 
 > İmza anahtarı ve şifreleri bu belgede ve depoda yer almaz. Anahtar yalnızca proje dosyalarındaki `imza/` klasöründe durur.
 
-## 1. Son durum (10 Aralık 2026, 23:15 TR)
+## 1. Son durum (10 Aralık 2026, 23:25 TR)
 
-Kodlama bitti. En güncel kod: dal `claude/project-thread-58nix9` (PR 27), sürüm **0.6.0 (versionCode 6)**. APK'yı Fambo KimGeliyo? projesinde alacak; bu bulut çalışma alanında APK derlenmedi.
+Kodlama bitti. En güncel kod: `main` dalı (PR 22, 25, 27, 23, 26 birleştirildi), sürüm **0.6.0 (versionCode 6)**. APK'yı Fambo KimGeliyo? projesinde alacak; bu bulut çalışma alanında APK derlenmedi.
 
-### 1.1 PR 25: Premium altyapısı ve yasal metinler (dal `claude/project-thread-68v04t`, PR 22'nin üstünde)
+### 1.1 PR 25: Premium altyapısı ve yasal metinler (birleştirildi)
 
 - Premium altyapısı: yetki servisi (`src/lib/entitlements.ts`), kilitli sebepler, ücretsizde ayda 2 etkinlik sınırı, Premium davet kartları (taslak tasarımlar), yardımcı sorumlu ve özel davet kodu için veri modelinde boş alan.
 - Menüye "Sorumluluk Reddi" sayfası (`src/app/(app)/yasal.tsx`, metinler `src/lib/legal.ts`): sorumluluk reddi, kullanıcılar arası ilişkiler, KVKK aydınlatma metni, gizlilik ve özel hayat, kullanım koşulları, iletişim. Taslak; hukukçu kontrolü bekliyor.
 
-### 1.2 PR 27: Etkinlik bildirimine "kim, kim" sesi ve sürüm 0.6.0 (dal `claude/project-thread-58nix9`, PR 25'in üstünde)
+### 1.2 PR 27: Etkinlik bildirimine "kim, kim" sesi ve sürüm 0.6.0 (birleştirildi)
 
 - Ses: "İkili ahenk" (ince çocuk sesi ile kadın sesi iki notada birlikte "kim, kim", yaklaşık 1,1 saniye). Fambo'nun seçimi, 10 Aralık 2026.
 - Dosya: `assets/sounds/kim_kim.wav`; `app.json` içinde `expo-notifications` eklentisinin `sounds` listesinde. Prebuild sırasında `android/app/src/main/res/raw/kim_kim.wav` olarak pakete girer. Üretici betik: `assets/sounds/kim_kim.gen.py.txt`. Diğer ses (`kapi-zili.mp3`) değişmedi.
@@ -26,20 +26,20 @@ Kodlama bitti. En güncel kod: dal `claude/project-thread-58nix9` (PR 27), sür�
 - Bilinen durum: Android 12 ve sonrasında "Alarmlar ve hatırlatıcılar" (tam saat alarmı) izni yoksa bildirim birkaç dakika gecikmeyle gelebilir. Değiştirilmedi.
 - Not: Cansu madde 2.5 ("N kişiye bildirim gönderildi" yazıyor, bildirim gitmiyor) davetlilere giden bildirimle ilgili; sunucu olmadığı için davetlilere bildirim gitmiyor. PR 27 o maddeyi değiştirmedi.
 
-## 2. Birleştirme onayı bekleyen PR'lar
+## 2. PR'lar: birleştirildi (10 Aralık 2026, 23:25 TR)
 
-Hiçbiri ana dala (`main`) birleştirilmedi.
+Fambo'nun onayıyla ("PR'ları birleştir", 10 Aralık 2026 23:20) hepsi `main`'e birleştirme commit'iyle alındı. Birleştirme öncesi testler çalıştırılmadı (Fambo test istemedi); GitHub Actions ödeme sorunu yüzünden CI da çalışmadı.
 
-| PR | Konu | Taban | Not |
-|----|------|-------|-----|
-| [#22](https://github.com/erendizbedev/KimGeliyo/pull/22) | Sürüm 0.5.0: PR 13 ve 15–21 birleşimi | `main` | Premium sayfası, takip / gizli profil, rozetler, etkinlik kapanışı ve yorumlar, geri tuşu, doğum tarihi / burç, %10 küçük arayüz. APK v0.5 teslim edildi. |
-| [#25](https://github.com/erendizbedev/KimGeliyo/pull/25) | Premium altyapısı, yasal metinler | PR 22 dalı | |
-| [#27](https://github.com/erendizbedev/KimGeliyo/pull/27) | "Kim, kim" bildirim sesi, sürüm 0.6.0, bu belge | PR 25 dalı | |
-| [#23](https://github.com/erendizbedev/KimGeliyo/pull/23) | Tanıtım web sitesi (`web/`) | `main` | |
-| [#26](https://github.com/erendizbedev/KimGeliyo/pull/26) | Web: tasarım, slogan ve ikon iyileştirmeleri (filmsiz) | PR 23 dalı | |
-| [#24](https://github.com/erendizbedev/KimGeliyo/pull/24) | Web: tanıtım filmi ana sayfada | PR 23 dalı | PR 26'nın açıklamasına göre PR 26 ile gereksiz kalıyor. |
+| PR | Konu | Sonuç |
+|----|------|-------|
+| [#22](https://github.com/erendizbedev/KimGeliyo/pull/22) | Sürüm 0.5.0: PR 13 ve 15–21 birleşimi | Birleştirildi (`0bb0f14`) |
+| [#25](https://github.com/erendizbedev/KimGeliyo/pull/25) | Premium altyapısı, yasal metinler | Birleştirildi (`9f337ec`) |
+| [#23](https://github.com/erendizbedev/KimGeliyo/pull/23) | Tanıtım web sitesi (`web/`) | Birleştirildi (`7df2100`) |
+| [#26](https://github.com/erendizbedev/KimGeliyo/pull/26) | Web: tasarım, slogan ve ikon iyileştirmeleri (filmsiz) | Birleştirildi (`ba556cb`) |
+| [#24](https://github.com/erendizbedev/KimGeliyo/pull/24) | Web: tanıtım filmi ana sayfada | Birleştirilmeden kapatıldı (film sitede yok) |
+| [#27](https://github.com/erendizbedev/KimGeliyo/pull/27) | "Kim, kim" bildirim sesi, sürüm 0.6.0, bu belge | Bu belgeyle birlikte birleştiriliyor |
 
-Birleştirme sırası: uygulama 22 → 25 → 27; web 23 → 26 (PR 24 gereksiz).
+Not: Deponun GitHub'daki varsayılan dalı `main` değil, `claude/project-thread-4kjcoc`. Güncel kod `main`'dedir; APK `main`'den alınmalı.
 
 ## 3. APK ve Fambo'nun yapması gerekenler
 
@@ -50,10 +50,10 @@ Birleştirme sırası: uygulama 22 → 25 → 27; web 23 → 26 (PR 24 gereksiz)
 
 ### 3.2 İmzalı APK (güncelleme olarak kurulacak) nasıl alınır
 
-İmza anahtarının bulunduğu KimGeliyo? projesinde, dal `claude/project-thread-58nix9`:
+İmza anahtarının bulunduğu KimGeliyo? projesinde, dal `main`:
 
 ```bash
-git fetch origin && git checkout claude/project-thread-58nix9
+git fetch origin && git checkout main && git pull
 npm ci
 npx expo prebuild --platform android --clean --no-install
 cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
