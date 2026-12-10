@@ -1,19 +1,30 @@
-// Kim Geliyo! — küçük etkileşimler: kapı zili, menü kapatma, yıl
+// Kim Geliyo! — küçük etkileşimler: menü, etkin bölüm, kaydırınca beliriş, yıl
 (function () {
-  var btn = document.getElementById('zil-btn');
-  var box = document.getElementById('kapi');
-  var ses;
-  if (btn) btn.addEventListener('click', function () {
-    if (!ses) ses = new Audio('assets/kapi-zili.mp3');
-    ses.currentTime = 0;
-    ses.play().catch(function () {});
-    box.classList.remove('ring'); void box.offsetWidth; box.classList.add('ring');
-  });
   // Mobil menüde bir bağlantıya basınca menüyü kapat
   document.querySelectorAll('.dock details').forEach(function (d) {
     d.addEventListener('click', function (e) { if (e.target.closest('a')) d.removeAttribute('open'); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') d.removeAttribute('open'); });
   });
+  // Üst çubuk: sayfa kayınca gölge
+  var top = document.querySelector('.top');
+  if (top) {
+    var sc = function () { top.classList.toggle('scrolled', window.scrollY > 8); };
+    sc(); window.addEventListener('scroll', sc, { passive: true });
+  }
+  // Ana sayfada etkin bölümü menüde işaretle
+  var links = document.querySelectorAll('.nav a[href^="#"], .sheet a[href^="#"]');
+  if (links.length && 'IntersectionObserver' in window) {
+    var secs = {};
+    links.forEach(function (a) { var el = document.querySelector(a.getAttribute('href')); if (el) secs[a.getAttribute('href')] = el; });
+    var spy = new IntersectionObserver(function (g) {
+      g.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var id = '#' + e.target.id;
+        links.forEach(function (a) { if (a.getAttribute('href') === id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    Object.keys(secs).forEach(function (k) { spy.observe(secs[k]); });
+  }
   // Kaydırınca beliriş: hareket azaltma açıksa ya da tarayıcı desteklemiyorsa hiçbir şey gizlenmez
   var gz = document.querySelectorAll('.step,.tiles li,.badge,.feat li,.checks li');
   if (gz.length && 'IntersectionObserver' in window && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
