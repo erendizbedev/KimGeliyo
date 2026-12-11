@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
-import { PRIVACY_LABELS, type FollowCounts, type ProfilePrivacy } from '@/lib/follow-service';
+import { PRIVACY_HINTS, PRIVACY_LABELS, PRIVACY_LEVELS, type FollowCounts, type ProfilePrivacy } from '@/lib/follow-service';
 
 /** Takip et (sarı dolu) / Takiptesin (siyah, sarı çerçeve). Tekrar basınca takip bırakılır. */
 export function FollowButton({ following, onPress }: { following: boolean; onPress: () => Promise<void> }) {
@@ -56,13 +56,21 @@ function Stat({ n, label }: { n: number; label: string }) {
   );
 }
 
-/** Profil ayarı: Herkese açık / Gizli. */
-export function PrivacyPicker({ value, onChange }: { value: ProfilePrivacy; onChange: (p: ProfilePrivacy) => void }) {
+/** Profil ayarı: Herkese açık / Takipçiler / Gizli. `bare`: başlıksız (Ayarlar kartının içinde). */
+export function PrivacyPicker({
+  value,
+  onChange,
+  bare,
+}: {
+  value: ProfilePrivacy;
+  onChange: (p: ProfilePrivacy) => void;
+  bare?: boolean;
+}) {
   return (
     <View>
-      <Text style={styles.label}>Profil gizliliği</Text>
+      {bare ? null : <Text style={styles.label}>Profil gizliliği</Text>}
       <View style={styles.segment} accessibilityRole="radiogroup">
-        {(['public', 'private'] as const).map((p) => {
+        {PRIVACY_LEVELS.map((p) => {
           const on = value === p;
           return (
             <Pressable
@@ -72,15 +80,15 @@ export function PrivacyPicker({ value, onChange }: { value: ProfilePrivacy; onCh
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
               style={[styles.segBtn, on && styles.segOn]}>
-              <Text style={[styles.segText, { color: on ? Brand.black : Brand.text }]}>{PRIVACY_LABELS[p]}</Text>
+              <Text style={[styles.segText, { color: on ? Brand.black : Brand.text }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                {PRIVACY_LABELS[p]}
+              </Text>
             </Pressable>
           );
         })}
       </View>
-      <Text style={styles.hint}>
-        {value === 'private'
-          ? 'Başkaları yalnızca adını, fotoğrafını ve Takip et butonunu görür. Hakkında yazın, sosyal puanın, rozetlerin ve etkinlik geçmişin gizli kalır.'
-          : 'Herkes profilini, hakkında yazını, sosyal puanını ve etkinlik geçmişini görebilir.'}
+      <Text style={styles.hint} testID="gizlilik-aciklama">
+        {PRIVACY_HINTS[value]}
       </Text>
     </View>
   );
@@ -109,9 +117,9 @@ const styles = StyleSheet.create({
   divider: { width: 1, height: 32, backgroundColor: Brand.line },
   label: { fontFamily: BrandFonts.bodySemiBold, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow, marginBottom: 8 },
   segment: { flexDirection: 'row', backgroundColor: Brand.surface, borderRadius: 16, borderWidth: 1, borderColor: Brand.line, padding: 4, gap: 4 },
-  segBtn: { flex: 1, minHeight: TOUCH_MIN - 4, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  segBtn: { flex: 1, minHeight: TOUCH_MIN - 4, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   segOn: { backgroundColor: Brand.yellow },
-  segText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15 },
+  segText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14 },
   hint: { fontFamily: BrandFonts.body, fontSize: 13, lineHeight: 19, color: Brand.textMuted, marginTop: 8 },
   notice: { alignItems: 'center', gap: 6, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: 20, padding: 22, marginTop: 24 },
   lock: { fontSize: 28 },

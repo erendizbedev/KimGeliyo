@@ -20,11 +20,20 @@ export function ZodiacIcon({ sign, size = 20, color = Brand.yellow }: { sign: Zo
  * Profilde burç rozeti: siyah zemin, sarı çerçeve, sarı simge + burç adı.
  * Doğum tarihi yoksa (ya da gizlenmişse: birthDate'e null verilir) hiçbir şey çizmez.
  */
-export function ZodiacBadge({ birthDate, testID = 'burc-rozet' }: { birthDate: string | null | undefined; testID?: string }) {
+export function ZodiacBadge({
+  birthDate,
+  testID = 'burc-rozet',
+  align = 'center',
+}: {
+  birthDate: string | null | undefined;
+  testID?: string;
+  /** Rozetin yatay hizası (varsayılan ortada). */
+  align?: 'center' | 'flex-start';
+}) {
   const sign = zodiacFromBirthDate(birthDate);
   if (!sign) return null;
   return (
-    <View style={styles.badge} testID={testID} accessible accessibilityLabel={`${sign.name} burcu`}>
+    <View style={[styles.badge, { alignSelf: align }]} testID={testID} accessible accessibilityLabel={`${sign.name} burcu`}>
       <View style={styles.iconWrap}>
         <ZodiacIcon sign={sign.id} size={16} color={Brand.black} />
       </View>

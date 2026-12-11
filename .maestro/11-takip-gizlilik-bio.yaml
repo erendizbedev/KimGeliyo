@@ -39,11 +39,16 @@ appId: com.kimgeliyo.app
     timeout: 5000
 - assertVisible: "Hali saha ve kahve sever"
 - takeScreenshot: 71-profil-bio-burc
-- scrollUntilVisible:
-    element:
+# Gizlilik artık Ayarlar'da (profil ⚙): Herkese açık / Takipçiler / Gizli
+- tapOn:
+    id: "profil-ayarlar"
+- extendedWaitUntil:
+    visible:
       id: "gizlilik-private"
-    direction: DOWN
     timeout: 5000
+- tapOn:
+    id: "gizlilik-followers"
+- assertVisible: "Takipçilerin her şeyi görür.*"
 - tapOn:
     id: "gizlilik-private"
 - assertVisible: "Başkaları yalnızca adını.*"
@@ -51,6 +56,11 @@ appId: com.kimgeliyo.app
 - tapOn:
     id: "gizlilik-public"
 - assertVisible: "Herkes profilini.*"
+- assertVisible:
+    id: "ayar-uygulama-sesleri"
+- takeScreenshot: 72b-ayarlar
+- tapOn:
+    id: "geri"
 # Açık profil: Ayşe -> burç, bio, puan, rozet, Takip et
 - tapOn:
     id: "menu-ac"

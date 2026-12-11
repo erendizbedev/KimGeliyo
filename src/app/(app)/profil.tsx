@@ -1,26 +1,59 @@
 import { Image } from 'expo-image';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { BirthDateField } from '@/components/burc/birth-date-picker';
 import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader } from '@/components/drawer/brand-ui';
-import { SesAyari } from '@/components/ses-ayari';
-import { FollowStats, PrivacyPicker } from '@/components/takip/takip-ui';
+import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
+import { openPerson } from '@/components/kimgeliyo/person';
+import { ProfilIkon } from '@/components/profil/profil-ikon';
 
-import { Brand, ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
+import { ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
+import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { useNow } from '@/hooks/use-now';
+import { HISTORY_LABELS, personHistory, type HistoryStatus } from '@/lib/activity';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
+import { BADGES, hasBadge, personStats } from '@/lib/badges';
+import { formatEventDate } from '@/lib/date-utils';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import type { ProfilePrivacy } from '@/lib/follow-service';
+import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { BIO_MAX, isValidUsername, normalizeBio, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
 
+/** Profil ekranındaki gizlilik satırı (Ayarlar'da değişir). */
+const PRIVACY_SUMMARY: Record<ProfilePrivacy, string> = {
+  public: 'Herkese açık',
+  followers: 'Takipçilere açık',
+  private: 'Gizli',
+};
+
+const STATUS_COLOR: Record<HistoryStatus, string> = {
+  organized: Brand.yellow,
+  came: Brand.yellow,
+  noShow: Brand.danger,
+  excused: Brand.textMuted,
+  declined: Brand.danger,
+  going: Brand.text,
+  pending: Brand.textMuted,
+  unmarked: Brand.textMuted,
+};
+
+/** Profil: vitrin (kimlik kartı, sosyal puan, rozetler, son etkinlikler). Ayarlar ⚙ ile ayrı sayfada. */
 export default function ProfileScreen() {
-  const { session, profile, updateProfile, setAvatar, signOut } = useAuth();
-  const { myCounts, myPrivacy, setMyPrivacy } = useFollow();
-  const [editing, setEditing] = useState(false);
+  const { session, profile, updateProfile, setAvatar } = useAuth();
+  const { myCounts, myPrivacy } = useFollow();
+  const { history, selfId: rawSelfId } = useKimGeliyo();
+  const selfId = rawSelfId ?? session?.userId ?? '';
+  const now = useNow(60_000);
+  const { duzenle } = useLocalSearchParams<{ duzenle?: string }>();
+  // Ayarlar > Profili düzenle: sayfa düzenleme kipinde açılır.
+  const [editing, setEditing] = useState(duzenle === '1');
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
   const [username, setUsername] = useState(profile?.username ?? '');
   const [birthDate, setBirthDate] = useState<string | null>(profile?.birth_date ?? null);
@@ -44,18 +77,6 @@ export default function ProfileScreen() {
       setError(errorToMessage(e, 'Fotoğraf kaydedilemedi.'));
     } finally {
       setPhotoLoading(false);
-    }
-  }
-
-  async function onPrivacy(p: ProfilePrivacy) {
-    if (p === myPrivacy) return;
-    setError('');
-    setInfo('');
-    try {
-      await setMyPrivacy(p);
-      setInfo(p === 'private' ? 'Profilin artık gizli.' : 'Profilin artık herkese açık.');
-    } catch (e) {
-      setError(errorToMessage(e, 'Ayar kaydedilemedi.'));
     }
   }
 
@@ -92,104 +113,290 @@ export default function ProfileScreen() {
   }
 
   const initial = (profile?.full_name ?? profile?.username ?? '?').charAt(0).toLocaleUpperCase('tr');
+  const stats = personStats(selfId, history, now);
+  const recent = personHistory(selfId, history, now).slice(0, 3);
+  const promised = stats.kept + stats.broke;
+  const rate = Math.round(stats.keepRate * 100);
+
+  const avatar = (
+    <Pressable
+      testID="profil-foto"
+      onPress={onChangePhoto}
+      disabled={photoLoading}
+      accessibilityRole="button"
+      accessibilityLabel="Fotoğrafı değiştir"
+      style={styles.avatarWrap}>
+      {profile?.avatar_url ? (
+        <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
+      ) : (
+        <View style={[styles.avatar, styles.avatarEmpty]}>
+          <Text style={styles.initial}>{initial}</Text>
+        </View>
+      )}
+      <View style={styles.camera}>
+        <ProfilIkon ad="kamera" size={16} color={Brand.black} />
+      </View>
+    </Pressable>
+  );
+
+  const gear = (
+    <Pressable
+      testID="profil-ayarlar"
+      onPress={() => router.push('/ayarlar')}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityLabel="Ayarlar"
+      style={({ pressed }) => [styles.iconBtn, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+      <ProfilIkon ad="ayar" size={24} color={Brand.text} />
+    </Pressable>
+  );
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <AppHeader title="Profil" />
+      <AppHeader title="Profil" right={gear} />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
-          <Pressable onPress={onChangePhoto} accessibilityRole="button" accessibilityLabel="Fotoğrafı değiştir">
-            {profile?.avatar_url ? (
-              <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
-            ) : (
-              <View style={[styles.avatar, styles.avatarEmpty]}>
-                <Text style={styles.initial}>{initial}</Text>
-              </View>
-            )}
-          </Pressable>
-          {!editing ? (
-            <>
-              <Text style={styles.name}>{profile?.full_name}</Text>
-              <Text style={styles.username}>@{profile?.username}</Text>
-              <ZodiacBadge birthDate={profile?.birth_date} />
-              {profile?.bio ? (
-                <Text style={styles.bio} testID="profil-bio-metin">
-                  {profile.bio}
-                </Text>
-              ) : null}
-              <FollowStats counts={myCounts} />
-            </>
-          ) : null}
-        </View>
-
         {editing ? (
-          <View style={styles.form}>
-            <Field testID="profil-ad" label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} />
-            <Field
-              testID="profil-kullanici"
-              label="Kullanıcı adı"
-              value={username}
-              onChangeText={(t) => setUsername(t.toLowerCase())}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <BirthDateField value={birthDate} onChange={setBirthDate} testID="profil-dogum" />
-            <Field
-              testID="profil-bio"
-              label={`Hakkında (${bio.length}/${BIO_MAX})`}
-              value={bio}
-              onChangeText={setBio}
-              maxLength={BIO_MAX}
-              multiline
-              placeholder="Kendinden kısaca bahset"
-              style={styles.bioInput}
-            />
-          </View>
-        ) : (
-          <View style={styles.form}>
-            <PrivacyPicker value={myPrivacy} onChange={onPrivacy} />
-            <SesAyari />
-          </View>
-        )}
-
-        <View style={styles.actions}>
-          <ErrorText>{error}</ErrorText>
-          <InfoText>{info}</InfoText>
-          {editing ? (
-            <>
+          <>
+            <View style={{ alignItems: 'center' }}>{avatar}</View>
+            <View style={styles.form}>
+              <Field testID="profil-ad" label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} />
+              <Field
+                testID="profil-kullanici"
+                label="Kullanıcı adı"
+                value={username}
+                onChangeText={(t) => setUsername(t.toLowerCase())}
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+              <BirthDateField value={birthDate} onChange={setBirthDate} testID="profil-dogum" />
+              <Field
+                testID="profil-bio"
+                label={`Hakkında (${bio.length}/${BIO_MAX})`}
+                value={bio}
+                onChangeText={setBio}
+                maxLength={BIO_MAX}
+                multiline
+                placeholder="Kendinden kısaca bahset"
+                style={styles.bioInput}
+              />
+            </View>
+            <View style={styles.actions}>
+              <ErrorText>{error}</ErrorText>
+              <InfoText>{info}</InfoText>
               <PrimaryButton testID="profil-kaydet" title="Kaydet" onPress={onSave} loading={saving} />
               <PrimaryButton title="Vazgeç" variant="text" onPress={() => setEditing(false)} />
-            </>
-          ) : (
-            <>
-              <PrimaryButton testID="profil-duzenle" title="Profili düzenle" onPress={startEdit} />
-              <PrimaryButton
-                testID="profil-foto"
-                title="Fotoğrafı değiştir"
-                variant="outline"
-                onPress={onChangePhoto}
-                loading={photoLoading}
-              />
-              <PrimaryButton testID="profil-cikis" title="Çıkış yap" variant="text" onPress={signOut} />
-            </>
-          )}
-        </View>
+            </View>
+          </>
+        ) : (
+          <>
+            {/* Kimlik kartı: sarı geçişli kapak, fotoğraf, ad, burç, hakkında, sayılar */}
+            <View style={styles.card} testID="profil-kimlik">
+              <Svg style={StyleSheet.absoluteFill} width="100%" height={70} preserveAspectRatio="none">
+                <Defs>
+                  <LinearGradient id="kapak" x1="0" y1="0" x2="1" y2="0">
+                    <Stop offset="0" stopColor="#1a1606" />
+                    <Stop offset="0.6" stopColor="#3a2d05" />
+                    <Stop offset="1" stopColor={Brand.yellow} />
+                  </LinearGradient>
+                </Defs>
+                <Rect x="0" y="0" width="100%" height="70" fill="url(#kapak)" />
+              </Svg>
+              <View style={styles.cardInner}>
+                <View style={styles.topRow}>
+                  {avatar}
+                  <Pressable
+                    testID="profil-duzenle"
+                    onPress={startEdit}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [styles.editBtn, pressed && { opacity: 0.7 }]}>
+                    <Text style={styles.editText}>Profili düzenle</Text>
+                  </Pressable>
+                </View>
+                <Text style={styles.name} numberOfLines={2}>
+                  {profile?.full_name}
+                </Text>
+                <Text style={styles.username}>@{profile?.username}</Text>
+                <ZodiacBadge birthDate={profile?.birth_date} align="flex-start" />
+                {profile?.bio ? (
+                  <Text style={styles.bio} testID="profil-bio-metin">
+                    {profile.bio}
+                  </Text>
+                ) : null}
+                <View style={styles.counts} testID="takip-sayilari">
+                  <Count n={myCounts.followers} label="takipçi" />
+                  <Count n={myCounts.following} label="takip" />
+                  <Count n={stats.organized + stats.kept} label="etkinlik" />
+                </View>
+              </View>
+            </View>
+
+            {/* Sosyal puan: halka gelme oranını gösterir */}
+            <Pressable
+              onPress={() => router.push('/sosyal-puan')}
+              accessibilityRole="button"
+              accessibilityLabel={`Sosyal puan ${stats.score}, gelme oranı yüzde ${rate}`}
+              style={({ pressed }) => [styles.card, styles.scoreCard, pressed && { opacity: 0.8 }]}>
+              <View>
+                <Svg width={76} height={76} viewBox="0 0 76 76">
+                  <Circle cx={38} cy={38} r={32} stroke={Brand.line} strokeWidth={8} fill="none" />
+                  {promised ? (
+                    <Circle
+                      cx={38}
+                      cy={38}
+                      r={32}
+                      stroke={Brand.yellow}
+                      strokeWidth={8}
+                      fill="none"
+                      strokeLinecap="round"
+                      strokeDasharray={`${2 * Math.PI * 32 * stats.keepRate} ${2 * Math.PI * 32}`}
+                      transform="rotate(-90 38 38)"
+                    />
+                  ) : null}
+                </Svg>
+                <View style={styles.ringCenter}>
+                  <Text testID="profil-puan" style={styles.ringN} maxFontSizeMultiplier={1.1}>
+                    {stats.score}
+                  </Text>
+                </View>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.kicker}>SOSYAL PUAN</Text>
+                <Text style={styles.scoreTitle}>{promised ? `Gelme oranı %${rate}` : 'Henüz kapanmış etkinlik yok'}</Text>
+                <Text style={styles.muted}>
+                  {stats.kept} geldi · {stats.broke} gelmedi · {stats.organized} düzenledi
+                </Text>
+              </View>
+            </Pressable>
+
+            {/* Rozetler: Stil B kapı tabelası */}
+            <Text style={styles.h3} accessibilityRole="header">
+              Rozetler
+            </Text>
+            <View style={styles.badges}>
+              {BADGES.map((b) => {
+                const on = hasBadge(b, stats);
+                return (
+                  <View key={b.key} style={styles.badge} accessibilityLabel={`${b.name}: ${on ? 'alındı' : 'henüz alınmadı'}`}>
+                    <BadgeIcon badgeKey={b.key} earned={on} size={52} />
+                    <Text style={[styles.badgeName, !on && { color: Brand.textMuted }]} numberOfLines={2}>
+                      {b.name.toLocaleUpperCase('tr')}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+
+            {/* Etkinlik geçmişi: son 3, tümü kişi sayfasında */}
+            <View style={styles.h3Row}>
+              <Text style={[styles.h3, { marginTop: 0 }]} accessibilityRole="header">
+                Etkinlik geçmişi
+              </Text>
+              {recent.length ? (
+                <Pressable testID="profil-gecmis-tumu" onPress={() => openPerson(selfId)} hitSlop={10} accessibilityRole="button">
+                  <Text style={styles.link}>Tümü</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {!recent.length ? <Text style={styles.muted}>Henüz etkinlik yok.</Text> : null}
+            <View style={styles.timeline}>
+              {recent.map(({ event: e, status }) => (
+                <View key={e.id} style={styles.tlItem}>
+                  <View style={[styles.dot, { backgroundColor: STATUS_COLOR[status] }]} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.tlTitle} numberOfLines={1}>
+                      {e.title}
+                    </Text>
+                    <Text style={styles.muted} numberOfLines={1}>
+                      {formatEventDate(e.startsAt)} · <Text style={{ color: STATUS_COLOR[status] }}>{HISTORY_LABELS[status]}</Text>
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+
+            {/* Gizlilik özeti: değişiklik Ayarlar'da */}
+            <Pressable
+              testID="profil-gizlilik-ozet"
+              onPress={() => router.push('/ayarlar')}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.card, styles.privacyRow, pressed && { opacity: 0.8 }]}>
+              <ProfilIkon ad={myPrivacy === 'public' ? 'goz' : 'kilit'} size={18} />
+              <Text style={styles.privacyText}>
+                Profilin: <Text style={{ color: Brand.yellow, fontFamily: BrandFonts.bodySemiBold }}>{PRIVACY_SUMMARY[myPrivacy]}</Text>
+              </Text>
+              <Text style={styles.muted}>Değiştir ›</Text>
+            </Pressable>
+
+            <View style={{ marginTop: 12 }}>
+              <ErrorText>{error}</ErrorText>
+              <InfoText>{info}</InfoText>
+            </View>
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
+function Count({ n, label }: { n: number; label: string }) {
+  return (
+    <Text style={styles.count} accessibilityLabel={`${n} ${label}`}>
+      <Text style={styles.countN}>{n}</Text> {label}
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.black },
-  scroll: { flexGrow: 1, padding: 24, paddingBottom: 32 },
-  header: { alignItems: 'center', gap: 6, marginTop: 8 },
-  avatar: { width: 120, height: 120, borderRadius: 60, marginBottom: 12 },
+  scroll: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 32 },
+  iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  card: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: 22, overflow: 'hidden', marginTop: 14 },
+  cardInner: { paddingHorizontal: 16, paddingBottom: 16, paddingTop: 30, gap: 4 },
+  topRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  avatarWrap: { width: 88, height: 88 },
+  avatar: { width: 88, height: 88, borderRadius: 44, borderWidth: 3, borderColor: Brand.surface },
   avatarEmpty: { backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontFamily: Brand.display, fontSize: 56, color: Brand.black },
-  name: { fontFamily: Brand.display, fontSize: 32, color: Brand.cream, letterSpacing: 1 },
-  username: { fontSize: 16, color: Brand.yellow, fontWeight: '700' },
-  form: { gap: 16, marginTop: 24 },
-  bio: { fontSize: 15, lineHeight: 22, color: Brand.cream, textAlign: 'center', marginTop: 4, maxWidth: 320 },
+  initial: { fontFamily: BrandFonts.heading, fontSize: 40, color: Brand.black },
+  camera: {
+    position: 'absolute',
+    right: 0,
+    bottom: 2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: Brand.yellow,
+    borderWidth: 2,
+    borderColor: Brand.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editBtn: { minHeight: 40, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: Brand.yellow, justifyContent: 'center', marginBottom: 4 },
+  editText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.yellow },
+  name: { fontFamily: BrandFonts.heading, fontSize: 28, color: Brand.text, letterSpacing: 0.5, marginTop: 8 },
+  username: { fontSize: 15, color: Brand.yellow, fontFamily: BrandFonts.bodySemiBold, marginBottom: 4 },
+  bio: { fontSize: 15, lineHeight: 22, color: Brand.text, marginTop: 6 },
+  counts: { flexDirection: 'row', gap: 18, marginTop: 10 },
+  count: { fontFamily: BrandFonts.body, fontSize: 14, color: Brand.textMuted },
+  countN: { fontFamily: BrandFonts.bodySemiBold, color: Brand.text },
+  scoreCard: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 },
+  ringCenter: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  ringN: { fontFamily: BrandFonts.heading, fontSize: 24, color: Brand.text },
+  kicker: { fontFamily: BrandFonts.bodySemiBold, fontSize: 12, letterSpacing: 1.6, color: Brand.yellow },
+  scoreTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.text, marginTop: 4 },
+  muted: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, marginTop: 2 },
+  h3: { fontFamily: BrandFonts.heading, fontSize: 22, color: Brand.text, marginTop: 22, marginBottom: 10 },
+  h3Row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 22, marginBottom: 10 },
+  link: { fontFamily: BrandFonts.bodyMedium, fontSize: 14, color: Brand.yellow },
+  badges: { flexDirection: 'row', gap: 8 },
+  badge: { flex: 1, alignItems: 'center', gap: 6 },
+  badgeName: { fontFamily: BrandFonts.heading, fontSize: 11, letterSpacing: 0.3, color: Brand.text, textAlign: 'center' },
+  timeline: { borderLeftWidth: 2, borderLeftColor: Brand.line, marginLeft: 6, paddingLeft: 16, gap: 14 },
+  tlItem: { flexDirection: 'row', gap: 10 },
+  dot: { position: 'absolute', left: -23, top: 4, width: 12, height: 12, borderRadius: 6 },
+  tlTitle: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text },
+  privacyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, minHeight: TOUCH_MIN + 4, marginTop: 20 },
+  privacyText: { flex: 1, fontFamily: BrandFonts.body, fontSize: 14, color: Brand.text },
+  form: { gap: 16, marginTop: 20 },
   bioInput: { minHeight: 96, textAlignVertical: 'top' },
   actions: { marginTop: 'auto', gap: 12, paddingTop: 24 },
 });
