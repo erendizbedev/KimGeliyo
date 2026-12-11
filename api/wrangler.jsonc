@@ -3,9 +3,7 @@
   "name": "kimgeliyo-api",
   "main": "src/index.ts",
   "compatibility_date": "2025-01-01",
-  // Uygulama sunucuya bu adresten bağlanır (src/lib/api-config.ts). workers.dev adresi de açık kalır.
   "workers_dev": true,
-  "routes": [{ "pattern": "api.kimgeliyo.com", "custom_domain": true }],
   "observability": { "enabled": true },
   "d1_databases": [
     {
