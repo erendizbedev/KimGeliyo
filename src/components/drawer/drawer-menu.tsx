@@ -23,6 +23,7 @@ export const MENU_ITEMS: { label: string; href: Href; icon: number; badge?: stri
   { label: 'Kim Geliyo Premium', href: '/premium', icon: require('@/assets/images/menu-icons/crown.png') },
   { label: 'S.s.s', href: '/sss', icon: require('@/assets/images/menu-icons/help.png') },
   { label: 'Sorumluluk Reddi', href: '/yasal', icon: require('@/assets/images/menu-icons/scale.png') },
+  { label: 'Bize ulaşın', href: '/iletisim', icon: require('@/assets/images/menu-icons/chat.png') },
 ];
 
 /** Uygulamayı saran çekmece: sol üstteki menü düğmesiyle açılır. */
