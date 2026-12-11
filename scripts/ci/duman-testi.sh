@@ -11,7 +11,8 @@ adb exec-out screencap -p > acilis.png || true
 adb logcat -d > logcat.txt || true
 PID=$(adb shell pidof com.kimgeliyo.app | tr -d '\r' || true)
 echo "PID: ${PID:-yok}"
-if grep -E "FATAL EXCEPTION|E AndroidRuntime|com.facebook.react.common.JavascriptException|E ReactNativeJS" logcat.txt; then
+# Yalnızca bizim uygulamanın çökmesi sayılır (emülatördeki Gmail vb. sistem uygulamaları da çökebiliyor).
+if grep -E "AndroidRuntime: Process: com\.kimgeliyo\.app|com.facebook.react.common.JavascriptException|E ReactNativeJS" logcat.txt; then
   echo "::error::Uygulama çöktü ya da JS hatası verdi (logcat.txt)"
   exit 1
 fi
