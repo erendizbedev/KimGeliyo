@@ -2,19 +2,50 @@
   <img src="assets/logo/logo-horizontal.svg" alt="Kim Geliyo!" width="420">
 </p>
 
+<h3 align="center">Herkesi tek tek arama. Davet et, kim geliyor gör.</h3>
+
 <p align="center">
-  <a href="https://github.com/erendizbedev/KimGeliyo/releases/latest"><b>📱 Android APK'yı indir</b></a>
+  <a href="https://github.com/erendizbedev/kimgeliyo/raw/main/web/indir/KimGeliyo.apk"><b>📱 Android APK indir (v0.7)</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://kimgeliyo.com"><b>🌐 kimgeliyo.com</b></a>
 </p>
 
 # Kim Geliyo!
 
-Organizasyon, buluşma ve görüşme oluştur, arkadaşlarına sor: **Kim geliyo?** Katılanları tek yerde gör.
+Sosyal buluşma ve organizasyon uygulaması. Buluşmayı kur, arkadaşlarını çağır; kim geliyor, kim gelemiyor, hepsini tek ekranda gör.
 
-- Etkinlik oluştur (organizasyon, buluşma, görüşme)
-- Davet et, "Geliyorum" yanıtlarını topla
-- Kimin geldiğini anlık takip et
+## Ekranlar
 
-> Durum: erken geliştirme. Ekranlar adım adım ekleniyor.
+<p align="center">
+  <img src="docs/ekranlar/1-ana-ekran.webp" alt="Ana ekran: yaklaşan buluşma ve geri sayım" width="240">
+  <img src="docs/ekranlar/2-etkinlik.webp" alt="Etkinlik: katılıyor, katılmıyor, bekleniyor" width="240">
+  <img src="docs/ekranlar/3-sebep-sec.webp" alt="Buluşma sebebi seçimi" width="240">
+</p>
+<p align="center">
+  <img src="docs/ekranlar/4-arkadaslar.webp" alt="Arkadaşlar ve sosyal puanları" width="240">
+  <img src="docs/ekranlar/5-sosyal-puan.webp" alt="Sosyal puan ve rozetler" width="240">
+  <img src="docs/ekranlar/7-premium.webp" alt="Kim Geliyo Premium" width="240">
+</p>
+
+| Ekran | Ne yapar |
+| --- | --- |
+| Ana ekran | Yaklaşan buluşma, geri sayım, gelenler ve davetlerin. Ortadaki zil düğmesiyle yeni buluşma kurulur. |
+| Etkinlik | Katılıyor / katılmıyor / bekleniyor sayıları, kişi listesi, WhatsApp ile paylaşım. |
+| Sebep seç | Halı sahadan aile ziyaretine hazır buluşma sebepleri; bazıları Premium. |
+| Arkadaşlar | Arkadaş listesi ve sosyal puanları. |
+| Sosyal puan | Sözünü tutan puan ve rozet kazanır. |
+| Premium | Sınırsız etkinlik, özel sebepler ve davet kartları. |
+
+## Özellikler
+
+- Buluşma oluştur: sebep, kişiler, tarih ve saat, konum, notlar
+- Davet et, "Geliyorum" / "Gelmiyorum" (mazeretli) yanıtlarını topla
+- Geri sayım ve hatırlatma
+- Sosyal puan ve rozetler
+- Profil, takip, gizli profil, doğum tarihi ve burç rozeti
+- Ücretsiz kullanımda ayda 2 etkinlik; Premium'da sınır yok
+
+> Durum: geliştirme aşaması, sürüm 0.7.0. Hesaplar şimdilik yalnızca telefonda tutulur. Google Play'de henüz yayında değil.
 
 ## Teknoloji
 
@@ -41,8 +72,8 @@ Organizasyon, buluşma ve görüşme oluştur, arkadaşlarına sor: **Kim geliyo
 
 Her push'ta **Actions → Android APK** iş akışı çalışır ve APK'yı derler.
 
-- `main` dalındaki her derleme [Releases](https://github.com/erendizbedev/KimGeliyo/releases) sayfasına yeni sürüm olarak eklenir. Telefondan [son sürüm](https://github.com/erendizbedev/KimGeliyo/releases/latest) sayfasını açıp `.apk` dosyasına dokunarak indirilir.
-- Diğer dallardaki derlemeler "pre-release" olarak eklenir.
+- Her derleme [Releases](https://github.com/erendizbedev/kimgeliyo/releases) sayfasına eklenir. Telefondan bu sayfayı açıp `.apk` dosyasına dokunarak indirilir.
+- Proje anahtarıyla imzalı son sürüm: [web/indir/KimGeliyo.apk](web/indir/KimGeliyo.apk).
 - İş akışını elle başlatmak için Actions sekmesinde **Run workflow** düğmesi var.
 
 APK yalnızca `arm64-v8a` (günümüz Android telefonları) için derlenir.
