@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
 import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { useAuth } from '@/lib/auth';
@@ -49,9 +50,7 @@ export function BadgeList({ stats, showConditions }: { stats: PersonStats; showC
         const on = hasBadge(b, stats);
         return (
           <View key={b.key} style={[styles.badge, on && styles.badgeOn]} accessibilityLabel={`${b.name}: ${on ? 'alındı' : 'henüz alınmadı'}. ${b.condition}`}>
-            <View style={[styles.dot, on && styles.dotOn]}>
-              <Text style={[styles.dotText, on && { color: Brand.black }]}>{on ? '✓' : '·'}</Text>
-            </View>
+            <BadgeIcon badgeKey={b.key} earned={on} size={56} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.badgeName, !on && { color: Brand.textMuted }]}>{b.name.toLocaleUpperCase('tr')}</Text>
               {showConditions ? <Text style={styles.cond}>{b.condition}</Text> : null}
@@ -70,9 +69,12 @@ export function BadgeChips({ stats }: { stats: PersonStats }) {
   return (
     <View style={styles.chips}>
       {earned.map((b) => (
-        <Text key={b.key} style={styles.chip} maxFontSizeMultiplier={1.2}>
-          {b.name}
-        </Text>
+        <View key={b.key} style={styles.chip}>
+          <BadgeIcon badgeKey={b.key} earned size={16} />
+          <Text style={styles.chipText} maxFontSizeMultiplier={1.2}>
+            {b.name}
+          </Text>
+        </View>
       ))}
     </View>
   );
@@ -101,24 +103,24 @@ export function RankRow({ rank, person, count, unit }: { rank: number; person: P
 const styles = StyleSheet.create({
   initial: { backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   initialText: { fontFamily: BrandFonts.bodySemiBold, color: Brand.black },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingLeft: 8, paddingRight: 14, borderRadius: 16, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
   badgeOn: { borderColor: Brand.yellow, backgroundColor: Brand.yellowSoft },
-  dot: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: Brand.line, alignItems: 'center', justifyContent: 'center' },
-  dotOn: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
-  dotText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.textMuted },
   badgeName: { fontFamily: BrandFonts.heading, fontSize: 19, letterSpacing: 0.4, color: Brand.text },
   cond: { fontFamily: BrandFonts.body, fontSize: 13, lineHeight: 19, color: Brand.textMuted, marginTop: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   chip: {
-    fontFamily: BrandFonts.bodySemiBold,
-    fontSize: 11,
-    color: Brand.black,
-    backgroundColor: Brand.yellow,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderColor: Brand.yellow,
+    backgroundColor: Brand.yellowSoft,
     borderRadius: 8,
-    paddingHorizontal: 7,
+    paddingLeft: 3,
+    paddingRight: 7,
     paddingVertical: 2,
-    overflow: 'hidden',
   },
+  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11, color: Brand.yellow },
   rank: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderBottomWidth: 1, borderBottomColor: Brand.line },
   rankN: { width: 22, fontFamily: BrandFonts.heading, fontSize: 20, color: Brand.textMuted, textAlign: 'center' },
   rankName: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text },
