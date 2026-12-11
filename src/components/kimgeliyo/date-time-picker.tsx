@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Icon } from '@/components/kimgeliyo/icon';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { useNow } from '@/hooks/use-now';
@@ -62,7 +63,7 @@ export function DateTimePicker({
       tall
       footer={
         <View style={{ gap: 8 }}>
-          <Text style={[styles.summary, past && { color: Brand.danger }]}>
+          <Text style={[styles.summary, past && { color: Brand.danger }]} maxFontSizeMultiplier={1.15}>
             {past ? 'Geçmiş bir saat seçtin.' : formatEventDate(picked.toISOString())}
           </Text>
           <SheetButton
@@ -78,18 +79,22 @@ export function DateTimePicker({
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8 }}>
         <View style={styles.monthBar}>
           <Pressable onPress={() => shift(-1)} disabled={!canBack} style={styles.nav} accessibilityLabel="Önceki ay">
-            <Text style={[styles.navText, !canBack && { opacity: 0.3 }]}>‹</Text>
+            <View style={[styles.navDot, !canBack && { opacity: 0.3 }]}>
+              <Icon name="chevron-left" size={18} strokeWidth={2.4} />
+            </View>
           </Pressable>
-          <Text style={styles.month}>
+          <Text style={styles.month} maxFontSizeMultiplier={1.15}>
             {MONTHS_TR[view.m]} {view.y}
           </Text>
           <Pressable onPress={() => shift(1)} style={styles.nav} accessibilityLabel="Sonraki ay">
-            <Text style={styles.navText}>›</Text>
+            <View style={styles.navDot}>
+              <Icon name="chevron-right" size={18} strokeWidth={2.4} />
+            </View>
           </Pressable>
         </View>
         <View style={styles.grid}>
           {WEEKDAYS_TR.map((w) => (
-            <Text key={w} style={styles.wd}>
+            <Text key={w} style={styles.wd} maxFontSizeMultiplier={1.1}>
               {w}
             </Text>
           ))}
@@ -107,23 +112,27 @@ export function DateTimePicker({
                 accessibilityState={{ selected: on, disabled: isPast }}
                 style={styles.cell}>
                 <View style={[styles.dayDot, on && styles.dayOn]}>
-                  <Text style={[styles.day, isPast && { opacity: 0.3 }, on && { color: Brand.black }]}>{d}</Text>
+                  <Text style={[styles.day, isPast && { opacity: 0.3 }, on && { color: Brand.black }]} maxFontSizeMultiplier={1.1}>{d}</Text>
                 </View>
               </Pressable>
             );
           })}
         </View>
 
-        <Text style={styles.section}>Saat</Text>
+        <Text style={styles.section} maxFontSizeMultiplier={1.15}>
+          Saat
+        </Text>
         <View style={styles.chips}>
           {HOURS.map((h) => (
             <Chip key={h} label={pad(h)} on={h === s.h} onPress={() => setS((p) => ({ ...p, h }))} />
           ))}
         </View>
-        <Text style={styles.section}>Dakika</Text>
+        <Text style={styles.section} maxFontSizeMultiplier={1.15}>
+          Dakika
+        </Text>
         <View style={styles.chips}>
           {MINUTES.map((m) => (
-            <Chip key={m} label={pad(m)} on={m === s.min} onPress={() => setS((p) => ({ ...p, min: m }))} />
+            <Chip key={m} wide label={pad(m)} on={m === s.min} onPress={() => setS((p) => ({ ...p, min: m }))} />
           ))}
         </View>
       </ScrollView>
@@ -131,33 +140,40 @@ export function DateTimePicker({
   );
 }
 
-function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+function Chip({ label, on, onPress, wide }: { label: string; on: boolean; onPress: () => void; wide?: boolean }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      style={[styles.chip, on && styles.chipOn]}>
-      <Text style={[styles.chipText, on && { color: Brand.black }]}>{label}</Text>
+      style={[styles.chipCell, wide && styles.chipCellWide]}>
+      <View style={[styles.chip, on && styles.chipOn]}>
+        <Text style={[styles.chipText, on && { color: Brand.black }]} maxFontSizeMultiplier={1.1}>
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
-  nav: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  navText: { fontSize: 30, color: Brand.yellow },
-  month: { fontFamily: BrandFonts.bodySemiBold, fontSize: 18, color: Brand.text },
+  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  nav: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  navDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  month: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  wd: { width: `${100 / 7}%`, textAlign: 'center', fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted, paddingBottom: 6 },
-  cell: { width: `${100 / 7}%`, height: 46, alignItems: 'center', justifyContent: 'center' },
-  dayDot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  wd: { width: `${100 / 7}%`, textAlign: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: 11, color: Brand.textMuted, paddingBottom: 4 },
+  cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
+  dayDot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   dayOn: { backgroundColor: Brand.yellow },
-  day: { fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text },
-  section: { fontFamily: BrandFonts.bodySemiBold, fontSize: 12, letterSpacing: 1.2, color: Brand.yellow, marginTop: 18, marginBottom: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { width: 52, height: 44, borderRadius: 12, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  day: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text },
+  section: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow, marginTop: 14, marginBottom: 6 },
+  // Saat 8'li, dakika 6'lı satıra sığar; her hücre 44dp dokunma alanı.
+  chips: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -3 },
+  chipCell: { width: '12.5%', height: 44, padding: 3 },
+  chipCellWide: { width: `${100 / 6}%` },
+  chip: { flex: 1, borderRadius: 10, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
-  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
-  summary: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text, textAlign: 'center' },
+  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.text },
+  summary: { fontFamily: BrandFonts.bodyMedium, fontSize: 14, color: Brand.text, textAlign: 'center' },
 });

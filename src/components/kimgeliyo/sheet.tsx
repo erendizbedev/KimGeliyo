@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 
 /** Alttan açılan pencere. */
@@ -28,11 +29,13 @@ export function Sheet({
         <View style={[styles.panel, tall && { height: '88%' }, { paddingBottom: insets.bottom + 12 }]} accessibilityViewIsModal>
           <View style={styles.grip} />
           <View style={styles.head}>
-            <Text style={styles.title} accessibilityRole="header">
+            <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.1} numberOfLines={1}>
               {title}
             </Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Kapat" style={styles.close} hitSlop={6}>
-              <Text style={styles.closeText}>✕</Text>
+              <View style={styles.closeDot}>
+                <Icon name="x" size={16} strokeWidth={2.4} color={Brand.text} />
+              </View>
             </Pressable>
           </View>
           <View style={{ flexShrink: 1, flexGrow: tall ? 1 : 0 }}>{children}</View>
@@ -51,7 +54,9 @@ export function SheetButton({ label, onPress, disabled }: { label: string; onPre
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       style={({ pressed }) => [styles.btn, disabled && { opacity: 0.4 }, pressed && { opacity: 0.85 }]}>
-      <Text style={styles.btnText}>{label}</Text>
+      <Text style={styles.btnText} maxFontSizeMultiplier={1.15} numberOfLines={1}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -61,16 +66,16 @@ const styles = StyleSheet.create({
   panel: {
     maxHeight: '90%',
     backgroundColor: Brand.surface,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
     borderTopWidth: 1,
     borderColor: Brand.line,
   },
-  grip: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: Brand.line, marginTop: 10 },
-  head: { flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, paddingVertical: 6 },
-  title: { flex: 1, fontFamily: BrandFonts.heading, fontSize: 24, letterSpacing: 0.4, color: Brand.text },
+  grip: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: Brand.line, marginTop: 8 },
+  head: { flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, paddingTop: 4, paddingBottom: 8 },
+  title: { flex: 1, fontFamily: BrandFonts.heading, fontSize: 21, letterSpacing: 0.4, color: Brand.text },
   close: { width: TOUCH_MIN, height: TOUCH_MIN, alignItems: 'center', justifyContent: 'center' },
-  closeText: { fontSize: 20, color: Brand.textMuted },
-  btn: { height: 54, borderRadius: 16, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 17, color: Brand.black },
+  closeDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  btn: { height: 50, borderRadius: 14, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
+  btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.black },
 });

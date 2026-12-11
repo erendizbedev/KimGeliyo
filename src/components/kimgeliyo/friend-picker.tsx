@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
+import { Icon } from '@/components/kimgeliyo/icon';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
 import type { Friend } from '@/lib/demo-friends';
@@ -58,19 +59,23 @@ export function FriendPicker({
         />
       }>
       <View style={styles.tools}>
-        <TextInput
-          value={q}
-          onChangeText={setQ}
-          placeholder="İsim ara"
-          placeholderTextColor={Brand.textMuted}
-          style={styles.search}
-          accessibilityLabel="Arkadaş ara"
-        />
+        <View style={styles.search}>
+          <Icon name="search" size={16} color={Brand.textMuted} />
+          <TextInput
+            value={q}
+            onChangeText={setQ}
+            placeholder="İsim ara"
+            placeholderTextColor={Brand.textMuted}
+            style={styles.searchInput}
+            accessibilityLabel="Arkadaş ara"
+            maxFontSizeMultiplier={1.15}
+          />
+        </View>
         <Pressable
           onPress={() => setPicked(allOn ? [] : friends.map((f) => f.id))}
           accessibilityRole="button"
           style={styles.all}>
-          <Text style={styles.allText}>{allOn ? 'Temizle' : 'Hepsi'}</Text>
+          <Text style={styles.allText} maxFontSizeMultiplier={1.15}>{allOn ? 'Temizle' : 'Hepsi'}</Text>
         </Pressable>
       </View>
       {friends.length === 0 ? (
@@ -91,14 +96,16 @@ export function FriendPicker({
                 accessibilityState={{ checked: on }}
                 accessibilityLabel={item.full_name}
                 style={({ pressed }) => [styles.row, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-                <FriendAvatar look={item.avatar} size={46} />
+                <FriendAvatar look={item.avatar} size={38} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.name}>{item.full_name}</Text>
-                  <Text style={styles.sub}>
+                  <Text style={styles.name} maxFontSizeMultiplier={1.15} numberOfLines={1}>
+                    {item.full_name}
+                  </Text>
+                  <Text style={styles.sub} maxFontSizeMultiplier={1.15} numberOfLines={1}>
                     @{item.username} · {item.city}
                   </Text>
                 </View>
-                <View style={[styles.box, on && styles.boxOn]}>{on ? <Text style={styles.tick}>✓</Text> : null}</View>
+                <View style={[styles.box, on && styles.boxOn]}>{on ? <Icon name="check" size={14} strokeWidth={3} color={Brand.black} /> : null}</View>
               </Pressable>
             );
           }}
@@ -109,25 +116,26 @@ export function FriendPicker({
 }
 
 const styles = StyleSheet.create({
-  tools: { flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingBottom: 10 },
+  tools: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingBottom: 8 },
   search: {
     flex: 1,
-    height: 48,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: Brand.yellow,
-    paddingHorizontal: 14,
-    color: Brand.text,
-    fontFamily: BrandFonts.body,
-    fontSize: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(242,183,5,0.45)',
+    backgroundColor: Brand.black,
+    paddingHorizontal: 12,
   },
-  all: { height: 48, paddingHorizontal: 16, borderRadius: 14, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
-  allText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.yellow },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 8, borderRadius: 14 },
-  name: { fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text },
-  sub: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, marginTop: 2 },
-  box: { width: 28, height: 28, borderRadius: 8, borderWidth: 2, borderColor: Brand.line, alignItems: 'center', justifyContent: 'center' },
+  searchInput: { flex: 1, height: 44, color: Brand.text, fontFamily: BrandFonts.body, fontSize: 15, paddingVertical: 0 },
+  all: { height: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
+  allText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.yellow },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 8, borderRadius: 12 },
+  name: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text },
+  sub: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted, marginTop: 1 },
+  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: '#4A4A4A', alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
-  tick: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.black },
-  empty: { fontFamily: BrandFonts.body, fontSize: 15, color: Brand.textMuted, textAlign: 'center', padding: 24 },
+  empty: { fontFamily: BrandFonts.body, fontSize: 14, color: Brand.textMuted, textAlign: 'center', padding: 24 },
 });
