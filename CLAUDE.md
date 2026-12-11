@@ -7,7 +7,8 @@ Katılanların profilinde geri sayım görünür, buluşmadan önce hatırlatma 
 
 ## Teknoloji
 - Expo SDK 58, React Native 0.88, React 19.3, TypeScript, Expo Router (`src/app/`)
-- Yerel hesap: `src/lib/local-auth-service.ts` (AuthService arayüzü `auth-service.ts`), veri expo-sqlite kv-store. Deneme hesabı: fambo / admin123
+- Hesaplar sunucuda: `src/lib/remote-auth-service.ts` → https://api.kimgeliyo.com (Cloudflare Worker, kod varsayılan dal `claude/project-thread-4kjcoc` içindeki `api/`, D1 kimgeliyo-db). Adres `src/lib/api-config.ts`.
+- Eski yerel hesaplar (`local-auth-service.ts`) yalnızca ilk girişte sunucuya taşınır; deneme hesabı fambo/admin123 taşınmaz.
 - Supabase yok. `android/` depoda yok; `expo prebuild` ile üretilir.
 
 ## Klasörler
