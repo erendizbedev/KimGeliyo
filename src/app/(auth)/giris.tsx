@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
-import { AuthScreen, ErrorText, Field, FormFrame, InfoText, PrimaryButton, SocialButtons } from '@/components/auth-ui';
+import { AuthScreen, ErrorText, Field, FormFrame, InfoText, PrimaryButton, SocialButtons, type TextInputRef } from '@/components/auth-ui';
 import { useSocialSignIn } from '@/components/use-social-sign-in';
 import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
@@ -14,6 +14,7 @@ export default function SignInScreen() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const social = useSocialSignIn();
+  const passwordRef = useRef<TextInputRef>(null);
 
   async function onSubmit() {
     if (loading) return;
@@ -44,8 +45,12 @@ export default function SignInScreen() {
         autoCorrect={false}
         autoComplete="username"
         textContentType="username"
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordRef.current?.focus()}
       />
       <Field
+        ref={passwordRef}
         testID="giris-sifre"
         label="Şifre"
         value={password}
@@ -53,6 +58,7 @@ export default function SignInScreen() {
         secureTextEntry
         autoComplete="current-password"
         textContentType="password"
+        returnKeyType="go"
         onSubmitEditing={onSubmit}
       />
       </FormFrame>

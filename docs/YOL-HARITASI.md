@@ -12,7 +12,7 @@ Tasarım geliştirme aşamasındayız. Her şey telefonda yerel çalışıyor: h
 4. **Sosyal puan ekranı:** Sıralama, rozetler, geçmiş zaman akışı.
 5. **Hatırlatma:** Etkinlikten önce organizatörün mesajı otomatik gönderilsin.
 6. **Yedekleme / taşınabilir hesap:** Telefon değişince veriler kaybolmasın.
-7. **Google / Apple ile gerçek giriş:** Geliştirici hesabı ve anahtarlar gerekir.
+7. **Google ile gerçek giriş:** Google OAuth istemci kimliği gerekir. (Apple ile giriş 0.11.0 ile kaldırıldı.)
 
 ## Bekleyen kararlar
 

@@ -33,7 +33,7 @@ export class AuthError extends Error {
 }
 
 /** Dış kimlik sağlayıcılarıyla giriş / üye olma. */
-export type SocialProvider = 'google' | 'apple';
+export type SocialProvider = 'google';
 
 export type SignUpInput = {
   fullName: string;
@@ -56,8 +56,8 @@ export interface AuthService {
   signIn(username: string, password: string): Promise<Session>;
   signUp(input: SignUpInput): Promise<Session>;
   /**
-   * Google / Apple ile giriş; hesap yoksa açar. Yerel uygulamada henüz yok ('not_supported').
-   * Gerçek bağlantı için Google OAuth istemci kimliği ve Apple geliştirici hesabı gerekir.
+   * Google ile giriş; hesap yoksa açar. Yerel uygulamada henüz yok ('not_supported').
+   * Gerçek bağlantı için Google OAuth istemci kimliği gerekir.
    */
   signInWithProvider(provider: SocialProvider): Promise<Session>;
   signOut(): Promise<void>;

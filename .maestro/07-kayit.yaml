@@ -34,6 +34,15 @@ appId: com.kimgeliyo.app
 - eraseText: 10
 - inputText: "deneme1234"
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "kayit-sifre-tekrar"
+    direction: DOWN
+    timeout: 5000
+- tapOn:
+    id: "kayit-sifre-tekrar"
+- inputText: "deneme1234"
+- hideKeyboard
 # Doğum tarihi -> burç (15 Ocak 1995 = Oğlak)
 - scrollUntilVisible:
     element:

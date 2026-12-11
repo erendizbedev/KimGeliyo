@@ -4,9 +4,9 @@ import { AuthError, type SocialProvider } from '@/lib/auth-service';
 import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
 
-const NAMES: Record<SocialProvider, string> = { google: 'Google', apple: 'Apple' };
+const NAMES: Record<SocialProvider, string> = { google: 'Google' };
 
-/** Google / Apple butonlarının durumu. Henüz kapalıysa "yakında" bilgisi gösterir. */
+/** Google butonunun durumu. Henüz kapalıysa "yakında" bilgisi gösterir. */
 export function useSocialSignIn() {
   const { signInWithProvider } = useAuth();
   const [busy, setBusy] = useState<SocialProvider | null>(null);
