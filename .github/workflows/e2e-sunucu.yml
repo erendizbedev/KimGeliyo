@@ -1,0 +1,128 @@
+name: Emülatör testi (sunucu üyelik)
+
+# APK'yı Android emülatöründe kurar ve giriş, kayıt, menü, profil, oturum
+# kalıcılığı adımlarını Maestro ile dener. Ekran görüntüleri ve logcat
+# hem artifact hem de ön sürüm (prerelease) olarak yüklenir.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/project-thread-o2tq61"]
+
+concurrency:
+  group: e2e-sunucu-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      # Derleme + emülatör imajı için yer aç (varsayılan sanal makinede disk doluyor).
+      - name: Disk alanı aç
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/local/lib/node_modules/@angular "$AGENT_TOOLSDIRECTORY/CodeQL" /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/powershell /usr/local/share/chromium /opt/microsoft /opt/google
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h /
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      # Bağımlılık/eklenti denetimi (sonuç e2e-sonuc/expo-doctor.txt içinde).
+      - name: Expo Doctor
+        run: |
+          mkdir -p e2e-sonuc
+          npx -y expo-doctor@latest 2>&1 | tee e2e-sonuc/expo-doctor.txt || true
+
+      - name: Android projesini üret (expo prebuild)
+        run: npx expo prebuild --platform android --clean --no-install
+        env:
+          CI: 1
+
+      # Hem telefon (arm64-v8a) hem emülatör (x86_64): test edilen dosya ile teslim edilen dosya aynı.
+      - name: APK derle (release)
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,x86_64
+
+      - name: APK'yı yükleme anahtarıyla imzala
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk KimGeliyo-test.apk
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+            "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD KimGeliyo-test.apk
+            "$BT/apksigner" verify --print-certs KimGeliyo-test.apk
+            rm -f "$RUNNER_TEMP/release.jks"
+          fi
+
+      - name: Derleme artıklarını sil
+        run: |
+          rm -rf android/app/build/intermediates android/app/.cxx android/build ~/.gradle/caches node_modules
+          df -h /
+
+      - name: KVM'yi aç
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Maestro'yu kur
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Emülatörde test et
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash .maestro/sunucu/calistir.sh "$PWD/KimGeliyo-test.apk"
+
+      - name: Sonuçları paketle
+        if: always()
+        run: |
+          mkdir -p e2e-sonuc
+          cp KimGeliyo-test.apk e2e-sonuc/ 2>/dev/null || true
+          cd e2e-sonuc && zip -qr ../e2e-sonuc.zip . && cd ..
+          cat e2e-sonuc/sonuc.txt || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-sonuc
+          path: e2e-sonuc.zip
+
+      - name: Ön sürüm olarak yükle
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="e2e-sunucu-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          FILES="e2e-sonuc.zip"
+          [ -f KimGeliyo-test.apk ] && FILES="$FILES KimGeliyo-test.apk"
+          gh release create "$TAG" $FILES --target "$GITHUB_SHA" --prerelease \
+            --title "Sunucu üyelik testi #$GITHUB_RUN_NUMBER" --notes "$(cat e2e-sonuc/sonuc.txt 2>/dev/null || echo 'sonuç yok')"
