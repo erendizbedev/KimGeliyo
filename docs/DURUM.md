@@ -18,7 +18,7 @@ Kodlama bitti. En güncel kod: `main` dalı (PR 22, 25, 27, 23, 26 birleştirild
 ### 1.2 PR 27: Etkinlik bildirimine "kim, kim" sesi ve sürüm 0.6.0 (birleştirildi)
 
 - Ses: "İkili ahenk" (ince çocuk sesi ile kadın sesi iki notada birlikte "kim, kim", yaklaşık 1,1 saniye). Fambo'nun seçimi, 10 Aralık 2026.
-- Dosya: `assets/sounds/kim_kim.wav`; `app.json` içinde `expo-notifications` eklentisinin `sounds` listesinde. Prebuild sırasında `android/app/src/main/res/raw/kim_kim.wav` olarak pakete girer. Üretici betik: `assets/sounds/kim_kim.gen.py.txt`. Diğer ses (`kapi-zili.mp3`) değişmedi.
+- Dosya: `assets/sounds/kim_kim.wav`; `app.json` içinde `expo-notifications` eklentisinin `sounds` listesinde. Prebuild sırasında `android/app/src/main/res/raw/kim_kim.wav` olarak pakete girer. Üretici betik: `assets/sounds/kim_kim.gen.py.txt`. Açılış sesi `assets/sounds/kapi-zili.mp3` (karşılama ekranı ve ana ekran zil menüsü): sade iki notalı kapı zili "ding-dong" (Mi-Do), 1,2 sn, tepe -12 dBFS, efektsiz; üretici `assets/sounds/kapi-zili.gen.py.txt` (5. seçenek).
 - Hangi bildirim: "Etkinlik başladı" bildirimi. Etkinlik oluşturulunca başlangıç saatine telefonda kurulur (sunucu yok), organizatöre gider.
 - Android bildirim kanalı: `etkinlik` yerine `etkinlik-kimkim` (Android, kanal oluşturulduktan sonra sesini değiştirmeye izin vermez). Eski `etkinlik` kanalı uygulama açılınca silinir. Kod: `src/lib/event-reminders.ts`, `src/lib/event-reminders-native.ts`.
 - Sürüm: `app.json` `version` 0.6.0, `android.versionCode` 6; paket adı `com.kimgeliyo.app` aynı. v0.5 ile aynı anahtarla imzalanırsa güncelleme olarak kurulur.
