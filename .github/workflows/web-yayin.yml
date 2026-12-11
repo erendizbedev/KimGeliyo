@@ -1,0 +1,47 @@
+name: Web sitesini yayınla
+
+# main'de web/ değişince içeriği gh-pages dalına kopyalar.
+# kimgeliyo.com, GitHub Pages ile gh-pages dalından yayınlanıyor.
+on:
+  push:
+    branches: [main]
+    paths: ['web/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-yayin
+  cancel-in-progress: false
+
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kaynak
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+      - name: web/ içeriğini gh-pages'e kopyala
+        run: |
+          cp site/CNAME /tmp/CNAME
+          find site -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a kaynak/web/. site/
+          cp /tmp/CNAME site/CNAME
+          touch site/.nojekyll
+      - name: Kaydet ve gönder
+        working-directory: site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Değişiklik yok."
+            exit 0
+          fi
+          git commit -m "Web: main ${GITHUB_SHA::7} yayına"
+          git push origin HEAD:gh-pages
