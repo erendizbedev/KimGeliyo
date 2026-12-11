@@ -2,7 +2,7 @@ import type { Profile } from '@/lib/profile-cache';
 
 export type { Profile } from '@/lib/profile-cache';
 
-/** Açık oturum. İleride gerçek bir arka uç takılınca token vb. buraya eklenir. */
+/** Açık oturum. Sunucu oturum anahtarı ayrıca telefonda saklanır (remote-auth-service.ts). */
 export type Session = {
   userId: string;
   username: string;
@@ -18,7 +18,8 @@ export type AuthErrorCode =
   | 'not_supported'
   | 'too_many_attempts'
   | 'invalid_birth_date'
-  | 'bio_too_long';
+  | 'bio_too_long'
+  | 'server_unavailable';
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
