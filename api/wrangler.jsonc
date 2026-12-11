@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kimgeliyo-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-01-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kimgeliyo-db",
+      "database_id": "c2c5c90d-78a3-4410-9a4b-90b01bc0f62e",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
