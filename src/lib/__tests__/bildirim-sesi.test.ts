@@ -10,13 +10,13 @@ import {
 } from '@/lib/event-reminders';
 
 describe('"kim, kim" etkinlik bildirim sesi', () => {
-  it('bildirim içeriği kim_kim sesini istiyor', () => {
+  it('bildirim içeriği kim_kim_2 sesini istiyor', () => {
     expect(startReminderContent({ id: 'e1', title: 'Maç' }).sound).toBe(REMINDER_SOUND);
   });
 
   it('ses dosyası depoda var ve adı Android kaynak adına uygun', () => {
-    expect(() => require('../../../assets/sounds/kim_kim.wav')).not.toThrow();
-    expect(REMINDER_SOUND).toBe('kim_kim.wav');
+    expect(() => require('../../../assets/sounds/kim_kim_2.wav')).not.toThrow();
+    expect(REMINDER_SOUND).toBe('kim_kim_2.wav');
     expect(REMINDER_SOUND.replace(/\.wav$/, '')).toMatch(/^[a-z][a-z0-9_]*$/);
   });
 
@@ -29,5 +29,9 @@ describe('"kim, kim" etkinlik bildirim sesi', () => {
 
   it('yeni kanal kimliği eski kanaldan farklı (Android kanal sesini sonradan değiştirmez)', () => {
     expect(OLD_REMINDER_CHANNELS as readonly string[]).not.toContain(REMINDER_CHANNEL);
+  });
+
+  it('önceki "kim, kim" kanalı (etkinlik-kimkim) silinecekler listesinde', () => {
+    expect(OLD_REMINDER_CHANNELS as readonly string[]).toContain('etkinlik-kimkim');
   });
 });

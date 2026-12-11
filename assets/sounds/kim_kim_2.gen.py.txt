@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""KimGeliyo? "kim, kim" bildirim sesi, 2. tur: daha ozgun ve karakterli varyantlar.
+"""KimGeliyo? "kim, kim" bildirim sesi, 3. tur: "Hizli merakli" (kimkim-v3 6. secenek, Fambo secti 11.12.2026).
 
-Taban ses: espeak-ng + MBROLA tr2 (gercek insan kaydindan yapilmis Turkce kadin
-sesi difon veritabani). Isleme: pyworld (WORLD) ile perde, formant, sure,
-nefes; numpy/scipy ile katmanlama, zil/marimba sentezi, yanki.
-Gerekenler: espeak-ng, mbrola, mbrola-tr2, ffmpeg, numpy, scipy, soundfile, pyworld.
-Kullanim: python3 uret_kim_kim_v2.py [cikti_klasoru]
+Taban ses: espeak-ng + MBROLA tr2 Turkce kadin sesi difon veritabani ("kim" hecesi).
+Isleme: pyworld (WORLD) ile perde, formant, sure; numpy/scipy ile kus civiltisi, yanki.
+Gerekenler: espeak-ng, mbrola, mbrola-tr2, ffmpeg, numpy, scipy, soundfile, pyworld, pyloudnorm.
+Kullanim: python3 kim_kim_2.gen.py [cikti_klasoru]  -> kim_kim_2.wav/.ogg/.mp3
 """
 import os, sys, subprocess, tempfile
 import numpy as np, soundfile as sf, pyworld as pw, pyloudnorm as pyln
@@ -185,55 +184,34 @@ def save(name, y):
                        check=True)
 
 
+def chirp(f0, f1, dur, trill=0.0, trill_hz=38, curve=2.0, harm=0.18):
+    """Kus civiltisi: hizli perde kaymasi, istege bagli titresim (trill)."""
+    n = int(dur * SR); k = np.linspace(0, 1, n)
+    f = f0 * (f1 / f0) ** (k ** curve)
+    if trill: f = f * (1 + trill * np.sin(2 * np.pi * trill_hz * k * dur))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = np.sin(ph) + harm * np.sin(2 * ph)
+    env = np.sin(np.pi * k) ** 0.7 * np.exp(-1.2 * k)
+    return y * env / np.abs(y * env).max()
+
+def question(f, up=1.25):
+    """Soru tonlamasi: duz baslar, sonda yukari kivrilir."""
+    return lambda k: f * (0.94 + 0.06 * min(k / 0.2, 1)) * (1 + (up - 1) * max(0, (k - 0.45) / 0.55) ** 1.8)
+
+def soft(y):  # finish + tepe -6 dBFS (bildirim icin kulak yormayan seviye)
+    y = finish(y, 1.6, 0.08, -16.0)
+    return y / np.abs(y).max() * 10 ** (-6 / 20)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     h = Hece(espeak("kim", "mb-tr2", 140, 60))
-
-    # 1. Sevimli karakter: maskot gibi zipzip "kim? kim?", cift ses (koro), minik parilti
-    parts = []
-    for st, f, d, end in ((0.0, note("D5"), 0.17, 1.0), (0.26, note("G5"), 0.22, 1.12)):
-        a, v = sing(h, bounce(f, end), d, alpha=1.27, breath=0.2)
-        b, _ = sing(h, bounce(f * 1.007, end), d, alpha=1.30, breath=0.3)
-        parts += [(st, a, 1.0), (st + 0.012, b, 0.45), (st + v, sparkle(f * 4), 0.10)]
-    save("kim-kim-v2-1-sevimli-karakter", finish(reverb(filt(mix(parts)), 0.14), 2.0))
-
-    # 2. Sihirli parilti: yumusak ses + sese ayarli zil pariltilari + oktav ustu yanki
-    parts = []
-    for st, f, d in ((0.0, note("E5"), 0.19), (0.28, note("B5"), 0.24)):
-        a, v = sing(h, bounce(f, 1.02), d, alpha=1.22, breath=0.35, bright=2.0)
-        parts += [(st, a, 1.0), (st + v, bell(2 * f, 0.7, 0.22, 0.6), 0.22),
-                  (st + v + 0.05, sparkle(4 * f), 0.07)]
-    save("kim-kim-v2-2-sihirli-parilti", finish(reverb(filt(mix(parts)), 0.24, 0.6, 0.15, shimmer=0.5), 1.8, 0.1))
-
-    # 3. Kapi zili kim-kim: "kim" (ince) - "kim" (kalin), ding-dong gibi inen iki nota, zil kuyrugu
-    parts = []
-    for st, f, d in ((0.0, note("E5"), 0.22), (0.34, note("C5"), 0.26)):
-        a, v = sing(h, bounce(f, 0.99), d, alpha=1.20, breath=0.2)
-        parts += [(st, a, 1.0), (st + v, bell(f, 0.8, 0.24), 0.38), (st + v, bell(2 * f, 0.6, 0.18), 0.12)]
-    save("kim-kim-v2-3-kapi-zili-kim", finish(reverb(filt(mix(parts)), 0.18, 0.6, 0.14), 1.8, 0.12))
-
-    # 4. Dijital pop: basamakli perde, hece icinde formant kaymasi (wah), oktav katmani, kisa eko
-    parts = []
-    for st, f, d in ((0.0, note("C#5"), 0.16), (0.22, note("F#5"), 0.20)):
-        a, _ = sing(h, step(f), d, alpha=1.05, alpha_end=1.40, robot=True, bright=4.0)
-        b, _ = sing(h, step(2 * f), d, alpha=1.25, alpha_end=1.55, robot=True)
-        parts += [(st, a, 1.0), (st, b, 0.3)]
-    save("kim-kim-v2-4-dijital-pop", finish(echo(filt(mix(parts), 200), 0.105, 0.32, 2), 1.6))
-
-    # 5. Fisilti + marimba: fisildanan "kim, kim" ustunde iki tatli marimba notasi
-    parts = []
-    for st, f, d in ((0.0, note("A5"), 0.15), (0.24, note("E6"), 0.17)):
-        w, v = sing(h, step(f), d, alpha=1.25, whisper=True, bright=4.0)
-        parts += [(st, w, 1.0), (st + v, marimba(f), 0.55)]
-    save("kim-kim-v2-5-fisilti-marimba", finish(reverb(filt(mix(parts), 250), 0.12), 2.4))
-
-    # 6. Ikili ahenk: ince cocuk sesi ve kadin sesi aralikli (uclu) birlikte soyler
-    parts = []
-    for st, hi_, lo_, d, end in ((0.0, "G5", "E5", 0.18, 1.0), (0.27, "B5", "G5", 0.22, 1.06)):
-        a, _ = sing(h, bounce(note(hi_), end), d, alpha=1.32, breath=0.25)
-        b, _ = sing(h, bounce(note(lo_), end), d, alpha=1.10, breath=0.2)
-        parts += [(st, a, 0.8), (st + 0.008, b, 0.9)]
-    save("kim-kim-v2-6-ikili-ahenk", finish(reverb(filt(mix(parts)), 0.16), 2.4))
+    RNG.standard_normal(4 * int(0.6 * SR))  # secim turundaki (kimkim-v3) yanki gurultusunu birebir tutturmak icin
+    # Hizli merakli: orta perdede "kim-kim?" (D5, sonra G5'te yukari kivrilan soru), sonda minik kus civiltisi
+    a, _ = sing(h, bounce(note("D5"), 0.98), 0.15, alpha=1.30, breath=0.2, bright=1.0)
+    b, v = sing(h, question(note("G5"), 1.14), 0.15, alpha=1.33, breath=0.2, bright=1.0)
+    y = mix([(0.0, a, 1.0), (0.24, b, 1.0), (0.24 + v + 0.13, chirp(2100, 3100, 0.07, harm=0.05), 0.15)])
+    save("kim_kim_2", soft(reverb(filt(y, 160, 8000), 0.14, 0.5, 0.12)))
 
 
 if __name__ == "__main__":

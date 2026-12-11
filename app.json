@@ -53,7 +53,7 @@
         {
           "icon": "./assets/images/notification-icon.png",
           "color": "#F2B705",
-          "sounds": ["./assets/sounds/kim_kim.wav"]
+          "sounds": ["./assets/sounds/kim_kim_2.wav"]
         }
       ],
       [
