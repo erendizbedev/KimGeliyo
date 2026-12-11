@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Body, H2, Label, Screen } from '@/components/drawer/brand-ui';
+import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
 import { BadgeList, RankRow, usePeople } from '@/components/kimgeliyo/person';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { topAttendees, topOrganizers, type Ranked } from '@/lib/activity';
@@ -50,7 +51,10 @@ export default function SosyalPuanScreen() {
         </View>
         <View style={{ flex: 1 }}>
           <Label>Rozetin</Label>
-          <Text style={styles.level}>{level.toLocaleUpperCase('tr')}</Text>
+          <View style={styles.levelRow}>
+            {earned.length ? <BadgeIcon badgeKey={earned[earned.length - 1].key} earned size={44} /> : null}
+            <Text style={[styles.level, { flexShrink: 1 }]}>{level.toLocaleUpperCase('tr')}</Text>
+          </View>
           <Body style={{ fontSize: 14, lineHeight: 20 }}>
             {next ? `Sıradaki rozet: ${next.name}` : 'Bütün rozetler sende!'}
           </Body>
@@ -108,6 +112,7 @@ function Stat({ n, label }: { n: number; label: string }) {
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: 16 },
+  levelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ring: {
     width: 132,
     height: 132,
