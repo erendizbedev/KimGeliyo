@@ -13,15 +13,15 @@ export interface EventReminders {
 
 export const reminderId = (eventId: string) => `etkinlik-basladi-${eventId}`;
 
-/** Etkinlik bildiriminin "kim, kim" sesi (assets/sounds/kim_kim.wav, app.json'da expo-notifications "sounds"). */
-export const REMINDER_SOUND = 'kim_kim.wav';
+/** Etkinlik bildiriminin "kim, kim" sesi (assets/sounds/kim_kim_2.wav, app.json'da expo-notifications "sounds"). */
+export const REMINDER_SOUND = 'kim_kim_2.wav';
 
 /**
  * Android bildirim kanalı. Android kanal oluşturulduktan sonra sesini değiştirmeye izin vermez;
  * bu yüzden ses değişince kanal kimliği de değişir, eski kanal silinir.
  */
-export const REMINDER_CHANNEL = 'etkinlik-kimkim';
-export const OLD_REMINDER_CHANNELS = ['etkinlik'] as const;
+export const REMINDER_CHANNEL = 'etkinlik-kimkim-2';
+export const OLD_REMINDER_CHANNELS = ['etkinlik', 'etkinlik-kimkim'] as const;
 
 /** Bildirim metni. */
 export function startReminderContent(ev: Pick<KimGeliyoEvent, 'id' | 'title'>) {

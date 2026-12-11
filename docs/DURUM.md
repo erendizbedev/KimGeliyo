@@ -33,6 +33,7 @@ Kodlama bitti. En güncel kod: `main` dalı (PR 22, 25, 27, 23, 26 birleştirild
 - Sürüm: `app.json` `version` 0.6.0, `android.versionCode` 6; paket adı `com.kimgeliyo.app` aynı. v0.5 ile aynı anahtarla imzalanırsa güncelleme olarak kurulur.
 - Test: `src/lib/__tests__/bildirim-sesi.test.ts`. Lisans notu: `THIRD_PARTY_NOTICES.md` (ses MBROLA tr2 Türkçe ses veritabanıyla üretildi; veritabanının kendisi uygulamada yok).
 - Bilinen durum: Android 12 ve sonrasında "Alarmlar ve hatırlatıcılar" (tam saat alarmı) izni yoksa bildirim birkaç dakika gecikmeyle gelebilir. Değiştirilmedi.
+- Güncelleme (11 Aralık 2026): ses "Hızlı meraklı" ile değiştirildi (orta perdede bebeksi "kim-kim?", sonda minik kuş cıvıltısı, yaklaşık 0,9 sn, tepe -6 dBFS). Fambo kimkim-v3 seçeneklerinden 6.yı seçti. Dosya `assets/sounds/kim_kim_2.wav` (üretici `kim_kim_2.gen.py.txt`); eski `kim_kim.wav` kaldırıldı. Kanal `etkinlik-kimkim-2`; eski `etkinlik` ve `etkinlik-kimkim` kanalları uygulama açılınca silinir.
 - Not: Cansu madde 2.5 ("N kişiye bildirim gönderildi" yazıyor, bildirim gitmiyor) davetlilere giden bildirimle ilgili; sunucu olmadığı için davetlilere bildirim gitmiyor. PR 27 o maddeyi değiştirmedi.
 
 ## 2. PR'lar: birleştirildi (10 Aralık 2026, 23:25 TR)
