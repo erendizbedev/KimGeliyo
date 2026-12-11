@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""KimGeliyo? ses sistemi v2. Yalnizca iki begenilen sesin ailesinden:
+  1) kim_kim_2.wav  -> insan "kim" hecesi (espeak-ng + MBROLA tr2 -> WORLD), kisa yanki
+  2) tik-tik.wav    -> yumusak ahsap "tik" (sin + 2,3x kismi, ussel sonum, 3,5 kHz alcak gecirgen)
+Fark: perde HER ZAMAN sabit nota (glissando, vibrato, "bounce", soru kivrimi, kus civiltisi YOK).
+Kullanim: python3 uret.py.txt [cikti_klasoru]     (varsayilan: bu dosyanin klasoru)
+Gerekenler: espeak-ng, mbrola, mbrola-tr2, ffmpeg, numpy, scipy, soundfile, pyworld, pyloudnorm.
+kim_kim_2.gen.py.txt (assets/sounds) calistirilmadan yalniz islevleri (Hece, sing, mix, filt, reverb, soft) alinir.
+"""
+import os, sys, re, csv, subprocess, math
+import numpy as np, soundfile as sf, pyworld as pw, pyloudnorm as pyln
+from scipy.signal import butter, sosfilt
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = sys.argv[1] if len(sys.argv) > 1 else HERE
+REF = os.path.join(HERE, "..", "..", "..", "assets", "sounds", "kim_kim_2.gen.py.txt")
+_argv = sys.argv; sys.argv = [_argv[0], "/tmp/_kk_ref"]
+R = {"__name__": "kk_ref"}
+exec(compile(open(REF, encoding="utf-8").read(), REF, "exec"), R)   # yalniz tanimlar, main() calismaz
+sys.argv = _argv
+SR, Hece, espeak, sing, mix, filt, reverb = R["SR"], R["Hece"], R["espeak"], R["sing"], R["mix"], R["filt"], R["reverb"]
+note_hz, finish = R["note"], R["finish"]
+
+# ---- OLCEK: G majör pentatonik (G A B D E). Olcum: kim_kim_2 -> D5 ~585 Hz, G5 ~777-800 Hz (D5/G5 tabanli) ----
+SCALE = ["E4", "G4", "A4", "B4", "D5", "E5", "G5", "A5", "B5"]
+NOTE_OK = set(SCALE)
+
+LUFS_BILDIRIM = -17.4   # kim_kim_2.wav olculen (ffmpeg ebur128)
+MAXM = -14.5            # kim_kim_2 anlik (400 ms) tepe seviyesi
+LUFS_MARKA = -19.5      # uygulama ici: bildirimden ~2 LU alcak
+MICRO_PEAK_DB = -14.0   # tik-tik.wav tepe seviyesi
+
+
+def tik(f, dur=0.09, tau=0.018):
+    """tik-tik.gen'deki tikin ayni formulu; yalniz tau/sure ayarli. Son 12 ms kosinus sonum."""
+    t = np.arange(int(SR * dur)) / SR
+    env = np.exp(-t / tau) * (1 - np.exp(-t / 0.0015))
+    x = (np.sin(2 * np.pi * f * t) * 0.8 + np.sin(2 * np.pi * f * 2.3 * t) * 0.15) * env
+    fo = int(0.012 * SR); x[-fo:] *= 0.5 * (1 + np.cos(np.linspace(0, np.pi, fo)))
+    return x
+
+
+def zero_ends(y, fi_ms=1.5):
+    fi = int(fi_ms / 1000 * SR); y[:fi] *= np.linspace(0, 1, fi); y[0] = 0.0; y[-1] = 0.0
+    return y
+
+
+# ---- tarifler: (tur, nota, baslangic_sn, sure_sn, kazanc) ----
+K = lambda n, s, d=0.15, g=1.0: ("kim", n, s, d, g)
+T = lambda n, s, g=1.0: ("tik", n, s, 0.09, g)
+
+BILDIRIM = {
+    "davet_geldi":       [K("D5", 0.0), K("G5", 0.26), K("A5", 0.52, 0.24)],
+    "yanit_geliyor":     [K("G5", 0.0), K("B5", 0.24, 0.24)],
+    "yanit_gelmiyor":    [K("D5", 0.0, 0.16), K("B4", 0.28, 0.26)],
+    "hatirlat_1_gun":    [K("D5", 0.0, 0.16), K("D5", 0.55, 0.22)],
+    "hatirlat_1_saat":   [K("G5", 0.0), K("G5", 0.25), K("G5", 0.5, 0.2)],
+    "hatirlat_yaklasti": [K("E5", 0.0, 0.14), K("G5", 0.2, 0.14), K("B5", 0.4, 0.22)],
+    "etkinlik_kapandi":  [K("D5", 0.0), K("B4", 0.26), K("G4", 0.52, 0.30), T("D5", 1.12, 0.55)],
+    "yorum_geldi":       [K("E5", 0.0), T("E5", 0.36, 0.4), T("D5", 0.60, 0.33)],
+}
+MARKA = {
+    "acilis":          [K("D5", 0.0), K("G5", 0.26, 0.2), T("G5", 0.85, 0.55), T("D5", 1.09, 0.45)],
+    "giris_basarili":  [K("G4", 0.0, 0.16), K("D5", 0.26, 0.16), K("G5", 0.52, 0.34)],
+}
+# mikro: (nota, baslangic, tau, kazanc); sure = baslangic_son + 0.075
+MIKRO = {
+    "isaret_geliyor": ([("G5", 0.0, .014, 1.0), ("B5", 0.09, .014, .8)], 0.075),
+    "isaret_gelmiyor": ([("D5", 0.0, .016, 1.0), ("B4", 0.10, .016, .8)], 0.085),
+    "tepki":          ([("A5", 0.0, .011, 1.0)], 0.07),
+    "hata":           ([("G4", 0.0, .022, 1.0), ("E4", 0.10, .022, .9)], 0.11),
+    "puan_artti":     ([("E5", 0.0, .012, .9), ("G5", 0.07, .012, .9), ("B5", 0.14, .012, 1.0)], 0.07),
+    "puan_dustu":     ([("G5", 0.0, .013, 1.0), ("D5", 0.07, .013, .9), ("B4", 0.14, .014, .8)], 0.075),
+    "bulusma_olustu": ([("D5", 0.0, .015, 1.0), ("G5", 0.11, .015, .85)], 0.08),
+    "davet_gitti":    ([("D5", 0.0, .015, 1.0), ("A5", 0.11, .015, .85)], 0.08),
+}
+
+ANLAM = {
+    "davet_geldi": "Biri seni etkinliğe davet etti", "yanit_geliyor": "Davetli 'Geliyorum' dedi",
+    "yanit_gelmiyor": "Davetli 'Gelmiyorum' dedi", "hatirlat_1_gun": "Etkinliğe 1 gün kaldı",
+    "hatirlat_1_saat": "Etkinliğe 1 saat kaldı", "hatirlat_yaklasti": "Etkinlik başlamak üzere",
+    "etkinlik_kapandi": "Etkinlik kapandı, puanlar işlendi", "yorum_geldi": "Etkinliğine yorum yazıldı",
+    "acilis": "Uygulama açılışı", "giris_basarili": "Giriş yapıldı",
+    "isaret_geliyor": "'Geliyor' işaretlendi", "isaret_gelmiyor": "'Gelmiyor' işaretlendi",
+    "tepki": "Tepki (beğeni/kalp) verildi", "hata": "Hata / uyarı", "puan_artti": "Sosyal puan arttı",
+    "puan_dustu": "Sosyal puan düştü", "bulusma_olustu": "Buluşma oluştu", "davet_gitti": "Davet gönderildi",
+}
+
+_HECE = None
+def hece():
+    global _HECE
+    if _HECE is None:
+        _HECE = Hece(espeak("kim", "mb-tr2", 140, 60))
+    return _HECE
+
+
+def render_voice(ev, extra_tik_gain=1.0, lufs=LUFS_BILDIRIM, reverb_mix=0.14):
+    """Notalar sabit: sing(step(f), vib=0). Doner (ses, olay_listesi[olcum icin])."""
+    parts, meta = [], []
+    for kind, n, s, d, g in ev:
+        f = note_hz(n)
+        if kind == "kim":
+            y, v = sing(hece(), (lambda ff: (lambda k: ff))(f), d, alpha=1.30, breath=0.2, bright=1.0, vib=0.0)
+            parts.append((s, y, g)); meta.append(("kim", n, f, s + v, d))
+        else:
+            parts.append((s, tik(f, 0.09, 0.018) / 0.8, 0.9 * g)); meta.append(("tik", n, f, s, 0.09))
+    y = mix(parts)
+    y = reverb(filt(y, 160, 8000), reverb_mix, 0.5, 0.12)
+    y = finish(y, 1.6, 0.08, -16.0); y = y / np.abs(y).max() * 10 ** (-6 / 20)
+    meter = pyln.Meter(SR)
+    for _ in range(3):
+        y = y * 10 ** ((lufs - meter.integrated_loudness(y)) / 20)
+        lim = 10 ** (-3 / 20)
+        if np.abs(y).max() > lim: y = lim * np.tanh(y / lim)
+    y = zero_ends(y)
+    return y, meta
+
+
+def render_micro(spec, tail):
+    notes, _ = spec, None
+    L = max(s for _, s, _, _ in notes) + tail + 0.02
+    y = np.zeros(int(L * SR)); meta = []
+    for n, s, tau, g in notes:
+        f = note_hz(n); k = tik(f, tail, tau) * g; i = int(s * SR); y[i:i + len(k)] += k
+        meta.append(("tik", n, f, s, tail))
+    y = sosfilt(butter(2, 3500, "low", fs=SR, output="sos"), y)   # tik-tik ile ayni yumusatma
+    y = y / np.abs(y).max() * 10 ** (MICRO_PEAK_DB / 20)
+    return zero_ends(y), meta
+
+
+def calibrate(klasor, ad, y, target):
+    """ffmpeg ebur128 ile olc, hedef LUFS'a getir (iki tur); tepe -3 dBFS'i asarsa yumusak sinirla."""
+    for _ in range(2):
+        p = write(klasor, ad, y); I = ebur(p)[0]
+        M = ebur(p)[2]
+        y = y * 10 ** (min(target - I, MAXM - M) / 20)   # anlik (M) seviye imza sesi kim_kim_2'yi gecmesin
+        lim = 10 ** (-3 / 20)
+        if np.abs(y).max() > lim: y = lim * np.tanh(y / lim)
+        y = zero_ends(y)
+    return y
+
+
+def write(klasor, ad, y, mp3=False):
+    d = os.path.join(OUT, klasor); os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, ad + ".wav"); sf.write(p, y, SR, subtype="PCM_16")
+    if mp3:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", p, "-c:a", "libmp3lame", "-b:a", "192k",
+                        os.path.join(d, ad + ".mp3")], check=True)
+    return p
+
+
+# ------------------------- OLCUM -------------------------
+def cents(m, t): return 1200 * math.log2(m / t)
+
+def tik_pitch(x, t0, f, win=0.06, nxt=None):
+    a = int((t0 + 0.004) * SR); e = t0 + win
+    if nxt is not None: e = min(e, nxt - 0.004)
+    seg = x[a:int(e * SR)] ; seg = seg * np.hanning(len(seg))
+    N = 1 << 18; S = np.abs(np.fft.rfft(seg, N)); fr = np.fft.rfftfreq(N, 1 / SR)
+    m = (fr > 0.85 * f) & (fr < 1.15 * f); i = np.where(m)[0][np.argmax(S[m])]
+    la, lb, lc = np.log(S[i - 1:i + 2] + 1e-12); dlt = 0.5 * (la - lc) / (la - 2 * lb + lc)
+    return fr[i] + dlt * (fr[1] - fr[0])
+
+def autocorr_f(x, a, b, f):
+    seg = x[int(a * SR):int(b * SR)]; seg = seg - seg.mean()
+    c = np.correlate(seg, seg, "full")[len(seg) - 1:]
+    lo, hi = int(SR / (f * 1.12)), int(SR / (f * 0.89)); i = lo + np.argmax(c[lo:hi])
+    la, lb, lc = c[i - 1], c[i], c[i + 1]; d = 0.5 * (la - lc) / (la - 2 * lb + lc)
+    return SR / (i + d)
+
+def ebur(path, pad=False):
+    af = "apad=whole_dur=1.2,ebur128=peak=true" if pad else "ebur128=peak=true"
+    r = subprocess.run(["ffmpeg", "-nostats", "-i", path, "-af", af, "-f", "null", "-"], capture_output=True, text=True).stderr
+    I = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", r)[-1]); TP = float(re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r)[-1])
+    M = max(float(v) for v in re.findall(r"M:\s*(-?[\d.]+)", r) if float(v) > -100)
+    return I, TP, M
+
+def measure(klasor, ad, meta, rows, dur_lim):
+    p = os.path.join(OUT, klasor, ad + ".wav"); x, sr = sf.read(p); assert sr == SR and x.ndim == 1
+    I, TP, M = ebur(p, pad=(len(x) / SR < 0.6))
+    f0, t = pw.harvest(x.astype(float), SR, f0_floor=80, f0_ceil=1500, frame_period=5.0)
+    tik_t = [m[3] for m in meta if m[0] == "tik"]
+    for kind, n, f, st, d in meta:
+        if kind == "kim":
+            a, b = st + 0.05, st + d - 0.03
+            sel = (t >= a) & (t <= b) & (f0 > 0); v = f0[sel]
+            med = float(np.median(v)); rng = (cents(np.percentile(v, 95), np.percentile(v, 5)))
+            ac = autocorr_f(x, (a + b) / 2 - 0.02, (a + b) / 2 + 0.02, f)
+            rows.append([ad, n, "kim", round(f, 2), round(med, 2), round(cents(med, f), 1), round(ac, 2),
+                         round(cents(ac, f), 1), round(abs(rng), 1)])
+        else:
+            nxt = [q for q in tik_t if q > st + 1e-6]; nx = min(nxt) if nxt else None
+            m = tik_pitch(x, st, f, 0.06, nx)
+            rows.append([ad, n, "tik", round(f, 2), round(m, 2), round(cents(m, f), 1), "", "", ""])
+    d = len(x) / SR; lo, hi = dur_lim
+    X = np.abs(np.fft.rfft(x)) ** 2; fr = np.fft.rfftfreq(len(x), 1 / SR)
+    f8 = 10 * math.log10(X[fr > 8000].sum() / X.sum() + 1e-20); f5 = 10 * math.log10(X[fr > 5000].sum() / X.sum() + 1e-20)
+    cen = float((np.sqrt(X) * fr).sum() / np.sqrt(X).sum())
+    tail = 20 * math.log10(np.sqrt(np.mean(x[-int(0.02 * SR):] ** 2)) + 1e-9)
+    pk = 20 * math.log10(np.abs(x).max()); clip = int((np.abs(x) >= 0.999).sum())
+    jmp = float(np.abs(np.diff(x)).max())
+    ok = (lo <= d <= hi) and x[0] == 0 and x[-1] == 0 and clip == 0
+    return [klasor, ad, round(d, 3), I, TP, M, round(pk, 1), x[0], x[-1], clip, round(jmp, 3), round(tail, 1),
+            round(f5, 1), round(f8, 1), round(cen), ok]
+
+
+def main():
+    rows_p, rows_l = [], []
+    for ad, ev in BILDIRIM.items():
+        y, meta = render_voice(ev); y = calibrate("bildirim", ad, y, LUFS_BILDIRIM); write("bildirim", ad, y)
+        rows_l.append(measure("bildirim", ad, meta, rows_p, (0.8, 1.8)))
+    for ad, ev in MARKA.items():
+        y, meta = render_voice(ev, lufs=LUFS_MARKA); y = calibrate("marka", ad, y, LUFS_MARKA); write("marka", ad, y)
+        rows_l.append(measure("marka", ad, meta, rows_p, (0.8, 2.5)))
+    for ad, (spec, tail) in MIKRO.items():
+        y, meta = render_micro(spec, tail); write("uygulama-ici", ad, y, mp3=True)
+        rows_l.append(measure("uygulama-ici", ad, meta, rows_p, (0.06, 0.25)))
+    with open(os.path.join(OUT, "perde_olcumleri.csv"), "w", newline="") as fh:
+        w = csv.writer(fh); w.writerow(["ses", "nota", "tur", "hedef_hz", "olculen_hz", "cent_farki", "otokorelasyon_hz", "otokor_cent", "perde_araligi_cent"])
+        w.writerows(rows_p)
+    with open(os.path.join(OUT, "olcumler.csv"), "w", newline="") as fh:
+        w = csv.writer(fh); w.writerow(["klasor", "ad", "sure_sn", "LUFS_I", "true_peak_dBTP", "M_maks_LUFS", "tepe_dBFS", "ilk_ornek", "son_ornek", "kirpilma", "maks_sicrama", "kuyruk_dBFS", "f_5k_ustu_dB", "f_8k_ustu_dB", "merkez_hz", "gecti"])
+        w.writerows(rows_l)
+    bad = [r for r in rows_p if abs(r[5]) > 10]
+    print(len(rows_l), "ses;", len(rows_p), "nota;", "10 cent disi:", bad)
+
+if __name__ == "__main__":
+    main()

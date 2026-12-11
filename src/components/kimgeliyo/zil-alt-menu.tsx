@@ -4,7 +4,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { useZilCal } from '@/components/giris/use-kapi-zili';
+import { useTikTik } from '@/components/giris/use-tik-tik';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts } from '@/constants/brand';
 
@@ -51,11 +51,11 @@ const RIGHT: Tab[] = [
 /** Ana ekranın alt menüsü: ortada "Kim Geliyo?" kapı zili (tasarim/buton-v2, seçenek 2). */
 export function ZilAltMenu() {
   const insets = useSafeAreaInsets();
-  const zilCal = useZilCal();
+  const tikTik = useTikTik();
   const [dalga] = useState(() => new Animated.Value(0));
 
   const bas = () => {
-    zilCal();
+    tikTik();
     dalga.setValue(0);
     Animated.timing(dalga, {
       toValue: 1,

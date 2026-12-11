@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kim Geliyo!",
     "slug": "kimgeliyo",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kimgeliyo",
@@ -20,7 +20,7 @@
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 8
+      "versionCode": 9
     },
     "web": {
       "output": "single",
@@ -53,7 +53,17 @@
         {
           "icon": "./assets/images/notification-icon.png",
           "color": "#F2B705",
-          "sounds": ["./assets/sounds/kim_kim_2.wav"]
+          "sounds": [
+            "./assets/sounds/kim_kim_2.wav",
+            "./assets/sounds/davet_geldi.wav",
+            "./assets/sounds/yanit_geliyor.wav",
+            "./assets/sounds/yanit_gelmiyor.wav",
+            "./assets/sounds/hatirlat_1_gun.wav",
+            "./assets/sounds/hatirlat_1_saat.wav",
+            "./assets/sounds/hatirlat_yaklasti.wav",
+            "./assets/sounds/etkinlik_kapandi.wav",
+            "./assets/sounds/yorum_geldi.wav"
+          ]
         }
       ],
       [

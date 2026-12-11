@@ -21,7 +21,41 @@ export const REMINDER_SOUND = 'kim_kim_2.wav';
  * bu yüzden ses değişince kanal kimliği de değişir, eski kanal silinir.
  */
 export const REMINDER_CHANNEL = 'etkinlik-kimkim-2';
-export const OLD_REMINDER_CHANNELS = ['etkinlik', 'etkinlik-kimkim'] as const;
+export const OLD_REMINDER_CHANNELS = ['etkinlik', 'etkinlik-kimkim', 'hatirlatma-v2-1-gun', 'hatirlatma-v2-1-saat', 'hatirlatma-v2-yaklasti'] as const;
+
+/**
+ * Zamanlanmış hatırlatma türleri ve sesleri (docs/ses/ses-sistemi-v2/README.md).
+ * Android kanal sesi sonradan değişmediği için her sesin kendi, sürüm ekli kanalı var ('-v3-'); ses değişirse sürüm artar.
+ * Dosyalar assets/sounds/ altında, app.json'da expo-notifications "sounds" listesinde.
+ */
+export type ReminderKind = 'start' | 'day' | 'hour' | 'soon';
+
+export type ReminderProfile = {
+  /** Bildirim kimliği öneki (etkinlik kimliği eklenir). */
+  idPrefix: string;
+  channel: string;
+  sound: string;
+  /** Başlangıçtan ne kadar önce (ms). */
+  offsetMs: number;
+};
+
+export const REMINDER_PROFILES: Readonly<Record<ReminderKind, ReminderProfile>> = {
+  start: { idPrefix: 'etkinlik-basladi-', channel: REMINDER_CHANNEL, sound: REMINDER_SOUND, offsetMs: 0 },
+  day: { idPrefix: 'etkinlik-1-gun-', channel: 'hatirlatma-v3-1-gun', sound: 'hatirlat_1_gun.wav', offsetMs: 24 * 3_600_000 },
+  hour: { idPrefix: 'etkinlik-1-saat-', channel: 'hatirlatma-v3-1-saat', sound: 'hatirlat_1_saat.wav', offsetMs: 3_600_000 },
+  soon: { idPrefix: 'etkinlik-yaklasti-', channel: 'hatirlatma-v3-yaklasti', sound: 'hatirlat_yaklasti.wav', offsetMs: 10 * 60_000 },
+};
+
+export const REMINDER_KINDS = Object.keys(REMINDER_PROFILES) as ReminderKind[];
+
+/** Ön hatırlatmanın kimliği (başladı bildirimi için reminderId). */
+export const reminderIdFor = (kind: ReminderKind, eventId: string) => `${REMINDER_PROFILES[kind].idPrefix}${eventId}`;
+
+/** Başlangıçtan önce gelen hatırlatmaların metni. */
+export function preReminderContent(kind: Exclude<ReminderKind, 'start'>, ev: Pick<KimGeliyoEvent, 'id' | 'title'>) {
+  const body = { day: 'Etkinliğe 1 gün kaldı.', hour: 'Etkinliğe 1 saat kaldı.', soon: 'Başlamak üzere: 10 dakika kaldı.' }[kind];
+  return { title: `"${ev.title}"`, body, sound: REMINDER_PROFILES[kind].sound, data: { eventId: ev.id } };
+}
 
 /** Bildirim metni. */
 export function startReminderContent(ev: Pick<KimGeliyoEvent, 'id' | 'title'>) {
