@@ -133,10 +133,9 @@ describe('yerel hesap servisi', () => {
     await expect(again.signIn('yeniad', 'admin123')).resolves.toMatchObject({ userId: s.userId });
   });
 
-  it('Google / Apple ile giriş henüz kapalıdır ve oturum açmaz', async () => {
+  it('Google ile giriş henüz kapalıdır ve oturum açmaz', async () => {
     const { service } = makeService();
     expect(await code(service.signInWithProvider('google'))).toBe('not_supported');
-    expect(await code(service.signInWithProvider('apple'))).toBe('not_supported');
     expect(await service.restoreSession()).toBeNull();
   });
 });

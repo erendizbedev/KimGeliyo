@@ -35,3 +35,19 @@ export function normalizeBio(input: string): string {
 export function digitsOnly(input: string): string {
   return input.replace(/\D/g, '');
 }
+
+export type SignUpForm = { fullName: string; username: string; password: string; passwordAgain: string };
+export type SignUpErrors = Partial<Record<keyof SignUpForm, string>>;
+
+/** Kayıt formu alan alan denetimi. Boş nesne = form geçerli. */
+export function validateSignUp(form: SignUpForm): SignUpErrors {
+  const errors: SignUpErrors = {};
+  if (!form.fullName.trim()) errors.fullName = 'Adını yaz.';
+  if (!form.username.trim()) errors.username = 'Kullanıcı adı seç.';
+  else if (!isValidUsername(form.username)) errors.username = USERNAME_RULE_MESSAGE;
+  if (form.password.length < MIN_PASSWORD_LENGTH) errors.password = 'Şifre en az 8 karakter olmalı.';
+  else if (form.password.length > MAX_PASSWORD_LENGTH) errors.password = `Şifre en fazla ${MAX_PASSWORD_LENGTH} karakter olabilir.`;
+  if (!form.passwordAgain) errors.passwordAgain = 'Şifreni tekrar yaz.';
+  else if (form.passwordAgain !== form.password) errors.passwordAgain = 'Şifreler aynı değil.';
+  return errors;
+}
