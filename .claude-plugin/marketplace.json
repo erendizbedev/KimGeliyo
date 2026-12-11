@@ -1,0 +1,18 @@
+{
+  "name": "kimgeliyo-plugins",
+  "description": "KimGeliyo deposunun Claude Code eklentileri",
+  "owner": {
+    "name": "erendizbedev"
+  },
+  "plugins": [
+    {
+      "name": "earshot",
+      "description": "Hear what Claude Code is doing. A distinct sound for every event, and the closing message, tool calls, failures and permission prompts spoken through your screen reader.",
+      "source": {
+        "source": "github",
+        "repo": "OlegTheSnowman/earshot",
+        "sha": "fa158b530993a99b6a382485e986a83da21f818f"
+      }
+    }
+  ]
+}
