@@ -7,6 +7,14 @@
     "icon": "./assets/images/icon.png",
     "scheme": "kimgeliyo",
     "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.kimgeliyo.app",
+      "buildNumber": "10",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#0B0B0B",

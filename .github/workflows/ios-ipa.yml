@@ -1,0 +1,83 @@
+name: iOS IPA (imzasız)
+
+# Apple Developer hesabı olmadan derlenen İMZASIZ .ipa.
+# iPhone'a kurmak için AltStore / Sideloadly gibi bir araçla kendi Apple kimliğinle imzalaman gerekir.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - ".github/workflows/ios-ipa.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Xcode sürümü
+        run: xcodebuild -version
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: iOS projesini üret (expo prebuild)
+        run: npx expo prebuild --platform ios --clean
+        env:
+          CI: 1
+
+      - name: Derle (Release, imzasız)
+        run: |
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          echo "Çalışma alanı: $WS / şema: $SCHEME"
+          set -o pipefail
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 200
+
+      - name: IPA paketle
+        id: ipa
+        run: |
+          APP=$(ls -d build/Build/Products/Release-iphoneos/*.app | head -1)
+          echo "Uygulama: $APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          SAFE_BRANCH=$(echo "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" | tr '/' '-')
+          NAME="KimGeliyo-ios-imzasiz-${SAFE_BRANCH}-${GITHUB_RUN_NUMBER}.ipa"
+          zip -qry "$NAME" Payload
+          ls -lh "$NAME"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "tag=ipa-${SAFE_BRANCH}-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kimgeliyo-ipa
+          path: ${{ steps.ipa.outputs.name }}
+          if-no-files-found: error
+
+      - name: GitHub Release oluştur
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.ipa.outputs.tag }}" "${{ steps.ipa.outputs.name }}" \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Kim Geliyo! iOS (imzasız) – $GITHUB_REF_NAME #$GITHUB_RUN_NUMBER" \
+            --notes "İmzasız iOS paketi. Kurulum için AltStore/Sideloadly ile kendi Apple kimliğinle imzala. Commit: $GITHUB_SHA"
