@@ -44,3 +44,8 @@ example
 
 .env
 !.env.example
+
+# api (Cloudflare Worker)
+api/node_modules/
+api/.wrangler/
+api/.dev.vars
