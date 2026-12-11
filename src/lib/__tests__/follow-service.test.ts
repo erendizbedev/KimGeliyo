@@ -67,6 +67,8 @@ describe('profil gizliliği', () => {
     await s.setPrivacy('u1', 'private');
     expect(await s.getPrivacy('u1')).toBe('private');
     expect(await s.getPrivacy('u2')).toBe('public');
+    await s.setPrivacy('u1', 'followers');
+    expect(await s.getPrivacy('u1')).toBe('followers');
     await s.setPrivacy('u1', 'public');
     expect(await s.getPrivacy('u1')).toBe('public');
   });
@@ -75,6 +77,12 @@ describe('profil gizliliği', () => {
     expect(canSeeProfileDetails('a', 'b', 'public')).toBe(true);
     expect(canSeeProfileDetails('a', 'b', 'private')).toBe(false);
     expect(canSeeProfileDetails('b', 'b', 'private')).toBe(true);
+    // Takipçiler: yalnızca takip eden görür; gizli profili takip etmek açmaz.
+    expect(canSeeProfileDetails('a', 'b', 'followers', true)).toBe(true);
+    expect(canSeeProfileDetails('a', 'b', 'followers', false)).toBe(false);
+    expect(canSeeProfileDetails('a', 'b', 'followers')).toBe(false);
+    expect(canSeeProfileDetails('b', 'b', 'followers')).toBe(true);
+    expect(canSeeProfileDetails('a', 'b', 'private', true)).toBe(false);
   });
 
   it('demo: her 5. kişi gizli, diğerleri açık', () => {

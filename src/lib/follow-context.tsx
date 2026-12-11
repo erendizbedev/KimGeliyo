@@ -100,7 +100,7 @@ export function FollowProvider({ children }: PropsWithChildren) {
           iFollow,
           followsMe,
           privacy,
-          canSeeDetails: canSeeProfileDetails(userId ?? '', targetId, privacy),
+          canSeeDetails: canSeeProfileDetails(userId ?? '', targetId, privacy, iFollow),
           counts: personCounts(targetId, iFollow, followsMe),
           bio: meta?.bio ?? null,
         };
