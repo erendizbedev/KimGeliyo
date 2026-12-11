@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>KimGeliyo? - Telefonumla giriş yap</title>
+<style>
+@font-face{font-family:"Anton";src:url("fonts/Anton.ttf")}
+:root{--y:#F2B705;--y2:#D99A00;--k:#0B0B0B;--w:#FFF8E6;--m:#BDB6A6;--d1:#191919;--d2:#1C1C1C}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:390px;height:844px;overflow:hidden;background:var(--k);font-family:Inter,sans-serif}
+.screen{position:relative;width:390px;height:844px;overflow:hidden;background:var(--k)}
+.back{position:absolute;left:20px;top:28px;width:48px;height:48px;border-radius:14px;background:var(--d1);color:var(--w);display:flex;align-items:center;justify-content:center;border:0}
+/* mini door, same language as the login artwork */
+.door{position:absolute;right:30px;top:20px;width:70px;height:108px}
+.door .fr{position:absolute;left:0;top:0;width:58px;height:96px;border:5px solid var(--d2);border-bottom:none}
+.door .lt{position:absolute;inset:0;background:var(--y);clip-path:polygon(5px 5px,38px 5px,38px 96px,50px 108px,-6px 108px,5px 96px);-webkit-mask-image:linear-gradient(#000 0,#000 96px,rgba(0,0,0,0) 108px)}
+.door .pn{position:absolute;inset:0;background:var(--d1);clip-path:polygon(38px 10px,53px 5px,53px 96px,38px 92px)}
+.door .bl{position:absolute;left:62px;top:46px;width:7px;height:12px;border-radius:2px;background:var(--d2)}
+.door .bl:after{content:"";position:absolute;left:1.5px;top:4px;width:4px;height:4px;border-radius:50%;background:var(--y)}
+h1{position:absolute;left:24px;top:140px;font-family:Anton;font-weight:400;font-size:56px;line-height:1.12;color:var(--w);letter-spacing:.2px}
+h1 em{font-style:normal;color:var(--y)}
+.sub{position:absolute;left:24px;right:24px;top:284px;font-size:16px;line-height:1.45;color:var(--m)}
+.lbl{position:absolute;left:24px;top:350px;font-size:13px;font-weight:600;color:var(--m);letter-spacing:.2px}
+.field{position:absolute;left:24px;right:24px;top:374px;height:64px;border-radius:16px;background:var(--d1);border:2px solid var(--y);display:flex;align-items:center}
+.cc{display:flex;align-items:center;gap:6px;height:100%;padding:0 14px 0 16px;border-right:1px solid #2E2E2E;color:var(--w);font-size:18px;font-weight:600}
+.cc svg{color:var(--m)}
+.num{padding-left:14px;font-size:20px;font-weight:600;color:var(--w);letter-spacing:.6px;display:flex;align-items:center}
+.caret{display:inline-block;width:2px;height:24px;background:var(--y);margin-left:3px}
+.ph{color:#6E6A60}
+.hint{position:absolute;left:24px;right:24px;top:452px;font-size:13px;line-height:1.45;color:var(--m);display:flex;gap:8px;align-items:flex-start}
+.hint svg{flex:none;margin-top:1px;color:var(--y)}
+.ui{position:absolute;left:24px;right:24px;bottom:26px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;height:56px;border-radius:16px;font-weight:600;font-size:17px;width:100%;border:0;font-family:inherit;background:var(--y);color:var(--k)}
+.alt{margin-top:8px;height:48px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;color:var(--m)}
+.alt b{font-weight:600;color:var(--y);margin-left:6px}
+.terms{margin-top:6px;text-align:center;font-size:12px;line-height:1.5;color:#8E887B}
+.terms span{color:var(--m);text-decoration:underline;text-underline-offset:2px}
+</style></head><body>
+<div class="screen">
+  <button class="back" aria-label="Geri"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg></button>
+  <div class="door" aria-hidden="true"><div class="fr"></div><div class="lt"></div><div class="pn"></div><div class="bl"></div></div>
+  <h1>TELEFONUMLA<br><em>GİRİŞ YAP</em></h1>
+  <p class="sub">Numarana 6 haneli bir doğrulama kodu göndereceğiz.</p>
+  <div class="lbl">Telefon numarası</div>
+  <div class="field">
+    <div class="cc">TR +90<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+    <div class="num">532 418 07<span class="caret"></span></div>
+  </div>
+  <div class="hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Numaran profilinde görünmez, sadece giriş için kullanılır.</div>
+  <div class="ui">
+    <button class="btn">Kod gönder<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
+    <div class="alt">Hesabın yok mu?<b>Hesap oluştur</b></div>
+    <p class="terms">Devam ederek <span>Kullanım Koşulları</span>'nı kabul etmiş olursun.</p>
+  </div>
+</div>
+<script>document.fonts.ready.then(()=>{window.__ready=true;});</script>
+</body></html>

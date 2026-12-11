@@ -1,0 +1,191 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Anton;src:url(fonts/Anton.ttf)}
+@font-face{font-family:Govde;src:url(fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Govde;src:url(fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Govde;src:url(fonts/Inter-SemiBold.otf);font-weight:600}
+:root{--y:#F2B705;--k:#0B0B0B;--k2:#161616;--k3:#232323;--t:#EFE9DA;--t2:#B9B2A2;--line:#2C2C2C}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#333;display:flex;gap:40px;padding:40px;flex-wrap:wrap;font-family:Govde,sans-serif;color:var(--t)}
+.screen{position:relative;width:390px;height:844px;overflow:hidden;background:var(--k)}
+.status{height:36px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font:600 13px Govde;color:var(--t)}
+.bar{height:64px;display:flex;align-items:center;padding:0 8px;gap:4px}
+.ib{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--t)}
+.bar .title{font-family:Anton;font-size:26px;letter-spacing:.3px;margin-left:6px}
+.bar .title b{color:var(--y);font-weight:400}
+.bar .sp{flex:1}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--y);color:var(--k);font:600 15px Govde;display:flex;align-items:center;justify-content:center}
+.wrap{padding:8px 20px 0}
+h1{font-family:Anton;font-weight:400;font-size:40px;line-height:1.05;letter-spacing:.3px}
+h1 b{color:var(--y);font-weight:400}
+h2{font-family:Anton;font-weight:400;font-size:22px;letter-spacing:.4px;margin:26px 0 12px}
+p,.body{font-size:16px;line-height:1.55;color:var(--t2)}
+.lead{font-size:17px;line-height:1.6;color:var(--t);margin-top:12px}
+.card{background:var(--k2);border:1px solid var(--line);border-radius:20px;padding:18px}
+.label{font:600 12px Govde;letter-spacing:1.2px;text-transform:uppercase;color:var(--y)}
+.cd{display:flex;gap:10px;margin-top:14px}
+.cd div{flex:1;background:var(--k);border-radius:14px;padding:10px 0;text-align:center}
+.cd strong{display:block;font-family:Anton;font-weight:400;font-size:30px;color:var(--y)}
+.cd span{font-size:12px;color:var(--t2)}
+.row{display:flex;align-items:center;gap:14px;min-height:72px;border-bottom:1px solid var(--line)}
+.row .ic{width:44px;height:44px;border-radius:12px;background:var(--k3);display:flex;align-items:center;justify-content:center;flex:none}
+.row .tx{flex:1}
+.row .tx div:first-child{font:500 16px Govde;color:var(--t)}
+.row .tx div:last-child{font-size:14px;color:var(--t2);margin-top:2px}
+.pill{font:600 13px Govde;padding:6px 10px;border-radius:999px}
+.ok{background:rgba(242,183,5,.16);color:var(--y)}
+.no{background:#2A2A2A;color:var(--t2)}
+.fab{position:absolute;left:20px;right:20px;bottom:30px;height:58px;border-radius:18px;background:var(--y);color:var(--k);font:600 17px Govde;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+/* drawer */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+.drawer{position:absolute;left:0;top:0;bottom:0;width:312px;background:#121212;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.dh{padding:52px 22px 22px;border-bottom:1px solid var(--line)}
+.dh img{height:46px;display:block}
+.me{display:flex;align-items:center;gap:12px;margin-top:22px}
+.me .avatar{width:48px;height:48px;font-size:19px}
+.me div div:first-child{font:600 16px Govde}
+.me div div:last-child{font-size:14px;color:var(--t2)}
+.nav{padding:14px 12px;display:flex;flex-direction:column;gap:6px}
+.ni{height:60px;border-radius:16px;display:flex;align-items:center;gap:16px;padding:0 16px;font-family:Anton;font-size:22px;letter-spacing:.5px;color:var(--t)}
+.ni.on{background:var(--y);color:var(--k)}
+.ni .sub{margin-left:auto;font:600 13px Govde;color:var(--y);background:rgba(242,183,5,.14);padding:4px 9px;border-radius:999px}
+.df{margin-top:auto;padding:18px 22px 30px;border-top:1px solid var(--line);font-size:14px;color:var(--t2);display:flex;justify-content:space-between}
+.main-dim{filter:saturate(.8)}
+/* steps */
+.step{display:flex;gap:16px;padding:14px 0}
+.num{width:44px;height:44px;border-radius:50%;background:var(--y);color:var(--k);font-family:Anton;font-size:22px;display:flex;align-items:center;justify-content:center;flex:none}
+.step h3{font:600 17px Govde;color:var(--t);margin-bottom:4px}
+.step p{font-size:15px}
+/* score */
+.score{display:flex;align-items:center;gap:20px;margin-top:20px}
+.ring{width:132px;height:132px;border-radius:50%;background:conic-gradient(var(--y) 0 78%,var(--k3) 0);display:flex;align-items:center;justify-content:center;flex:none}
+.ring div{width:108px;height:108px;border-radius:50%;background:var(--k);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring strong{font-family:Anton;font-weight:400;font-size:42px;color:var(--y);line-height:1}
+.ring span{font-size:12px;color:var(--t2);margin-top:4px}
+.pt{display:flex;justify-content:space-between;align-items:center;min-height:56px;border-bottom:1px solid var(--line);font-size:16px;color:var(--t)}
+.pt b{font:600 16px Govde}
+.plus{color:var(--y)}.minus{color:#FF8A7A}
+/* faq */
+.q{border-bottom:1px solid var(--line)}
+.qh{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px;font:500 17px Govde;color:var(--t)}
+.qa{padding:0 0 18px;font-size:16px;line-height:1.6;color:var(--t2)}
+.chev{flex:none;color:var(--y)}
+.help{margin-top:22px;display:flex;align-items:center;justify-content:space-between}
+.ghost{height:52px;padding:0 18px;border-radius:14px;border:2px solid #3A3A3A;display:flex;align-items:center;font:600 15px Govde;color:var(--t)}
+</style></head><body>
+
+<!-- SVG ikonlar -->
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></symbol>
+ <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+ <symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></symbol>
+ <symbol id="door" viewBox="0 0 24 24"><path d="M6 21V4h12v17M3 21h18M14 12.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
+ <symbol id="star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></symbol>
+ <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.1-1.5 2.2M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+ <symbol id="cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+ <symbol id="up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+</svg>
+
+<!-- 1 ANA EKRAN, MENÜ KAPALI -->
+<div class="screen" id="s1">
+ <div class="status"><span>21:04</span><span>●●● 82%</span></div>
+ <div class="bar">
+  <div class="ib"><svg width="26" height="26"><use href="#menu"/></svg></div>
+  <div class="title">KimGeliyo<b>?</b></div><div class="sp"></div>
+  <div class="ib"><svg width="24" height="24"><use href="#bell"/></svg></div>
+ </div>
+ <div class="wrap">
+  <h1>Merhaba Fambo,<br><b>kim geliyor</b> bakalım.</h1>
+  <div class="card" style="margin-top:20px">
+   <div class="label">Yaklaşan buluşma</div>
+   <div style="font:600 19px Govde;color:var(--t);margin-top:8px">Cumartesi akşam yemeği</div>
+   <div class="body" style="font-size:14px;margin-top:2px">Ayşe'lerde · 13 Aralık, 19:30</div>
+   <div class="cd"><div><strong>06</strong><span>gün</span></div><div><strong>21</strong><span>saat</span></div><div><strong>34</strong><span>dakika</span></div></div>
+  </div>
+  <h2>Davetlerin</h2>
+  <div class="row"><div class="ic" style="color:var(--y)"><svg width="22" height="22"><use href="#door"/></svg></div><div class="tx"><div>Pazar kahvaltısı</div><div>Mert · 8 kişi davetli</div></div><span class="pill ok">5 geliyor</span></div>
+  <div class="row"><div class="ic" style="color:var(--y)"><svg width="22" height="22"><use href="#cal"/></svg></div><div class="tx"><div>Doğum günü sürprizi</div><div>Zeynep · 21 Aralık</div></div><span class="pill no">Yanıt bekliyor</span></div>
+ </div>
+ <div class="fab"><svg width="22" height="22"><use href="#plus"/></svg>Organizasyon oluştur</div>
+</div>
+
+<!-- 2 MENÜ AÇIK -->
+<div class="screen" id="s2">
+ <div class="main-dim" style="position:absolute;inset:0">
+  <div class="status"><span>21:04</span><span>●●● 82%</span></div>
+  <div class="bar"><div class="ib"></div><div class="sp"></div><div class="ib"><svg width="24" height="24"><use href="#bell"/></svg></div></div>
+  <div class="wrap"><h1>Merhaba Fambo,<br><b>kim geliyor</b> bakalım.</h1>
+  <div class="card" style="margin-top:20px;height:170px"></div></div>
+  <div class="fab"></div>
+ </div>
+ <div class="scrim"></div>
+ <div class="drawer">
+  <div class="dh">
+   <img src="logo-horizontal-transparent.svg">
+   <div class="me"><div class="avatar">F</div><div><div>Fambo</div><div>@fambo · Profilini gör</div></div></div>
+  </div>
+  <div class="nav">
+   <div class="ni on"><svg width="24" height="24"><use href="#door"/></svg>KimGeliyo?</div>
+   <div class="ni"><svg width="24" height="24" style="color:var(--y)"><use href="#star"/></svg>Sosyal Puan<span class="sub">780</span></div>
+   <div class="ni"><svg width="24" height="24" style="color:var(--y)"><use href="#help"/></svg>S.s.s</div>
+  </div>
+  <div class="df"><span>Çıkış yap</span><span>v0.1</span></div>
+ </div>
+</div>
+
+<!-- 3 KİMGELİYO? SAYFASI -->
+<div class="screen" id="s3">
+ <div class="status"><span>21:04</span><span>●●● 82%</span></div>
+ <div class="bar"><div class="ib"><svg width="26" height="26"><use href="#menu"/></svg></div><div class="title">KimGeliyo<b>?</b></div></div>
+ <div class="wrap">
+  <h1>Kapıyı aç,<br><b>kim geliyor gör.</b></h1>
+  <p class="lead">Buluşma, davet ve ev misafirliklerini tek yerden kur. Kimin geleceğini, kimin gelemeyeceğini anında gör.</p>
+  <h2>Nasıl çalışır?</h2>
+  <div class="step"><div class="num">1</div><div><h3>Organizasyonu oluştur</h3><p>Adını ve amacını yaz: yemek, kahvaltı, misafirlik.</p></div></div>
+  <div class="step"><div class="num">2</div><div><h3>Davetlileri seç</h3><p>Takipleştiğin kişilerden seç, linki WhatsApp ile de paylaş.</p></div></div>
+  <div class="step"><div class="num">3</div><div><h3>Yanıtları gör</h3><p>"Evet, geliyorum" ya da mazeretiyle "Katılamıyorum".</p></div></div>
+  <div class="step"><div class="num">4</div><div><h3>Geri sayım başlasın</h3><p>Gelenlerin profilinde sayaç döner, günü gelince hatırlatma gider.</p></div></div>
+ </div>
+</div>
+
+<!-- 4 SOSYAL PUAN -->
+<div class="screen" id="s4">
+ <div class="status"><span>21:04</span><span>●●● 82%</span></div>
+ <div class="bar"><div class="ib"><svg width="26" height="26"><use href="#menu"/></svg></div><div class="title">Sosyal Puan</div></div>
+ <div class="wrap">
+  <div class="score">
+   <div class="ring"><div><strong>780</strong><span>/ 1000</span></div></div>
+   <div><div class="label">Seviye</div><div style="font-family:Anton;font-size:30px;margin-top:4px">SÖZÜNÜN ERİ</div><p style="font-size:14px;margin-top:4px">Sonraki seviyeye 220 puan.</p></div>
+  </div>
+  <p class="lead" style="margin-top:22px">Sözünü tuttukça puanın artar. Davet edenler, gelecek kişinin güvenilir olduğunu bilir.</p>
+  <h2>Puan nasıl kazanılır?</h2>
+  <div class="pt"><span>Davete zamanında yanıt</span><b class="plus">+5</b></div>
+  <div class="pt"><span>"Geliyorum" deyip gelmek</span><b class="plus">+15</b></div>
+  <div class="pt"><span>Organizasyon düzenlemek</span><b class="plus">+20</b></div>
+  <div class="pt"><span>Mazeretini önceden bildirmek</span><b class="plus">+2</b></div>
+  <div class="pt"><span>Son dakika iptal</span><b class="minus">−10</b></div>
+ </div>
+</div>
+
+<!-- 5 S.S.S -->
+<div class="screen" id="s5">
+ <div class="status"><span>21:04</span><span>●●● 82%</span></div>
+ <div class="bar"><div class="ib"><svg width="26" height="26"><use href="#menu"/></svg></div><div class="title">S.s.s</div></div>
+ <div class="wrap">
+  <h1>Sık sorulan<br><b>sorular</b></h1>
+  <div style="margin-top:14px">
+   <div class="q"><div class="qh">Davet linki nasıl çalışır?<svg class="chev" width="24" height="24"><use href="#up"/></svg></div>
+    <div class="qa">Davet senin adınla gelir. Kişi linke dokunur, "Evet, geliyorum" ya da "Katılamıyorum" seçer. Uygulaması olmayan da yanıt verebilir.</div></div>
+   <div class="q"><div class="qh">Katılamıyorsam ne olur?<svg class="chev" width="24" height="24"><use href="#down"/></svg></div></div>
+   <div class="q"><div class="qh">Hatırlatma ne zaman gider?<svg class="chev" width="24" height="24"><use href="#down"/></svg></div></div>
+   <div class="q"><div class="qh">Geri sayım nerede görünür?<svg class="chev" width="24" height="24"><use href="#down"/></svg></div></div>
+   <div class="q"><div class="qh">Sosyal Puanı kimler görür?<svg class="chev" width="24" height="24"><use href="#down"/></svg></div></div>
+   <div class="q"><div class="qh">Geçmiş buluşmalarım nerede?<svg class="chev" width="24" height="24"><use href="#down"/></svg></div></div>
+  </div>
+  <div class="help"><p style="font-size:15px">Cevabını bulamadın mı?</p><div class="ghost">Bize yaz</div></div>
+ </div>
+</div>
+</body></html>

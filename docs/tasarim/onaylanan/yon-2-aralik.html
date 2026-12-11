@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"Anton";src:url("fonts/Anton.ttf")}
+:root{--y:#F2B705;--y2:#D99A00;--k:#0B0B0B;--w:#FFF8E6}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:390px;height:844px;overflow:hidden;background:var(--k)}
+.screen{position:relative;width:390px;height:844px;overflow:hidden;background:var(--k)}
+/* door geometry: opening x 112..278, y 104..520 ; gap (lit) 112..218 */
+.frame{position:absolute;left:60px;top:82px;width:270px;height:458px;border:10px solid #1C1C1C;border-bottom:none}
+.bell{position:absolute;left:346px;top:300px;width:18px;height:30px;border-radius:5px;background:#1C1C1C}.bell:after{content:"";position:absolute;left:4px;top:10px;width:10px;height:10px;border-radius:50%;background:var(--y)}
+.light{position:absolute;inset:0;background:var(--y);clip-path:polygon(70px 92px,258px 92px,258px 540px,318px 636px,14px 636px,70px 540px);-webkit-mask-image:linear-gradient(#000 0,#000 540px,rgba(0,0,0,0) 636px)}
+.panel{position:absolute;inset:0;background:#191919;clip-path:polygon(258px 114px,320px 92px,320px 540px,258px 520px)}
+.knob{position:absolute;left:266px;top:322px;width:9px;height:9px;border-radius:50%;background:var(--y2)}
+.txt{position:absolute;inset:0;font-family:Anton;line-height:.86;text-transform:none;}
+.txt .l{position:absolute;white-space:nowrap}
+.y{color:var(--y)}
+.b{color:var(--k);clip-path:polygon(70px 92px,258px 92px,258px 540px,70px 540px)}
+.l1{left:74px;top:124px;font-size:126px}
+.l2{left:82px;top:246px;font-size:134px}
+.l3{left:28px;top:368px;font-size:172px}
+.ui{position:absolute;left:24px;right:24px;bottom:34px;font-family:Inter,sans-serif}
+.btn{display:flex;align-items:center;justify-content:center;height:56px;border-radius:16px;font-weight:700;font-size:17px}
+.p{background:var(--y);color:var(--k)}
+.s{margin-top:12px;border:2px solid #3A3A3A;color:var(--w)}
+.ph{margin-top:20px;text-align:center;font-size:14px;font-weight:500;color:#BDB6A6;display:flex;justify-content:center;gap:8px;align-items:center}
+</style></head><body>
+<div class="screen">
+  <div class="frame"></div>
+  <div class="light"></div>
+  <div class="panel"></div><div class="bell"></div>
+  <div class="txt y" id="t">
+    <div class="l l1">KİM</div><div class="l l2">GEL<span style="margin-left:9px">İ</span></div><div class="l l3">YO?</div>
+  </div>
+  <div class="ui">
+    <div class="btn p">Giriş yap</div>
+    <div class="btn s">Hesap oluştur</div>
+    <div class="ph"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Telefon numaranla devam et</div>
+  </div>
+</div>
+<script>
+document.fonts.ready.then(()=>{const t=document.getElementById('t');const c=t.cloneNode(true);c.className='txt b';c.id='';t.after(c);window.__ready=true;});
+</script>
+</body></html>
