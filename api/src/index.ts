@@ -1,11 +1,21 @@
 import { Hono } from 'hono';
 
-export type Env = {
-  DB: D1Database;
-};
+import { authRoutes, type Env } from './auth';
 
-export const app = new Hono<{ Bindings: Env }>();
+export type { Env } from './auth';
 
-app.get('/health', (c) => c.json({ ok: true, service: 'kimgeliyo-api' }));
+export function createApp(now: () => number = Date.now) {
+  const app = new Hono<{ Bindings: Env }>();
+  app.get('/health', (c) => c.json({ ok: true, service: 'kimgeliyo-api' }));
+  app.route('/auth', authRoutes(now));
+  app.notFound((c) => c.json({ error: 'not_found' }, 404));
+  app.onError((err, c) => {
+    console.error(err);
+    return c.json({ error: 'server_error' }, 500);
+  });
+  return app;
+}
+
+export const app = createApp();
 
 export default app;

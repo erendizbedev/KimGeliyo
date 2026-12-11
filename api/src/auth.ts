@@ -1,0 +1,271 @@
+import { Hono, type Context } from 'hono';
+
+import { hashPassword, iterationsFrom, needsRehash, newToken, tokenId, verifyPassword } from './password';
+import { clearAttempts, hitWindow, recordFailure, remainingLock } from './throttle';
+import {
+  BIO_MAX,
+  isValidBirthDate,
+  isValidUsername,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  NAME_MAX,
+  normalizeBio,
+  normalizeUsername,
+  UUID_RE,
+} from './validation';
+
+export type Env = {
+  DB: D1Database;
+  /** İsteğe bağlı: şifre karması tur sayısı (10.000–100.000). */
+  PBKDF2_ITERATIONS?: string;
+};
+
+/** Oturum süresi: 90 gün; kalan süre 30 günün altına inince kullanımda uzatılır. */
+export const SESSION_TTL_MS = 90 * 24 * 60 * 60_000;
+const SESSION_RENEW_MS = 30 * 24 * 60 * 60_000;
+/** Kullanıcı adı başına serbest hatalı giriş; IP başına daha geniş. */
+export const USER_FREE_FAILS = 5;
+export const IP_FREE_FAILS = 30;
+/** Bir IP'den saatte en çok bu kadar yeni hesap. */
+export const SIGNUP_PER_HOUR = 10;
+
+type UserRow = {
+  id: string;
+  username: string;
+  password_hash: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  bio: string | null;
+  birth_date: string | null;
+};
+
+export type Profile = {
+  id: string;
+  full_name: string | null;
+  username: string | null;
+  avatar_url: string | null;
+  bio: string | null;
+  birth_date: string | null;
+};
+
+type Ctx = Context<{ Bindings: Env }>;
+
+function toProfile(u: UserRow): Profile {
+  return {
+    id: u.id,
+    full_name: u.display_name,
+    username: u.username,
+    avatar_url: u.avatar_url,
+    bio: u.bio,
+    birth_date: u.birth_date,
+  };
+}
+
+function fail(c: Ctx, status: 400 | 401 | 404 | 409 | 429, error: string, retryAfterMs?: number) {
+  if (retryAfterMs) c.header('Retry-After', String(Math.ceil(retryAfterMs / 1000)));
+  return c.json(retryAfterMs ? { error, retryAfterMs } : { error }, status);
+}
+
+async function body(c: Ctx): Promise<Record<string, unknown>> {
+  try {
+    const b: unknown = await c.req.json();
+    return b && typeof b === 'object' && !Array.isArray(b) ? (b as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+const clientIp = (c: Ctx) => c.req.header('CF-Connecting-IP') ?? 'bilinmiyor';
+
+async function startSession(db: D1Database, userId: string, now: number) {
+  const token = newToken();
+  await db
+    .prepare('INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+    .bind(await tokenId(token), userId, now, now + SESSION_TTL_MS)
+    .run();
+  return token;
+}
+
+/** Authorization: Bearer <anahtar> → kullanıcı; geçersizse null. */
+async function currentUser(c: Ctx, now: number): Promise<{ user: UserRow; sid: string } | null> {
+  const m = /^Bearer\s+([A-Za-z0-9_-]{20,100})$/.exec(c.req.header('Authorization') ?? '');
+  if (!m) return null;
+  const sid = await tokenId(m[1]);
+  const row = await c.env.DB
+    .prepare(
+      `SELECT u.id, u.username, u.password_hash, u.display_name, u.avatar_url, u.bio, u.birth_date, s.expires_at
+       FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`,
+    )
+    .bind(sid)
+    .first<UserRow & { expires_at: number }>();
+  if (!row) return null;
+  if (row.expires_at <= now) {
+    await c.env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(sid).run();
+    return null;
+  }
+  if (row.expires_at - now < SESSION_RENEW_MS) {
+    await c.env.DB.prepare('UPDATE sessions SET expires_at = ? WHERE id = ?').bind(now + SESSION_TTL_MS, sid).run();
+  }
+  const { expires_at: _, ...user } = row;
+  return { user, sid };
+}
+
+type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
+
+function checkName(v: unknown): Checked<string> {
+  const name = str(v).trim();
+  if (!name || name.length > NAME_MAX) return { ok: false, error: 'missing_name' };
+  return { ok: true, value: name };
+}
+
+function checkBirth(v: unknown, now: number): Checked<string | null> {
+  if (v === null || v === undefined || v === '') return { ok: true, value: null };
+  if (!isValidBirthDate(v, now)) return { ok: false, error: 'invalid_birth_date' };
+  return { ok: true, value: v };
+}
+
+function checkBio(v: unknown): Checked<string | null> {
+  const bio = normalizeBio(str(v));
+  if (bio.length > BIO_MAX) return { ok: false, error: 'bio_too_long' };
+  return { ok: true, value: bio || null };
+}
+
+export function authRoutes(now: () => number = Date.now) {
+  const r = new Hono<{ Bindings: Env }>();
+
+  r.post('/signup', async (c) => {
+    const t = now();
+    const b = await body(c);
+    const name = checkName(b.fullName);
+    if (!name.ok) return fail(c, 400, name.error);
+    const username = normalizeUsername(str(b.username));
+    if (!isValidUsername(username)) return fail(c, 400, 'invalid_username');
+    const password = str(b.password);
+    if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) return fail(c, 400, 'weak_password');
+    const birth = checkBirth(b.birthDate, t);
+    if (!birth.ok) return fail(c, 400, birth.error);
+    const bio = checkBio(b.bio);
+    if (!bio.ok) return fail(c, 400, bio.error);
+
+    const db = c.env.DB;
+    const wait = await hitWindow(db, `signup:ip:${clientIp(c)}`, t, SIGNUP_PER_HOUR, 60 * 60_000);
+    if (wait > 0) return fail(c, 429, 'too_many_attempts', wait);
+    if (await db.prepare('SELECT 1 FROM users WHERE username = ?').bind(username).first()) {
+      return fail(c, 409, 'username_taken');
+    }
+
+    // Telefondaki eski hesap sunucuya taşınırken kimliği korunur (yerel veriler bağlı kalsın).
+    let id = crypto.randomUUID();
+    const legacy = str(b.legacyId).toLowerCase();
+    if (UUID_RE.test(legacy) && !(await db.prepare('SELECT 1 FROM users WHERE id = ?').bind(legacy).first())) id = legacy;
+
+    const hash = await hashPassword(password, iterationsFrom(c.env.PBKDF2_ITERATIONS));
+    try {
+      await db
+        .prepare(
+          `INSERT INTO users (id, username, password_hash, display_name, avatar_url, created_at, bio, birth_date)
+           VALUES (?, ?, ?, ?, NULL, ?, ?, ?)`,
+        )
+        .bind(id, username, hash, name.value, t, bio.value, birth.value)
+        .run();
+    } catch (e) {
+      // Aynı anda iki kayıt: benzersizlik kuralı yakalar.
+      if (String(e).includes('UNIQUE')) return fail(c, 409, 'username_taken');
+      throw e;
+    }
+    const token = await startSession(db, id, t);
+    const user: UserRow = { id, username, password_hash: hash, display_name: name.value, avatar_url: null, bio: bio.value, birth_date: birth.value };
+    return c.json({ token, user: toProfile(user) }, 201);
+  });
+
+  r.post('/signin', async (c) => {
+    const t = now();
+    const b = await body(c);
+    const username = normalizeUsername(str(b.username));
+    const password = str(b.password);
+    const db = c.env.DB;
+    const userKey = `login:u:${username}`;
+    const ipKey = `login:ip:${clientIp(c)}`;
+    const wait = Math.max(await remainingLock(db, userKey, t), await remainingLock(db, ipKey, t));
+    if (wait > 0) return fail(c, 429, 'too_many_attempts', wait);
+
+    const user = username
+      ? await db
+          .prepare('SELECT id, username, password_hash, display_name, avatar_url, bio, birth_date FROM users WHERE username = ?')
+          .bind(username)
+          .first<UserRow>()
+      : null;
+    const ok = password.length > 0 && password.length <= MAX_PASSWORD_LENGTH && (await verifyPassword(password.slice(0, MAX_PASSWORD_LENGTH), user?.password_hash ?? null));
+    if (!user || !ok) {
+      await recordFailure(db, userKey, t, USER_FREE_FAILS);
+      await recordFailure(db, ipKey, t, IP_FREE_FAILS);
+      return fail(c, 401, 'invalid_credentials');
+    }
+    await clearAttempts(db, userKey);
+    const iterations = iterationsFrom(c.env.PBKDF2_ITERATIONS);
+    if (needsRehash(user.password_hash, iterations)) {
+      await db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(await hashPassword(password, iterations), user.id).run();
+    }
+    // Süresi dolmuş oturumları temizle.
+    await db.prepare('DELETE FROM sessions WHERE user_id = ? AND expires_at <= ?').bind(user.id, t).run();
+    const token = await startSession(db, user.id, t);
+    return c.json({ token, user: toProfile(user) });
+  });
+
+  r.get('/me', async (c) => {
+    const cur = await currentUser(c, now());
+    if (!cur) return fail(c, 401, 'not_signed_in');
+    return c.json({ user: toProfile(cur.user) });
+  });
+
+  r.patch('/me', async (c) => {
+    const t = now();
+    const cur = await currentUser(c, t);
+    if (!cur) return fail(c, 401, 'not_signed_in');
+    const b = await body(c);
+    const next = { ...cur.user };
+    if (b.full_name !== undefined) {
+      const name = checkName(b.full_name);
+      if (!name.ok) return fail(c, 400, name.error);
+      next.display_name = name.value;
+    }
+    if (b.username !== undefined) {
+      const username = normalizeUsername(str(b.username));
+      if (!isValidUsername(username)) return fail(c, 400, 'invalid_username');
+      if (username !== cur.user.username) {
+        const taken = await c.env.DB.prepare('SELECT 1 FROM users WHERE username = ? AND id <> ?').bind(username, cur.user.id).first();
+        if (taken) return fail(c, 409, 'username_taken');
+      }
+      next.username = username;
+    }
+    if (b.birth_date !== undefined) {
+      const birth = checkBirth(b.birth_date, t);
+      if (!birth.ok) return fail(c, 400, birth.error);
+      next.birth_date = birth.value;
+    }
+    if (b.bio !== undefined) {
+      const bio = checkBio(b.bio);
+      if (!bio.ok) return fail(c, 400, bio.error);
+      next.bio = bio.value;
+    }
+    try {
+      await c.env.DB
+        .prepare('UPDATE users SET username = ?, display_name = ?, bio = ?, birth_date = ? WHERE id = ?')
+        .bind(next.username, next.display_name, next.bio, next.birth_date, next.id)
+        .run();
+    } catch (e) {
+      if (String(e).includes('UNIQUE')) return fail(c, 409, 'username_taken');
+      throw e;
+    }
+    return c.json({ user: toProfile(next) });
+  });
+
+  r.post('/signout', async (c) => {
+    const cur = await currentUser(c, now());
+    if (cur) await c.env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(cur.sid).run();
+    return c.json({ ok: true });
+  });
+
+  return r;
+}
