@@ -5,7 +5,7 @@
 <h3 align="center">Herkesi tek tek arama. Davet et, kim geliyor gör.</h3>
 
 <p align="center">
-  <a href="https://github.com/erendizbedev/kimgeliyo/raw/main/web/indir/KimGeliyo.apk"><b>📱 Android APK indir (v0.9)</b></a>
+  <a href="https://github.com/erendizbedev/kimgeliyo/raw/main/web/indir/KimGeliyo.apk"><b>📱 Android APK indir (v0.10)</b></a>
   &nbsp;·&nbsp;
   <a href="https://kimgeliyo.com"><b>🌐 kimgeliyo.com</b></a>
 </p>
@@ -45,7 +45,7 @@ Sosyal buluşma ve organizasyon uygulaması. Buluşmayı kur, arkadaşlarını �
 - Profil, takip, gizli profil, doğum tarihi ve burç rozeti
 - Ücretsiz kullanımda ayda 2 etkinlik; Premium'da sınır yok
 
-> Durum: geliştirme aşaması, sürüm 0.9.0. Hesaplar şimdilik yalnızca telefonda tutulur. Google Play'de henüz yayında değil.
+> Durum: geliştirme aşaması, sürüm 0.10.0. Hesaplar şimdilik yalnızca telefonda tutulur. Google Play'de henüz yayında değil.
 
 ## Teknoloji
 
