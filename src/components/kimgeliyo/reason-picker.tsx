@@ -32,7 +32,7 @@ export function ReasonPicker({
       <FlatList
         data={EVENT_REASONS}
         keyExtractor={(r) => r.key}
-        contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 8, gap: 2 }}
+        contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 8, gap: 4 }}
         renderItem={({ item }) => {
           const on = item.key === value;
           const locked = isReasonLocked(item.key, isPremium);
@@ -48,11 +48,11 @@ export function ReasonPicker({
                 onSelect(item.key);
                 onClose();
               }}
-              accessibilityRole="radio"
+              accessibilityRole="button"
               accessibilityState={{ selected: on }}
               accessibilityLabel={locked ? `${item.label}, Premium'a özel, kilitli` : item.label}
               style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && !on && { backgroundColor: Brand.surfaceRaised }]}>
-              <ReasonBadge reason={item.key} size={34} active={on} style={locked ? { opacity: 0.55 } : undefined} />
+              <ReasonBadge reason={item.key} size={50} active={on} style={locked ? { opacity: 0.55 } : undefined} />
               <Text style={[styles.label, on && { color: Brand.black }, locked && { color: Brand.textMuted }]} maxFontSizeMultiplier={1.15} numberOfLines={1}>{item.label}</Text>
               {item.premium ? <PremiumTag locked={locked} dark={on} /> : null}
               {on ? (
@@ -69,8 +69,8 @@ export function ReasonPicker({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingHorizontal: 10, borderRadius: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 18 },
   rowOn: { backgroundColor: Brand.yellow },
-  label: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text },
+  label: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: 17.5, lineHeight: 24, letterSpacing: 0.15, color: Brand.text },
   check: { width: 24, height: 24, borderRadius: 12, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center' },
 });

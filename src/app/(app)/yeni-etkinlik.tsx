@@ -21,6 +21,10 @@ import { cardsForReason, findCard } from '@/lib/invite-cards';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { EVENT_ERROR_MESSAGES, MAX_TITLE, validateEvent, type EventFieldError, type EventLocation } from '@/lib/kimgeliyo-service';
 import { errorToMessage } from '@/lib/errors';
+import { sesCal } from '@/lib/ses';
+
+/** bulusma_olustu (0,21 s) bitince davet_gitti başlasın. */
+const DAVET_SES_GECIKME_MS = 300;
 
 type SheetName = 'reason' | 'people' | 'when' | 'where' | 'card' | null;
 
@@ -46,7 +50,10 @@ export default function NewEventScreen() {
   const close = () => setSheet(null);
   const picked = inviteeIds.map(friendById).filter((f) => !!f);
   // Premium davet kartları: yalnızca Premium'da ve kartı olan sebeplerde.
-  const cards = premium.isPremium && isPerkEnabled('inviteCards') ? cardsForReason(reason) : [];
+  const cardsOpen = premium.isPremium && isPerkEnabled('inviteCards');
+  const cards = cardsOpen ? cardsForReason(reason) : [];
+  // Ücretsiz kullanıcı kartı olan bir sebebi seçince kilitli kart satırı görür (sebep kilitlenmez).
+  const lockedCards = !cardsOpen && isPerkEnabled('inviteCards') ? cardsForReason(reason) : [];
   const card = findCard(cardId);
   const host = profile?.full_name || profile?.username || '';
   const cardSample = {
@@ -65,6 +72,8 @@ export default function NewEventScreen() {
   function setReason(key: string) {
     setReasonState(key);
     if (cardId && findCard(cardId)?.reasonKey !== key) setCardId(null);
+    // Premium'da sebebin özel kartı hazır gelir; istenirse değiştirilir ya da kaldırılır.
+    if (premium.isPremium && isPerkEnabled('inviteCards') && findCard(cardId)?.reasonKey !== key) setCardId(cardsForReason(key)[0]?.id ?? null);
   }
 
   async function onSave() {
@@ -77,16 +86,23 @@ export default function NewEventScreen() {
     const err = validateEvent(input);
     setError(err);
     setSaveError('');
-    if (err) return;
+    if (err) {
+      sesCal('hata');
+      return;
+    }
     setSaving(true);
     try {
       const ev = await createEvent(input);
+      // Üst üste binmesin: önce buluşma oluştu, kısa aralıkla davet gitti (davetli varsa).
+      sesCal('bulusma_olustu');
+      if (inviteeIds.length) setTimeout(() => sesCal('davet_gitti'), DAVET_SES_GECIKME_MS);
       router.replace({ pathname: '/etkinlik/[id]', params: { id: ev.id, yeni: '1' } });
     } catch (e) {
       setSaveError(errorToMessage(e, 'Kaydedilemedi.'));
       setSaving(false);
       if (e instanceof MonthlyLimitError) setLock({ kind: 'limit' });
-      if (e instanceof PremiumRequiredError) setLock({ kind: 'reason', reason: e.reason });
+      else if (e instanceof PremiumRequiredError) setLock({ kind: 'reason', reason: e.reason });
+      else sesCal('hata');
       refreshPremium();
     }
   }
@@ -160,6 +176,13 @@ export default function NewEventScreen() {
             onPress={() => setSheet('card')}>
             <View style={{ marginTop: 6, alignSelf: 'flex-start' }}>
               <PremiumTag />
+            </View>
+          </PickerRow>
+        ) : null}
+        {lockedCards.length ? (
+          <PickerRow icon="ticket" label="Davet kartı" placeholder="Premium'la özel kart" onPress={() => setLock({ kind: 'card', reason: reason ?? '' })}>
+            <View style={{ marginTop: 6, alignSelf: 'flex-start' }}>
+              <PremiumTag locked />
             </View>
           </PickerRow>
         ) : null}
