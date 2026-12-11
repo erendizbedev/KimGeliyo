@@ -1,23 +1,48 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { useNow } from '@/hooks/use-now';
 import { formatEventDate, monthGrid, MONTHS_TR, WEEKDAYS_TR } from '@/lib/date-utils';
+import {
+  adimla,
+  cetveldenDakika,
+  cetvelKonumu,
+  haftaBasi,
+  haftaGunleri,
+  haftaninAyi,
+  HIZLI_SAATLER,
+  saatYazisi,
+  SON_DAKIKA,
+  ZAMAN_ADIMI,
+} from '@/lib/zaman-secici';
 
-const HOURS = Array.from({ length: 24 }, (_, i) => i);
-const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
-const pad = (n: number) => String(n).padStart(2, '0');
+/** Cetvel çizgi aralığı (dp). Satır içi stilde kullanılır: kaydırma hesabı ölçekten bağımsız kalsın. */
+const CIZGI = 20;
+const CIZGI_SAYISI = SON_DAKIKA / ZAMAN_ADIMI + 1;
 
-function initial(value: string | null, now: number) {
+type Secim = { y: number; m: number; day: number; dk: number };
+
+function initial(value: string | null, now: number): Secim {
   const d = value ? new Date(value) : new Date(now + 86400e3);
   if (!value) d.setHours(20, 0, 0, 0);
-  return { y: d.getFullYear(), m: d.getMonth(), day: d.getDate(), h: d.getHours(), min: d.getMinutes() - (d.getMinutes() % 5) };
+  const min = d.getMinutes() - (d.getMinutes() % 5);
+  return { y: d.getFullYear(), m: d.getMonth(), day: d.getDate(), dk: d.getHours() * 60 + min };
 }
 
-/** Takvim + saat seçimi. */
+/** Tek hafta takvim + saat cetveli (tasarım C, tasarim/tarih-saat-v1). */
 export function DateTimePicker({
   visible,
   value,
@@ -31,6 +56,8 @@ export function DateTimePicker({
 }) {
   const now = useNow(15_000);
   const [s, setS] = useState(() => initial(value, now));
+  const [hafta, setHafta] = useState(() => haftaBasi(new Date(s.y, s.m, s.day)));
+  const [ay, setAy] = useState(false);
   const [view, setView] = useState({ y: s.y, m: s.m });
   const [wasVisible, setWasVisible] = useState(visible);
   if (visible !== wasVisible) {
@@ -38,29 +65,41 @@ export function DateTimePicker({
     if (visible) {
       const n = initial(value, now);
       setS(n);
+      setHafta(haftaBasi(new Date(n.y, n.m, n.day)));
       setView({ y: n.y, m: n.m });
+      setAy(false);
     }
   }
 
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
-  const picked = new Date(s.y, s.m, s.day, s.h, s.min);
+  const picked = new Date(s.y, s.m, s.day, Math.floor(s.dk / 60), s.dk % 60);
   const past = picked.getTime() < now;
-  const cells = monthGrid(view.y, view.m);
+  const setDk = (dk: number) => setS((p) => ({ ...p, dk }));
+  const pick = (d: Date) => setS((p) => ({ ...p, y: d.getFullYear(), m: d.getMonth(), day: d.getDate() }));
 
-  const shift = (k: number) =>
-    setView((v) => {
-      const d = new Date(v.y, v.m + k, 1);
-      return { y: d.getFullYear(), m: d.getMonth() };
-    });
-  const canBack = new Date(view.y, view.m, 1) > new Date(today.getFullYear(), today.getMonth(), 1);
+  const baslik = ay ? view : haftaninAyi(hafta);
+  const canBack = ay
+    ? new Date(view.y, view.m, 1) > new Date(today.getFullYear(), today.getMonth(), 1)
+    : hafta > haftaBasi(today);
+  const shift = (k: number) => {
+    if (ay) {
+      const d = new Date(view.y, view.m + k, 1);
+      setView({ y: d.getFullYear(), m: d.getMonth() });
+    } else {
+      setHafta((h) => new Date(h.getFullYear(), h.getMonth(), h.getDate() + 7 * k));
+    }
+  };
+  const toggleAy = () => {
+    if (!ay) setView(haftaninAyi(hafta));
+    setAy(!ay);
+  };
 
   return (
     <Sheet
       visible={visible}
       title="Ne zaman?"
       onClose={onClose}
-      tall
       footer={
         <View style={{ gap: 8 }}>
           <Text style={[styles.summary, past && { color: Brand.danger }]} maxFontSizeMultiplier={1.15}>
@@ -76,103 +115,258 @@ export function DateTimePicker({
           />
         </View>
       }>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 4 }} keyboardShouldPersistTaps="handled">
         <View style={styles.monthBar}>
-          <Pressable onPress={() => shift(-1)} disabled={!canBack} style={styles.nav} accessibilityLabel="Önceki ay">
-            <View style={[styles.navDot, !canBack && { opacity: 0.3 }]}>
-              <Icon name="chevron-left" size={18} strokeWidth={2.4} />
+          <Pressable
+            onPress={toggleAy}
+            style={styles.monthBtn}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: ay }}
+            accessibilityLabel={ay ? 'Sadece haftayı göster' : 'Tüm ayı göster'}>
+            <Text style={styles.month} maxFontSizeMultiplier={1.15}>
+              {MONTHS_TR[baslik.m]} {baslik.y}
+            </Text>
+            <Text style={styles.monthToggle} maxFontSizeMultiplier={1.15}>
+              {ay ? 'Hafta' : 'Tüm ay'}
+            </Text>
+            <View style={ay && { transform: [{ rotate: '180deg' }] }}>
+              <Icon name="chevron-down" size={14} strokeWidth={2.4} />
             </View>
           </Pressable>
-          <Text style={styles.month} maxFontSizeMultiplier={1.15}>
-            {MONTHS_TR[view.m]} {view.y}
-          </Text>
-          <Pressable onPress={() => shift(1)} style={styles.nav} accessibilityLabel="Sonraki ay">
-            <View style={styles.navDot}>
-              <Icon name="chevron-right" size={18} strokeWidth={2.4} />
-            </View>
-          </Pressable>
+          <View style={styles.navs}>
+            <Pressable onPress={() => shift(-1)} disabled={!canBack} style={styles.nav} accessibilityLabel={ay ? 'Önceki ay' : 'Önceki hafta'}>
+              <View style={[styles.navDot, !canBack && { opacity: 0.3 }]}>
+                <Icon name="chevron-left" size={18} strokeWidth={2.4} />
+              </View>
+            </Pressable>
+            <Pressable onPress={() => shift(1)} style={styles.nav} accessibilityLabel={ay ? 'Sonraki ay' : 'Sonraki hafta'}>
+              <View style={styles.navDot}>
+                <Icon name="chevron-right" size={18} strokeWidth={2.4} />
+              </View>
+            </Pressable>
+          </View>
         </View>
+
         <View style={styles.grid}>
           {WEEKDAYS_TR.map((w) => (
             <Text key={w} style={styles.wd} maxFontSizeMultiplier={1.1}>
               {w}
             </Text>
           ))}
-          {cells.map((d, i) => {
-            if (d === null) return <View key={`e${i}`} style={styles.cell} />;
-            const isPast = new Date(view.y, view.m, d) < today;
-            const on = d === s.day && view.m === s.m && view.y === s.y;
+          {ay
+            ? monthGrid(view.y, view.m).map((d, i) =>
+                d === null ? (
+                  <View key={`e${i}`} style={styles.cell} />
+                ) : (
+                  <Day
+                    key={d}
+                    date={new Date(view.y, view.m, d)}
+                    s={s}
+                    today={today}
+                    onPress={(dt) => {
+                      pick(dt);
+                      setHafta(haftaBasi(dt));
+                      setAy(false);
+                    }}
+                  />
+                ),
+              )
+            : haftaGunleri(hafta).map((dt) => <Day key={dt.getTime()} date={dt} s={s} today={today} onPress={pick} />)}
+        </View>
+
+        <View style={styles.line} />
+
+        <View style={styles.timeRow}>
+          <Stepper label="−" yon={-1} onPress={() => setDk(adimla(s.dk, -1))} />
+          <Text
+            style={[styles.big, past && { color: Brand.danger }]}
+            maxFontSizeMultiplier={1.15}
+            accessibilityLabel={`Saat ${saatYazisi(s.dk)}`}>
+            {saatYazisi(s.dk)}
+          </Text>
+          <Stepper label="+" yon={1} onPress={() => setDk(adimla(s.dk, 1))} />
+        </View>
+
+        <Cetvel visible={visible} dk={s.dk} onChange={setDk} />
+
+        <View style={styles.quick}>
+          {HIZLI_SAATLER.map((q) => {
+            const on = q === s.dk;
             return (
               <Pressable
-                key={d}
-                disabled={isPast}
-                onPress={() => setS((p) => ({ ...p, y: view.y, m: view.m, day: d }))}
+                key={q}
+                onPress={() => setDk(q)}
                 accessibilityRole="button"
-                accessibilityLabel={`${d} ${MONTHS_TR[view.m]}`}
-                accessibilityState={{ selected: on, disabled: isPast }}
-                style={styles.cell}>
-                <View style={[styles.dayDot, on && styles.dayOn]}>
-                  <Text style={[styles.day, isPast && { opacity: 0.3 }, on && { color: Brand.black }]} maxFontSizeMultiplier={1.1}>{d}</Text>
+                accessibilityState={{ selected: on }}
+                style={styles.quickCell}>
+                <View style={[styles.chip, on && styles.chipOn]}>
+                  <Text style={[styles.chipText, on && { color: Brand.black }]} maxFontSizeMultiplier={1.1}>
+                    {saatYazisi(q)}
+                  </Text>
                 </View>
               </Pressable>
             );
           })}
-        </View>
-
-        <Text style={styles.section} maxFontSizeMultiplier={1.15}>
-          Saat
-        </Text>
-        <View style={styles.chips}>
-          {HOURS.map((h) => (
-            <Chip key={h} label={pad(h)} on={h === s.h} onPress={() => setS((p) => ({ ...p, h }))} />
-          ))}
-        </View>
-        <Text style={styles.section} maxFontSizeMultiplier={1.15}>
-          Dakika
-        </Text>
-        <View style={styles.chips}>
-          {MINUTES.map((m) => (
-            <Chip key={m} wide label={pad(m)} on={m === s.min} onPress={() => setS((p) => ({ ...p, min: m }))} />
-          ))}
         </View>
       </ScrollView>
     </Sheet>
   );
 }
 
-function Chip({ label, on, onPress, wide }: { label: string; on: boolean; onPress: () => void; wide?: boolean }) {
+function Day({ date, s, today, onPress }: { date: Date; s: Secim; today: Date; onPress: (d: Date) => void }) {
+  const isPast = date < today;
+  const isToday = date.getTime() === today.getTime();
+  const on = date.getDate() === s.day && date.getMonth() === s.m && date.getFullYear() === s.y;
   return (
     <Pressable
-      onPress={onPress}
+      disabled={isPast}
+      onPress={() => onPress(date)}
       accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      style={[styles.chipCell, wide && styles.chipCellWide]}>
-      <View style={[styles.chip, on && styles.chipOn]}>
-        <Text style={[styles.chipText, on && { color: Brand.black }]} maxFontSizeMultiplier={1.1}>
-          {label}
+      accessibilityLabel={`${date.getDate()} ${MONTHS_TR[date.getMonth()]}${isToday ? ', bugün' : ''}`}
+      accessibilityState={{ selected: on, disabled: isPast }}
+      style={styles.cell}>
+      <View style={[styles.dayDot, isToday && !on && styles.dayToday, on && styles.dayOn]}>
+        <Text style={[styles.day, isPast && { opacity: 0.3 }, on && { color: Brand.black }]} maxFontSizeMultiplier={1.1}>
+          {date.getDate()}
         </Text>
       </View>
     </Pressable>
   );
 }
 
+function Stepper({ label, yon, onPress }: { label: string; yon: 1 | -1; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={yon > 0 ? '15 dakika ileri' : '15 dakika geri'}
+      style={({ pressed }) => [styles.step, pressed && { opacity: 0.7 }]}>
+      <Text style={styles.stepSign} maxFontSizeMultiplier={1.1}>
+        {label}
+      </Text>
+      <Text style={styles.stepHint} maxFontSizeMultiplier={1.1}>
+        15 dk
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Yatay saat cetveli: sürükleyince 15 dakikalık dilimlere oturur. */
+function Cetvel({ visible, dk, onChange }: { visible: boolean; dk: number; onChange: (dk: number) => void }) {
+  const ref = useRef<ScrollViewInstance>(null);
+  const [w, setW] = useState(0);
+  const sonDk = useRef(dk);
+  const ilk = useRef(true);
+  const kod = useRef(false);
+  const zaman = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Dışarıdan (düğme, çip, açılış) gelen değişiklikte cetveli o saate kaydır.
+  // Kaydırmanın kendisinden gelen değişiklikte (sonDk zaten eşit) dokunma.
+  useEffect(() => {
+    if (!visible) {
+      ilk.current = true;
+      return;
+    }
+    if (!w || (!ilk.current && sonDk.current === dk)) return;
+    kod.current = true;
+    ref.current?.scrollTo({ x: cetvelKonumu(dk, CIZGI), animated: !ilk.current });
+    ilk.current = false;
+    sonDk.current = dk;
+    if (zaman.current) clearTimeout(zaman.current);
+    zaman.current = setTimeout(() => {
+      kod.current = false;
+      zaman.current = null;
+    }, 450);
+  }, [dk, w, visible]);
+
+  useEffect(() => () => void (zaman.current && clearTimeout(zaman.current)), []);
+
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (kod.current) return;
+    const yeni = cetveldenDakika(e.nativeEvent.contentOffset.x, CIZGI);
+    if (yeni !== sonDk.current) {
+      sonDk.current = yeni;
+      onChange(yeni);
+    }
+  };
+  const oturt = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (kod.current) return;
+    const x = e.nativeEvent.contentOffset.x;
+    const hedef = cetvelKonumu(cetveldenDakika(x, CIZGI), CIZGI);
+    if (Math.abs(hedef - x) > 0.5) ref.current?.scrollTo({ x: hedef, animated: true });
+  };
+
+  return (
+    <View
+      style={styles.ruler}
+      onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel="Saat cetveli"
+      accessibilityValue={{ text: saatYazisi(dk) }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => onChange(adimla(dk, e.nativeEvent.actionName === 'increment' ? 1 : -1))}>
+      {w > 0 ? (
+        <ScrollView
+          ref={ref}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          snapToInterval={CIZGI}
+          decelerationRate="fast"
+          scrollEventThrottle={16}
+          onScroll={onScroll}
+          onMomentumScrollEnd={oturt}
+          onScrollEndDrag={oturt}
+          contentContainerStyle={{ paddingHorizontal: w / 2 - CIZGI / 2 }}>
+          {Array.from({ length: CIZGI_SAYISI }, (_, i) => {
+            const saatBasi = i % 4 === 0;
+            return (
+              <View key={i} style={{ width: CIZGI, height: 48, alignItems: 'center' }}>
+                <View style={[styles.tick, saatBasi && styles.tickMajor]} />
+                {saatBasi ? (
+                  <Text style={[styles.tickLabel, { width: 40, left: CIZGI / 2 - 20 }]} maxFontSizeMultiplier={1.1}>
+                    {String(i / 4).padStart(2, '0')}
+                  </Text>
+                ) : null}
+              </View>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+      <View pointerEvents="none" style={styles.indicator} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
-  nav: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  navDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  monthBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   month: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.text },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  monthToggle: { fontFamily: BrandFonts.bodyMedium, fontSize: 12, color: Brand.yellow },
+  navs: { flexDirection: 'row' },
+  nav: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  navDot: { width: 34, height: 34, borderRadius: 17, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
   wd: { width: `${100 / 7}%`, textAlign: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: 11, color: Brand.textMuted, paddingBottom: 4 },
   cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
-  dayDot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  dayDot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  dayToday: { borderWidth: 1.5, borderColor: Brand.line },
   dayOn: { backgroundColor: Brand.yellow },
-  day: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text },
-  section: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow, marginTop: 14, marginBottom: 6 },
-  // Saat 8'li, dakika 6'lı satıra sığar; her hücre 44dp dokunma alanı.
-  chips: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -3 },
-  chipCell: { width: '12.5%', height: 44, padding: 3 },
-  chipCellWide: { width: `${100 / 6}%` },
-  chip: { flex: 1, borderRadius: 10, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  day: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
+  line: { height: 1, backgroundColor: Brand.line, marginTop: 10, marginBottom: 6 },
+  timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  step: { width: 52, height: 52, borderRadius: 26, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  stepSign: { fontFamily: BrandFonts.bodySemiBold, fontSize: 22, lineHeight: 24, color: Brand.yellow },
+  stepHint: { fontFamily: BrandFonts.bodyMedium, fontSize: 11, color: Brand.textMuted },
+  big: { fontFamily: BrandFonts.heading, fontSize: 56, letterSpacing: 1, color: Brand.text },
+  ruler: { height: 48, marginTop: 6, justifyContent: 'center' },
+  tick: { width: 1.5, height: 10, backgroundColor: Brand.line, marginTop: 4 },
+  tickMajor: { height: 18, backgroundColor: Brand.textMuted },
+  tickLabel: { position: 'absolute', top: 26, textAlign: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: 11, color: Brand.textMuted },
+  indicator: { position: 'absolute', left: '50%', top: 0, width: 3, height: 28, marginLeft: -1.5, borderRadius: 2, backgroundColor: Brand.yellow },
+  quick: { flexDirection: 'row', marginHorizontal: -4, marginTop: 8 },
+  quickCell: { flex: 1, height: 48, padding: 4 },
+  chip: { flex: 1, borderRadius: 20, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
   chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.text },
   summary: { fontFamily: BrandFonts.bodyMedium, fontSize: 14, color: Brand.text, textAlign: 'center' },
