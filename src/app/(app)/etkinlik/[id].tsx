@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppHeader, Body, brandStyles, H2, Label, Screen } from '@/components/drawer/brand-ui';
@@ -16,8 +16,9 @@ import { formatEventDate } from '@/lib/date-utils';
 import type { Friend } from '@/lib/demo-friends';
 import { findReason } from '@/lib/event-reasons';
 import { errorToMessage } from '@/lib/errors';
-import { findCard } from '@/lib/invite-cards';
+import { cardShareText, findCard } from '@/lib/invite-cards';
 import { useAuth } from '@/lib/auth';
+import { sesCal, type SesAdi } from '@/lib/ses';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { canSupport, inviteMessage, mapsUrl, REACTION_KINDS, type Attendee } from '@/lib/kimgeliyo-service';
 import { attendeeDelta, rsvpCounts, SCORE_RULES } from '@/lib/social-score';
@@ -34,6 +35,7 @@ export default function EventDetailScreen() {
   const [confirmClose, setConfirmClose] = useState(false);
   const [err, setErr] = useState('');
   const [cardFor, setCardFor] = useState<string | null>(null);
+  const [pickFor, setPickFor] = useState<string | null>(null);
   const ev = events.find((e) => e.id === id);
 
   if (!ev) {
@@ -52,16 +54,22 @@ export default function EventDetailScreen() {
   const counts = rsvpCounts(ev);
   const people = ev.inviteeIds.map((fid) => ({ f: friendById(fid), a: ev.attendees[fid] ?? ({ rsvp: 'pending', attended: null } as Attendee) }));
   const going = people.filter((p) => p.a.rsvp === 'going');
-  const notGoing = people.filter((p) => p.a.rsvp === 'notGoing');
-  const pending = people.filter((p) => p.a.rsvp === 'pending');
+  const pick = people.find((p) => p.f && p.f.id === pickFor);
   const absent = going.filter((p) => p.a.attended === false).length;
   const card = findCard(ev.inviteCardId);
   const cardGuest = friendById(cardFor ?? ev.inviteeIds[0] ?? '');
   const closeLabel = !going.length ? 'Etkinliği kapat' : absent ? `Etkinliği kapat · ${absent} kişi gelmedi` : 'Herkes geldi · Etkinliği kapat';
 
-  const run = (p: Promise<void>) => {
+  /** İşlem başarılı olunca `ses` çalar; hata olursa hata sesi ve mesaj. */
+  const fail = (e: unknown) => {
+    setErr(errorToMessage(e, 'Kaydedilemedi.'));
+    sesCal('hata');
+  };
+  const run = (p: Promise<void>, ses?: SesAdi) => {
     setErr('');
-    p.catch((e) => setErr(errorToMessage(e, 'Kaydedilemedi.')));
+    p.then(() => {
+      if (ses) sesCal(ses);
+    }).catch(fail);
   };
 
   return (
@@ -126,15 +134,9 @@ export default function EventDetailScreen() {
         </>
       ) : null}
 
-      <View style={styles.stats}>
-        <Stat n={counts.going} label="Katılıyor" on />
-        <Stat n={counts.notGoing} label="Katılmıyor" />
-        <Stat n={counts.pending} label="Bekleniyor" />
-      </View>
-
       <H2>Destekle</H2>
       <Body style={{ fontSize: 14, lineHeight: 20 }}>
-        {supportText(ev.reactions.length, REACTION_KINDS.length)}
+        {supportText(ev.reactions.filter((r) => (REACTION_KINDS as readonly string[]).includes(r.kind)).length, REACTION_KINDS.length)}
       </Body>
       <View style={{ marginTop: 10 }}>
         <Reactions
@@ -147,67 +149,69 @@ export default function EventDetailScreen() {
       </View>
 
       <View style={[styles.notice, yeni ? styles.noticeNew : null]} accessibilityLiveRegion="polite">
-        <Icon name="send" size={20} color={yeni ? Brand.black : Brand.yellow} />
+        <View style={styles.noticeIcon}>
+          <Icon name="check" size={16} strokeWidth={3} color={Brand.black} />
+        </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.noticeTitle, yeni ? { color: Brand.black } : null]}>
-            {ev.inviteeIds.length} kişiye bildirim gönderildi
+          <Text style={styles.noticeTitle} numberOfLines={1}>
+            {ev.inviteeIds.length} kişiye davet gitti
           </Text>
-          <Text style={[styles.noticeText, yeni ? { color: Brand.black } : null]}>
-            {organizer ? `${organizer} adına davet gitti. ` : ''}Kimin gelip gelmeyeceği aşağıda görünecek.
+          <Text style={styles.noticeText} numberOfLines={1}>
+            {organizer ? `${organizer} adına · yanıtlar aşağıda` : 'Yanıtlar aşağıda'}
           </Text>
         </View>
+        <View style={styles.noticeAvatars}>
+          {people.slice(0, 3).map(({ f }, i) =>
+            f ? (
+              <View key={f.id} style={[styles.noticeAv, i > 0 && { marginLeft: -8 }]}>
+                <FriendAvatar look={f.avatar} size={26} />
+              </View>
+            ) : null,
+          )}
+        </View>
       </View>
-      <ShareBar message={inviteMessage(ev, organizer, formatEventDate(ev.startsAt))} />
+      <ShareBar
+        message={[
+          card
+            ? cardShareText(card, {
+                guestName: cardGuest?.full_name.split(' ')[0] ?? 'Davetli',
+                hostName: organizer,
+                title: ev.title,
+                when: formatEventDate(ev.startsAt),
+                place: ev.location ? [ev.location.name, ev.location.address].filter(Boolean).join(', ') : '',
+              })
+            : '',
+          inviteMessage(ev, organizer, formatEventDate(ev.startsAt)),
+        ]
+          .filter(Boolean)
+          .join('\n\n')}
+      />
       <Text style={styles.demo}>Demo: arkadaşların yanıtını sen işaretle.</Text>
       {err ? <Text style={styles.err}>{err}</Text> : null}
 
-      <Section title="Katılıyor" count={going.length}>
-        {going.map(({ f, a }) =>
+      <RsvpBar counts={counts} />
+      <View style={styles.grid}>
+        {people.map(({ f, a }) =>
           f ? (
-            <PersonRow key={f.id} f={f} sub={started ? attendanceText(a, closed) : 'Geliyorum dedi'}>
-              {closed ? null : started ? (
-                <>
-                  <Chip label="Geldi" on={a.attended === true} onPress={() => run(setAttendance(ev.id, f.id, a.attended === true ? null : true))} />
-                  <Chip label="Gelmedi" danger on={a.attended === false} onPress={() => run(setAttendance(ev.id, f.id, a.attended === false ? null : false))} />
-                </>
-              ) : (
-                <Chip label="Vazgeçti" onPress={() => run(setRsvp(ev.id, f.id, 'pending'))} />
-              )}
-            </PersonRow>
+            <Pressable
+              key={f.id}
+              onPress={() => setPickFor(f.id)}
+              disabled={closed}
+              accessibilityRole={closed ? 'text' : 'button'}
+              accessibilityLabel={`${f.full_name.split(' ')[0]}, ${rsvpLabel(a)}`}
+              style={styles.cell}>
+              <View style={styles.avWrap}>
+                <FriendAvatar look={f.avatar} size={64} />
+                <StatusDot rsvp={a.rsvp} />
+              </View>
+              <Text style={styles.cellName} numberOfLines={1}>
+                {f.full_name.split(' ')[0]}
+              </Text>
+            </Pressable>
           ) : null,
         )}
-      </Section>
-
-      <Section title="Katılmıyor" count={notGoing.length}>
-        {notGoing.map(({ f, a }) =>
-          f ? (
-            <PersonRow key={f.id} f={f} sub={a.excuse ? `Mazeret: ${a.excuse}` : 'Mazeret yazmadı'}>
-              {closed ? null : <Chip label="Geri al" onPress={() => run(setRsvp(ev.id, f.id, 'pending'))} />}
-            </PersonRow>
-          ) : null,
-        )}
-      </Section>
-
-      <Section title="Yanıt bekleniyor" count={pending.length}>
-        {pending.map(({ f }) =>
-          f ? (
-            <PersonRow key={f.id} f={f} sub={closed ? 'Yanıt vermedi' : `@${f.username}`}>
-              {closed ? null : (
-                <>
-                  <Chip label="Geliyor" on onPress={() => run(setRsvp(ev.id, f.id, 'going'))} />
-                  <Chip
-                    label="Gelmiyor"
-                    onPress={() => {
-                      setExcuse('');
-                      setExcuseFor(f);
-                    }}
-                  />
-                </>
-              )}
-            </PersonRow>
-          ) : null,
-        )}
-      </Section>
+      </View>
+      {closed ? null : <Text style={styles.gridNote}>Kişiye dokun, yanıtını işaretle</Text>}
 
       {started && !closed ? (
         <View style={styles.closeBox}>
@@ -234,16 +238,18 @@ export default function EventDetailScreen() {
           onReact={(k, cid) => toggleReaction(ev.id, k, cid)}
           onComment={(t) => addComment(ev.id, t)}
           onDelete={(cid) => deleteComment(ev.id, cid)}
-          onError={(e) => setErr(errorToMessage(e, 'Kaydedilemedi.'))}
+          onError={fail}
         />
       ) : null}
       {closed && err ? <Text style={styles.err}>{err}</Text> : null}
 
       <H2>Sosyal puan</H2>
-      <Body style={{ fontSize: 14, lineHeight: 21 }}>
-        Sözünü tutan +{SCORE_RULES.keptPromise}. &quot;Katılıyorum&quot; deyip gelmeyen {SCORE_RULES.brokePromise}. Mazeretsiz &quot;katılmıyorum&quot;{' '}
-        {SCORE_RULES.declinedNoExcuse}. Puanlar organizatör etkinliği kapatınca işlenir.
-      </Body>
+      <View style={styles.scores}>
+        <ScoreCard n={signed(SCORE_RULES.keptPromise)} label="Sözünü tutan" good />
+        <ScoreCard n={signed(SCORE_RULES.brokePromise)} label={'"Katılıyorum" deyip gelmeyen'} />
+        <ScoreCard n={signed(SCORE_RULES.declinedNoExcuse)} label={'Mazeretsiz "katılmıyorum"'} />
+      </View>
+      <Text style={styles.gridNote}>Puanlar organizatör etkinliği kapatınca işlenir.</Text>
 
       <Pressable
         onPress={() => setConfirmDelete(true)}
@@ -253,6 +259,65 @@ export default function EventDetailScreen() {
         <Text style={styles.deleteText}>Etkinliği sil</Text>
       </Pressable>
 
+      <Sheet visible={!!pick && !closed} title={pick?.f?.full_name ?? ''} onClose={() => setPickFor(null)}>
+        {pick?.f ? (
+          <View style={{ paddingHorizontal: 20, gap: 8 }}>
+            {pick.a.rsvp === 'notGoing' && pick.a.excuse ? <Body style={{ fontSize: 14 }}>Mazeret: {pick.a.excuse}</Body> : null}
+            {started && pick.a.rsvp === 'going' ? <Body style={{ fontSize: 14 }}>{attendanceText(pick.a, closed)}</Body> : null}
+            <View style={styles.chips}>
+              <Chip
+                label="Geliyor"
+                on={pick.a.rsvp === 'going'}
+                onPress={() => {
+                  run(setRsvp(ev.id, pick.f!.id, 'going'), 'isaret_geliyor');
+                  setPickFor(null);
+                }}
+              />
+              <Chip
+                label="Gelmiyor"
+                danger
+                on={pick.a.rsvp === 'notGoing'}
+                onPress={() => {
+                  const f = pick.f!;
+                  setPickFor(null);
+                  setExcuse('');
+                  setExcuseFor(f);
+                }}
+              />
+              <Chip
+                label="Beklemede"
+                on={pick.a.rsvp === 'pending'}
+                onPress={() => {
+                  run(setRsvp(ev.id, pick.f!.id, 'pending'));
+                  setPickFor(null);
+                }}
+              />
+            </View>
+            {started && pick.a.rsvp === 'going' ? (
+              <View style={styles.chips}>
+                <Chip
+                  label="Geldi"
+                  on={pick.a.attended === true}
+                  onPress={() => {
+                    run(setAttendance(ev.id, pick.f!.id, pick.a.attended === true ? null : true));
+                    setPickFor(null);
+                  }}
+                />
+                <Chip
+                  label="Gelmedi"
+                  danger
+                  on={pick.a.attended === false}
+                  onPress={() => {
+                    run(setAttendance(ev.id, pick.f!.id, pick.a.attended === false ? null : false));
+                    setPickFor(null);
+                  }}
+                />
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+      </Sheet>
+
       <Sheet
         visible={!!excuseFor}
         title="Mazereti ne?"
@@ -261,7 +326,7 @@ export default function EventDetailScreen() {
           <SheetButton
             label="Katılmıyor olarak işaretle"
             onPress={() => {
-              if (excuseFor) run(setRsvp(ev.id, excuseFor.id, 'notGoing', excuse));
+              if (excuseFor) run(setRsvp(ev.id, excuseFor.id, 'notGoing', excuse), 'isaret_gelmiyor');
               setExcuseFor(null);
             }}
           />
@@ -288,7 +353,13 @@ export default function EventDetailScreen() {
             label="Evet, kapat"
             onPress={() => {
               setConfirmClose(false);
-              run(closeEvent(ev.id));
+              setErr('');
+              closeEvent(ev.id)
+                .then(() => {
+                  // Puan işlendi: gelmeyen varsa düşüş, hepsi geldiyse artış sesi (etkinlik_kapandi yalnızca bildirimdir).
+                  if (going.length) sesCal(absent ? 'puan_dustu' : 'puan_artti');
+                })
+                .catch(fail);
             }}
           />
         }>
@@ -306,7 +377,11 @@ export default function EventDetailScreen() {
             label="Evet, sil"
             onPress={() => {
               setConfirmDelete(false);
-              deleteEvent(ev.id).then(() => router.replace('/'));
+              deleteEvent(ev.id)
+                .then(() => {
+                  router.replace('/');
+                })
+                .catch(fail);
             }}
           />
         }>
@@ -317,7 +392,7 @@ export default function EventDetailScreen() {
 }
 
 function supportText(n: number, kinds: number) {
-  return n ? `${n} destek tepkisi. Katılanlar beğeni, kalp ya da minnetle destekleyebilir.` : `Katılanlar etkinliği ${kinds} tepkiyle destekleyebilir: beğeni, kalp, minnet.`;
+  return n ? `${n} destek tepkisi. Katılanlar beğeni ya da kalple destekleyebilir.` : `Katılanlar etkinliği ${kinds} tepkiyle destekleyebilir: beğeni, kalp.`;
 }
 
 function attendanceText(a: Attendee, closed: boolean) {
@@ -335,38 +410,59 @@ function InfoLine({ icon, text, link }: { icon: 'calendar-days' | 'map-pin'; tex
   );
 }
 
-function Stat({ n, label, on }: { n: number; label: string; on?: boolean }) {
+function signed(n: number) {
+  return n < 0 ? `\u2212${Math.abs(n)}` : `+${n}`;
+}
+
+function rsvpLabel(a: Attendee) {
+  return a.rsvp === 'going' ? 'geliyor' : a.rsvp === 'notGoing' ? 'gelmiyor' : 'bekleniyor';
+}
+
+const GRAY = '#6B665A';
+const CORAL = '#FF7A66';
+
+function RsvpBar({ counts }: { counts: { going: number; notGoing: number; pending: number } }) {
+  const total = counts.going + counts.notGoing + counts.pending;
   return (
-    <View style={[styles.stat, on && { backgroundColor: Brand.yellow }]}>
-      <Text style={[styles.statN, on && { color: Brand.black }]}>{n}</Text>
-      <Text style={[styles.statL, on && { color: Brand.black }]}>{label}</Text>
+    <View style={{ marginTop: 22 }}>
+      <View style={styles.bar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {total ? (
+          <>
+            <View style={{ flex: counts.going, backgroundColor: Brand.yellow }} />
+            <View style={{ flex: counts.notGoing, backgroundColor: CORAL }} />
+            <View style={{ flex: counts.pending, backgroundColor: GRAY }} />
+          </>
+        ) : null}
+      </View>
+      <Text style={styles.barText}>
+        {counts.going} geliyor · {counts.notGoing} gelmiyor · {counts.pending} bekleniyor
+      </Text>
     </View>
   );
 }
 
-function Section({ title, count, children }: { title: string; count: number; children: ReactNode }) {
-  if (!count) return null;
+function StatusDot({ rsvp }: { rsvp: Attendee['rsvp'] }) {
+  const bg = rsvp === 'going' ? Brand.yellow : rsvp === 'notGoing' ? CORAL : GRAY;
   return (
-    <>
-      <H2>
-        {title} · {count}
-      </H2>
-      {children}
-    </>
+    <View style={[styles.dot, { backgroundColor: bg }]}>
+      {rsvp === 'going' ? (
+        <Icon name="check" size={12} strokeWidth={3.2} color={Brand.black} />
+      ) : rsvp === 'notGoing' ? (
+        <Icon name="x" size={12} strokeWidth={3.2} color={Brand.black} />
+      ) : (
+        <Text style={styles.dotQ}>?</Text>
+      )}
+    </View>
   );
 }
 
-function PersonRow({ f, sub, children }: { f: Friend; sub: string; children: ReactNode }) {
+function ScoreCard({ n, label, good }: { n: string; label: string; good?: boolean }) {
   return (
-    <View style={styles.person}>
-      <View style={styles.personTop}>
-        <FriendAvatar look={f.avatar} size={44} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.name}>{f.full_name}</Text>
-          <Text style={styles.sub}>{sub}</Text>
-        </View>
-      </View>
-      <View style={styles.chips}>{children}</View>
+    <View style={styles.scoreCard}>
+      <Text style={[styles.scoreN, { color: good ? Brand.yellow : CORAL }]} adjustsFontSizeToFit numberOfLines={1}>
+        {n}
+      </Text>
+      <Text style={styles.scoreL}>{label}</Text>
     </View>
   );
 }
@@ -390,21 +486,29 @@ const styles = StyleSheet.create({
   info: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 },
   infoText: { flex: 1, fontFamily: BrandFonts.body, fontSize: 15, color: Brand.textMuted },
   done: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.yellow, marginTop: 10 },
-  stats: { flexDirection: 'row', gap: 10, marginTop: 22 },
-  stat: { flex: 1, borderRadius: 16, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, paddingVertical: 12, alignItems: 'center' },
-  statN: { fontFamily: BrandFonts.heading, fontSize: 28, color: Brand.yellow },
-  statL: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted },
-  notice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 16, padding: 12, borderRadius: 14, backgroundColor: Brand.yellowSoft },
-  noticeNew: { backgroundColor: Brand.yellow },
+  notice: { flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 16, paddingVertical: 8, paddingLeft: 10, paddingRight: 14, borderRadius: 999, backgroundColor: '#161616', borderWidth: 1, borderColor: '#2E2E2E' },
+  noticeNew: { borderColor: Brand.yellow },
+  noticeIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
+  noticeAvatars: { flexDirection: 'row', alignItems: 'center' },
+  noticeAv: { borderRadius: 15, borderWidth: 2, borderColor: '#161616', overflow: 'hidden' },
   noticeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
-  noticeText: { fontFamily: BrandFonts.body, fontSize: 14, lineHeight: 20, color: Brand.textMuted, marginTop: 2 },
+  noticeText: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted, marginTop: 1 },
   demo: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, marginTop: 10 },
   err: { fontFamily: BrandFonts.bodyMedium, fontSize: 14, color: Brand.danger, marginTop: 8 },
-  person: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Brand.line, gap: 10 },
-  personTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  name: { fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text },
-  sub: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, marginTop: 2 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingLeft: 56 },
+  bar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: '#232323' },
+  barText: { fontFamily: BrandFonts.bodyMedium, fontSize: 13, color: Brand.textMuted, marginTop: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 16, rowGap: 14 },
+  cell: { width: '33.333%', alignItems: 'center', minHeight: 44, gap: 6 },
+  avWrap: { width: 64, height: 64 },
+  dot: { position: 'absolute', right: -4, bottom: -2, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Brand.black },
+  dotQ: { fontFamily: BrandFonts.bodySemiBold, fontSize: 12, color: Brand.text, lineHeight: 14 },
+  cellName: { fontFamily: BrandFonts.bodyMedium, fontSize: 13, color: Brand.text, maxWidth: '90%' },
+  gridNote: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, marginTop: 12, opacity: 0.8 },
+  scores: { flexDirection: 'row', gap: 10 },
+  scoreCard: { flex: 1, backgroundColor: '#161616', borderWidth: 1, borderColor: '#2E2E2E', borderRadius: 14, padding: 14, alignItems: 'center', gap: 6 },
+  scoreN: { fontFamily: BrandFonts.heading, fontSize: 44, letterSpacing: 1 },
+  scoreL: { fontFamily: BrandFonts.body, fontSize: 12, color: '#F5F0E6', textAlign: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 12, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
   chipDanger: { backgroundColor: Brand.danger },

@@ -34,10 +34,10 @@ export type InviteNotification = {
 };
 
 /**
- * Tepki türleri: beğeni, kalp, minnet. Yeni tür eklemek için listeye anahtar yazmak
+ * Tepki türleri: beğeni, kalp. Yeni tür eklemek için listeye anahtar yazmak
  * (ve arayüzde ikonunu tanımlamak) yeter; kayıt biçimi değişmez.
  */
-export const REACTION_KINDS = ['like', 'heart', 'thanks'] as const;
+export const REACTION_KINDS = ['like', 'heart'] as const;
 export type ReactionKind = (typeof REACTION_KINDS)[number];
 
 /** Bir kişinin bir tepkisi. by = kullanıcı ya da arkadaş kimliği. */
@@ -71,7 +71,7 @@ export type KimGeliyoEvent = {
   closedAt: string | null;
   /** Kapanıştan sonra katılanların yorumları */
   comments: EventComment[];
-  /** Etkinliğe verilen destek tepkileri (beğeni, kalp, minnet) */
+  /** Etkinliğe verilen destek tepkileri (beğeni, kalp) */
   reactions: Reaction[];
   /**
    * Premium özel davet kartı (invite-cards.ts, madde 5.4). null = kart yok.

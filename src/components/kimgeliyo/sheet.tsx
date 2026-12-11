@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   },
   grip: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: Brand.line, marginTop: 8 },
   head: { flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, paddingTop: 4, paddingBottom: 8 },
-  title: { flex: 1, fontFamily: BrandFonts.heading, fontSize: 21, letterSpacing: 0.4, color: Brand.text },
+  title: { flex: 1, fontFamily: BrandFonts.heading, fontSize: 25, lineHeight: 32, letterSpacing: 0.5, color: Brand.text },
   close: { width: TOUCH_MIN, height: TOUCH_MIN, alignItems: 'center', justifyContent: 'center' },
   closeDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   btn: { height: 50, borderRadius: 14, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },

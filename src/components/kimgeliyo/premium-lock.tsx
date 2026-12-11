@@ -20,13 +20,18 @@ export function PremiumTag({ locked, dark }: { locked?: boolean; dark?: boolean 
   );
 }
 
-export type LockTopic = { kind: 'reason'; reason: string } | { kind: 'limit' };
+export type LockTopic = { kind: 'reason'; reason: string } | { kind: 'card'; reason: string } | { kind: 'limit' };
 
 /** Kilitli bir şeye dokununca açılan pencere: neden kilitli, Premium'da ne var. */
 export function PremiumLockSheet({ topic, onClose }: { topic: LockTopic | null; onClose: () => void }) {
-  const reason = topic?.kind === 'reason' ? findReason(topic.reason) : undefined;
-  const cards = topic?.kind === 'reason' ? cardsForReason(topic.reason) : [];
-  const title = topic?.kind === 'limit' ? 'Bu ayki hakkın doldu' : `${reason?.label ?? 'Bu sebep'} Premium'a özel`;
+  const reason = topic && topic.kind !== 'limit' ? findReason(topic.reason) : undefined;
+  const cards = topic && topic.kind !== 'limit' ? cardsForReason(topic.reason) : [];
+  const title =
+    topic?.kind === 'limit'
+      ? 'Bu ayki hakkın doldu'
+      : topic?.kind === 'card'
+        ? `${reason?.label ?? 'Bu sebep'} davet kartları Premium'a özel`
+        : `${reason?.label ?? 'Bu sebep'} Premium'a özel`;
 
   return (
     <Sheet
@@ -50,6 +55,10 @@ export function PremiumLockSheet({ topic, onClose }: { topic: LockTopic | null; 
           <Text style={styles.body}>
             Ücretsiz planda her ay {FREE_MONTHLY_EVENT_LIMIT} buluşma kurabilirsin. Yeni hakkın ayın 1&apos;inde gelir. Premium&apos;da
             istediğin kadar buluşma kurarsın. Arkadaşlarının buluşmalarına katılmak her zaman ücretsiz.
+          </Text>
+        ) : topic?.kind === 'card' ? (
+          <Text style={styles.body}>
+            Bu buluşmayı ücretsiz kurabilirsin. Premium&apos;la davetlilerine adlarının yazdığı özel tasarım bir kart gider.
           </Text>
         ) : (
           <Text style={styles.body}>

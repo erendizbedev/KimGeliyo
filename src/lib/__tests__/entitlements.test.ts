@@ -16,7 +16,7 @@ import {
 } from '@/lib/entitlements';
 import { errorToMessage } from '@/lib/errors';
 import { EVENT_REASONS, findReason, isPremiumReason, PREMIUM_REASON_KEYS } from '@/lib/event-reasons';
-import { cardsForReason, INVITE_CARD_TEMPLATES, isCardForReason, renderCard } from '@/lib/invite-cards';
+import { cardShareText, cardsForReason, INVITE_CARD_TEMPLATES, isCardForReason, renderCard } from '@/lib/invite-cards';
 import { createKimGeliyoService, type NewEventInput } from '@/lib/kimgeliyo-service';
 import type { KeyValueStore } from '@/lib/local-auth-service';
 
@@ -233,8 +233,8 @@ describe('Premium davet kartları (5.4)', () => {
     for (const c of INVITE_CARD_TEMPLATES) {
       expect(c.icon in ICONS).toBe(true);
       expect(findReason(c.reasonKey)).toBeDefined();
-      expect(c.draft).toBe(true);
     }
+    expect(cards.every((c) => c.draft)).toBe(true);
     expect(cardsForReason('kahve')).toEqual([]);
     expect(cardsForReason(null)).toEqual([]);
   });
@@ -247,6 +247,49 @@ describe('Premium davet kartları (5.4)', () => {
     expect(c.title).toBe('Yastık partisi');
     expect(c.signature).toBe('Sevgilerle, Fatih');
     expect(renderCard(t, { guestName: '', hostName: '', title: 'X', when: '' }).greeting).toContain('Davetli');
+  });
+
+  it.each([
+    ['nisan', 'nisan-sampanya', 'rings', '#2B2112'],
+    ['dugun', 'dugun-fildisi', 'double-rings', '#F8F1E3'],
+    ['kina', 'kina-bordo', 'henna', '#5A0F1E'],
+    ['dogum-gunu', 'dogum-konfeti', 'party', '#B80F5C'],
+    ['mezuniyet', 'mezuniyet-kep', 'cap', '#0F1B3D'],
+  ])('%s sebebinin özel kartı var ve kilitsiz sebepte kalır', (reason, id, motif, bg) => {
+    const [card] = cardsForReason(reason);
+    expect(card).toMatchObject({ id, reasonKey: reason, motif, draft: false });
+    expect(card.colors.background).toBe(bg);
+    expect(isCardForReason(id, reason)).toBe(true);
+    expect(isCardForReason(id, 'yastik-partisi')).toBe(false);
+    expect(isPremiumReason(reason)).toBe(false);
+    const c = renderCard(card, { guestName: 'Ayşe', hostName: 'Fatih', title: '', when: 'Cumartesi 20:00', place: 'Moda' });
+    expect(c.greeting + c.line).not.toContain('{ad}');
+    expect(c.title).toBe(findReason(reason)!.label);
+    const text = cardShareText(card, { guestName: 'Ayşe', hostName: 'Fatih', title: '', when: 'Cumartesi 20:00', place: 'Moda' });
+    expect(text).toContain(card.headline);
+    expect(text).toContain('Cumartesi 20:00');
+    expect(text).toContain('Sevgilerle, Fatih');
+  });
+
+  it('yeni kart renkleri okunur: metin ve vurgu zeminle en az 4.5:1', () => {
+    const lum = (h: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    for (const c of INVITE_CARD_TEMPLATES.filter((t) => !t.draft)) {
+      expect(ratio(c.colors.ink, c.colors.background)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(c.colors.accent, c.colors.background)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('ücretsiz kullanıcıda yeni sebepler kilitli değil, kart kaydı düşer; Premium\'da kalır', async () => {
+    const { svc, ent } = make();
+    const free = await svc.createEvent('u1', input({ reason: 'nisan', inviteCardId: 'nisan-sampanya' }));
+    expect(free.inviteCardId).toBeNull();
+    ent.setDemoPremium('u2', true);
+    const prem = await svc.createEvent('u2', input({ reason: 'nisan', inviteCardId: 'nisan-sampanya' }));
+    expect(prem.inviteCardId).toBe('nisan-sampanya');
   });
 
   it('kart-sebep eşleşmesi', () => {

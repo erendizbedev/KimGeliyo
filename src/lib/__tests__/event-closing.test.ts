@@ -141,19 +141,18 @@ describe('yorum ve beğeni', () => {
     await expect(svc.toggleReaction('u1', id, 'u1', 'like', 'id9')).rejects.toThrow('kapandıktan sonra');
   });
 
-  it('katılacaklar etkinliği önceden kalp, beğeni, minnetle destekler', async () => {
+  it('katılacaklar etkinliği önceden kalp ve beğeniyle destekler', async () => {
     const { svc } = make();
     const ev = await svc.createEvent('u1', input());
     await svc.setRsvp('u1', ev.id, 'a', 'going');
     await svc.setRsvp('u1', ev.id, 'c', 'notGoing');
     let e = await svc.toggleReaction('u1', ev.id, 'a', 'heart');
-    e = await svc.toggleReaction('u1', ev.id, 'a', 'thanks');
     e = await svc.toggleReaction('u1', ev.id, 'u1', 'like');
     expect(REACTION_KINDS.map((k) => reactionSummary(e.reactions, k, 'a'))).toEqual([
       { count: 1, mine: false },
       { count: 1, mine: true },
-      { count: 1, mine: true },
     ]);
+    await expect(svc.toggleReaction('u1', ev.id, 'a', 'thanks' as never)).rejects.toThrow('Bilinmeyen tepki');
     await expect(svc.toggleReaction('u1', ev.id, 'c', 'heart')).rejects.toBeInstanceOf(NotParticipantError);
     await expect(svc.toggleReaction('u1', ev.id, 'd', 'heart')).rejects.toBeInstanceOf(NotParticipantError);
     expect(canSupport(e, 'a')).toBe(true);

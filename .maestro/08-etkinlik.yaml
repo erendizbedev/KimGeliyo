@@ -72,7 +72,7 @@ appId: com.kimgeliyo.app
 - takeScreenshot: 34-form-dolu
 - tapOn: "Kimler geliyor, gönder"
 - extendedWaitUntil:
-    visible: "\\d+ kişiye bildirim gönderildi"
+    visible: "\\d+ kişiye davet gitti"
     timeout: 15000
 - takeScreenshot: 35-etkinlik-detay
 - assertVisible: "WhatsApp"
@@ -85,12 +85,12 @@ appId: com.kimgeliyo.app
 - takeScreenshot: 35b-whatsapp-acilan
 - runFlow:
     when:
-      notVisible: "\\d+ kişiye bildirim gönderildi"
+      notVisible: "\\d+ kişiye davet gitti"
     commands:
       - back
 - runFlow:
     when:
-      notVisible: "\\d+ kişiye bildirim gönderildi"
+      notVisible: "\\d+ kişiye davet gitti"
     commands:
       - launchApp:
           stopApp: false
@@ -102,11 +102,11 @@ appId: com.kimgeliyo.app
 - takeScreenshot: 35c-paylas-penceresi
 - runFlow:
     when:
-      notVisible: "\\d+ kişiye bildirim gönderildi"
+      notVisible: "\\d+ kişiye davet gitti"
     commands:
       - back
 - extendedWaitUntil:
-    visible: "\\d+ kişiye bildirim gönderildi"
+    visible: "\\d+ kişiye davet gitti"
     timeout: 5000
 - assertVisible: ".*Moda Sahili.*"
 - tapOn: ".*Moda Sahili.*"
@@ -117,17 +117,17 @@ appId: com.kimgeliyo.app
 - takeScreenshot: 35d-etkinlik-harita-linki
 - runFlow:
     when:
-      notVisible: "\\d+ kişiye bildirim gönderildi"
+      notVisible: "\\d+ kişiye davet gitti"
     commands:
       - back
 - runFlow:
     when:
-      notVisible: "\\d+ kişiye bildirim gönderildi"
+      notVisible: "\\d+ kişiye davet gitti"
     commands:
       - launchApp:
           stopApp: false
 - extendedWaitUntil:
-    visible: "\\d+ kişiye bildirim gönderildi"
+    visible: "\\d+ kişiye davet gitti"
     timeout: 5000
 - scrollUntilVisible:
     element: "Katılıyor.*"
