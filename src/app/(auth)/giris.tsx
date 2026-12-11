@@ -5,6 +5,7 @@ import { AuthScreen, ErrorText, Field, FormFrame, InfoText, PrimaryButton, Socia
 import { useSocialSignIn } from '@/components/use-social-sign-in';
 import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
+import { acilisSesiniAtla, sesCal } from '@/lib/ses';
 
 export default function SignInScreen() {
   const { signIn } = useAuth();
@@ -20,7 +21,10 @@ export default function SignInScreen() {
     if (!username.trim() || !password) return setError('Kullanıcı adını ve şifreni yaz.');
     setLoading(true);
     try {
+      // Oturum açılınca ana akış açılır; giriş sesi çalacağı için açılış sesi (marka) çakışmasın.
+      acilisSesiniAtla();
       await signIn(username, password); // Başarılıysa yönlendirme otomatik.
+      sesCal('giris_basarili');
     } catch (e) {
       setError(errorToMessage(e));
     } finally {

@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/kimgeliyo/icon';
 import { ICONS, type IconName } from '@/components/kimgeliyo/icon-data';
+import { InviteMotif } from '@/components/kimgeliyo/invite-motifs';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { renderCard, type CardTextInput, type InviteCardTemplate } from '@/lib/invite-cards';
 
@@ -18,14 +19,20 @@ export function InviteCard({ template, text, mini, locked }: { template: InviteC
     <View
       accessibilityLabel={`${template.name} davet kartı. ${c.greeting} ${c.line} ${c.title}, ${c.when}. ${c.signature}`}
       style={[styles.card, mini && styles.mini, { backgroundColor: background, borderColor: accent }]}>
-      <View style={[styles.corner, { borderColor: accent }]} />
+      {template.motif ? null : <View style={[styles.corner, { borderColor: accent }]} />}
+      {template.frame ? <View pointerEvents="none" style={[styles.frame, mini && { inset: 5, borderRadius: 10 }, { borderColor: accent }]} /> : null}
+      {template.motif ? (
+        <View style={styles.motif}>
+          <InviteMotif name={template.motif} color={accent} width={mini ? 66 : 132} />
+        </View>
+      ) : null}
       <View style={styles.top}>
-        <Icon name={iconOf(template.icon)} size={mini ? 20 : 30} color={accent} />
-        <Text style={[styles.headline, mini && styles.headlineMini, { color: accent }]} numberOfLines={2}>
+        {template.motif ? null : <Icon name={iconOf(template.icon)} size={mini ? 20 : 30} color={accent} />}
+        <Text style={[styles.headline, mini && styles.headlineMini, template.motif && styles.headlineCentered, { color: accent }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
           {c.headline}
         </Text>
       </View>
-      <Text style={[styles.greeting, mini && { fontSize: 14 }, { color: ink }]} numberOfLines={1}>
+      <Text style={[styles.greeting, mini && { fontSize: 14 }, { color: ink }]} numberOfLines={mini ? 1 : 2}>
         {c.greeting}
       </Text>
       {!mini ? <Text style={[styles.line, { color: ink }]}>{c.line}</Text> : null}
@@ -87,6 +94,9 @@ const styles = StyleSheet.create({
   card: { borderRadius: 22, borderWidth: 2, padding: 20, gap: 6, overflow: 'hidden' },
   mini: { borderRadius: 14, padding: 12, gap: 3, minHeight: 150 },
   corner: { position: 'absolute', right: -26, top: -26, width: 70, height: 70, borderRadius: 35, borderWidth: 2, opacity: 0.5 },
+  frame: { position: 'absolute', inset: 8, borderWidth: 1, borderRadius: 16, opacity: 0.55 },
+  motif: { alignItems: 'center', marginBottom: 2 },
+  headlineCentered: { textAlign: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
   headline: { flex: 1, fontFamily: BrandFonts.heading, fontSize: 26, letterSpacing: 0.6 },
   headlineMini: { fontSize: 15, letterSpacing: 0.3 },

@@ -10,7 +10,7 @@ appId: com.kimgeliyo.app
 - assertVisible: "Eski surum etkinligi"
 - tapOn: "Eski surum etkinligi"
 - extendedWaitUntil:
-    visible: "\\d+ kişiye bildirim gönderildi"
+    visible: "\\d+ kişiye davet gitti"
     timeout: 10000
 - takeScreenshot: 52-v05-eski-etkinlik-acildi
 - tapOn:

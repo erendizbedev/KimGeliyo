@@ -38,6 +38,6 @@ appId: com.kimgeliyo.app
 - hideKeyboard
 - tapOn: "Kimler geliyor, gönder"
 - extendedWaitUntil:
-    visible: "\\d+ kişiye bildirim gönderildi"
+    visible: "\\d+ kişiye davet gitti"
     timeout: 15000
 - takeScreenshot: 50-v04-eski-surum-etkinlik

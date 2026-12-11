@@ -12,6 +12,9 @@
  */
 import { findReason } from '@/lib/event-reasons';
 
+/** Kart süsü adı (components/kimgeliyo/invite-motifs.tsx). Tür burada tekrarlanır ki lib, bileşene bağımlı olmasın. */
+export type CardMotif = 'rings' | 'double-rings' | 'henna' | 'party' | 'cap';
+
 export type InviteCardTemplate = {
   id: string;
   reasonKey: string;
@@ -28,6 +31,10 @@ export type InviteCardTemplate = {
   greeting: string;
   /** Kısa davet cümlesi */
   line: string;
+  /** Satır içi SVG süs (yoksa yalnızca `icon` çizilir) */
+  motif?: CardMotif;
+  /** İç çerçeve çizgisi */
+  frame?: boolean;
   /** Taslak mı (son tasarım gelince false) */
   draft: boolean;
 };
@@ -81,6 +88,75 @@ export const INVITE_CARD_TEMPLATES: readonly InviteCardTemplate[] = [
     line: 'Patlamış mısır bizden, film seçimi senden.',
     draft: true,
   },
+  {
+    id: 'nisan-sampanya',
+    reasonKey: 'nisan',
+    name: 'Şampanya',
+    mood: 'Sıcak altın, yüzük',
+    colors: { background: '#2B2112', ink: '#F7EBD0', accent: '#E8C777' },
+    icon: 'gem',
+    motif: 'rings',
+    frame: true,
+    headline: 'NİŞANIMIZA BEKLERİZ',
+    greeting: 'Sevgili {ad},',
+    line: 'Mutluluğumuzu en güzel sen paylaşırsın. Yüzükler takılırken yanımızda ol.',
+    draft: false,
+  },
+  {
+    id: 'dugun-fildisi',
+    reasonKey: 'dugun',
+    name: 'Fildişi',
+    mood: 'Fildişi ve altın, çift halka',
+    colors: { background: '#F8F1E3', ink: '#2A2418', accent: '#7A5C0A' },
+    icon: 'gem',
+    motif: 'double-rings',
+    frame: true,
+    headline: 'DÜĞÜNÜMÜZE DAVETLİSİN',
+    greeting: '{ad}, aramızda ol.',
+    line: 'Hayatımızın en güzel gününü sevdiklerimizle paylaşmak istiyoruz.',
+    draft: false,
+  },
+  {
+    id: 'kina-bordo',
+    reasonKey: 'kina',
+    name: 'Bordo kına',
+    mood: 'Bordo ve altın, kına deseni',
+    colors: { background: '#5A0F1E', ink: '#FBE9DC', accent: '#F0B85A' },
+    icon: 'hand-heart',
+    motif: 'henna',
+    frame: true,
+    headline: 'KINA GECESİ',
+    greeting: 'Sevgili {ad},',
+    line: 'Türküler, eller, bir yürek dolusu dilek. Kına gecemizde bize eşlik et.',
+    draft: false,
+  },
+  {
+    id: 'dogum-konfeti',
+    reasonKey: 'dogum-gunu',
+    name: 'Konfeti',
+    mood: 'Canlı pembe, pasta ve konfeti',
+    colors: { background: '#B80F5C', ink: '#FFFFFF', accent: '#FFE066' },
+    icon: 'cake',
+    motif: 'party',
+    headline: 'DOĞUM GÜNÜ PARTİSİ!',
+    greeting: '{ad}, pasta seni bekliyor!',
+    line: 'Mumlar hazır, konfetiler yolda. Gel, birlikte üfleyelim.',
+    draft: false,
+  },
+  {
+    id: 'mezuniyet-kep',
+    reasonKey: 'mezuniyet',
+    name: 'Kep',
+    mood: 'Lacivert ve altın, kep',
+    colors: { background: '#0F1B3D', ink: '#F1EBDA', accent: '#E4B94A' },
+    icon: 'graduation-cap',
+    motif: 'cap',
+    frame: true,
+    headline: 'MEZUNİYET TÖRENİ',
+    greeting: 'Sevgili {ad},',
+    line: 'Emeğin karşılığını alıyoruz. Kep havaya atılırken yanımızda ol.',
+    draft: false,
+  },
 ];
 
 /** Sebebe ait kart şablonları (yoksa boş). */
@@ -114,4 +190,14 @@ export function renderCard(t: InviteCardTemplate, input: CardTextInput) {
     place: input.place?.trim() || '',
     signature: `Sevgilerle, ${host}`,
   };
+}
+
+/** Paylaşım metni: kartın düz metin hâli (WhatsApp / paylaş menüsü). Davetliye özel. */
+export function cardShareText(t: InviteCardTemplate, input: CardTextInput): string {
+  const c = renderCard(t, input);
+  const lines = [c.headline, '', c.greeting, c.line, '', c.title];
+  if (c.when) lines.push(c.when);
+  if (c.place) lines.push(c.place);
+  lines.push('', c.signature);
+  return lines.join('\n');
 }

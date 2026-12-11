@@ -3,9 +3,10 @@ import { Platform } from 'react-native';
 
 import {
   OLD_REMINDER_CHANNELS,
-  REMINDER_CHANNEL as CHANNEL,
-  REMINDER_SOUND,
-  reminderId,
+  preReminderContent,
+  REMINDER_KINDS,
+  REMINDER_PROFILES,
+  reminderIdFor,
   startReminderContent,
   type EventReminders,
 } from '@/lib/event-reminders';
@@ -19,13 +20,17 @@ function prepare(): Promise<boolean> {
       for (const old of OLD_REMINDER_CHANNELS) {
         await Notifications.deleteNotificationChannelAsync(old).catch(() => {});
       }
-      await Notifications.setNotificationChannelAsync(CHANNEL, {
-        name: 'Etkinlik hatırlatmaları',
-        sound: REMINDER_SOUND,
-        // eslint-disable-next-line import/namespace -- dışa aktarılıyor (export *), eslint çözemiyor; tsc denetliyor
-        importance: Notifications.AndroidImportance.HIGH,
-        lightColor: '#F2B705',
-      });
+      // Her ses ayrı kanal: Android kanal sesini sonradan değiştirmez.
+      for (const kind of REMINDER_KINDS) {
+        const p = REMINDER_PROFILES[kind];
+        await Notifications.setNotificationChannelAsync(p.channel, {
+          name: kind === 'start' ? 'Etkinlik hatırlatmaları' : `Etkinlik hatırlatmaları (${{ day: '1 gün kala', hour: '1 saat kala', soon: 'başlamak üzere' }[kind]})`,
+          sound: p.sound,
+          // eslint-disable-next-line import/namespace -- dışa aktarılıyor (export *), eslint çözemiyor; tsc denetliyor
+          importance: Notifications.AndroidImportance.HIGH,
+          lightColor: '#F2B705',
+        });
+      }
     }
     const cur = await Notifications.getPermissionsAsync();
     if (cur.granted) return true;
@@ -47,15 +52,25 @@ export const nativeReminders: EventReminders = {
   async scheduleStart(ev) {
     const at = Date.parse(ev.startsAt);
     if (!(at > Date.now()) || !(await prepare())) return;
-    const identifier = reminderId(ev.id);
-    await Notifications.cancelScheduledNotificationAsync(identifier).catch(() => {});
-    await Notifications.scheduleNotificationAsync({
-      identifier,
-      content: startReminderContent(ev),
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
-    });
+    // Başladı bildirimi her zaman; 1 gün / 1 saat / yaklaştı yalnızca zamanı henüz geçmediyse.
+    await Promise.all(REMINDER_KINDS.map((kind) => scheduleOne(kind, ev, at)));
   },
   async cancel(eventId) {
-    await Notifications.cancelScheduledNotificationAsync(reminderId(eventId)).catch(() => {});
+    await Promise.all(
+      REMINDER_KINDS.map((kind) => Notifications.cancelScheduledNotificationAsync(reminderIdFor(kind, eventId)).catch(() => {})),
+    );
   },
 };
+
+async function scheduleOne(kind: (typeof REMINDER_KINDS)[number], ev: Parameters<EventReminders['scheduleStart']>[0], startAt: number) {
+  const p = REMINDER_PROFILES[kind];
+  const date = startAt - p.offsetMs;
+  if (!(date > Date.now())) return;
+  const identifier = reminderIdFor(kind, ev.id);
+  await Notifications.cancelScheduledNotificationAsync(identifier).catch(() => {});
+  await Notifications.scheduleNotificationAsync({
+    identifier,
+    content: kind === 'start' ? startReminderContent(ev) : preReminderContent(kind, ev),
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: p.channel },
+  });
+}

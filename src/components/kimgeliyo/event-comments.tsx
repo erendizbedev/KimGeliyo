@@ -8,13 +8,13 @@ import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { formatEventDate } from '@/lib/date-utils';
 import type { Friend } from '@/lib/demo-friends';
+import { sesCal } from '@/lib/ses';
 import { MAX_COMMENT, REACTION_KINDS, reactionSummary, type KimGeliyoEvent, type Reaction, type ReactionKind } from '@/lib/kimgeliyo-service';
 
 /** Her tepki türünün ikonu ve etiketi. Yeni tür eklenince buraya bir satır yazılır. */
 export const REACTION_UI: Record<ReactionKind, { icon: IconName; label: string }> = {
   like: { icon: 'thumbs-up', label: 'Beğen' },
   heart: { icon: 'heart', label: 'Kalp' },
-  thanks: { icon: 'hand-heart', label: 'Minnet' },
 };
 
 type Props = {
@@ -96,7 +96,7 @@ export function EventComments({ ev, me, myName, friendById, onReact, onComment, 
   );
 }
 
-/** Tepki düğmeleri (beğeni, kalp, minnet). big: etkinlik altında etiketli; değilse yorum altında küçük. */
+/** Tepki düğmeleri (beğeni, kalp). big: etkinlik altında etiketli; değilse yorum altında küçük. */
 export function Reactions({ list, me, onPress, big, disabled }: { list: Reaction[]; me: string; onPress: (k: ReactionKind) => void; big?: boolean; disabled?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -106,7 +106,11 @@ export function Reactions({ list, me, onPress, big, disabled }: { list: Reaction
         return (
           <Pressable
             key={k}
-            onPress={() => onPress(k)}
+            onPress={() => {
+              // Tepki eklenirken çalar, geri alınırken çalmaz.
+              if (!mine) sesCal('tepki');
+              onPress(k);
+            }}
             disabled={disabled}
             accessibilityRole="button"
             accessibilityState={{ selected: mine, disabled }}

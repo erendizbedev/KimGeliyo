@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BirthDateField } from '@/components/burc/birth-date-picker';
 import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader } from '@/components/drawer/brand-ui';
+import { SesAyari } from '@/components/ses-ayari';
 import { FollowStats, PrivacyPicker } from '@/components/takip/takip-ui';
 
 import { Brand, ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
@@ -147,6 +148,7 @@ export default function ProfileScreen() {
         ) : (
           <View style={styles.form}>
             <PrivacyPicker value={myPrivacy} onChange={onPrivacy} />
+            <SesAyari />
           </View>
         )}
 
