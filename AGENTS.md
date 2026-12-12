@@ -39,3 +39,12 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## RTK (komut çıktısı sıkıştırma)
+
+Bu depoda [RTK](https://github.com/rtk-ai/rtk) (Rust Token Killer, v1.3.0) kullanılır. `.claude/settings.json` içindeki kancalar:
+
+- `SessionStart` → `.claude/hooks/rtk-kur.sh`: bulut oturumunda RTK kurulu değilse kurar (yerel bilgisayarda hiçbir şey yapmaz).
+- `PreToolUse` (Bash) → `.claude/hooks/rtk-hook.sh`: komutları otomatik RTK'ya yönlendirir (`git status` → `rtk git status`). RTK yoksa komut olduğu gibi çalışır.
+
+Faydalı komutlar: `rtk gain` (tasarruf özeti), `rtk discover` (kaçırılan fırsatlar), `rtk bypass <komut>` (filtresiz tam çıktı).
