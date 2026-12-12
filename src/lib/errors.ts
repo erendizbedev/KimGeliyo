@@ -22,18 +22,24 @@ export function isNetworkError(error: ErrorLike): boolean {
 
 export const GENERIC_ERROR_MESSAGE = 'Bir hata oluştu. Tekrar dene.';
 
-/** "Çok fazla deneme" metni; süre dakika ya da saniye olarak yuvarlanır. */
-export function tooManyAttemptsMessage(retryAfterMs = 0): string {
+/** Bekleme süresi metni: saniye, dakika ya da (bir saat ve üstü) saat olarak yukarı yuvarlanır. */
+function waitText(retryAfterMs: number): string {
   const sec = Math.max(1, Math.ceil(retryAfterMs / 1000));
-  const wait = sec >= 60 ? `${Math.ceil(sec / 60)} dakika` : `${sec} saniye`;
-  return `Çok fazla hatalı deneme. ${wait} sonra tekrar dene.`;
+  if (sec >= 3600) return `${Math.ceil(sec / 3600)} saat`;
+  return sec >= 60 ? `${Math.ceil(sec / 60)} dakika` : `${sec} saniye`;
 }
 
-/** Takip isteği gibi işlemler çok sık yapılınca (sunucu 429). */
+/** "Çok fazla deneme" metni. */
+export function tooManyAttemptsMessage(retryAfterMs = 0): string {
+  return `Çok fazla hatalı deneme. ${waitText(retryAfterMs)} sonra tekrar dene.`;
+}
+
+/**
+ * Takip isteği, kullanıcı arama gibi işlemler çok sık yapılınca (sunucu 429 too_many_attempts).
+ * Aynı kişiye 24 saatte en çok 3 istek: bekleme saatlerce sürebilir.
+ */
 export function tooManyRequestsMessage(retryAfterMs = 0): string {
-  const sec = Math.max(1, Math.ceil(retryAfterMs / 1000));
-  const wait = sec >= 60 ? `${Math.ceil(sec / 60)} dakika` : `${sec} saniye`;
-  return `Çok sık denedin. ${wait} sonra tekrar dene.`;
+  return `Çok sık denedin. ${waitText(retryAfterMs)} sonra tekrar dene.`;
 }
 
 export const TIMEOUT_MESSAGE = 'Sunucu zamanında cevap vermedi. Biraz sonra tekrar dene.';

@@ -38,6 +38,12 @@ describe('authErrorMessage', () => {
       'Çok fazla hatalı deneme. 2 dakika sonra tekrar dene.',
     );
   });
+
+  it('çok sık işlem (429): bir saati aşan bekleme saat olarak yazılır', () => {
+    expect(authErrorMessage({ code: 'too_many_requests', retryAfterMs: 59 * 60_000 })).toBe('Çok sık denedin. 59 dakika sonra tekrar dene.');
+    expect(authErrorMessage({ code: 'too_many_requests', retryAfterMs: 60 * 60_000 })).toBe('Çok sık denedin. 1 saat sonra tekrar dene.');
+    expect(authErrorMessage({ code: 'too_many_requests', retryAfterMs: 24 * 3_600_000 })).toBe('Çok sık denedin. 24 saat sonra tekrar dene.');
+  });
 });
 
 describe('errorToMessage', () => {

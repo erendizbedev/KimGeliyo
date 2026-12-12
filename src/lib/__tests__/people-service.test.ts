@@ -231,6 +231,22 @@ describe('profil ve takip', () => {
     expect(err.message).toBe('Çok sık denedin. 2 dakika sonra tekrar dene.');
   });
 
+  it('aynı kişiye 24 saatte 3 istek sınırı: uzun bekleme saat olarak yazılır', async () => {
+    const { svc } = make([{ status: 429, body: { error: 'too_many_attempts', retryAfterMs: 23 * 3_600_000 + 1000 } }]);
+    const err = (await svc.follow('u2').catch((e: unknown) => e)) as PeopleError;
+    expect(err.code).toBe('too_many_requests');
+    expect(err.message).toBe('Çok sık denedin. 24 saat sonra tekrar dene.');
+  });
+
+  it('arama sınırı (saatte 300): 429 Türkçe metinle döner', async () => {
+    const { svc } = make([{ status: 429, body: { error: 'too_many_attempts' }, headers: { 'Retry-After': '1800' } }]);
+    const err = (await svc.search('ayse').catch((e: unknown) => e)) as PeopleError;
+    expect(err).toBeInstanceOf(PeopleError);
+    expect(err.code).toBe('too_many_requests');
+    expect(err.message).toBe('Çok sık denedin. 30 dakika sonra tekrar dene.');
+    expect(errorToMessage(err, 'Arama yapılamadı. Tekrar dene.')).toBe('Çok sık denedin. 30 dakika sonra tekrar dene.');
+  });
+
   it('429 gövdesinde retryAfterMs varsa o kullanılır', async () => {
     const { svc } = make([{ status: 429, body: { error: 'too_many_attempts', retryAfterMs: 5000 } }]);
     const err = (await svc.follow('u2').catch((e: unknown) => e)) as PeopleError;
