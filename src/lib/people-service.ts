@@ -326,7 +326,8 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
     if (res.ok) return data as T;
     const { error, retryAfterMs } = (isObj(data) ? data : {}) as { error?: unknown; retryAfterMs?: unknown };
     const code = (typeof error === 'string' && SERVER_CODES[error]) || (res.status === 401 ? 'not_signed_in' : 'server_unavailable');
-    if (code === 'not_signed_in') deps.onUnauthorized?.();
+    // Yalnızca isteği gönderen oturum hâlâ açıksa kapatılır (yeni girilen oturum eski 401 ile kapanmasın).
+    if (code === 'not_signed_in' && (await deps.store.getItem(TOKEN_KEY).catch(() => null)) === token) deps.onUnauthorized?.();
     let wait: number | undefined = typeof retryAfterMs === 'number' ? retryAfterMs : undefined;
     if (wait === undefined) {
       const header = res.headers?.get?.('Retry-After');

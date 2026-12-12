@@ -100,7 +100,9 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
         if (Number.isFinite(sec) && sec >= 0) retryAfterMs = sec * 1000;
       }
       const resetsAt = typeof err.resets_at === 'number' ? err.resets_at : undefined;
-      if (code === 'not_signed_in') deps.onUnauthorized?.();
+      // Yalnızca isteği gönderen oturum hâlâ açıksa kapatılır (bu arada çıkış yapıp yeniden giren
+      // kişinin yeni oturumu eski bir isteğin 401'iyle kapanmasın).
+      if (code === 'not_signed_in' && (await deps.getToken().catch(() => null)) === token) deps.onUnauthorized?.();
       throw new ApiError(code, { status: res.status, retryAfterMs, resetsAt });
     },
   };

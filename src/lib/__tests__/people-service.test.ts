@@ -452,6 +452,21 @@ describe('oturum anahtarı ve bağlantı hataları', () => {
     expect(dropped).toBe(2);
   });
 
+  it('401 geldiğinde oturum değişmişse (çıkış yapıp yeniden girilmiş) yeni oturum kapatılmaz', async () => {
+    let dropped = 0;
+    let store: ReturnType<typeof make>['store'] | undefined;
+    const made = make(
+      () => {
+        store!.data.set(TOKEN_KEY, 'yeni-anahtar');
+        return { status: 401 };
+      },
+      { onUnauthorized: () => dropped++ },
+    );
+    store = made.store;
+    expect(await codeOf(made.svc.listNotifications())).toBe('not_signed_in');
+    expect(dropped).toBe(0);
+  });
+
   it('internet yok: network_error', async () => {
     const { svc } = make(['offline']);
     const err = (await svc.listFollowing().catch((e: unknown) => e)) as PeopleError;

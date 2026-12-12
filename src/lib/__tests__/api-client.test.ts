@@ -36,6 +36,17 @@ describe('istek katmanı', () => {
     expect((await err(api.request('GET', '/x')))?.code).toBe('not_signed_in');
     expect(n).toBe(2);
   });
+  it('401 geldiğinde oturum değişmişse (çıkış yapıp yeniden girilmiş) yeni oturum kapatılmaz', async () => {
+    let n = 0;
+    let token: string | null = 'eski-anahtar-eski-anahtar';
+    const { fetch } = fakeFetch(() => {
+      token = 'yeni-anahtar-yeni-anahtar';
+      return { status: 401 };
+    });
+    const api = createApiClient({ baseUrl: BASE, fetch, getToken: async () => token, onUnauthorized: () => n++ });
+    expect((await err(api.request('GET', '/x')))?.code).toBe('not_signed_in');
+    expect(n).toBe(0);
+  });
   it('sunucunun hata kodu olduğu gibi geçer; status saklanır', async () => {
     const { api } = make([{ status: 403, body: { error: 'profile_hidden' } }]);
     const e = await err(api.request('GET', '/users/u1/stats'));
