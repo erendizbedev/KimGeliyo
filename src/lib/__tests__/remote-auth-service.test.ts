@@ -1,222 +1,188 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { AuthError } from '@/lib/auth-service';
-import { createLocalAuthService, type KeyValueStore } from '@/lib/local-auth-service';
-import { createRemoteAuthService } from '@/lib/remote-auth-service';
+import { authErrorMessage } from '@/lib/errors';
+import { createRemoteAuthService, parseProfile } from '@/lib/remote-auth-service';
+import { TOKEN_KEY } from '@/lib/session-store';
+import { BASE, fakeFetch, memoryStore, TOKEN, type Call, type Reply } from './yardimci/sahte-sunucu';
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const nodeCrypto = require('crypto') as {
-  createHash(alg: 'sha256'): { update(s: string, enc: 'utf8'): { digest(enc: 'hex'): string } };
-  randomBytes(n: number): { toString(enc: 'hex'): string };
-  randomUUID(): string;
-};
+const user = (over: Record<string, unknown> = {}) => ({
+  id: 'u1',
+  username: 'ali',
+  full_name: 'Ali Veli',
+  avatar_url: null,
+  bio: null,
+  birth_date: null,
+  privacy: 'public',
+  ...over,
+});
 
-function memoryStore(): KeyValueStore & { data: Map<string, string> } {
-  const data = new Map<string, string>();
-  return {
-    data,
-    getItem: async (k) => data.get(k) ?? null,
-    setItem: async (k, v) => {
-      data.set(k, v);
-    },
-    removeItem: async (k) => {
-      data.delete(k);
-    },
-  };
+function make(replies: Reply[] | ((call: Call) => Reply), token: string | null = TOKEN) {
+  const { fetch, calls } = fakeFetch(replies);
+  const store = memoryStore(token);
+  const svc = createRemoteAuthService({ baseUrl: `${BASE}/`, store, fetch, timeoutMs: 50 });
+  return { svc, calls, store };
 }
 
-type User = { id: string; username: string; password: string; full_name: string; bio: string | null; birth_date: string | null };
-
-/** Sunucunun (api/) davranışını taklit eden küçük sahte sunucu. */
-function fakeServer() {
-  const users: User[] = [];
-  const tokens = new Map<string, string>();
-  let online = true;
-  let n = 0;
-  const view = (u: User) => ({ id: u.id, username: u.username, full_name: u.full_name, avatar_url: null, bio: u.bio, birth_date: u.birth_date });
-  const json = (status: number, body: unknown) =>
-    ({ ok: status < 300, status, json: async () => body }) as unknown as Response;
-  const newToken = (u: User) => {
-    const t = `anahtar-${++n}-xxxxxxxxxxxxxxxxxxxx`;
-    tokens.set(t, u.id);
-    return t;
-  };
-
-  const fetch: typeof globalThis.fetch = (async (url: string, init?: RequestInit) => {
-    if (!online) throw new TypeError('Network request failed');
-    const path = url.replace('https://api.test', '');
-    const body = init?.body ? JSON.parse(String(init.body)) : {};
-    const auth = (init?.headers as Record<string, string> | undefined)?.Authorization?.replace('Bearer ', '');
-    const me = auth ? users.find((u) => u.id === tokens.get(auth)) : undefined;
-    switch (`${init?.method} ${path}`) {
-      case 'POST /auth/signup': {
-        if (users.some((u) => u.username === body.username)) return json(409, { error: 'username_taken' });
-        if (body.password.length < 8) return json(400, { error: 'weak_password' });
-        const u: User = {
-          id: body.legacyId ?? `sunucu-${users.length + 1}`,
-          username: body.username,
-          password: body.password,
-          full_name: body.fullName,
-          bio: body.bio || null,
-          birth_date: body.birthDate ?? null,
-        };
-        users.push(u);
-        return json(201, { token: newToken(u), user: view(u) });
-      }
-      case 'POST /auth/signin': {
-        const u = users.find((x) => x.username === body.username && x.password === body.password);
-        return u ? json(200, { token: newToken(u), user: view(u) }) : json(401, { error: 'invalid_credentials' });
-      }
-      case 'GET /auth/me':
-        return me ? json(200, { user: view(me) }) : json(401, { error: 'not_signed_in' });
-      case 'PATCH /auth/me':
-        if (!me) return json(401, { error: 'not_signed_in' });
-        Object.assign(me, body);
-        return json(200, { user: view(me) });
-      case 'POST /auth/signout':
-        if (auth) tokens.delete(auth);
-        return json(200, { ok: true });
-      default:
-        return json(500, { error: 'server_error' });
-    }
-  }) as unknown as typeof globalThis.fetch;
-
-  return {
-    users,
-    tokens,
-    fetch,
-    setOnline: (v: boolean) => {
-      online = v;
-    },
-  };
-}
-
-function setup(store = memoryStore(), server = fakeServer()) {
-  const legacy = createLocalAuthService({
-    store,
-    sha256: async (s) => nodeCrypto.createHash('sha256').update(s, 'utf8').digest('hex'),
-    newId: () => nodeCrypto.randomUUID(),
-    newSalt: () => nodeCrypto.randomBytes(16).toString('hex'),
-    persistAvatar: async (userId, src) => `file:///docs/avatars/${userId}/${src.split('/').pop()}`,
-  });
-  const service = createRemoteAuthService({
-    baseUrl: 'https://api.test/',
-    store,
-    fetch: server.fetch,
-    legacy,
-    persistAvatar: async (userId, src) => `file:///docs/avatars/${userId}/${src.split('/').pop()}`,
-  });
-  return { service, legacy, store, server };
-}
-
-const code = async (p: Promise<unknown>) => {
+async function codeOf(p: Promise<unknown>): Promise<string> {
   try {
     await p;
-    return null;
   } catch (e) {
-    return e instanceof AuthError ? e.code : (e as Error).message;
+    if (e instanceof AuthError) return e.code;
+    throw e;
   }
-};
+  throw new Error('hata bekleniyordu');
+}
 
-describe('sunucuya bağlı hesap servisi', () => {
-  it('üye olur; ad, kullanıcı adı ve doğum tarihi sunucuya gider', async () => {
-    const { service, server } = setup();
-    const s = await service.signUp({ fullName: ' Ayşe ', username: ' Ayse ', password: 'gizlisifre1', birthDate: '1995-04-12' });
-    expect(s.username).toBe('ayse');
-    expect(server.users[0]).toMatchObject({ username: 'ayse', full_name: 'Ayşe', birth_date: '1995-04-12' });
-    expect(await service.getProfile(s.userId)).toMatchObject({ full_name: 'Ayşe', birth_date: '1995-04-12' });
-  });
-
-  it('sunucunun hata kodlarını uygulamanın hatalarına çevirir', async () => {
-    const { service } = setup();
-    await service.signUp({ fullName: 'A', username: 'ayse', password: 'gizlisifre1' });
-    expect(await code(service.signUp({ fullName: 'B', username: 'ayse', password: 'gizlisifre1' }))).toBe('username_taken');
-    expect(await code(service.signIn('ayse', 'yanlis-sifre'))).toBe('invalid_credentials');
-  });
-
-  it('oturum uygulama yeniden açılınca sürer, çıkışta sunucuda da kapanır', async () => {
-    const store = memoryStore();
-    const server = fakeServer();
-    const a = setup(store, server).service;
-    const s = await a.signUp({ fullName: 'Ali', username: 'ali', password: 'gizlisifre1' });
-    const b = setup(store, server).service;
-    expect(await b.restoreSession()).toEqual(s);
-    await b.signOut();
-    expect(server.tokens.size).toBe(0);
-    expect(await b.restoreSession()).toBeNull();
-    await expect(b.signIn('ali', 'gizlisifre1')).resolves.toEqual(s);
-  });
-
-  it('internet yokken telefondaki oturum ve profille açılır', async () => {
-    const { service, server } = setup();
-    const s = await service.signUp({ fullName: 'Ali', username: 'ali', password: 'gizlisifre1' });
-    server.setOnline(false);
-    expect(await service.restoreSession()).toEqual(s);
-    expect(await service.getProfile(s.userId)).toMatchObject({ full_name: 'Ali' });
-    expect(await code(service.signIn('ali', 'gizlisifre1'))).toBe('Network request failed');
-  });
-
-  it('sunucu oturumu geçersiz sayarsa telefondaki oturumu da kapatır', async () => {
-    const { service, server } = setup();
-    await service.signUp({ fullName: 'Ali', username: 'ali', password: 'gizlisifre1' });
-    server.tokens.clear();
-    expect(await service.restoreSession()).toBeNull();
-  });
-
-  it('profil değişikliği sunucuya yazılır', async () => {
-    const { service, server } = setup();
-    const s = await service.signUp({ fullName: 'Ali', username: 'ali', password: 'gizlisifre1' });
-    const p = await service.updateProfile(s.userId, { full_name: 'Ali Veli', bio: 'Merhaba', username: 'aliveli' });
-    expect(p).toMatchObject({ full_name: 'Ali Veli', bio: 'Merhaba', username: 'aliveli' });
-    expect(server.users[0]).toMatchObject({ full_name: 'Ali Veli', bio: 'Merhaba', username: 'aliveli' });
-    expect((await service.restoreSession())?.username).toBe('aliveli');
-  });
-
-  it('profil fotoğrafı telefonda kalır ve profile eklenir', async () => {
-    const { service } = setup();
-    const s = await service.signUp({ fullName: 'Ali', username: 'ali', password: 'gizlisifre1' });
-    const p = await service.setAvatar(s.userId, 'file:///tmp/foto.jpg');
-    expect(p.avatar_url).toBe(`file:///docs/avatars/${s.userId}/foto.jpg`);
-    expect((await service.getProfile(s.userId))?.avatar_url).toBe(p.avatar_url);
-  });
-
-  it('telefondaki eski hesabı ilk girişte sunucuya taşır (kimlik ve bilgiler korunur)', async () => {
-    const { service, legacy, server } = setup();
-    const old = await legacy.signUp({ fullName: 'Eski Hesap', username: 'eski', password: 'gizlisifre1', birthDate: '1990-01-02' });
-    await legacy.updateProfile(old.userId, { bio: 'Kahve sever' });
-    await legacy.signOut();
-
-    const s = await service.signIn('eski', 'gizlisifre1');
-    expect(s).toEqual({ userId: old.userId, username: 'eski' });
-    expect(server.users[0]).toMatchObject({ id: old.userId, full_name: 'Eski Hesap', birth_date: '1990-01-02', bio: 'Kahve sever' });
-    // Artık doğrudan sunucudan girer.
-    await service.signOut();
-    await expect(service.signIn('eski', 'gizlisifre1')).resolves.toEqual(s);
-    expect(server.users).toHaveLength(1);
-  });
-
-  it('eski hesap şifresi yanlışsa ya da ad sunucuda başkasınınsa taşımaz', async () => {
-    const { service, legacy, server } = setup();
-    await legacy.signUp({ fullName: 'Eski', username: 'eski', password: 'gizlisifre1' });
-    expect(await code(service.signIn('eski', 'yanlis-sifre'))).toBe('invalid_credentials');
-    server.users.push({ id: 'x', username: 'eski', password: 'baska-sifre', full_name: 'Başkası', bio: null, birth_date: null });
-    expect(await code(service.signIn('eski', 'gizlisifre1'))).toBe('invalid_credentials');
-  });
-
-  it('herkesin bildiği deneme hesabını (fambo) sunucuya taşımaz', async () => {
-    const { service, server } = setup();
-    expect(await code(service.signIn('fambo', 'admin123'))).toBe('invalid_credentials');
-    expect(server.users).toHaveLength(0);
-  });
-
-  it('bilinmeyen sunucu hatasını "sunucuya ulaşılamıyor" sayar', async () => {
-    const store = memoryStore();
-    const service = createRemoteAuthService({
-      baseUrl: 'https://api.test',
-      store,
-      fetch: (async () => ({ ok: false, status: 502, json: async () => { throw new Error('html'); } })) as unknown as typeof fetch,
-      persistAvatar: async (_u, src) => src,
+describe('profil okuma', () => {
+  it('sunucunun Profile nesnesi', () => {
+    expect(parseProfile(user({ avatar_url: 'https://api.test/avatars/u1?v=2', bio: 'Selam', birth_date: '1995-03-15', privacy: 'followers' }))).toEqual({
+      id: 'u1',
+      full_name: 'Ali Veli',
+      username: 'ali',
+      avatar_url: 'https://api.test/avatars/u1?v=2',
+      bio: 'Selam',
+      birth_date: '1995-03-15',
+      privacy: 'followers',
     });
-    expect(await code(service.signIn('ali', 'gizlisifre1'))).toBe('server_unavailable');
+  });
+  it('boş metinler null, bilinmeyen gizlilik public; kimliksiz null', () => {
+    expect(parseProfile(user({ full_name: '', privacy: 'x' }))).toMatchObject({ full_name: null, privacy: 'public' });
+    expect(parseProfile({ username: 'x' })).toBeNull();
+    expect(parseProfile(null)).toBeNull();
+  });
+});
+
+describe('üye olma ve giriş', () => {
+  it('üye olur: ad, küçük harfli kullanıcı adı, doğum tarihi gider; yalnızca anahtar telefonda kalır', async () => {
+    const { svc, calls, store } = make([{ status: 201, body: { token: 'yeni', user: user({ birth_date: '1995-03-15' }) } }], null);
+    const acc = await svc.signUp({ fullName: '  Ali Veli ', username: ' Ali ', password: 'gizlisifre1', birthDate: '1995-03-15' });
+    expect(calls[0]).toMatchObject({ method: 'POST', path: '/auth/signup', auth: undefined });
+    expect(calls[0].body).toEqual({ fullName: 'Ali Veli', username: 'ali', password: 'gizlisifre1', birthDate: '1995-03-15' });
+    expect(acc.session).toEqual({ userId: 'u1', username: 'ali' });
+    expect(acc.profile.birth_date).toBe('1995-03-15');
+    expect([...store.data.entries()]).toEqual([[TOKEN_KEY, 'yeni']]);
+  });
+  it('doğum tarihi isteğe bağlı: boşsa null gider', async () => {
+    const { svc, calls } = make([{ status: 201, body: { token: 't', user: user() } }], null);
+    await svc.signUp({ fullName: 'Ali', username: 'ali', password: 'gizlisifre1' });
+    expect((calls[0].body as { birthDate: unknown }).birthDate).toBeNull();
+  });
+  it('giriş: anahtar saklanır', async () => {
+    const { svc, calls, store } = make([{ status: 200, body: { token: 'giris', user: user() } }], null);
+    await svc.signIn('Ali', 'gizlisifre1');
+    expect(calls[0]).toMatchObject({ method: 'POST', path: '/auth/signin', body: { username: 'ali', password: 'gizlisifre1' } });
+    expect(store.data.get(TOKEN_KEY)).toBe('giris');
+  });
+  it('anahtarsız ya da profilsiz cevap: server_unavailable, anahtar yazılmaz', async () => {
+    const { svc, store } = make([{ status: 200, body: { user: user() } }, { status: 200, body: { token: 't' } }], null);
+    expect(await codeOf(svc.signIn('ali', 'x'))).toBe('server_unavailable');
+    expect(await codeOf(svc.signIn('ali', 'x'))).toBe('server_unavailable');
+    expect(store.data.size).toBe(0);
+  });
+  it('sunucunun hata kodları uygulamanın hatalarına çevrilir', async () => {
+    const { svc } = make(
+      [
+        { status: 401, body: { error: 'invalid_credentials' } },
+        { status: 409, body: { error: 'username_taken' } },
+        { status: 400, body: { error: 'invalid_birth_date' } },
+        { status: 429, body: { error: 'too_many_attempts', retryAfterMs: 30_000 } },
+        { status: 400, body: { error: 'bilinmeyen' } },
+      ],
+      null,
+    );
+    expect(await codeOf(svc.signIn('ali', 'x'))).toBe('invalid_credentials');
+    expect(await codeOf(svc.signUp({ fullName: 'A', username: 'ali', password: 'gizlisifre1' }))).toBe('username_taken');
+    expect(await codeOf(svc.signUp({ fullName: 'A', username: 'ali', password: 'gizlisifre1', birthDate: '2030-01-01' }))).toBe('invalid_birth_date');
+    const e = (await svc.signIn('ali', 'x').catch((x: unknown) => x)) as AuthError;
+    expect(e.code).toBe('too_many_attempts');
+    expect(e.retryAfterMs).toBe(30_000);
+    expect(await codeOf(svc.signIn('ali', 'x'))).toBe('server_unavailable');
+  });
+  it('internet yok ve zaman aşımı', async () => {
+    const { svc } = make(['offline', 'hang'], null);
+    expect(await codeOf(svc.signIn('ali', 'x'))).toBe('network_error');
+    expect(await codeOf(svc.signIn('ali', 'x'))).toBe('timeout');
+  });
+  it('sağlayıcıyla giriş yok', async () => {
+    const { svc, calls } = make([], null);
+    expect(await codeOf(svc.signInWithProvider('google'))).toBe('not_supported');
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe('oturum', () => {
+  it('açılışta GET /auth/me ile profil sunucudan okunur', async () => {
+    const { svc, calls } = make([{ status: 200, body: { user: user() } }]);
+    const acc = await svc.restoreSession();
+    expect(acc?.profile.full_name).toBe('Ali Veli');
+    expect(calls[0]).toMatchObject({ method: 'GET', path: '/auth/me', auth: `Bearer ${TOKEN}` });
+  });
+  it('anahtar yoksa istek atılmaz, oturum yok', async () => {
+    const { svc, calls } = make([], null);
+    expect(await svc.restoreSession()).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+  it('sunucu oturumu geçersiz sayarsa (401) anahtar silinir', async () => {
+    const { svc, store } = make([{ status: 401, body: { error: 'not_signed_in' } }]);
+    expect(await svc.restoreSession()).toBeNull();
+    expect(store.data.has(TOKEN_KEY)).toBe(false);
+  });
+  it('internet yokken eski profil gösterilmez: hata fırlar, anahtar kalır (Tekrar dene)', async () => {
+    const { svc, store } = make(['offline']);
+    expect(await codeOf(svc.restoreSession())).toBe('network_error');
+    expect(store.data.get(TOKEN_KEY)).toBe(TOKEN);
+  });
+  it('çıkış: anahtar silinir, sunucudaki oturum kapatılır; internet yoksa da çıkılır', async () => {
+    const a = make([{ status: 200, body: { ok: true } }]);
+    await a.svc.signOut();
+    expect(a.store.data.has(TOKEN_KEY)).toBe(false);
+    expect(a.calls[0]).toMatchObject({ method: 'POST', path: '/auth/signout', auth: `Bearer ${TOKEN}` });
+    const b = make(['offline']);
+    await b.svc.signOut();
+    expect(b.store.data.has(TOKEN_KEY)).toBe(false);
+  });
+});
+
+describe('profil ve fotoğraf', () => {
+  it('GET ve PATCH /auth/me (snake_case)', async () => {
+    const { svc, calls } = make([{ status: 200, body: { user: user() } }, { status: 200, body: { user: user({ bio: 'Merhaba', privacy: 'private' }) } }]);
+    await svc.getProfile();
+    const p = await svc.updateProfile({ bio: 'Merhaba', birth_date: null, privacy: 'private' });
+    expect(calls[1]).toMatchObject({ method: 'PATCH', path: '/auth/me', body: { bio: 'Merhaba', birth_date: null, privacy: 'private' } });
+    expect(p).toMatchObject({ bio: 'Merhaba', privacy: 'private' });
+  });
+  it('profil hataları: bio_too_long, invalid_privacy', async () => {
+    const { svc } = make([{ status: 400, body: { error: 'bio_too_long' } }, { status: 400, body: { error: 'invalid_privacy' } }]);
+    expect(await codeOf(svc.updateProfile({ bio: 'x'.repeat(200) }))).toBe('bio_too_long');
+    expect(await codeOf(svc.updateProfile({ privacy: 'public' }))).toBe('invalid_privacy');
+  });
+  it('fotoğraf yükleme: PUT /me/avatar {data}; yeni avatar_url döner', async () => {
+    const { svc, calls } = make([{ status: 200, body: { user: user({ avatar_url: 'https://api.test/avatars/u1?v=1' }) } }]);
+    const p = await svc.uploadAvatar('/9j/AAAA');
+    expect(calls[0]).toMatchObject({ method: 'PUT', path: '/me/avatar', body: { data: '/9j/AAAA' }, auth: `Bearer ${TOKEN}` });
+    expect(p.avatar_url).toBe('https://api.test/avatars/u1?v=1');
+  });
+  it('fotoğraf kaldırma: DELETE /me/avatar', async () => {
+    const { svc, calls } = make([{ status: 200, body: { user: user() } }]);
+    expect((await svc.removeAvatar()).avatar_url).toBeNull();
+    expect(calls[0]).toMatchObject({ method: 'DELETE', path: '/me/avatar', body: undefined });
+  });
+  it('fotoğraf hataları: invalid_image; yükleme sınırı "hatalı deneme" sayılmaz', async () => {
+    const { svc } = make([
+      { status: 400, body: { error: 'invalid_image' } },
+      { status: 429, body: { error: 'too_many_attempts', retryAfterMs: 60_000 } },
+    ]);
+    const e1 = (await svc.uploadAvatar('x').catch((x: unknown) => x)) as AuthError;
+    expect(e1.code).toBe('invalid_image');
+    expect(authErrorMessage(e1)).toBe('Fotoğraf yüklenemedi. Başka bir fotoğraf dene.');
+    expect(await codeOf(svc.uploadAvatar('x'))).toBe('too_many_requests');
+  });
+  it('oturum gerektiren uçlar anahtarsız istek atmaz', async () => {
+    const { svc, calls } = make([], null);
+    expect(await codeOf(svc.getProfile())).toBe('not_signed_in');
+    expect(await codeOf(svc.uploadAvatar('x'))).toBe('not_signed_in');
+    expect(await codeOf(svc.removeAvatar())).toBe('not_signed_in');
+    expect(calls).toHaveLength(0);
   });
 });

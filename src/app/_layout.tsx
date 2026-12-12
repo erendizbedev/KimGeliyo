@@ -2,7 +2,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
-import { ConnectionErrorScreen, LoadingScreen } from '@/components/error-screens';
+import { ConnectionErrorScreen } from '@/components/error-screens';
 import { useBrandFonts } from '@/hooks/use-brand-fonts';
 import { AuthProvider, useAuth } from '@/lib/auth';
 
@@ -12,7 +12,7 @@ export { AppErrorBoundary as ErrorBoundary } from '@/components/error-screens';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
-  const { session, profile, profileStatus, profileChecked, loading, refreshProfile, signOut } = useAuth();
+  const { session, profileStatus, loading, refreshProfile, signOut } = useAuth();
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync().catch(() => {});
@@ -22,13 +22,9 @@ function RootNavigator() {
 
   const signedIn = !!session;
 
-  // Profil cihazdan okunamadıysa "Tekrar dene" ekranı.
-  if (signedIn && !profile && profileStatus === 'error') {
+  // Oturum var ama sunucuya ulaşılamadı (profil telefonda saklanmaz): "Tekrar dene" ekranı.
+  if (profileStatus === 'offline') {
     return <ConnectionErrorScreen onRetry={refreshProfile} onSignOut={signOut} />;
-  }
-  // Giriş yapıldı, profil henüz yüklenmedi.
-  if (signedIn && !profileChecked) {
-    return <LoadingScreen />;
   }
 
   return (

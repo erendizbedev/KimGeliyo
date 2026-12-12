@@ -1,228 +1,273 @@
-import { createContext, use, useCallback, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
+import { AppState } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
-import type { Friend } from '@/lib/demo-friends';
-import { demoHistory } from '@/lib/demo-history';
+import type { StatsView } from '@/lib/badges';
+import { FREE_STATUS, type Entitlement, type EventQuota, type PremiumStatus } from '@/lib/entitlements';
+import { errorToMessage } from '@/lib/errors';
 import { nativeReminders } from '@/lib/event-reminders-native';
-import { computeQuota, FREE_STATUS, isPremiumTestUsername, type EventQuota, type PremiumStatus } from '@/lib/entitlements';
-import { entitlementService, kimGeliyoService } from '@/lib/kimgeliyo-backend';
-import type { PlanId } from '@/lib/premium';
-import { isDemoAccount, type KimGeliyoEvent, type NewEventInput, type ReactionKind, type Rsvp } from '@/lib/kimgeliyo-service';
+import { accountService, kimGeliyoService } from '@/lib/kimgeliyo-backend';
+import type { KimGeliyoEvent, NewEventInput, ReactionKind } from '@/lib/kimgeliyo-service';
+
+/** Sunucudan okuma durumu: 'error' iken ekran eski veri yerine "Tekrar dene" gösterir. */
+export type LoadStatus = 'loading' | 'ready' | 'error';
 
 type State = {
-  friends: Friend[];
+  /** Benim etkinliklerim (sahibi olduklarım + davet edildiklerim), sunucudan. */
   events: KimGeliyoEvent[];
-  /** Puan ve geçmiş için tüm etkinlikler: kendi etkinliklerin + deneme hesabında demo geçmiş. */
-  history: KimGeliyoEvent[];
-  /** Giriş yapan kullanıcının kimliği (geçmişte organizatör/davetli olarak geçer). */
+  eventsStatus: LoadStatus;
+  /** Okunamadıysa Türkçe hata metni. */
+  eventsError: string | null;
+  /** Etkinlikleri sunucudan yeniden okur (ekrana dönünce, uygulama öne gelince, "Tekrar dene"). */
+  refreshEvents: () => Promise<void>;
+  /** Tek etkinliği sunucudan okur ve listede günceller (yoksa ya da silindiyse hata atar). */
+  loadEvent: (id: string) => Promise<KimGeliyoEvent>;
+  /** Giriş yapan kullanıcının kimliği. */
   selfId: string | null;
+  /** İlk yükleme sürüyor. */
   loading: boolean;
   createEvent: (input: NewEventInput) => Promise<KimGeliyoEvent>;
   deleteEvent: (id: string) => Promise<void>;
-  setRsvp: (eventId: string, friendId: string, rsvp: Rsvp, excuse?: string) => Promise<void>;
-  setAttendance: (eventId: string, friendId: string, attended: boolean | null) => Promise<void>;
+  /** Davetli olarak kendi yanıtım: Katılıyorum / Katılamıyorum (+ mazeret). */
+  respond: (eventId: string, rsvp: 'going' | 'notGoing', excuse?: string | null) => Promise<void>;
+  /** Sahip: "katılıyorum" diyen kişi geldi mi? */
+  setAttendance: (eventId: string, userId: string, attended: boolean | null) => Promise<void>;
   closeEvent: (eventId: string) => Promise<void>;
-  /** Giriş yapan kullanıcı adına yorum */
   addComment: (eventId: string, text: string) => Promise<void>;
   deleteComment: (eventId: string, commentId: string) => Promise<void>;
   toggleReaction: (eventId: string, kind: ReactionKind, commentId?: string) => Promise<void>;
-  friendById: (id: string) => Friend | undefined;
-  /** Premium durumu (ücretsizde isPremium: false). */
+  /** Premium durumu (sunucudan, GET /me/entitlement). */
   premium: PremiumStatus;
   /** Bu ayki etkinlik hakkı (ücretsizde ayda 2). */
   quota: EventQuota;
-  /** Ödeme başarılı olunca Premium'u açar. */
-  activatePremium: (plan: PlanId, expiresAt?: string | null) => Promise<void>;
+  /** Premium durumu en az bir kez sunucudan okundu mu? */
+  entitlementLoaded: boolean;
   /** Premium durumunu ve hakkı yeniden okur. */
   refreshPremium: () => Promise<void>;
+  /** Benim puanım ve rozetlerim (GET /me/stats); okunamadıysa null. */
+  myStats: StatsView | null;
+  myStatsError: string | null;
+  refreshStats: () => Promise<void>;
 };
 
-/** Bildirim kurulamazsa (izin yok vb.) etkinlik yine kaydedilir. */
+/** Bildirim kurulamazsa (izin yok vb.) işlem yine tamamlanır. */
 const quiet = (p: Promise<void>) => p.catch(() => {});
+
+const EMPTY_QUOTA: EventQuota = { isPremium: false, limit: 2, used: 0, remaining: 2, canCreate: true, resetsAt: 0 };
 
 const Ctx = createContext<State | null>(null);
 
-/** Giriş yapan kullanıcının arkadaşları ve etkinlikleri. */
+/** Giriş yapan kullanıcının etkinlikleri, Premium durumu ve puanı: hepsi sunucudan. */
 export function KimGeliyoProvider({ children }: PropsWithChildren) {
   const { session } = useAuth();
   const userId = session?.userId ?? null;
-  const username = session?.username ?? null;
-  const [data, setData] = useState<{ userId: string | null; friends: Friend[]; events: KimGeliyoEvent[] }>({
+
+  const [data, setData] = useState<{ userId: string | null; events: KimGeliyoEvent[]; status: LoadStatus; error: string | null }>({
     userId: null,
-    friends: [],
     events: [],
+    status: 'loading',
+    error: null,
   });
-  const [ent, setEnt] = useState<{ userId: string | null; premium: PremiumStatus; quota: EventQuota }>(() => ({
-    userId: null,
-    premium: FREE_STATUS,
-    quota: computeQuota(false, 0),
-  }));
+  const [ent, setEnt] = useState<{ userId: string | null; premium: PremiumStatus; quota: EventQuota } | null>(null);
+  const [stats, setStats] = useState<{ userId: string | null; view: StatsView | null; error: string | null } | null>(null);
+  const userRef = useRef(userId);
+  useEffect(() => {
+    userRef.current = userId;
+  }, [userId]);
+
+  /** Yalnızca hâlâ aynı kullanıcı açıksa yazar (çıkış/geçişte eski cevap karışmasın). */
+  const commitEvents = useCallback((uid: string, events: KimGeliyoEvent[], status: LoadStatus, error: string | null) => {
+    if (userRef.current === uid) setData({ userId: uid, events, status, error });
+  }, []);
+
+  const refreshEvents = useCallback(async () => {
+    const uid = userId;
+    if (!uid) return;
+    try {
+      commitEvents(uid, await kimGeliyoService.listEvents(), 'ready', null);
+    } catch (e) {
+      // Eski veri gösterilmez: ekran "Tekrar dene" kutusu gösterir.
+      commitEvents(uid, [], 'error', errorToMessage(e));
+    }
+  }, [userId, commitEvents]);
+
+  const commitEnt = useCallback((uid: string, e: Entitlement) => {
+    if (userRef.current === uid) setEnt({ userId: uid, premium: e.premium, quota: e.quota });
+  }, []);
 
   const refreshPremium = useCallback(async () => {
-    if (!userId) return;
+    const uid = userId;
+    if (!uid) return;
     try {
-      const [premium, quota] = await Promise.all([entitlementService.getStatus(userId), entitlementService.getQuota(userId)]);
-      setEnt({ userId, premium, quota });
+      commitEnt(uid, await accountService.getEntitlement());
     } catch {
-      setEnt({ userId, premium: FREE_STATUS, quota: computeQuota(false, 0) });
+      // Okunamazsa son bilinen durum kalır; etkinlik kurarken sunucu yine denetler.
+    }
+  }, [userId, commitEnt]);
+
+  const refreshStats = useCallback(async () => {
+    const uid = userId;
+    if (!uid) return;
+    try {
+      const view = await accountService.getMyStats();
+      if (userRef.current === uid) setStats({ userId: uid, view, error: null });
+    } catch (e) {
+      if (userRef.current === uid) setStats({ userId: uid, view: null, error: errorToMessage(e) });
     }
   }, [userId]);
 
+  // Girişte ve uygulama öne gelince sunucudan oku (arka planda sorgu yok).
   useEffect(() => {
+    // Yeni kullanıcıda eski liste gösterilmez: data.userId eşleşmeyince durum 'loading' sayılır.
     if (!userId) return;
-    let alive = true;
-    // 6.2: test hesapları (fambo, fatih) Premium, sınırsız. Demo arkadaş/geçmiş yalnızca fambo'da (aşağıda).
-    entitlementService.setDemoPremium(userId, isPremiumTestUsername(username));
-    Promise.all([entitlementService.getStatus(userId), entitlementService.getQuota(userId)])
-      .then(([premium, quota]) => {
-        if (alive) setEnt({ userId, premium, quota });
-      })
-      .catch(() => {
-        if (alive) setEnt({ userId, premium: FREE_STATUS, quota: computeQuota(false, 0) });
-      });
-    return () => {
-      alive = false;
-    };
-  }, [userId, username]);
+    void refreshEvents();
+    void refreshPremium();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') {
+        void refreshEvents();
+        void refreshPremium();
+      }
+    });
+    return () => sub.remove();
+  }, [userId, refreshEvents, refreshPremium]);
 
-  const activatePremium = useCallback(
-    async (plan: PlanId, expiresAt?: string | null) => {
-      if (!userId) return;
-      await entitlementService.activate(userId, plan, expiresAt ?? null);
-      await refreshPremium();
+  const replace = useCallback((ev: KimGeliyoEvent) => {
+    setData((d) => {
+      const has = d.events.some((e) => e.id === ev.id);
+      const events = has ? d.events.map((e) => (e.id === ev.id ? ev : e)) : [...d.events, ev];
+      return { ...d, events: events.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)) };
+    });
+  }, []);
+
+  const drop = useCallback((id: string) => {
+    setData((d) => ({ ...d, events: d.events.filter((e) => e.id !== id) }));
+  }, []);
+
+  const loadEvent = useCallback(
+    async (id: string) => {
+      try {
+        const ev = await kimGeliyoService.getEvent(id);
+        replace(ev);
+        return ev;
+      } catch (e) {
+        if ((e as { code?: string }).code === 'event_not_found') drop(id);
+        throw e;
+      }
     },
-    [userId, refreshPremium],
+    [replace, drop],
   );
-
-  useEffect(() => {
-    if (!userId) return;
-    let alive = true;
-    Promise.all([kimGeliyoService.listFriends(userId, username), kimGeliyoService.listEvents(userId)])
-      .then(([friends, events]) => {
-        if (alive) setData({ userId, friends, events });
-      })
-      .catch(() => {
-        if (alive) setData({ userId, friends: [], events: [] });
-      });
-    return () => {
-      alive = false;
-    };
-  }, [userId, username]);
 
   const createEvent = useCallback(
     async (input: NewEventInput) => {
-      if (!userId) throw new Error('Oturum yok.');
-      const ev = await kimGeliyoService.createEvent(userId, input);
-      quiet(nativeReminders.scheduleStart(ev));
-      const events = await kimGeliyoService.listEvents(userId);
-      setData((d) => ({ ...d, events }));
-      await refreshPremium();
-      return ev;
+      try {
+        const ev = await kimGeliyoService.createEvent(input);
+        replace(ev);
+        quiet(nativeReminders.scheduleStart(ev));
+        return ev;
+      } finally {
+        // Hak sayacı sunucuda: başarılı da olsa reddedilse de güncel hali okunur.
+        void refreshPremium();
+      }
     },
-    [userId, refreshPremium],
+    [replace, refreshPremium],
   );
 
   const deleteEvent = useCallback(
     async (id: string) => {
-      if (!userId) return;
-      await kimGeliyoService.deleteEvent(userId, id);
+      await kimGeliyoService.deleteEvent(id);
       quiet(nativeReminders.cancel(id));
-      setData((d) => ({ ...d, events: d.events.filter((e) => e.id !== id) }));
+      drop(id);
     },
-    [userId],
+    [drop],
   );
 
-  const replace = useCallback((ev: KimGeliyoEvent) => {
-    setData((d) => ({ ...d, events: d.events.map((e) => (e.id === ev.id ? ev : e)) }));
-  }, []);
-
-  const setRsvp = useCallback(
-    async (eventId: string, friendId: string, rsvp: Rsvp, excuse?: string) => {
-      if (!userId) return;
-      replace(await kimGeliyoService.setRsvp(userId, eventId, friendId, rsvp, excuse));
+  const respond = useCallback(
+    async (eventId: string, rsvp: 'going' | 'notGoing', excuse?: string | null) => {
+      replace(await kimGeliyoService.setRsvp(eventId, rsvp, excuse));
     },
-    [userId, replace],
+    [replace],
   );
 
   const setAttendance = useCallback(
-    async (eventId: string, friendId: string, attended: boolean | null) => {
-      if (!userId) return;
-      replace(await kimGeliyoService.setAttendance(userId, eventId, friendId, attended));
+    async (eventId: string, uid: string, attended: boolean | null) => {
+      replace(await kimGeliyoService.setAttendance(eventId, uid, attended));
     },
-    [userId, replace],
+    [replace],
   );
 
   const closeEvent = useCallback(
     async (eventId: string) => {
-      if (!userId) return;
-      replace(await kimGeliyoService.closeEvent(userId, eventId));
+      replace(await kimGeliyoService.closeEvent(eventId));
       quiet(nativeReminders.cancel(eventId));
     },
-    [userId, replace],
+    [replace],
   );
 
   const addComment = useCallback(
     async (eventId: string, text: string) => {
-      if (!userId) return;
-      replace(await kimGeliyoService.addComment(userId, eventId, userId, text));
+      replace(await kimGeliyoService.addComment(eventId, text));
     },
-    [userId, replace],
+    [replace],
   );
 
   const deleteComment = useCallback(
     async (eventId: string, commentId: string) => {
-      if (!userId) return;
-      replace(await kimGeliyoService.deleteComment(userId, eventId, commentId, userId));
+      replace(await kimGeliyoService.deleteComment(eventId, commentId));
     },
-    [userId, replace],
+    [replace],
   );
 
   const toggleReaction = useCallback(
     async (eventId: string, kind: ReactionKind, commentId?: string) => {
-      if (!userId) return;
-      replace(await kimGeliyoService.toggleReaction(userId, eventId, userId, kind, commentId));
+      replace(await kimGeliyoService.toggleReaction(eventId, kind, commentId));
     },
-    [userId, replace],
+    [replace],
   );
 
   const current = data.userId === userId;
-  const friends = useMemo(() => (current ? data.friends : []), [current, data.friends]);
   const events = useMemo(() => (current ? data.events : []), [current, data.events]);
-  const demo = useMemo(() => (userId && isDemoAccount(username) ? demoHistory(userId) : []), [userId, username]);
-  const history = useMemo(() => [...demo, ...events], [demo, events]);
-  const entCurrent = ent.userId === userId;
+  const eventsStatus: LoadStatus = current ? data.status : 'loading';
+  const eventsError = current ? data.error : null;
+  const entCurrent = !!ent && ent.userId === userId;
   const premium = entCurrent ? ent.premium : FREE_STATUS;
-  const quota = useMemo(() => (entCurrent ? ent.quota : computeQuota(false, 0)), [entCurrent, ent.quota]);
+  const quota = entCurrent ? ent.quota : EMPTY_QUOTA;
+  const statsCurrent = !!stats && stats.userId === userId;
+
   const value = useMemo<State>(
     () => ({
-      friends,
       events,
-      history,
+      eventsStatus,
+      eventsError,
+      refreshEvents,
+      loadEvent,
       selfId: userId,
-      loading: !!userId && !current,
+      loading: !!userId && eventsStatus === 'loading',
       createEvent,
       deleteEvent,
-      setRsvp,
+      respond,
       setAttendance,
       closeEvent,
       addComment,
       deleteComment,
       toggleReaction,
-      friendById: (id) => friends.find((f) => f.id === id),
       premium,
       quota,
-      activatePremium,
+      entitlementLoaded: entCurrent,
       refreshPremium,
+      myStats: statsCurrent ? stats.view : null,
+      myStatsError: statsCurrent ? stats.error : null,
+      refreshStats,
     }),
     [
-      friends,
       events,
-      history,
+      eventsStatus,
+      eventsError,
+      refreshEvents,
+      loadEvent,
       userId,
-      current,
       createEvent,
       deleteEvent,
-      setRsvp,
+      respond,
       setAttendance,
       closeEvent,
       addComment,
@@ -230,8 +275,11 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
       toggleReaction,
       premium,
       quota,
-      activatePremium,
+      entCurrent,
       refreshPremium,
+      statsCurrent,
+      stats,
+      refreshStats,
     ],
   );
   return <Ctx value={value}>{children}</Ctx>;

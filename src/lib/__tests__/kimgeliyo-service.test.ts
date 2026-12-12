@@ -1,41 +1,60 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { ICONS } from '@/components/kimgeliyo/icon-data';
-import { DEMO_FRIENDS } from '@/lib/demo-friends';
+import { ApiError } from '@/lib/api-client';
 import { EVENT_REASONS } from '@/lib/event-reasons';
-import { createKimGeliyoService, EventValidationError, inviteMessage, mapsUrl, validateEvent, type NewEventInput } from '@/lib/kimgeliyo-service';
-import type { KeyValueStore } from '@/lib/local-auth-service';
-
-function memoryStore(): KeyValueStore {
-  const data = new Map<string, string>();
-  return {
-    getItem: async (k) => data.get(k) ?? null,
-    setItem: async (k, v) => {
-      data.set(k, v);
-    },
-    removeItem: async (k) => {
-      data.delete(k);
-    },
-  };
-}
+import {
+  createKimGeliyoService,
+  EventValidationError,
+  inviteMessage,
+  mapsUrl,
+  myInvite,
+  needsClosing,
+  parseEvent,
+  validateEvent,
+  type NewEventInput,
+} from '@/lib/kimgeliyo-service';
+import { errorToMessage } from '@/lib/errors';
+import { BASE, fakeFetch, person, serverEvent, TOKEN, type Call, type Reply } from './yardimci/sahte-sunucu';
 
 const NOW = Date.parse('2026-12-07T12:00:00Z');
-function make() {
-  let n = 0;
-  let now = NOW;
-  const svc = createKimGeliyoService({ store: memoryStore(), newId: () => `id${++n}`, now: () => now });
-  return { svc, setNow: (t: number) => (now = t) };
+
+function make(replies: Reply[] | ((call: Call) => Reply), opts: { token?: string | null; onUnauthorized?: () => void } = {}) {
+  const { fetch, calls } = fakeFetch(replies);
+  const token = opts.token === undefined ? TOKEN : opts.token;
+  const svc = createKimGeliyoService({
+    baseUrl: `${BASE}/`,
+    fetch,
+    getToken: async () => token,
+    onUnauthorized: opts.onUnauthorized,
+    now: () => NOW,
+    timeoutMs: 50,
+  });
+  return { svc, calls };
 }
+
+const ok = (event: unknown = serverEvent()): Reply => ({ status: 200, body: { event } });
+const fail = (status: number, error: string, extra: Record<string, unknown> = {}): Reply => ({ status, body: { error, ...extra } });
+
 const input = (over: Partial<NewEventInput> = {}): NewEventInput => ({
   reason: 'hali-saha',
-  title: '',
+  title: '  Cumartesi maçı ',
   startsAt: '2026-12-10T18:00:00Z',
-  inviteeIds: ['demo-01', 'demo-02', 'demo-02'],
+  inviteeIds: ['u1', 'u2', 'u2'],
   location: { name: ' Moda ', address: '' },
   details: ' top getir ',
   notes: '',
   ...over,
 });
+
+async function codeOf(p: Promise<unknown>): Promise<string> {
+  try {
+    await p;
+  } catch (e) {
+    return (e as { code?: string; field?: string }).code ?? (e as { field: string }).field;
+  }
+  throw new Error('hata bekleniyordu');
+}
 
 describe('buluşma sebepleri', () => {
   it('en az 15 sebep, anahtarlar tekil, her birinin ikonu var', () => {
@@ -50,33 +69,7 @@ describe('buluşma sebepleri', () => {
   });
 });
 
-describe('demo arkadaşlar', () => {
-  it('25 kişi, tekil kimlik ve kullanıcı adı', () => {
-    expect(DEMO_FRIENDS).toHaveLength(25);
-    expect(new Set(DEMO_FRIENDS.map((f) => f.id)).size).toBe(25);
-    expect(new Set(DEMO_FRIENDS.map((f) => f.username)).size).toBe(25);
-  });
-  it('yalnızca fambo hesabına eklenir ve bir kez yazılır', async () => {
-    const { svc } = make();
-    expect(await svc.listFriends('u1', 'fambo')).toHaveLength(25);
-    expect(await svc.listFriends('u2', 'baska')).toHaveLength(0);
-    expect(await svc.listFriends('u1', 'fambo')).toHaveLength(25);
-  });
-});
-
-describe('demo arkadaş doğum tarihi', () => {
-  it('doğum tarihi olmadan kaydedilmiş eski demo listesine örnek tarih eklenir', async () => {
-    const store = memoryStore();
-    const old = DEMO_FRIENDS.map(({ birth_date: _b, ...rest }) => rest);
-    await store.setItem('kimgeliyo.friends.u1', JSON.stringify([...old, { ...old[0], id: 'baska' }]));
-    const svc = createKimGeliyoService({ store, newId: () => 'x', now: () => NOW });
-    const list = await svc.listFriends('u1', 'fambo');
-    expect(list[0].birth_date).toBe(DEMO_FRIENDS[0].birth_date);
-    expect(list[25].birth_date).toBeUndefined();
-  });
-});
-
-describe('etkinlik', () => {
+describe('form denetimi (sunucuya gitmeden)', () => {
   it('denetim hataları', () => {
     expect(validateEvent(input({ reason: 'yok' }), NOW)).toBe('reason');
     expect(validateEvent(input({ startsAt: '' }), NOW)).toBe('startsAt');
@@ -85,49 +78,228 @@ describe('etkinlik', () => {
     expect(validateEvent(input({ title: 'x'.repeat(81) }), NOW)).toBe('title');
     expect(validateEvent(input(), NOW)).toBeNull();
   });
-
-  it('kaydeder, başlığı sebepten doldurur, tekrarları atar, listeler', async () => {
-    const { svc } = make();
-    const ev = await svc.createEvent('u1', input());
-    expect(ev.title).toBe('Halı saha');
-    expect(ev.inviteeIds).toEqual(['demo-01', 'demo-02']);
-    expect(ev.location).toEqual({ name: 'Moda', address: '' });
-    expect(ev.details).toBe('top getir');
-    expect(ev.attendees['demo-01']).toEqual({ rsvp: 'pending', attended: null });
-    await svc.createEvent('u1', input({ startsAt: '2026-12-08T18:00:00Z', title: 'Önce' }));
-    expect((await svc.listEvents('u1')).map((e) => e.title)).toEqual(['Önce', 'Halı saha']);
-    expect(await svc.listEvents('u2')).toEqual([]);
+  it('hatalı formda istek atılmaz; Türkçe mesaj errorToMessage ile gösterilir', async () => {
+    const { svc, calls } = make([]);
+    const err = await svc.createEvent(input({ inviteeIds: [] })).catch((e) => e);
+    expect(err).toBeInstanceOf(EventValidationError);
+    expect(err.field).toBe('invitees');
+    expect(errorToMessage(err)).toBe('En az bir kişi seç.');
+    expect(calls).toHaveLength(0);
   });
+});
 
-  it('hatalı girişte kaydetmez', async () => {
-    const { svc } = make();
-    await expect(svc.createEvent('u1', input({ inviteeIds: [] }))).rejects.toBeInstanceOf(EventValidationError);
-    expect(await svc.listEvents('u1')).toEqual([]);
+describe('sunucu etkinliğini okuma', () => {
+  it('alanlar uygulama biçimine çevrilir', () => {
+    const raw = serverEvent({
+      my_role: 'invitee',
+      location: { name: 'Moda', address: 'Kadıköy' },
+      closed_at: Date.parse('2026-12-21T10:00:00Z'),
+      invite_card_id: 'yastik-pamuk',
+      invitees: [
+        { id: 'a', rsvp: 'going', attended: true, responded_at: Date.parse('2026-12-02T10:00:00Z') },
+        { id: 'b', rsvp: 'notGoing', excuse: 'iş', responded_at: Date.parse('2026-12-03T10:00:00Z') },
+        { id: 'c' },
+      ],
+      reactions: { like: { count: 2, mine: true }, heart: { count: 1, mine: false } },
+      comments: [{ id: 'c1', author: person('a'), text: 'Süperdi', created_at: Date.parse('2026-12-21T12:00:00Z'), reactions: { heart: { count: 1, mine: true } }, can_delete: true }],
+      permissions: { can_comment: true, can_rsvp: true },
+    });
+    const e = parseEvent(raw)!;
+    expect(e).toMatchObject({
+      id: 'ev1',
+      ownerId: 'sahip',
+      myRole: 'invitee',
+      title: 'Kahve',
+      startsAt: '2026-12-20T18:00:00.000Z',
+      closedAt: '2026-12-21T10:00:00.000Z',
+      location: { name: 'Moda', address: 'Kadıköy' },
+      inviteCardId: 'yastik-pamuk',
+      inviteeIds: ['a', 'b', 'c'],
+      counts: { going: 1, notGoing: 1, pending: 1 },
+      reactions: { like: { count: 2, mine: true }, heart: { count: 1, mine: false } },
+    });
+    expect(e.attendees).toEqual({
+      a: { rsvp: 'going', attended: true },
+      b: { rsvp: 'notGoing', excuse: 'iş', attended: null },
+      c: { rsvp: 'pending', attended: null },
+    });
+    expect(e.invitees[1]).toMatchObject({ id: 'b', full_name: 'B', excuse: 'iş', respondedAt: Date.parse('2026-12-03T10:00:00Z') });
+    expect(e.comments[0]).toMatchObject({ id: 'c1', authorId: 'a', text: 'Süperdi', canDelete: true, createdAt: '2026-12-21T12:00:00.000Z' });
+    expect(e.comments[0].reactions).toEqual({ like: { count: 0, mine: false }, heart: { count: 1, mine: true } });
+    expect(e.permissions).toMatchObject({ canComment: true, canRsvp: true, canClose: false, canDelete: false });
   });
-
-  it('eklenen herkese davet bildirimi sıraya girer; silince kalkar', async () => {
-    const { svc } = make();
-    const ev = await svc.createEvent('u1', input());
-    const q = await svc.listNotifications('u1');
-    expect(q.map((n) => n.toFriendId)).toEqual(['demo-01', 'demo-02']);
-    expect(q.every((n) => n.status === 'queued' && n.eventId === ev.id)).toBe(true);
-    await svc.deleteEvent('u1', ev.id);
-    expect(await svc.listEvents('u1')).toEqual([]);
-    expect(await svc.listNotifications('u1')).toEqual([]);
+  it('başlık boşsa sebepten dolar; bozuk satırlar atılır', () => {
+    const e = parseEvent(serverEvent({ title: '', reason: 'hali-saha', invitees: [{ id: 'a' }], comments: [null, { text: 'kimliksiz' }] }))!;
+    expect(e.title).toBe('Halı saha');
+    expect(e.comments).toEqual([]);
+    expect(parseEvent({ id: 'x' })).toBeNull();
+    expect(parseEvent(null)).toBeNull();
+    expect(parseEvent(serverEvent({ starts_at: 'yok' }))).toBeNull();
   });
+  it('yardımcılar: benim davetim, kapanış bekliyor mu', () => {
+    const e = parseEvent(serverEvent({ invitees: [{ id: 'a', rsvp: 'going' }] }))!;
+    expect(myInvite(e, 'a')?.rsvp).toBe('going');
+    expect(myInvite(e, 'z')).toBeNull();
+    expect(myInvite(e, null)).toBeNull();
+    expect(needsClosing(e, Date.parse('2026-12-20T17:59:00Z'))).toBe(false);
+    expect(needsClosing(e, Date.parse('2026-12-20T18:00:00Z'))).toBe(true);
+    expect(needsClosing({ ...e, closedAt: '2026-12-21T00:00:00Z' }, Date.parse('2026-12-22T00:00:00Z'))).toBe(false);
+  });
+});
 
-  it('yanıt ve yoklama', async () => {
-    const { svc, setNow } = make();
-    const ev = await svc.createEvent('u1', input());
-    await svc.setRsvp('u1', ev.id, 'demo-01', 'going');
-    let e = await svc.setRsvp('u1', ev.id, 'demo-02', 'notGoing', ' hastayım ');
-    expect(e.attendees['demo-02']).toEqual({ rsvp: 'notGoing', attended: null, excuse: 'hastayım' });
-    await expect(svc.setAttendance('u1', ev.id, 'demo-01', true)).rejects.toThrow('saati gelmeden');
-    setNow(Date.parse('2026-12-10T20:00:00Z'));
-    e = await svc.setAttendance('u1', ev.id, 'demo-01', false);
-    expect(e.attendees['demo-01'].attended).toBe(false);
-    await expect(svc.setAttendance('u1', ev.id, 'demo-02', true)).rejects.toThrow('katılıyorum');
-    await expect(svc.setRsvp('u1', ev.id, 'demo-09', 'going')).rejects.toThrow('davetli değil');
+describe('uçlar', () => {
+  it('GET /events?scope=all: liste, yakın olan önce, bozuklar atılır, oturum anahtarıyla', async () => {
+    const later = serverEvent({ id: 'b', starts_at: Date.parse('2026-12-30T10:00:00Z') });
+    const sooner = serverEvent({ id: 'a', starts_at: Date.parse('2026-12-09T10:00:00Z') });
+    const { svc, calls } = make([{ status: 200, body: { events: [later, { id: 'bozuk' }, sooner] } }]);
+    const list = await svc.listEvents();
+    expect(list.map((e) => e.id)).toEqual(['a', 'b']);
+    expect(calls[0]).toMatchObject({ method: 'GET', path: '/events?scope=all', auth: `Bearer ${TOKEN}` });
+  });
+  it('scope seçilebilir; liste yoksa boş', async () => {
+    const { svc, calls } = make([{ status: 200, body: {} }, { status: 200, body: { events: [] } }]);
+    expect(await svc.listEvents('upcoming')).toEqual([]);
+    expect(await svc.listEvents('past')).toEqual([]);
+    expect(calls.map((c) => c.path)).toEqual(['/events?scope=upcoming', '/events?scope=past']);
+  });
+  it('GET /events/:id; kimlik adrese kodlanır; yoksa event_not_found', async () => {
+    const { svc, calls } = make([ok(), fail(404, 'event_not_found')]);
+    expect((await svc.getEvent('ev 1/x')).id).toBe('ev1');
+    expect(calls[0].path).toBe('/events/ev%201%2Fx');
+    const err = await svc.getEvent('yok').catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.code).toBe('event_not_found');
+    expect(err.message).toBe('Bu etkinlik bulunamadı. Silinmiş olabilir.');
+  });
+  it('POST /events: snake_case gövde, ms zaman, tekrarsız davetliler, kırpılmış metinler', async () => {
+    const { svc, calls } = make([ok()]);
+    await svc.createEvent(input({ inviteCardId: 'yastik-pamuk' }));
+    expect(calls[0]).toMatchObject({ method: 'POST', path: '/events', contentType: 'application/json' });
+    expect(calls[0].body).toEqual({
+      reason: 'hali-saha',
+      title: 'Cumartesi maçı',
+      starts_at: Date.parse('2026-12-10T18:00:00Z'),
+      invitee_ids: ['u1', 'u2'],
+      location: { name: 'Moda', address: '' },
+      details: 'top getir',
+      notes: '',
+      invite_card_id: 'yastik-pamuk',
+    });
+  });
+  it('POST /events: boş konum ve kart null gider', async () => {
+    const { svc, calls } = make([ok()]);
+    await svc.createEvent(input({ location: { name: ' ', address: '' }, inviteCardId: null }));
+    expect(calls[0].body).toMatchObject({ location: null, invite_card_id: null });
+  });
+  it('aylık hak dolu: monthly_limit_reached, yenilenme tarihiyle Türkçe', async () => {
+    const resets = Date.parse('2026-12-31T21:00:00Z');
+    const { svc } = make([fail(403, 'monthly_limit_reached', { resets_at: resets })]);
+    const err = await svc.createEvent(input()).catch((e) => e);
+    expect(err.code).toBe('monthly_limit_reached');
+    expect(err.resetsAt).toBe(resets);
+    expect(err.message).toContain('1 Ocak');
+    expect(err.message).toContain('Premium');
+  });
+  it('kilitli sebep: premium_required', async () => {
+    const { svc } = make([fail(403, 'premium_required')]);
+    const err = await svc.createEvent(input()).catch((e) => e);
+    expect(err.code).toBe('premium_required');
+    expect(err.message).toContain('Premium');
+  });
+  it('DELETE /events/:id; sahip değilse not_owner', async () => {
+    const { svc, calls } = make([{ status: 200, body: { ok: true } }, fail(403, 'not_owner')]);
+    await svc.deleteEvent('ev1');
+    expect(calls[0]).toMatchObject({ method: 'DELETE', path: '/events/ev1', body: undefined });
+    expect(await codeOf(svc.deleteEvent('ev1'))).toBe('not_owner');
+  });
+  it('POST /events/:id/rsvp: katılıyorum mazeretsiz; katılamıyorum kırpılmış mazeretle', async () => {
+    const { svc, calls } = make(() => ok());
+    await svc.setRsvp('ev1', 'going', 'gözükmesin');
+    await svc.setRsvp('ev1', 'notGoing', '  işim var ');
+    await svc.setRsvp('ev1', 'notGoing', '   ');
+    await svc.setRsvp('ev1', 'notGoing');
+    expect(calls.map((c) => [c.method, c.path])).toEqual(Array(4).fill(['POST', '/events/ev1/rsvp']));
+    expect(calls.map((c) => c.body)).toEqual([
+      { rsvp: 'going', excuse: null },
+      { rsvp: 'notGoing', excuse: 'işim var' },
+      { rsvp: 'notGoing', excuse: null },
+      { rsvp: 'notGoing', excuse: null },
+    ]);
+  });
+  it('yanıt hataları Türkçe: not_invited, event_closed', async () => {
+    const { svc } = make([fail(403, 'not_invited'), fail(409, 'event_closed')]);
+    expect((await svc.setRsvp('ev1', 'going').catch((e) => e)).message).toBe('Bu etkinliğe davetli değilsin.');
+    expect(await codeOf(svc.setRsvp('ev1', 'going'))).toBe('event_closed');
+  });
+  it('POST /events/:id/attendance {user_id, attended}', async () => {
+    const { svc, calls } = make(() => ok());
+    await svc.setAttendance('ev1', 'u1', true);
+    await svc.setAttendance('ev1', 'u1', null);
+    expect(calls.map((c) => c.body)).toEqual([{ user_id: 'u1', attended: true }, { user_id: 'u1', attended: null }]);
+    expect(calls[0].path).toBe('/events/ev1/attendance');
+  });
+  it('POST /events/:id/close; saat gelmeden not_started', async () => {
+    const { svc, calls } = make([ok(serverEvent({ closed_at: NOW })), fail(409, 'not_started')]);
+    expect((await svc.closeEvent('ev1')).closedAt).toBe(new Date(NOW).toISOString());
+    expect(calls[0]).toMatchObject({ method: 'POST', path: '/events/ev1/close', body: undefined });
+    expect((await svc.closeEvent('ev1').catch((e) => e)).message).toBe('Etkinlik saati gelmeden yoklama alınamaz.');
+  });
+  it('POST /events/:id/comments: kırpılır; boş ve uzun yorum sunucuya gitmez', async () => {
+    const { svc, calls } = make(() => ok());
+    await svc.addComment('ev1', '  güzeldi ');
+    expect(calls[0]).toMatchObject({ method: 'POST', path: '/events/ev1/comments', body: { text: 'güzeldi' } });
+    expect(await codeOf(svc.addComment('ev1', '   '))).toBe('empty_comment');
+    expect(await codeOf(svc.addComment('ev1', 'x'.repeat(501)))).toBe('comment_too_long');
+    expect(calls).toHaveLength(1);
+  });
+  it('DELETE /events/:id/comments/:cid', async () => {
+    const { svc, calls } = make([ok(), fail(403, 'cannot_delete_comment')]);
+    await svc.deleteComment('ev1', 'c 1');
+    expect(calls[0]).toMatchObject({ method: 'DELETE', path: '/events/ev1/comments/c%201' });
+    expect(await codeOf(svc.deleteComment('ev1', 'c2'))).toBe('cannot_delete_comment');
+  });
+  it('POST /events/:id/reactions: etkinliğe comment_id null, yoruma kimlikle; bilinmeyen tür gitmez', async () => {
+    const { svc, calls } = make(() => ok());
+    await svc.toggleReaction('ev1', 'heart');
+    await svc.toggleReaction('ev1', 'like', 'c1');
+    expect(calls.map((c) => c.body)).toEqual([
+      { kind: 'heart', comment_id: null },
+      { kind: 'like', comment_id: 'c1' },
+    ]);
+    expect(await codeOf(svc.toggleReaction('ev1', 'bomba' as 'like'))).toBe('invalid_reaction');
+    expect(calls).toHaveLength(2);
+  });
+  it('etkinlik dönmesi gereken uçta bozuk cevap: server_unavailable', async () => {
+    const { svc } = make([{ status: 200, body: { event: { id: 'x' } } }, { status: 200, body: {} }]);
+    expect(await codeOf(svc.getEvent('x'))).toBe('server_unavailable');
+    expect(await codeOf(svc.closeEvent('x'))).toBe('server_unavailable');
+  });
+});
+
+describe('oturum ve bağlantı', () => {
+  it('anahtar yoksa istek atılmaz: not_signed_in', async () => {
+    const { svc, calls } = make([], { token: null });
+    expect(await codeOf(svc.listEvents())).toBe('not_signed_in');
+    expect(calls).toHaveLength(0);
+  });
+  it('sunucu 401: not_signed_in ve oturum düştü bildirilir', async () => {
+    let dropped = 0;
+    const { svc } = make([fail(401, 'not_signed_in')], { onUnauthorized: () => dropped++ });
+    expect(await codeOf(svc.listEvents())).toBe('not_signed_in');
+    expect(dropped).toBe(1);
+  });
+  it('internet yok, zaman aşımı, bozuk cevap, 5xx: Türkçe bağlantı hataları', async () => {
+    const { svc } = make(['offline', 'hang', 'bad-json', fail(500, 'server_error')]);
+    expect(await codeOf(svc.listEvents())).toBe('network_error');
+    expect(await codeOf(svc.listEvents())).toBe('timeout');
+    expect(await codeOf(svc.listEvents())).toBe('server_unavailable');
+    expect(await codeOf(svc.listEvents())).toBe('server_unavailable');
+  });
+  it('çok sık etkinlik: too_many_requests, bekleme süresiyle', async () => {
+    const { svc } = make([{ status: 429, body: { error: 'too_many_attempts' }, headers: { 'Retry-After': '120' } }]);
+    const err = await svc.createEvent(input()).catch((e) => e);
+    expect(err.code).toBe('too_many_requests');
+    expect(err.retryAfterMs).toBe(120_000);
   });
 });
 

@@ -4,14 +4,11 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ErrorText } from '@/components/auth-ui';
 import { AppHeader, Body, H1, H2, Screen } from '@/components/drawer/brand-ui';
-import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
-import { BadgeChips, openPerson } from '@/components/kimgeliyo/person';
+import { LoadError } from '@/components/kimgeliyo/load-error';
 import { confirmAction } from '@/components/takip/onay';
 import { FollowButton } from '@/components/takip/takip-ui';
 import { KucukButon, UyeSatiri, useFollowPress } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
-import { useNow } from '@/hooks/use-now';
-import { personStats } from '@/lib/badges';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
@@ -34,7 +31,7 @@ type SearchState =
  * Uygulamada kişisel mesaj yoktur.
  */
 export default function FriendsScreen() {
-  const { friends, history, selfId } = useKimGeliyo();
+  const { selfId } = useKimGeliyo();
   const {
     person,
     serverPerson,
@@ -49,7 +46,6 @@ export default function FriendsScreen() {
     rejectRequest,
     removeFollower,
   } = useFollow();
-  const now = useNow(60_000);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState<SearchState>({ kind: 'idle' });
   const [actionError, setActionError] = useState('');
@@ -90,7 +86,7 @@ export default function FriendsScreen() {
     p.id === selfId ? (
       <Text style={styles.self}>Sen</Text>
     ) : (
-      <FollowButton compact status={person(p.id).status} onPress={() => pressFollow(p.id, p.full_name)} testID={testID} />
+      <FollowButton compact status={person(p.id)?.status ?? p.follow_status} onPress={() => pressFollow(p.id, p.full_name)} testID={testID} />
     );
 
   async function answer(r: PersonSummary, accept: boolean) {
@@ -158,8 +154,10 @@ export default function FriendsScreen() {
         : null}
 
       <ErrorText>{actionError}</ErrorText>
-      {listStatus === 'error' ? <ErrorText>{listError}</ErrorText> : null}
-
+      {listStatus === 'error' ? (
+        <LoadError message={listError} onRetry={refresh} testID="arkadaslar-hata" />
+      ) : (
+        <>
       <H2>Gelen istekler{requests.length ? ` (${requests.length})` : ''}</H2>
       {!requests.length ? listEmpty('Bekleyen istek yok.') : null}
       {requests.map((r) => (
@@ -176,49 +174,6 @@ export default function FriendsScreen() {
         />
       ))}
 
-      {friends.length ? (
-        <>
-          <H2>{`Demo arkadaşlar (${friends.length})`}</H2>
-          <Body style={{ marginBottom: 6 }}>
-            Deneme hesabına özel örnek kişiler. Puan, sözünü tutmaya göre değişir. Profili açmak ve takip etmek için kişiye dokun.
-          </Body>
-          {friends.map((f) => {
-            const s = personStats(f.id, history, now);
-            const p = person(f.id);
-            return (
-              <Pressable
-                key={f.id}
-                testID={`arkadas-${f.username}`}
-                onPress={() => openPerson(f.id)}
-                accessibilityRole="button"
-                accessibilityLabel={p.canSeeDetails ? `${f.full_name}, ${s.score} puan. Profili aç` : `${f.full_name}, gizli profil. Profili aç`}
-                style={({ pressed }) => [styles.row, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-                <FriendAvatar look={f.avatar} size={48} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.name} numberOfLines={1}>
-                    {f.full_name}
-                  </Text>
-                  <Text style={styles.sub} numberOfLines={1}>
-                    {p.canSeeDetails ? `@${f.username} · ${f.city}` : '🔒 Gizli profil'}
-                    {p.iFollow ? ' · Takiptesin' : ''}
-                  </Text>
-                  {p.canSeeDetails ? <BadgeChips stats={s} /> : null}
-                </View>
-                {p.canSeeDetails ? (
-                  <View style={styles.score} accessibilityLabel={`Sosyal puan ${s.score}`}>
-                    <Text style={styles.scoreN} maxFontSizeMultiplier={1.2}>
-                      {s.score}
-                    </Text>
-                    <Text style={styles.scoreL} maxFontSizeMultiplier={1.2}>
-                      puan
-                    </Text>
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </>
-      ) : null}
       <H2>Takip ettiklerin{followingPeople.length ? ` (${followingPeople.length})` : ''}</H2>
       {!followingPeople.length ? listEmpty('Henüz kimseyi takip etmiyorsun. Yukarıdan kullanıcı adıyla ara.') : null}
       {followingPeople.map((p) => (
@@ -234,7 +189,8 @@ export default function FriendsScreen() {
           right={<KucukButon label="Çıkar" onPress={() => remove(f)} testID={`takipci-cikar-${f.id}`} a11y={`${f.full_name} takipçilerinden çıkar`} />}
         />
       ))}
-
+        </>
+      )}
     </Screen>
   );
 }

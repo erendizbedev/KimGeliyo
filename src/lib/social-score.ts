@@ -2,7 +2,8 @@ import type { Attendee, KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 
 /**
  * Sosyal puan (sadakat): sözünü tutan kazanır, "katılıyorum" deyip gelmeyen kaybeder.
- * Puanlar tek yerde; değiştirmek için yalnızca burası düzenlenir.
+ * Puan sunucuda hesaplanır (api/API.md 6.4); bu kurallar "Sosyal puan" ekranındaki açıklama
+ * ve etkinlik geçmişindeki +/− işaretleri içindir, sunucudakiyle aynıdır.
  */
 export const SCORE_RULES = {
   start: 100,
@@ -28,36 +29,7 @@ export function attendeeDelta(a: Attendee | undefined, eventDone: boolean): numb
   return 0;
 }
 
-export type ScoreSummary = { score: number; kept: number; broke: number };
-
-/**
- * Kişinin sosyal puanı. Yalnızca organizatörün kapattığı etkinlikler sayılır:
- * yoklama kapanışta kesinleşir, puan o zaman işlenir.
- */
-export function socialScore(friendId: string, events: Pick<KimGeliyoEvent, 'attendees' | 'closedAt'>[]): ScoreSummary {
-  let score: number = SCORE_RULES.start;
-  let kept = 0;
-  let broke = 0;
-  for (const e of events) {
-    const a = e.attendees?.[friendId];
-    const done = !!e.closedAt;
-    score += attendeeDelta(a, done);
-    if (done && a?.rsvp === 'going' && a.attended === true) kept++;
-    if (done && a?.rsvp === 'going' && a.attended === false) broke++;
-  }
-  return { score: Math.max(0, score), kept, broke };
-}
-
-/** Etkinlikteki yanıt sayıları. */
-export function rsvpCounts(e: KimGeliyoEvent) {
-  let going = 0;
-  let notGoing = 0;
-  let pending = 0;
-  for (const id of e.inviteeIds) {
-    const r = e.attendees?.[id]?.rsvp ?? 'pending';
-    if (r === 'going') going++;
-    else if (r === 'notGoing') notGoing++;
-    else pending++;
-  }
-  return { going, notGoing, pending };
+/** Etkinlikteki yanıt sayıları (sunucunun saydığı). */
+export function rsvpCounts(e: Pick<KimGeliyoEvent, 'counts'>) {
+  return e.counts;
 }

@@ -1,7 +1,7 @@
 import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 
 /**
- * Etkinlik saati gelince organizatöre giden yerel bildirim (sunucu yok, telefonda zamanlanır).
+ * Etkinlik saati gelince organizatöre giden hatırlatma: telefonun bildirim sistemine kurulur (push değil). Etkinlik verisi sunucuda; burada yalnızca zamanlanmış bildirim durur.
  * Arayüz ayrı tutuldu: testlerde sahte, uygulamada expo-notifications kullanılır.
  */
 export interface EventReminders {

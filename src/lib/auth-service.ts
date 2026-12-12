@@ -1,12 +1,27 @@
-import type { Profile } from '@/lib/profile-cache';
+import type { ProfilePrivacy } from '@/lib/follow-service';
 
-export type { Profile } from '@/lib/profile-cache';
+/** Giriş yapan kişinin profili (sunucudaki Profile, api/API.md 1.4). Telefonda saklanmaz. */
+export type Profile = {
+  id: string;
+  full_name: string | null;
+  username: string | null;
+  /** Sunucudaki fotoğrafın adresi (https://…/avatars/<id>?v=…); yoksa null. */
+  avatar_url: string | null;
+  /** Doğum tarihi "YYYY-AA-GG"; girilmemişse null. Burç bundan hesaplanır. */
+  birth_date?: string | null;
+  /** Kısa tanıtım yazısı (en fazla BIO_MAX karakter) */
+  bio?: string | null;
+  privacy: ProfilePrivacy;
+};
 
-/** Açık oturum. Sunucu oturum anahtarı ayrıca telefonda saklanır (remote-auth-service.ts). */
+/** Açık oturum (oturum anahtarı ayrıca telefonda durur, session-store.ts). */
 export type Session = {
   userId: string;
   username: string;
 };
+
+/** Oturum ve sunucudan gelen profil birlikte. */
+export type Account = { session: Session; profile: Profile };
 
 export type AuthErrorCode =
   | 'invalid_credentials'
@@ -19,11 +34,16 @@ export type AuthErrorCode =
   | 'too_many_attempts'
   | 'invalid_birth_date'
   | 'bio_too_long'
+  | 'invalid_privacy'
+  | 'invalid_image'
+  | 'too_many_requests'
+  | 'network_error'
+  | 'timeout'
   | 'server_unavailable';
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
-  /** 'too_many_attempts' için: tekrar denemeye kalan süre (ms). */
+  /** 'too_many_attempts' / 'too_many_requests' için: tekrar denemeye kalan süre (ms). */
   readonly retryAfterMs?: number;
   constructor(code: AuthErrorCode, message?: string, retryAfterMs?: number) {
     super(message ?? code);
@@ -44,26 +64,27 @@ export type SignUpInput = {
   birthDate?: string | null;
 };
 /** birth_date: null gönderilirse doğum tarihi silinir. */
-export type ProfilePatch = { full_name?: string; username?: string; bio?: string; birth_date?: string | null };
+export type ProfilePatch = { full_name?: string; username?: string; bio?: string; birth_date?: string | null; privacy?: ProfilePrivacy };
 
 /**
- * Kimlik doğrulama arayüzü. Uygulama yalnızca bunu kullanır; şimdilik cihaz üzerinde
- * çalışan yerel uygulaması var (local-auth-service.ts). Gerçek bir arka uca geçince
- * aynı arayüzü uygulayan yeni bir sınıf yazılıp auth-backend.ts'te değiştirilir.
+ * Hesap arayüzü: Kim Geliyo? sunucusu (remote-auth-service.ts). Telefonda yalnızca oturum
+ * anahtarı kalır; profil her açılışta sunucudan okunur.
  */
 export interface AuthService {
-  /** Uygulama açılışında kayıtlı oturumu geri yükler. */
-  restoreSession(): Promise<Session | null>;
-  signIn(username: string, password: string): Promise<Session>;
-  signUp(input: SignUpInput): Promise<Session>;
   /**
-   * Google ile giriş; hesap yoksa açar. Yerel uygulamada henüz yok ('not_supported').
-   * Gerçek bağlantı için Google OAuth istemci kimliği gerekir.
+   * Açılışta oturum anahtarıyla profili sunucudan okur. Anahtar yoksa ya da sunucu reddederse
+   * (401) null; sunucuya ulaşılamazsa hata atar (anahtar silinmez, "Tekrar dene").
    */
-  signInWithProvider(provider: SocialProvider): Promise<Session>;
+  restoreSession(): Promise<Account | null>;
+  signIn(username: string, password: string): Promise<Account>;
+  signUp(input: SignUpInput): Promise<Account>;
+  /** Google ile giriş; henüz yok ('not_supported'). */
+  signInWithProvider(provider: SocialProvider): Promise<Account>;
   signOut(): Promise<void>;
-  getProfile(userId: string): Promise<Profile | null>;
-  updateProfile(userId: string, patch: ProfilePatch): Promise<Profile>;
-  /** Seçilen (küçültülmüş) fotoğrafı kalıcı yere kopyalar ve profile bağlar. */
-  setAvatar(userId: string, sourceUri: string): Promise<Profile>;
+  getProfile(): Promise<Profile>;
+  updateProfile(patch: ProfilePatch): Promise<Profile>;
+  /** Küçültülmüş JPEG'i (base64) sunucuya yükler: PUT /me/avatar. */
+  uploadAvatar(base64Jpeg: string): Promise<Profile>;
+  /** Profil fotoğrafını siler: DELETE /me/avatar. */
+  removeAvatar(): Promise<Profile>;
 }

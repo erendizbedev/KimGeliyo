@@ -1,7 +1,6 @@
 import { authErrorMessage } from '@/lib/errors';
 import { canSeeProfileDetails, type ProfilePrivacy } from '@/lib/follow-service';
-import type { KeyValueStore } from '@/lib/local-auth-service';
-import { REMOTE_TOKEN_KEY } from '@/lib/remote-auth-service';
+import { TOKEN_KEY, type KeyValueStore } from '@/lib/session-store';
 
 /**
  * Kişi arama, takip istekleri ve bildirimler: Kim Geliyo? sunucusunda (api.kimgeliyo.com).
@@ -36,7 +35,17 @@ export type PersonView = PersonSummary & {
 
 export type FollowRequest = PersonSummary & { requested_at: number };
 
-export type NotificationType = 'follow_request' | 'follow_accepted';
+export type NotificationType =
+  | 'follow_request'
+  | 'follow_accepted'
+  | 'event_invite'
+  | 'event_rsvp'
+  | 'event_cancelled'
+  | 'event_closed'
+  | 'event_comment';
+
+/** Bildirimin etkinliği; etkinlik silindiyse id null (başlık yine gelir). */
+export type NotificationEvent = { id: string | null; title: string };
 
 export type AppNotification = {
   id: string;
@@ -45,6 +54,9 @@ export type AppNotification = {
   created_at: number;
   read: boolean;
   user: PersonSummary | null;
+  event: NotificationEvent | null;
+  /** event_rsvp için verilen yanıt. */
+  rsvp: 'going' | 'notGoing' | null;
 };
 
 export type NotificationList = { notifications: AppNotification[]; unread: number };
@@ -55,6 +67,7 @@ export type PeopleErrorCode =
   | 'user_not_found'
   | 'request_not_found'
   | 'invalid_privacy'
+  | 'notification_not_found'
   | 'too_many_requests'
   | 'network_error'
   | 'timeout'
@@ -67,6 +80,7 @@ const SERVER_CODES: Record<string, PeopleErrorCode> = {
   user_not_found: 'user_not_found',
   request_not_found: 'request_not_found',
   invalid_privacy: 'invalid_privacy',
+  notification_not_found: 'notification_not_found',
   too_many_attempts: 'too_many_requests',
 };
 
@@ -120,9 +134,35 @@ export function personSubtitle(p: Pick<PersonSummary, 'username' | 'can_see_deta
 export function notificationText(n: AppNotification): string | null {
   const name = n.user?.full_name?.trim();
   if (!name) return null;
-  if (n.type === 'follow_request') return `${name} seni takip etmek istiyor`;
-  if (n.type === 'follow_accepted') return `${name} takip isteğini kabul etti`;
-  return null;
+  const title = n.event?.title?.trim();
+  // "Kahve" etkinliğine / bir etkinliğe; "Kahve" etkinliğini / bir etkinliği
+  const toEv = title ? `"${title}" etkinliğine` : 'bir etkinliğe';
+  const ofEv = title ? `"${title}" etkinliğini` : 'bir etkinliği';
+  switch (n.type) {
+    case 'follow_request':
+      return `${name} seni takip etmek istiyor`;
+    case 'follow_accepted':
+      return `${name} takip isteğini kabul etti`;
+    case 'event_invite':
+      return `${name} seni ${toEv} davet etti`;
+    case 'event_rsvp':
+      if (n.rsvp === 'going') return `${name} ${toEv} katılıyor`;
+      if (n.rsvp === 'notGoing') return `${name} ${toEv} katılamıyor`;
+      return `${name} ${toEv} yanıt verdi`;
+    case 'event_cancelled':
+      return `${name} ${ofEv} iptal etti`;
+    case 'event_closed':
+      return `${name} ${ofEv} kapattı; yorumlar açıldı`;
+    case 'event_comment':
+      return `${name} ${toEv} yorum yazdı`;
+    default:
+      return null;
+  }
+}
+
+/** Bildirime dokununca açılacak etkinlik (etkinlik bildirimi değilse ya da etkinlik silindiyse null). */
+export function notificationEventId(n: AppNotification): string | null {
+  return n.type.startsWith('event_') ? (n.event?.id ?? null) : null;
 }
 
 /**
@@ -204,6 +244,13 @@ function parseNotification(raw: unknown): AppNotification | null {
     created_at: toTime(raw.created_at),
     read: raw.read === true,
     user: raw.user == null ? null : parsePerson(raw.user),
+    event: isObj(raw.event)
+      ? {
+          id: typeof raw.event.id === 'string' && raw.event.id ? raw.event.id : null,
+          title: typeof raw.event.title === 'string' ? raw.event.title : '',
+        }
+      : null,
+    rsvp: raw.rsvp === 'going' || raw.rsvp === 'notGoing' ? raw.rsvp : null,
   };
 }
 
@@ -215,6 +262,8 @@ export type PeopleServiceDeps = {
   store: KeyValueStore;
   fetch: typeof fetch;
   timeoutMs?: number;
+  /** Sunucu 401 dönünce (oturum düşmüş): uygulama oturumu kapatır. */
+  onUnauthorized?: () => void;
 };
 
 export interface PeopleService {
@@ -233,6 +282,8 @@ export interface PeopleService {
   listFollowers(): Promise<PersonSummary[]>;
   listNotifications(): Promise<NotificationList>;
   markNotificationsRead(): Promise<void>;
+  /** Tek bildirimi okundu yapar. */
+  markNotificationRead(id: string): Promise<void>;
   getPrivacy(): Promise<ProfilePrivacy>;
   setPrivacy(privacy: ProfilePrivacy): Promise<ProfilePrivacy>;
 }
@@ -242,7 +293,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
   const timeoutMs = deps.timeoutMs ?? 15_000;
 
   async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const token = await deps.store.getItem(REMOTE_TOKEN_KEY);
+    const token = await deps.store.getItem(TOKEN_KEY);
     if (!token) throw new PeopleError('not_signed_in');
     const headers: Record<string, string> = { Accept: 'application/json', Authorization: `Bearer ${token}` };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -275,6 +326,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
     if (res.ok) return data as T;
     const { error, retryAfterMs } = (isObj(data) ? data : {}) as { error?: unknown; retryAfterMs?: unknown };
     const code = (typeof error === 'string' && SERVER_CODES[error]) || (res.status === 401 ? 'not_signed_in' : 'server_unavailable');
+    if (code === 'not_signed_in') deps.onUnauthorized?.();
     let wait: number | undefined = typeof retryAfterMs === 'number' ? retryAfterMs : undefined;
     if (wait === undefined) {
       const header = res.headers?.get?.('Retry-After');
@@ -365,6 +417,10 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
 
     async markNotificationsRead() {
       await request('POST', '/me/notifications/read');
+    },
+
+    async markNotificationRead(id) {
+      await request('POST', `/me/notifications/${enc(id)}/read`);
     },
 
     async getPrivacy() {

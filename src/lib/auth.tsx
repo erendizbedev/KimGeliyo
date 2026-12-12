@@ -1,124 +1,125 @@
 import { createContext, use, useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 
-import { authService } from '@/lib/auth-backend';
-import type { Profile, ProfilePatch, Session, SignUpInput, SocialProvider } from '@/lib/auth-service';
+import { accountService } from '@/lib/kimgeliyo-backend';
+import { authService, cleanupLegacyData } from '@/lib/auth-backend';
+import type { Account, Profile, ProfilePatch, Session, SignUpInput, SocialProvider } from '@/lib/auth-service';
+import { sesTercihKaynaginiAyarla, sesTercihiniYukle } from '@/lib/ses-tercih';
+import { onSessionExpired } from '@/lib/session-store';
 
 export type { Profile, Session } from '@/lib/auth-service';
 export { authErrorMessage } from '@/lib/errors';
 
-/** 'error': profil cihazdan okunamadı. */
-export type ProfileStatus = 'idle' | 'loading' | 'ready' | 'error';
+/**
+ * 'offline': oturum anahtarı var ama sunucuya ulaşılamadı (profil telefonda saklanmadığı için
+ * "Tekrar dene" ekranı gösterilir).
+ */
+export type ProfileStatus = 'idle' | 'ready' | 'offline';
 
 type AuthState = {
   session: Session | null;
   profile: Profile | null;
   profileStatus: ProfileStatus;
-  /** Oturumdaki kullanıcının profili en az bir kez yüklendi mi? */
-  profileChecked: boolean;
+  /** Açılışta oturum sunucudan okunuyor. */
   loading: boolean;
   signIn: (username: string, password: string) => Promise<void>;
   signUp: (input: SignUpInput) => Promise<void>;
   signInWithProvider: (provider: SocialProvider) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (patch: ProfilePatch) => Promise<void>;
-  setAvatar: (sourceUri: string) => Promise<void>;
+  /** Küçültülmüş JPEG'i (base64, avatar.ts prepareAvatar) sunucuya yükler. */
+  setAvatar: (base64Jpeg: string) => Promise<void>;
+  /** Profil fotoğrafını sunucudan siler. */
+  removeAvatar: () => Promise<void>;
+  /** Profili sunucudan yeniden okur (bağlantı hatasında "Tekrar dene"). */
   refreshProfile: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
 
+/** Ses tercihi sunucudan okunur/yazılır (GET/PATCH /me/settings). */
+const soundSource = {
+  oku: async () => (await accountService.getSettings()).app_sounds,
+  yaz: async (acik: boolean) => (await accountService.updateSettings({ app_sounds: acik })).app_sounds,
+};
+
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileStatus, setProfileStatus] = useState<ProfileStatus>('idle');
-  const [checkedUserId, setCheckedUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const requestSeq = useRef(0);
+  const seq = useRef(0);
 
-  const loadProfile = useCallback(async (userId: string | undefined) => {
-    const seq = ++requestSeq.current;
-    if (!userId) {
-      setProfile(null);
-      setCheckedUserId(null);
-      setProfileStatus('idle');
-      return;
-    }
-    setProfileStatus('loading');
-    try {
-      const p = await authService.getProfile(userId);
-      if (seq !== requestSeq.current) return;
-      setProfile(p);
-      setCheckedUserId(userId);
-      setProfileStatus('ready');
-    } catch {
-      if (seq !== requestSeq.current) return;
-      setProfileStatus('error');
-    }
+  const apply = useCallback((account: Account | null) => {
+    seq.current++;
+    setSession(account?.session ?? null);
+    setProfile(account?.profile ?? null);
+    setProfileStatus(account ? 'ready' : 'idle');
+    sesTercihKaynaginiAyarla(account ? soundSource : null);
+    if (account) void sesTercihiniYukle();
   }, []);
 
-  const applySession = useCallback(
-    async (next: Session | null) => {
-      setSession(next);
-      await loadProfile(next?.userId);
-    },
-    [loadProfile],
-  );
+  /** Oturum anahtarıyla profili sunucudan okur; ulaşılamazsa 'offline'. */
+  const restore = useCallback(async () => {
+    const mine = ++seq.current;
+    try {
+      const account = await authService.restoreSession();
+      if (mine === seq.current) apply(account);
+    } catch {
+      if (mine !== seq.current) return;
+      setSession(null);
+      setProfile(null);
+      setProfileStatus('offline');
+    }
+  }, [apply]);
 
   useEffect(() => {
     let active = true;
-    authService
-      .restoreSession()
-      .catch(() => null)
-      .then(async (s) => {
-        if (!active) return;
-        await applySession(s);
-      })
+    // Önce eski sürümlerin telefondaki verisi silinir (yalnızca oturum anahtarı kalır).
+    cleanupLegacyData()
+      .catch(() => 0)
+      .then(() => restore())
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [applySession]);
+  }, [restore]);
 
-  const userId = session?.userId;
-  const profileChecked = !!userId && checkedUserId === userId;
-
-  const signIn = useCallback(
-    async (username: string, password: string) => applySession(await authService.signIn(username, password)),
-    [applySession],
-  );
-  const signUp = useCallback(
-    async (input: SignUpInput) => applySession(await authService.signUp(input)),
-    [applySession],
-  );
-  const signInWithProvider = useCallback(
-    async (provider: SocialProvider) => applySession(await authService.signInWithProvider(provider)),
-    [applySession],
-  );
   const signOut = useCallback(async () => {
     try {
       await authService.signOut();
     } catch {
-      // Depodan silinemese bile ekrandaki oturum kapanır; bir sonraki açılışta tekrar denenir.
+      // Ekrandaki oturum yine kapanır.
     }
-    await applySession(null);
-  }, [applySession]);
-  const updateProfile = useCallback(
-    async (patch: ProfilePatch) => {
-      if (!userId) return;
-      setProfile(await authService.updateProfile(userId, patch));
-    },
-    [userId],
+    apply(null);
+  }, [apply]);
+
+  // Sunucu oturum anahtarını reddederse (401) oturum kapanır, giriş ekranına dönülür.
+  useEffect(() => onSessionExpired(() => void signOut()), [signOut]);
+
+  const signIn = useCallback(
+    async (username: string, password: string) => apply(await authService.signIn(username, password)),
+    [apply],
   );
-  const setAvatar = useCallback(
-    async (sourceUri: string) => {
-      if (!userId) return;
-      setProfile(await authService.setAvatar(userId, sourceUri));
-    },
-    [userId],
+  const signUp = useCallback(async (input: SignUpInput) => apply(await authService.signUp(input)), [apply]);
+  const signInWithProvider = useCallback(
+    async (provider: SocialProvider) => apply(await authService.signInWithProvider(provider)),
+    [apply],
   );
-  const refreshProfile = useCallback(() => loadProfile(userId), [loadProfile, userId]);
+  const updateProfile = useCallback(async (patch: ProfilePatch) => {
+    setProfile(await authService.updateProfile(patch));
+  }, []);
+  const setAvatar = useCallback(async (base64Jpeg: string) => {
+    setProfile(await authService.uploadAvatar(base64Jpeg));
+  }, []);
+  const removeAvatar = useCallback(async () => {
+    setProfile(await authService.removeAvatar());
+  }, []);
+  const refreshProfile = useCallback(async () => {
+    if (!session) return restore();
+    setProfile(await authService.getProfile());
+  }, [restore, session]);
 
   return (
     <AuthContext
@@ -126,7 +127,6 @@ export function AuthProvider({ children }: PropsWithChildren) {
         session,
         profile,
         profileStatus,
-        profileChecked,
         loading,
         signIn,
         signUp,
@@ -134,6 +134,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         signOut,
         updateProfile,
         setAvatar,
+        removeAvatar,
         refreshProfile,
       }}>
       {children}

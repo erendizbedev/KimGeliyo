@@ -45,7 +45,7 @@ Sosyal buluşma ve organizasyon uygulaması. Buluşmayı kur, arkadaşlarını �
 - Profil, takip, gizli profil, doğum tarihi ve burç rozeti
 - Ücretsiz kullanımda ayda 2 etkinlik; Premium'da sınır yok
 
-> Durum: geliştirme aşaması, sürüm 0.10.0. Hesaplar şimdilik yalnızca telefonda tutulur. Google Play'de henüz yayında değil.
+> Durum: geliştirme aşaması, sürüm 0.14.0. Hesaplar, etkinlikler, bildirimler ve ayarlar sunucuda (api.kimgeliyo.com) tutulur; telefonda yalnızca oturum jetonu durur. Google Play'de henüz yayında değil.
 
 ## Teknoloji
 

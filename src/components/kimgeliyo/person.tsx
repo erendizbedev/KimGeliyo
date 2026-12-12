@@ -1,20 +1,26 @@
-import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
-import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
+import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { useAuth } from '@/lib/auth';
-import { BADGES, hasBadge, type PersonStats } from '@/lib/badges';
+import { BADGES, type BadgeRule } from '@/lib/badges';
+import { useFollow } from '@/lib/follow-context';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
+import type { PersonSummary } from '@/lib/people-service';
 
 export type PersonInfo = { id: string; name: string; username: string; isSelf: boolean; avatar: (size: number) => ReactNode };
 
-/** Kimliği arkadaş ya da giriş yapan kullanıcı olan kişinin adı ve resmi. */
+/**
+ * Kimliği bilinen kişinin adı ve resmi: giriş yapan kullanıcı, etkinliklerdeki kişiler
+ * (sahip, davetliler, yorum yazanlar) ya da takip listelerinden/aramadan bilinen üyeler.
+ * Hepsi sunucudan gelir; bilinmeyen kimlik için null.
+ */
 export function usePeople() {
-  const { friendById, selfId } = useKimGeliyo();
+  const { events, selfId } = useKimGeliyo();
+  const { serverPerson } = useFollow();
   const { profile, session } = useAuth();
   return (id: string): PersonInfo | null => {
     if (id === selfId) {
@@ -24,30 +30,42 @@ export function usePeople() {
         name,
         username: profile?.username || session?.username || '',
         isSelf: true,
-        avatar: (size) =>
-          profile?.avatar_url ? (
-            <Image source={{ uri: profile.avatar_url }} style={{ width: size, height: size, borderRadius: size / 2 }} />
-          ) : (
-            <View style={[styles.initial, { width: size, height: size, borderRadius: size / 2 }]}>
-              <Text style={[styles.initialText, { fontSize: size * 0.42 }]}>{name.charAt(0).toLocaleUpperCase('tr')}</Text>
-            </View>
-          ),
+        avatar: (size) => <UyeAvatar person={{ full_name: name, avatar_url: profile?.avatar_url ?? null }} size={size} />,
       };
     }
-    const f = friendById(id);
-    if (!f) return null;
-    return { id, name: f.full_name, username: f.username, isSelf: false, avatar: (size) => <FriendAvatar look={f.avatar} size={size} /> };
+    let p: PersonSummary | undefined = serverPerson(id);
+    if (!p) {
+      for (const e of events) {
+        p = e.owner.id === id ? e.owner : (e.invitees.find((i) => i.id === id) ?? e.comments.find((c) => c.authorId === id)?.author ?? undefined);
+        if (p) break;
+      }
+    }
+    if (!p) return null;
+    const person = p;
+    return {
+      id,
+      name: person.full_name,
+      username: person.username ?? '',
+      isSelf: false,
+      avatar: (size) => <UyeAvatar person={person} size={size} />,
+    };
   };
 }
 
 export const openPerson = (id: string) => router.push({ pathname: '/kisi/[id]', params: { id } });
 
-/** Rozet listesi: alınanlar sarı, alınmayanlar soluk; isteğe bağlı koşul açıklamasıyla. */
-export function BadgeList({ stats, showConditions }: { stats: PersonStats; showConditions?: boolean }) {
+/**
+ * Rozet listesi: alınanlar sarı, alınmayanlar soluk; isteğe bağlı koşul açıklamasıyla.
+ * Hangi rozetin alındığını sunucu söyler (earned).
+ */
+export function BadgeList({ earned, showConditions }: { earned: readonly BadgeRule[]; showConditions?: boolean }) {
+  const keys = new Set(earned.map((b) => b.key));
+  // Katalogda olmayan (sunucuya sonradan eklenen) rozetler de gösterilir.
+  const all = [...BADGES, ...earned.filter((b) => !BADGES.some((x) => x.key === b.key))];
   return (
     <View style={{ gap: 10 }}>
-      {BADGES.map((b) => {
-        const on = hasBadge(b, stats);
+      {all.map((b) => {
+        const on = keys.has(b.key);
         return (
           <View key={b.key} style={[styles.badge, on && styles.badgeOn]} accessibilityLabel={`${b.name}: ${on ? 'alındı' : 'henüz alınmadı'}. ${b.condition}`}>
             <BadgeIcon badgeKey={b.key} earned={on} size={56} />
@@ -62,9 +80,8 @@ export function BadgeList({ stats, showConditions }: { stats: PersonStats; showC
   );
 }
 
-/** Kısa rozet etiketleri (yalnızca alınanlar). */
-export function BadgeChips({ stats }: { stats: PersonStats }) {
-  const earned = BADGES.filter((b) => hasBadge(b, stats));
+/** Kısa rozet etiketleri (yalnızca alınanlar, sunucudan). */
+export function BadgeChips({ earned }: { earned: readonly BadgeRule[] }) {
   if (!earned.length) return null;
   return (
     <View style={styles.chips}>
@@ -101,8 +118,6 @@ export function RankRow({ rank, person, count, unit }: { rank: number; person: P
 }
 
 const styles = StyleSheet.create({
-  initial: { backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  initialText: { fontFamily: BrandFonts.bodySemiBold, color: Brand.black },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingLeft: 8, paddingRight: 14, borderRadius: 16, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
   badgeOn: { borderColor: Brand.yellow, backgroundColor: Brand.yellowSoft },
   badgeName: { fontFamily: BrandFonts.heading, fontSize: 19, letterSpacing: 0.4, color: Brand.text },

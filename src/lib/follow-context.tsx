@@ -3,16 +3,8 @@ import { AppState } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
-import { followService, peopleService } from '@/lib/kimgeliyo-backend';
-import { isDemoAccount } from '@/lib/kimgeliyo-service';
-import {
-  canSeeProfileDetails,
-  demoProfileMeta,
-  ownCounts,
-  personCounts,
-  type FollowCounts,
-  type ProfilePrivacy,
-} from '@/lib/follow-service';
+import { peopleService } from '@/lib/kimgeliyo-backend';
+import type { FollowCounts, ProfilePrivacy } from '@/lib/follow-service';
 import {
   followActionFor,
   withFollowStatus,
@@ -23,7 +15,7 @@ import {
   type PersonView as ServerPerson,
 } from '@/lib/people-service';
 
-/** Bir kişinin takip görünümü (demo arkadaş ya da sunucudaki üye). */
+/** Bir kişinin takip görünümü (sunucudaki üye). */
 export type FollowPersonView = {
   status: FollowStatus;
   iFollow: boolean;
@@ -38,14 +30,15 @@ export type FollowPersonView = {
 export type ListStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 type State = {
-  /** Takip ettiğin kişilerin kimlikleri (kabul edilmiş takipler + deneme hesabının demo takipleri). */
+  /** Takip ettiğin kişilerin kimlikleri (kabul edilmiş takipler). */
   following: string[];
   myPrivacy: ProfilePrivacy;
   myCounts: FollowCounts;
-  /** Takip butonu: demo kişide yerel; sunucudaki üyede istek gönder / isteği geri al / takibi bırak. */
+  /** Takip butonu: istek gönder / isteği geri al / takibi bırak. */
   toggleFollow: (targetId: string) => Promise<void>;
   setMyPrivacy: (p: ProfilePrivacy) => Promise<void>;
-  person: (targetId: string) => FollowPersonView;
+  /** Bilinen üyenin takip görünümü; henüz yüklenmediyse null (loadPerson). */
+  person: (targetId: string) => FollowPersonView | null;
   /** Sunucudan bilinen üye (arama, listeler ya da profil açılınca). */
   serverPerson: (id: string) => (PersonSummary & Partial<ServerPerson>) | undefined;
   /** Üyenin profilini sunucudan yükler. */
@@ -65,6 +58,8 @@ type State = {
   /** Yalnızca bildirimler ve gelen istekler (zil rozeti için). Hata olursa Türkçe metni döner, yoksa ''. */
   refreshNotifications: () => Promise<string>;
   markNotificationsRead: () => Promise<void>;
+  /** Tek bildirimi okundu yapar (dokununca). */
+  markNotificationRead: (id: string) => Promise<void>;
   acceptRequest: (requesterId: string) => Promise<void>;
   rejectRequest: (requesterId: string) => Promise<void>;
   removeFollower: (id: string) => Promise<void>;
@@ -105,24 +100,17 @@ const Ctx = createContext<State | null>(null);
 
 /**
  * Giriş yapan kullanıcının takipleri, gelen istekleri, bildirimleri ve profil gizliliği.
- * Gerçek takip ve gizlilik sunucuda (peopleService). Deneme hesabının (fambo) demo
- * arkadaşları yalnızca telefonda yaşar; onları takip etmek eskisi gibi yereldir.
+ * Hepsi sunucuda (peopleService); telefonda kopya tutulmaz.
  */
 export function FollowProvider({ children }: PropsWithChildren) {
-  const { session } = useAuth();
+  const { session, profile, updateProfile } = useAuth();
   const userId = session?.userId ?? null;
-  const isDemo = isDemoAccount(session?.username);
   const current = useRef<string | null>(userId);
   // İlk effect: geç gelen sunucu cevapları yalnızca hâlâ aynı kullanıcı açıksa yazılır.
   useEffect(() => {
     current.current = userId;
   }, [userId]);
 
-  const [local, setLocal] = useState<{ userId: string | null; following: string[]; privacy: ProfilePrivacy }>({
-    userId: null,
-    following: [],
-    privacy: 'public',
-  });
   const [server, setServer] = useState<Server>(() => emptyServer(null));
 
   /** Yalnızca hâlâ aynı kullanıcı açıksa yazar (çıkış/geçişte eski cevap karışmasın). */
@@ -130,26 +118,6 @@ export function FollowProvider({ children }: PropsWithChildren) {
     if (current.current !== uid) return;
     setServer((s) => fn(s.userId === uid ? s : emptyServer(uid)));
   }, []);
-
-  // Açılış: yerel demo takipleri + gizlilik (sunucu; olmazsa telefondaki son kopya).
-  useEffect(() => {
-    if (!userId) return;
-    let alive = true;
-    (async () => {
-      const following = await followService.listFollowing(userId).catch(() => [] as string[]);
-      let privacy: ProfilePrivacy;
-      try {
-        privacy = await peopleService.getPrivacy();
-        await followService.setPrivacy(userId, privacy).catch(() => undefined);
-      } catch {
-        privacy = await followService.getPrivacy(userId).catch(() => 'public' as const);
-      }
-      if (alive) setLocal({ userId, following, privacy });
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [userId]);
 
   const refreshNotifications = useCallback(async () => {
     const uid = current.current;
@@ -238,14 +206,6 @@ export function FollowProvider({ children }: PropsWithChildren) {
   const toggleFollow = useCallback(
     async (targetId: string) => {
       if (!userId) return;
-      if (demoProfileMeta(targetId)) {
-        const now = await followService.toggleFollow(userId, targetId);
-        setLocal((d) => ({
-          ...d,
-          following: now ? [...d.following.filter((x) => x !== targetId), targetId] : d.following.filter((x) => x !== targetId),
-        }));
-        return;
-      }
       const known = server.userId === userId ? server.people[targetId] : undefined;
       const action = followActionFor(known?.follow_status ?? 'none');
       const status = action === 'follow' ? await peopleService.follow(targetId) : await peopleService.unfollow(targetId);
@@ -256,15 +216,8 @@ export function FollowProvider({ children }: PropsWithChildren) {
     [userId, server, setStatus, loadPerson],
   );
 
-  const setMyPrivacy = useCallback(
-    async (p: ProfilePrivacy) => {
-      if (!userId) return;
-      const privacy = await peopleService.setPrivacy(p);
-      await followService.setPrivacy(userId, privacy).catch(() => undefined);
-      setLocal((d) => ({ ...d, privacy }));
-    },
-    [userId],
-  );
+  // Gizlilik profilin parçası: PATCH /auth/me ile değişir, profil sunucudan güncel gelir.
+  const setMyPrivacy = useCallback((p: ProfilePrivacy) => updateProfile({ privacy: p }), [updateProfile]);
 
   const rememberPeople = useCallback(
     (list: readonly PersonSummary[]) => {
@@ -278,8 +231,27 @@ export function FollowProvider({ children }: PropsWithChildren) {
     if (!uid) return;
     await peopleService.markNotificationsRead();
     // Rozet sıfırlanır; satırlar bu açılışta "yeni" olarak işaretli kalır, sonraki yenilemede okunmuş gelir.
-    patchServer(uid, (s) => ({ ...s, unread: 0 }));
+    patchServer(uid, (s) => ({ ...s, unread: 0, notifications: s.notifications.map((n) => ({ ...n, read: true })) }));
   }, [patchServer]);
+
+  const markNotificationRead = useCallback(
+    async (id: string) => {
+      const uid = current.current;
+      if (!uid) return;
+      patchServer(uid, (s) => {
+        const n = s.notifications.find((x) => x.id === id);
+        if (!n || n.read) return s;
+        return {
+          ...s,
+          unread: Math.max(0, s.unread - 1),
+          notifications: s.notifications.map((x) => (x.id === id ? { ...x, read: true } : x)),
+        };
+      });
+      // Bildirim artık yoksa (404) da sorun değil.
+      await peopleService.markNotificationRead(id).catch(() => undefined);
+    },
+    [patchServer],
+  );
 
   const answerRequest = useCallback(
     async (requesterId: string, accept: boolean) => {
@@ -315,46 +287,29 @@ export function FollowProvider({ children }: PropsWithChildren) {
     [patchServer],
   );
 
-  const localCurrent = local.userId === userId;
-  const localFollowing = useMemo(() => (localCurrent ? local.following.filter((id) => !!demoProfileMeta(id)) : []), [localCurrent, local.following]);
-  const myPrivacy: ProfilePrivacy = localCurrent ? local.privacy : 'public';
+  const myPrivacy: ProfilePrivacy = profile?.privacy ?? 'public';
   const srv = useMemo(() => (server.userId === userId ? server : emptyServer(userId)), [server, userId]);
 
   const value = useMemo<State>(() => {
-    const following = [...localFollowing, ...srv.following.map((p) => p.id)];
-    const demoCounts = ownCounts(localFollowing, isDemo);
+    const following = srv.following.map((p) => p.id);
     return {
       following,
       myPrivacy,
-      myCounts: { followers: demoCounts.followers + srv.followers.length, following: following.length },
+      myCounts: { followers: srv.followers.length, following: following.length },
       toggleFollow,
       setMyPrivacy,
       person: (targetId) => {
-        const meta = demoProfileMeta(targetId);
-        const remote = meta ? undefined : srv.people[targetId];
-        if (remote) {
-          const status = remote.follow_status;
-          return {
-            status,
-            iFollow: status === 'following',
-            followsMe: remote.follows_me,
-            privacy: remote.privacy,
-            canSeeDetails: remote.can_see_details,
-            counts: { followers: remote.followers_count ?? 0, following: remote.following_count ?? 0 },
-            bio: remote.bio ?? null,
-          };
-        }
-        const privacy = meta?.privacy ?? 'public';
-        const iFollow = localFollowing.includes(targetId);
-        const followsMe = isDemo && !!meta?.followsDemoAccount;
+        const remote = srv.people[targetId];
+        if (!remote) return null;
+        const status = remote.follow_status;
         return {
-          status: iFollow ? 'following' : 'none',
-          iFollow,
-          followsMe,
-          privacy,
-          canSeeDetails: canSeeProfileDetails(userId ?? '', targetId, privacy, iFollow),
-          counts: personCounts(targetId, iFollow, followsMe),
-          bio: meta?.bio ?? null,
+          status,
+          iFollow: status === 'following',
+          followsMe: remote.follows_me,
+          privacy: remote.privacy,
+          canSeeDetails: remote.can_see_details,
+          counts: { followers: remote.followers_count ?? 0, following: remote.following_count ?? 0 },
+          bio: remote.bio ?? null,
         };
       },
       serverPerson: (id) => srv.people[id],
@@ -370,23 +325,22 @@ export function FollowProvider({ children }: PropsWithChildren) {
       refresh,
       refreshNotifications,
       markNotificationsRead,
+      markNotificationRead,
       acceptRequest,
       rejectRequest,
       removeFollower,
     };
   }, [
-    localFollowing,
     srv,
-    isDemo,
     myPrivacy,
     toggleFollow,
     setMyPrivacy,
-    userId,
     loadPerson,
     rememberPeople,
     refresh,
     refreshNotifications,
     markNotificationsRead,
+    markNotificationRead,
     acceptRequest,
     rejectRequest,
     removeFollower,

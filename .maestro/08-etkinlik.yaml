@@ -1,6 +1,7 @@
 appId: com.kimgeliyo.app
 ---
 # Yeni etkinlik: sebep, kişiler, tarih, konum, başlık -> kaydet -> etkinlik sayfası
+# Ön koşul (0.14.0): fambo sunucuda en az bir kişiyi takip ediyor olmalı; davet listesi takip edilenlerden gelir.
 - tapOn:
     id: "menu-ac"
 - tapOn: "Ana sayfa"

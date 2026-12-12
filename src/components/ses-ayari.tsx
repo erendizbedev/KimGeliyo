@@ -3,14 +3,19 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { useUygulamaSesleri } from '@/lib/use-ses-tercihi';
 
-/** Profil ayarı: "Uygulama sesleri" (varsayılan açık). Marka sesleri ve sistem bildirimleri bundan etkilenmez. */
+/** Profil ayarı: "Uygulama sesleri" (varsayılan açık, sunucuda saklanır). Marka sesleri ve sistem bildirimleri bundan etkilenmez. */
 export function SesAyari() {
-  const [acik, ayarla] = useUygulamaSesleri();
+  const [acik, ayarla, hata] = useUygulamaSesleri();
   return (
     <View style={styles.satir}>
       <View style={{ flex: 1 }}>
         <Text style={styles.baslik}>Uygulama sesleri</Text>
         <Text style={styles.ipucu}>Dokunuşlarda küçük sesler çalar. Bildirim sesleri telefonun bildirim ayarından kapanır.</Text>
+        {hata ? (
+          <Text style={styles.hata} accessibilityLiveRegion="polite">
+            Ayar kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.
+          </Text>
+        ) : null}
       </View>
       <Switch
         testID="ayar-uygulama-sesleri"
@@ -28,4 +33,5 @@ const styles = StyleSheet.create({
   satir: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   baslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.text },
   ipucu: { fontFamily: BrandFonts.body, fontSize: 13, lineHeight: 18, color: Brand.textMuted, marginTop: 2 },
+  hata: { fontFamily: BrandFonts.body, fontSize: 13, lineHeight: 18, color: Brand.danger, marginTop: 4 },
 });

@@ -58,7 +58,7 @@ export function UyeSatiri({ person, right, testID }: { person: PersonSummary; ri
 export function useFollowPress(onError: (message: string) => void) {
   const { toggleFollow, person } = useFollow();
   return async (id: string, name: string) => {
-    const action = followActionFor(person(id).status);
+    const action = followActionFor(person(id)?.status ?? 'none');
     if (action === 'cancel' && !(await confirmAction('İsteği geri al?', `${name} için gönderdiğin takip isteği geri alınacak.`, 'Geri al'))) return;
     if (action === 'unfollow' && !(await confirmAction('Takibi bırak?', `${name} artık takip ettiklerin arasında olmayacak.`, 'Bırak'))) return;
     try {

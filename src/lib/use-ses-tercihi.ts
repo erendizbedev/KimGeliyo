@@ -7,16 +7,18 @@ import {
   uygulamaSesleriniAyarla,
 } from '@/lib/ses-tercih';
 
-/** [uygulama sesleri açık mı, ayarla]. */
-export function useUygulamaSesleri(): [boolean, (v: boolean) => void] {
+/** [uygulama sesleri açık mı, ayarla, kaydedilemedi mi]. */
+export function useUygulamaSesleri(): [boolean, (v: boolean) => void, boolean] {
   const [acik, setAcik] = useState(uygulamaSesleriAcikMi());
+  const [hata, setHata] = useState(false);
   useEffect(() => {
     const iptal = sesTercihineAboneOl(setAcik);
     void sesTercihiniYukle().then(() => setAcik(uygulamaSesleriAcikMi()));
     return iptal;
   }, []);
   const ayarla = useCallback((v: boolean) => {
-    void uygulamaSesleriniAyarla(v);
+    setHata(false);
+    void uygulamaSesleriniAyarla(v).then((ok) => setHata(!ok));
   }, []);
-  return [acik, ayarla];
+  return [acik, ayarla, hata];
 }

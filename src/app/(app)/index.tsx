@@ -5,42 +5,41 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppHeader, brandStyles, H2, IconButton, Label, Screen } from '@/components/drawer/brand-ui';
 import { ZilAltMenu } from '@/components/kimgeliyo/zil-alt-menu';
 import { Countdown } from '@/components/kimgeliyo/countdown';
-import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
+import { LoadError } from '@/components/kimgeliyo/load-error';
+import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
 import { useFollow } from '@/lib/follow-context';
 import { formatEventDate } from '@/lib/date-utils';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
-import { needsClosing, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
-import { rsvpCounts } from '@/lib/social-score';
-
-// Başkalarından gelen davetler: arka uç bağlanınca gerçek veriyle değişecek (örnek).
-const INVITES = [
-  { title: 'Pazar kahvaltısı', sub: 'Mert · 8 kişi davetli', status: '5 geliyor', ok: true, reason: 'kahvalti' },
-  { title: 'Doğum günü sürprizi', sub: 'Zeynep · 21 Aralık', status: 'Yanıt bekliyor', ok: false, reason: 'dogum-gunu' },
-];
-
+import { myInvite, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 
 const open = (e: KimGeliyoEvent) => router.push({ pathname: '/etkinlik/[id]', params: { id: e.id } });
 
 export default function HomeScreen() {
   const now = useNow();
-  const { profile } = useAuth();
-  const { events, friendById } = useKimGeliyo();
+  const { profile, session } = useAuth();
+  const { events, eventsStatus, eventsError, refreshEvents } = useKimGeliyo();
   const { unread, refreshNotifications } = useFollow();
-  // Ana ekran her açıldığında zil rozeti tazelenir (arka planda sorgu yok).
+  // Ana ekran her açıldığında etkinlikler ve zil rozeti sunucudan tazelenir (arka planda sorgu yok).
   useFocusEffect(
     useCallback(() => {
       refreshNotifications();
-    }, [refreshNotifications]),
+      void refreshEvents();
+    }, [refreshNotifications, refreshEvents]),
   );
   const firstName = (profile?.full_name || profile?.username || '').split(' ')[0];
+  const me = session?.userId;
 
-  const upcoming = events.filter((e) => Date.parse(e.startsAt) > now);
+  // Gelecekteki buluşmalarım: düzenlediklerim ve "Katılıyorum" dediklerim.
+  const future = events.filter((e) => Date.parse(e.startsAt) > now);
+  const upcoming = future.filter((e) => e.myRole === 'owner' || myInvite(e, me)?.rsvp === 'going');
+  // Davetlerin: başkalarının çağırdığı, henüz "Katılıyorum" demediğin buluşmalar.
+  const invites = future.filter((e) => e.myRole === 'invitee' && myInvite(e, me)?.rsvp !== 'going');
   const past = events.filter((e) => Date.parse(e.startsAt) <= now).reverse();
-  const toClose = past.filter((e) => needsClosing(e, now));
+  const toClose = past.filter((e) => e.permissions.canClose);
   const next = upcoming[0];
   const rest = upcoming.slice(1);
 
@@ -67,6 +66,10 @@ export default function HomeScreen() {
         {firstName ? `Merhaba ${firstName},` : 'Merhaba,'} <Text style={{ color: Brand.yellow }}>kim geliyor bakalım.</Text>
       </Text>
 
+      {eventsStatus === 'error' ? <LoadError message={eventsError ?? ''} onRetry={refreshEvents} testID="ana-sayfa-hata" /> : null}
+
+      {eventsStatus !== 'ready' ? null : (
+        <>
       {toClose.map((e) => (
         <Pressable
           key={e.id}
@@ -100,7 +103,8 @@ export default function HomeScreen() {
             {next.location?.name ? ` · ${next.location.name}` : ''}
           </Text>
           <Countdown target={Date.parse(next.startsAt)} now={now} />
-          <Going event={next} friendById={friendById} />
+          {next.myRole === 'invitee' ? <Text style={styles.meta}>Düzenleyen: {next.owner.full_name}</Text> : null}
+          <Going event={next} />
         </Pressable>
       ) : (
         <Pressable
@@ -121,37 +125,59 @@ export default function HomeScreen() {
         <>
           <H2>Sıradaki buluşmalar</H2>
           {rest.map((e) => (
-            <EventRow key={e.id} e={e} onPress={() => open(e)} sub={formatEventDate(e.startsAt)} pill={`${rsvpCounts(e).going} geliyor`} ok />
+            <EventRow key={e.id} e={e} onPress={() => open(e)} sub={subline(e)} pill={`${e.counts.going} geliyor`} ok />
           ))}
         </>
       ) : null}
 
       <H2>Davetlerin</H2>
-      {INVITES.map((it) => (
-        <EventRow key={it.title} reason={it.reason} title={it.title} sub={it.sub} pill={it.status} ok={it.ok} />
-      ))}
+      {invites.length ? (
+        invites.map((e) => {
+          const answer = myInvite(e, me)?.rsvp;
+          return (
+            <EventRow
+              key={e.id}
+              e={e}
+              onPress={() => open(e)}
+              sub={subline(e)}
+              pill={answer === 'notGoing' ? 'Katılamıyorum dedin' : 'Yanıt bekliyor'}
+              ok={false}
+            />
+          );
+        })
+      ) : (
+        <Text style={styles.rowSub}>Şimdilik yeni davet yok. Seni takip edenler bir buluşmaya çağırınca burada görünür.</Text>
+      )}
 
       {past.length ? (
         <>
           <H2>Geçmiş buluşmalar</H2>
           {past.map((e) => (
-            <EventRow key={e.id} e={e} onPress={() => open(e)} sub={formatEventDate(e.startsAt)} pill={e.closedAt ? `Kapandı · ${e.comments.length} yorum` : 'Yoklama bekliyor'} ok={!!e.closedAt} />
+            <EventRow key={e.id} e={e} onPress={() => open(e)} sub={subline(e)} pill={e.closedAt ? `Kapandı · ${e.comments.length} yorum` : 'Yoklama bekliyor'} ok={!!e.closedAt} />
           ))}
         </>
       ) : null}
+        </>
+      )}
+      {eventsStatus === 'loading' ? <Text style={[styles.rowSub, { marginTop: 18 }]}>Buluşmalar yükleniyor…</Text> : null}
     </Screen>
   );
 }
 
-function Going({ event, friendById }: { event: KimGeliyoEvent; friendById: ReturnType<typeof useKimGeliyo>['friendById'] }) {
-  const c = rsvpCounts(event);
-  const going = event.inviteeIds.filter((id) => event.attendees[id]?.rsvp === 'going').map(friendById).filter((f) => !!f);
+/** Tarih; başkasının etkinliğinde düzenleyenin adıyla. */
+function subline(e: KimGeliyoEvent) {
+  return e.myRole === 'owner' ? formatEventDate(e.startsAt) : `${e.owner.full_name} · ${formatEventDate(e.startsAt)}`;
+}
+
+function Going({ event }: { event: KimGeliyoEvent }) {
+  const c = event.counts;
+  const going = event.invitees.filter((p) => p.rsvp === 'going');
   return (
     <View style={styles.going}>
       <View style={{ flexDirection: 'row' }}>
         {going.slice(0, 5).map((f, i) => (
           <View key={f.id} style={[styles.face, { marginLeft: i ? -10 : 0 }]}>
-            <FriendAvatar look={f.avatar} size={30} />
+            <UyeAvatar person={f} size={30} />
           </View>
         ))}
       </View>

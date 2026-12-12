@@ -1,13 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { errorToMessage, NETWORK_ERROR_MESSAGE, TIMEOUT_MESSAGE } from '@/lib/errors';
-import type { KeyValueStore } from '@/lib/local-auth-service';
 import {
   createPeopleService,
   followActionFor,
   FOLLOW_BUTTON_LABELS,
   isSearchableQuery,
   normalizeSearchQuery,
+  notificationEventId,
   notificationText,
   parsePerson,
   PeopleError,
@@ -18,14 +18,14 @@ import {
   type AppNotification,
   type PersonSummary,
 } from '@/lib/people-service';
-import { REMOTE_TOKEN_KEY } from '@/lib/remote-auth-service';
+import { TOKEN_KEY, type KeyValueStore } from '@/lib/session-store';
 
 const BASE = 'https://api.test';
 const TOKEN = 'anahtar-xxxxxxxxxxxxxxxxxxxx';
 
 function memoryStore(token: string | null = TOKEN): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
-  if (token) data.set(REMOTE_TOKEN_KEY, token);
+  if (token) data.set(TOKEN_KEY, token);
   return {
     data,
     getItem: async (k) => data.get(k) ?? null,
@@ -74,10 +74,10 @@ function fakeFetch(replies: Reply[] | ((call: Call) => Reply)) {
   return { fetch, calls };
 }
 
-function make(replies: Reply[] | ((call: Call) => Reply), opts: { token?: string | null; timeoutMs?: number } = {}) {
+function make(replies: Reply[] | ((call: Call) => Reply), opts: { token?: string | null; timeoutMs?: number; onUnauthorized?: () => void } = {}) {
   const { fetch, calls } = fakeFetch(replies);
   const store = memoryStore(opts.token === undefined ? TOKEN : opts.token);
-  const svc = createPeopleService({ baseUrl: `${BASE}/`, store, fetch, timeoutMs: opts.timeoutMs });
+  const svc = createPeopleService({ baseUrl: `${BASE}/`, store, fetch, timeoutMs: opts.timeoutMs, onUnauthorized: opts.onUnauthorized });
   return { svc, calls, store };
 }
 
@@ -333,8 +333,64 @@ describe('bildirimler', () => {
     expect(calls[0]).toMatchObject({ method: 'POST', path: '/me/notifications/read' });
   });
 
+  it('tek bildirimi okundu yap: POST /me/notifications/:id/read; yoksa notification_not_found', async () => {
+    const { svc, calls } = make([{ status: 200, body: { ok: true } }, { status: 404, body: { error: 'notification_not_found' } }]);
+    await svc.markNotificationRead('n 1');
+    expect(calls[0]).toMatchObject({ method: 'POST', path: '/me/notifications/n%201/read', auth: `Bearer ${TOKEN}` });
+    const err = (await svc.markNotificationRead('yok').catch((e: unknown) => e)) as PeopleError;
+    expect(err.code).toBe('notification_not_found');
+    expect(err.message).toBe('Bu bildirim artık yok.');
+  });
+
+  it('etkinlik bildirimleri: etkinlik ve yanıt okunur; silinmiş etkinlikte kimlik null', async () => {
+    const { svc } = make([
+      {
+        status: 200,
+        body: {
+          notifications: [
+            { id: 'n1', type: 'event_invite', created_at: 1_765_000_000_000, read: false, user: person(), event: { id: 'e1', title: 'Kahve' } },
+            { id: 'n2', type: 'event_rsvp', created_at: 1_765_000_000_000, read: false, user: person(), event: { id: 'e1', title: 'Kahve' }, rsvp: 'notGoing' },
+            { id: 'n3', type: 'event_cancelled', created_at: 1_765_000_000_000, read: true, user: person(), event: { id: null, title: 'Maç' } },
+            { id: 'n4', type: 'follow_request', created_at: 1_765_000_000_000, read: true, user: person() },
+          ],
+          unread: 2,
+        },
+      },
+    ]);
+    const [inv, rsvp, cancelled, follow] = (await svc.listNotifications()).notifications;
+    expect(inv.event).toEqual({ id: 'e1', title: 'Kahve' });
+    expect(rsvp.rsvp).toBe('notGoing');
+    expect(cancelled.event).toEqual({ id: null, title: 'Maç' });
+    expect(follow).toMatchObject({ event: null, rsvp: null });
+    // Dokununca açılacak etkinlik: silinmişse hiçbir şey açılmaz.
+    expect(notificationEventId(inv)).toBe('e1');
+    expect(notificationEventId(cancelled)).toBeNull();
+    expect(notificationEventId(follow)).toBeNull();
+  });
+
+  it('etkinlik bildirim metinleri Türkçe', () => {
+    const n = (type: string, rsvp: AppNotification['rsvp'] = null, title = 'Kahve'): AppNotification => ({
+      id: '1',
+      type,
+      created_at: 0,
+      read: false,
+      user: person(),
+      event: { id: 'e1', title },
+      rsvp,
+    });
+    expect(notificationText(n('event_invite'))).toBe('Ayşe Yılmaz seni "Kahve" etkinliğine davet etti');
+    expect(notificationText(n('event_rsvp', 'going'))).toBe('Ayşe Yılmaz "Kahve" etkinliğine katılıyor');
+    expect(notificationText(n('event_rsvp', 'notGoing'))).toBe('Ayşe Yılmaz "Kahve" etkinliğine katılamıyor');
+    expect(notificationText(n('event_rsvp'))).toBe('Ayşe Yılmaz "Kahve" etkinliğine yanıt verdi');
+    expect(notificationText(n('event_cancelled'))).toBe('Ayşe Yılmaz "Kahve" etkinliğini iptal etti');
+    expect(notificationText(n('event_closed'))).toBe('Ayşe Yılmaz "Kahve" etkinliğini kapattı; yorumlar açıldı');
+    expect(notificationText(n('event_comment'))).toBe('Ayşe Yılmaz "Kahve" etkinliğine yorum yazdı');
+    expect(notificationText(n('event_invite', null, ''))).toBe('Ayşe Yılmaz seni bir etkinliğe davet etti');
+    expect(notificationText(n('event_cancelled', null, ' '))).toBe('Ayşe Yılmaz bir etkinliği iptal etti');
+  });
+
   it('bildirim metinleri Türkçe; bilinmeyen tür gösterilmez', () => {
-    const n = (type: string, user: PersonSummary | null = person()): AppNotification => ({ id: '1', type, created_at: 0, read: false, user });
+    const n = (type: string, user: PersonSummary | null = person()): AppNotification => ({ id: '1', type, created_at: 0, read: false, user, event: null, rsvp: null });
     expect(notificationText(n('follow_request'))).toBe('Ayşe Yılmaz seni takip etmek istiyor');
     expect(notificationText(n('follow_accepted'))).toBe('Ayşe Yılmaz takip isteğini kabul etti');
     expect(notificationText(n('message'))).toBeNull();
@@ -379,19 +435,21 @@ describe('oturum anahtarı ve bağlantı hataları', () => {
   it('anahtar her istekte Authorization başlığında; çıkıştan sonra okunmaz', async () => {
     const { svc, calls, store } = make(() => ({ status: 200, body: { users: [] } }));
     await svc.listFollowers();
-    store.data.set(REMOTE_TOKEN_KEY, 'yeni-anahtar');
+    store.data.set(TOKEN_KEY, 'yeni-anahtar');
     await svc.listFollowers();
     expect(calls.map((c) => c.auth)).toEqual([`Bearer ${TOKEN}`, 'Bearer yeni-anahtar']);
-    store.data.delete(REMOTE_TOKEN_KEY);
+    store.data.delete(TOKEN_KEY);
     expect(await codeOf(svc.listFollowers())).toBe('not_signed_in');
   });
 
-  it('sunucu 401: not_signed_in (Türkçe metin)', async () => {
-    const { svc } = make([{ status: 401, body: { error: 'not_signed_in' } }, { status: 401 }]);
+  it('sunucu 401: not_signed_in (Türkçe metin), oturum düştü bildirilir', async () => {
+    let dropped = 0;
+    const { svc } = make([{ status: 401, body: { error: 'not_signed_in' } }, { status: 401 }], { onUnauthorized: () => dropped++ });
     const err = (await svc.listNotifications().catch((e: unknown) => e)) as PeopleError;
     expect(err.code).toBe('not_signed_in');
     expect(err.message).toBe('Oturum bulunamadı. Tekrar giriş yap.');
     expect(await codeOf(svc.listNotifications())).toBe('not_signed_in');
+    expect(dropped).toBe(2);
   });
 
   it('internet yok: network_error', async () => {
