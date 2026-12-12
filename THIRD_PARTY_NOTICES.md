@@ -60,7 +60,7 @@ MBROLA tr2 veritabanı: Copyright (C) 1996-2008 Faculte Polytechnique de Mons - 
 
 ---
 
-## Tabler Icons (src/components/kimgeliyo/icon-data.ts: ball-football, candle)
+## Tabler Icons (src/components/kimgeliyo/icon-data.ts: ball-football, candle; src/components/kimgeliyo/badge-icon.tsx: heart-handshake, door-enter, friends, crown, award, lock; src/components/burc/zodiac-icon-data.ts: burç simgeleri)
 
 MIT License. https://tabler.io/icons
 

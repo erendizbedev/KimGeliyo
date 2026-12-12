@@ -5,7 +5,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader, Body, H2, Label, Screen } from '@/components/drawer/brand-ui';
 import { LoadError } from '@/components/kimgeliyo/load-error';
-import { BadgeList, usePeople } from '@/components/kimgeliyo/person';
+import { BadgeRow } from '@/components/kimgeliyo/badge-row';
+import { usePeople } from '@/components/kimgeliyo/person';
 import { FollowButton, FollowStats, PrivateNotice } from '@/components/takip/takip-ui';
 import { KucukButon, UyeAvatar, useFollowPress } from '@/components/takip/uye-ui';
 import { ErrorText } from '@/components/auth-ui';
@@ -82,6 +83,8 @@ function SelfProfile() {
           {profile.bio}
         </Text>
       ) : null}
+      {/* Rozetler: hakkında yazısının hemen altında (yoksa burçtan sonra) */}
+      {myStats ? <BadgeRow earned={myStats.badges} testID="kisi-rozetler" /> : null}
       <View style={styles.follow}>
         <FollowStats counts={myCounts} />
       </View>
@@ -90,7 +93,7 @@ function SelfProfile() {
   );
 }
 
-/** Puan, rozetler ve ortak organizasyonlar. */
+/** Sayılar ve ortak organizasyonlar (rozetler üstte, hakkında yazısının altında). */
 function ProfileDetails({
   personId,
   view,
@@ -117,9 +120,6 @@ function ProfileDetails({
         <Stat n={stats.broke} label="Gelmedi" />
         <Stat n={stats.declinedWithExcuse + stats.declinedNoExcuse} label="Katılmadı" />
       </View>
-
-      <H2>Rozetler</H2>
-      <BadgeList earned={view.badges} />
 
       <H2>Organizasyonlar</H2>
       {!items.length ? <Body>Birlikte olduğunuz bir organizasyon yok.</Body> : null}
@@ -259,6 +259,8 @@ function MemberProfile({ id }: { id: string }) {
           {p.bio}
         </Text>
       ) : null}
+      {/* Rozetler: hakkında yazısının hemen altında */}
+      {canSee && !view.hidden && view.view ? <BadgeRow earned={view.view.badges} testID="kisi-rozetler" /> : null}
       {pending ? (
         <View style={styles.request} testID="kisi-istek">
           <Text style={styles.requestText}>{member.full_name} seni takip etmek istiyor.</Text>

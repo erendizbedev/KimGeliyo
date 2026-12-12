@@ -6,7 +6,26 @@ import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { zodiacFromBirthDate, type ZodiacSignId } from '@/lib/zodiac';
 
-/** Burç simgesi: sarı çizgi (marka). */
+/** Burç madalyonunun rengi: elemente göre (ateş, toprak, hava, su). */
+const ELEMENT_RENGI: Record<ZodiacSignId, string> = {
+  aries: '#FF8A3D',
+  leo: '#FF8A3D',
+  sagittarius: '#FF8A3D',
+  taurus: '#3DD68C',
+  virgo: '#3DD68C',
+  capricorn: '#3DD68C',
+  gemini: '#4DA3FF',
+  libra: '#4DA3FF',
+  aquarius: '#4DA3FF',
+  cancer: '#A983FF',
+  scorpio: '#A983FF',
+  pisces: '#A983FF',
+};
+
+/** Madalyon içindeki koyu çizgi rengi (zemin rengi). */
+const KOYU = '#1A1816';
+
+/** Burç simgesi: çizgi ikon (varsayılan renk marka vurgusu). */
 export function ZodiacIcon({ sign, size = 20, color = Brand.yellow }: { sign: ZodiacSignId; size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -18,7 +37,8 @@ export function ZodiacIcon({ sign, size = 20, color = Brand.yellow }: { sign: Zo
 }
 
 /**
- * Profilde burç rozeti: siyah zemin, sarı çerçeve, sarı simge + burç adı.
+ * Profilde burç rozeti, "Renkli madalyon" stilinde küçük bir etiket: elementin renginde dolu
+ * yuvarlak içinde koyu burç simgesi, yanında burç adı.
  * Doğum tarihi yoksa (ya da gizlenmişse: birthDate'e null verilir) hiçbir şey çizmez.
  */
 export function ZodiacBadge({
@@ -35,8 +55,8 @@ export function ZodiacBadge({
   if (!sign) return null;
   return (
     <View style={[styles.badge, { alignSelf: align }]} testID={testID} accessible accessibilityLabel={`${sign.name} burcu`}>
-      <View style={styles.iconWrap}>
-        <ZodiacIcon sign={sign.id} size={16} color={Brand.black} />
+      <View style={[styles.iconWrap, { backgroundColor: ELEMENT_RENGI[sign.id] }]}>
+        <ZodiacIcon sign={sign.id} size={15} color={KOYU} />
       </View>
       <Text style={styles.name} maxFontSizeMultiplier={1.3}>
         {sign.name}
@@ -49,24 +69,21 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
     alignSelf: 'center',
-    backgroundColor: Brand.black,
-    borderColor: Brand.yellow,
-    borderWidth: 1.5,
+    backgroundColor: Brand.surfaceRaised,
     borderRadius: 999,
-    paddingLeft: 4,
-    paddingRight: 14,
-    paddingVertical: 4,
-    marginTop: 4,
+    paddingLeft: 3,
+    paddingRight: 10,
+    paddingVertical: 3,
+    marginTop: 6,
   },
   iconWrap: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: Brand.yellow,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow, letterSpacing: 0.3 },
+  name: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.text },
 });

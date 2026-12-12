@@ -7,7 +7,7 @@ import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { BirthDateField } from '@/components/burc/birth-date-picker';
 import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader } from '@/components/drawer/brand-ui';
-import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
+import { BadgeRow } from '@/components/kimgeliyo/badge-row';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { KlavyeGuvenliAlan } from '@/components/klavye-alani';
@@ -20,7 +20,7 @@ import { useNow } from '@/hooks/use-now';
 import { HISTORY_LABELS, personHistory, type HistoryStatus } from '@/lib/activity';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
-import { BADGES, type PersonStats } from '@/lib/badges';
+import type { PersonStats } from '@/lib/badges';
 import { formatEventDate } from '@/lib/date-utils';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
@@ -60,7 +60,7 @@ const EMPTY_STATS: PersonStats = {
 };
 
 /**
- * Profil: vitrin (kimlik kartı, sosyal puan, rozetler, son etkinlikler). Ayarlar ⚙ ile ayrı sayfada.
+ * Profil: vitrin (kimlik kartı ve içinde rozetler, sosyal puan, son etkinlikler). Ayarlar ⚙ ile ayrı sayfada.
  * Hepsi sunucudan: profil ve fotoğraf (/auth/me, /me/avatar), puan ve rozetler (/me/stats).
  */
 export default function ProfileScreen() {
@@ -155,7 +155,6 @@ export default function ProfileScreen() {
 
   const initial = (profile?.full_name ?? profile?.username ?? '?').charAt(0).toLocaleUpperCase('tr');
   const stats = myStats?.stats ?? EMPTY_STATS;
-  const earned = new Set((myStats?.badges ?? []).map((b) => b.key));
   const recent = personHistory(selfId, events, now).slice(0, 3);
   const promised = stats.kept + stats.broke;
   const rate = Math.round(stats.keepRate * 100);
@@ -243,7 +242,7 @@ export default function ProfileScreen() {
           </>
         ) : (
           <>
-            {/* Kimlik kartı: sarı geçişli kapak, fotoğraf, ad, burç, hakkında, sayılar */}
+            {/* Kimlik kartı: sarı geçişli kapak, fotoğraf, ad, @kullanıcı adı, burç, hakkında, rozetler, sayılar */}
             <View style={styles.card} testID="profil-kimlik">
               <Svg style={StyleSheet.absoluteFill} width="100%" height={70} preserveAspectRatio="none">
                 <Defs>
@@ -276,6 +275,8 @@ export default function ProfileScreen() {
                     {profile.bio}
                   </Text>
                 ) : null}
+                {/* Rozetler: renkli madalyonlar, hakkında yazısının hemen altında */}
+                {myStats ? <BadgeRow earned={myStats.badges} testID="profil-rozetler" /> : null}
                 <View style={styles.counts} testID="takip-sayilari">
                   <Count n={myCounts.followers} label="takipçi" />
                   <Count n={myCounts.following} label="takip" />
@@ -325,24 +326,6 @@ export default function ProfileScreen() {
               </View>
             </Pressable>
             ) : null}
-
-            {/* Rozetler: Stil B kapı tabelası */}
-            <Text style={styles.h3} accessibilityRole="header">
-              Rozetler
-            </Text>
-            <View style={styles.badges}>
-              {BADGES.map((b) => {
-                const on = earned.has(b.key);
-                return (
-                  <View key={b.key} style={styles.badge} accessibilityLabel={`${b.name}: ${on ? 'alındı' : 'henüz alınmadı'}`}>
-                    <BadgeIcon badgeKey={b.key} earned={on} size={52} />
-                    <Text style={[styles.badgeName, !on && { color: Brand.textMuted }]} numberOfLines={2}>
-                      {b.name.toLocaleUpperCase('tr')}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
 
             {/* Etkinlik geçmişi: son 3, tümü kişi sayfasında */}
             <View style={styles.h3Row}>
@@ -432,7 +415,7 @@ const styles = StyleSheet.create({
   editText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
   name: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: 8 },
   username: { fontSize: Yazi.metin, color: Brand.yellow, fontFamily: BrandFonts.bodySemiBold, marginBottom: 4 },
-  bio: { fontSize: Yazi.metin, lineHeight: 20, color: Brand.text, marginTop: 6 },
+  bio: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text, marginTop: 6 },
   counts: { flexDirection: 'row', gap: 18, marginTop: 10 },
   count: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
   countN: { fontFamily: BrandFonts.bodySemiBold, color: Brand.text },
@@ -445,9 +428,6 @@ const styles = StyleSheet.create({
   h3: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: 22, marginBottom: 10 },
   h3Row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 22, marginBottom: 10 },
   link: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.yellow },
-  badges: { flexDirection: 'row', gap: 8 },
-  badge: { flex: 1, alignItems: 'center', gap: 6 },
-  badgeName: { fontFamily: BrandFonts.heading, fontSize: Yazi.kucuk, color: Brand.text, textAlign: 'center' },
   timeline: { borderLeftWidth: 2, borderLeftColor: Brand.line, marginLeft: 6, paddingLeft: 16, gap: 14 },
   tlItem: { flexDirection: 'row', gap: 10 },
   dot: { position: 'absolute', left: -23, top: 4, width: 12, height: 12, borderRadius: 6 },
