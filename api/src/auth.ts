@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 
 import { isPremiumTestUsername } from './premium';
 import { hashPassword, iterationsFrom, needsRehash, newToken, tokenId, verifyPassword } from './password';
+import { hashRecoveryCode, newRecoveryCode, verifyRecoveryCode } from './recovery';
 import { clearAttempts, hitWindow, recordFailure, remainingLock } from './throttle';
 import {
   BIO_MAX,
@@ -186,13 +187,14 @@ export function authRoutes(now: () => number = Date.now) {
     if (UUID_RE.test(legacy) && !(await db.prepare('SELECT 1 FROM users WHERE id = ?').bind(legacy).first())) id = legacy;
 
     const hash = await hashPassword(password, iterationsFrom(c.env.PBKDF2_ITERATIONS));
+    const recovery_code = newRecoveryCode();
     try {
       await db
         .prepare(
-          `INSERT INTO users (id, username, password_hash, display_name, avatar_url, created_at, bio, birth_date)
-           VALUES (?, ?, ?, ?, NULL, ?, ?, ?)`,
+          `INSERT INTO users (id, username, password_hash, display_name, avatar_url, created_at, bio, birth_date, recovery_hash, recovery_created_at)
+           VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)`,
         )
-        .bind(id, username, hash, name.value, t, bio.value, birth.value)
+        .bind(id, username, hash, name.value, t, bio.value, birth.value, await hashRecoveryCode(recovery_code), t)
         .run();
     } catch (e) {
       // Aynı anda iki kayıt: benzersizlik kuralı yakalar.
@@ -201,7 +203,7 @@ export function authRoutes(now: () => number = Date.now) {
     }
     const token = await startSession(db, id, t);
     const user: UserRow = { id, username, password_hash: hash, display_name: name.value, avatar_v: null, bio: bio.value, birth_date: birth.value, privacy: 'public' };
-    return c.json({ token, user: toProfile(user, originOf(c)) }, 201);
+    return c.json({ token, user: toProfile(user, originOf(c)), recovery_code }, 201);
   });
 
   r.post('/signin', async (c) => {
@@ -241,7 +243,72 @@ export function authRoutes(now: () => number = Date.now) {
   r.get('/me', async (c) => {
     const cur = await currentUser(c, now());
     if (!cur) return fail(c, 401, 'not_signed_in');
-    return c.json({ user: toProfile(cur.user, originOf(c)) });
+    const rec = await c.env.DB.prepare('SELECT recovery_hash IS NOT NULL AS has FROM users WHERE id = ?').bind(cur.user.id).first<{ has: number }>();
+    return c.json({ user: toProfile(cur.user, originOf(c)), has_recovery_code: !!rec?.has });
+  });
+
+  /** Yeni kurtarma kodu: eskisi geçersiz olur; kod yalnızca bu yanıtta görünür. */
+  r.post('/recovery-code', async (c) => {
+    const t = now();
+    const cur = await currentUser(c, t);
+    if (!cur) return fail(c, 401, 'not_signed_in');
+    const recovery_code = newRecoveryCode();
+    await c.env.DB
+      .prepare('UPDATE users SET recovery_hash = ?, recovery_created_at = ? WHERE id = ?')
+      .bind(await hashRecoveryCode(recovery_code), t, cur.user.id)
+      .run();
+    return c.json({ recovery_code });
+  });
+
+  /** Şifremi unuttum: kurtarma koduyla yeni şifre. Kod tek kullanımlıktır; tüm oturumlar kapanır. */
+  r.post('/reset-password', async (c) => {
+    const t = now();
+    const b = await body(c);
+    const username = normalizeUsername(str(b.username));
+    const code = str(b.recovery_code).slice(0, 100);
+    const password = str(b.new_password);
+    if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) return fail(c, 400, 'weak_password');
+    const db = c.env.DB;
+    const userKey = `reset:u:${username}`;
+    const ipKey = `reset:ip:${clientIp(c)}`;
+    const wait = Math.max(await remainingLock(db, userKey, t), await remainingLock(db, ipKey, t));
+    if (wait > 0) return fail(c, 429, 'too_many_attempts', wait);
+
+    const user = username
+      ? await db
+          .prepare(
+            `SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy, u.recovery_hash
+             FROM users u WHERE u.username = ?`,
+          )
+          .bind(username)
+          .first<UserRow & { recovery_hash: string | null }>()
+      : null;
+    const ok = await verifyRecoveryCode(code, user?.recovery_hash ?? null);
+    if (!user || !ok) {
+      await recordFailure(db, userKey, t, USER_FREE_FAILS);
+      await recordFailure(db, ipKey, t, IP_FREE_FAILS);
+      return fail(c, 400, 'invalid_recovery');
+    }
+    await clearAttempts(db, userKey);
+    const hash = await hashPassword(password, iterationsFrom(c.env.PBKDF2_ITERATIONS));
+    const recovery_code = newRecoveryCode();
+    const token = newToken();
+    // Tek işlemde: yeni şifre ve kod, eski oturumların hepsi kapanır, yeni oturum açılır.
+    // Kod eşleşmesi WHERE'de yeniden denetlenir: aynı kod iki kez kullanılamaz. Sonraki adımlar
+    // yalnızca güncelleme gerçekten olduysa (yeni karma yazıldıysa) çalışır.
+    const applied = 'EXISTS (SELECT 1 FROM users WHERE id = ? AND password_hash = ?)';
+    const [upd] = await db.batch([
+      db
+        .prepare('UPDATE users SET password_hash = ?, recovery_hash = ?, recovery_created_at = ? WHERE id = ? AND recovery_hash = ?')
+        .bind(hash, await hashRecoveryCode(recovery_code), t, user.id, user.recovery_hash),
+      db.prepare(`DELETE FROM sessions WHERE user_id = ? AND ${applied}`).bind(user.id, user.id, hash),
+      db
+        .prepare(`INSERT INTO sessions (id, user_id, created_at, expires_at) SELECT ?, ?, ?, ? WHERE ${applied}`)
+        .bind(await tokenId(token), user.id, t, t + SESSION_TTL_MS, user.id, hash),
+    ]);
+    if (!upd.meta.changes) return fail(c, 400, 'invalid_recovery');
+    const { recovery_hash: _, ...profile } = user;
+    return c.json({ token, user: toProfile({ ...profile, password_hash: hash }, originOf(c)), recovery_code });
   });
 
   r.patch('/me', async (c) => {
