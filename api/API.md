@@ -1,0 +1,458 @@
+# Kim Geliyo? API sözleşmesi
+
+Sunucu: `https://api.kimgeliyo.com` (Cloudflare Worker, D1). Bu belge uygulamanın kodlanacağı
+sözleşmedir; uygulama ile birebir aynıdır (`api/src`, testler `api/test`).
+
+Telefonda yalnızca oturum anahtarı (token) kalır. Kişiler, etkinlikler, davetler, yanıtlar,
+yoklama, yorumlar, tepkiler, bildirimler, Premium/aylık hak, profil fotoğrafı ve ayarlar sunucudadır.
+
+## 1. Genel kurallar
+
+### 1.1 Biçim
+
+- İstek ve yanıt gövdeleri JSON'dur (`Content-Type: application/json`). Tek istisna:
+  `GET /avatars/:userId` `image/jpeg` döner.
+- **Alan adları snake_case'tir** (istekte de yanıtta da): `starts_at`, `invitee_ids`,
+  `user_id`, `comment_id`, `invite_card_id`, `app_sounds` …
+  - Eski istisnalar (değiştirilmedi): `POST /auth/signup` gövdesi camelCase'tir
+    (`fullName`, `birthDate`, `legacyId`); hata gövdesindeki bekleme süresi `retryAfterMs`'dir.
+- **Zamanlar unix milisaniye (tam sayı, UTC)**: `created_at`, `starts_at`, `closed_at`,
+  `responded_at`, `requested_at`, `resets_at` … İstekte `starts_at` ayrıca saat dilimli ISO 8601
+  metni de olabilir (ör. `"2026-12-20T19:00:00+03:00"`); yanıtta her zaman ms döner.
+- Kimlikler küçük harfli UUID'dir. Yoldaki kimlikler büyük harfle de gelse küçük harfe çevrilir.
+  Geçersiz biçimli kimlik "bulunamadı" (404) sayılır.
+- Bilinmeyen gövde alanları yok sayılır (ayarlar hariç, bkz. 6.2). Bozuk/boş JSON gövde `{}` sayılır.
+
+### 1.2 Kimlik doğrulama
+
+`/auth/signup`, `/auth/signin`, `/auth/signout`, `/health` ve `GET /avatars/:userId` dışındaki her
+uç `Authorization: Bearer <token>` ister. Anahtar yoksa, bozuksa ya da süresi dolmuşsa:
+`401 { "error": "not_signed_in" }`.
+
+Oturum 90 gün geçerlidir; kalan süre 30 günün altına inince kullanıldıkça 90 güne uzar.
+
+### 1.3 Hata gövdesi
+
+```json
+{ "error": "<kod>" }
+{ "error": "too_many_attempts", "retryAfterMs": 12345 }     // 429; ayrıca Retry-After başlığı (saniye)
+{ "error": "monthly_limit_reached", "resets_at": 1798750800000 }  // 403
+```
+
+Ortak kodlar: `401 not_signed_in`, `404 not_found` (bilinmeyen yol), `500 server_error`.
+
+### 1.4 Ortak nesneler
+
+**Profile** (yalnızca kişinin kendisine, `/auth/*` ve `/me/avatar` yanıtlarında):
+
+```json
+{
+  "id": "uuid",
+  "full_name": "Ayşe Yılmaz",
+  "username": "ayse",
+  "avatar_url": "https://api.kimgeliyo.com/avatars/<id>?v=<ms>" | null,
+  "bio": "..." | null,
+  "birth_date": "1995-04-12" | null,
+  "privacy": "public" | "followers" | "private"
+}
+```
+
+**PersonSummary** (başka kişiler; etkinlik sahibi, davetliler, yorum yazanları dahil):
+
+```json
+{
+  "id": "uuid",
+  "full_name": "Ayşe Yılmaz" | null,
+  "avatar_url": "https://…/avatars/<id>?v=<ms>" | null,
+  "username": "ayse" | null,
+  "privacy": "public" | "followers" | "private",
+  "can_see_details": true,
+  "follow_status": "none" | "requested" | "following",
+  "follows_me": false
+}
+```
+
+- `avatar_url` adresi isteğin geldiği kökene göre kurulur (`https://api.kimgeliyo.com/...` ya da
+  workers.dev adresi). `?v=` fotoğraf değişince değişir; uygulama adresi önbellek anahtarı olarak
+  kullanabilir.
+- **Gizlilik kuralı** (`can_see_details`): kişinin kendisi, herkese açık (`public`) profil ya da
+  `followers` profil + bakan kişi onu kabul edilmiş takipçi olarak takip ediyor → `true`.
+  `private` profilin ayrıntılarını kendisinden başka kimse görmez.
+  `can_see_details=false` iken `username` null gelir (aramada hariç). Ad ve fotoğraf her zaman açıktır.
+- `follow_status`: bakan kişiden bu kişiye. `follows_me`: bu kişi bakanı (kabul edilmiş) takip ediyor mu.
+
+**PersonView** = PersonSummary + `{ "bio": string|null, "followers_count": number|null, "following_count": number|null }`
+(ayrıntılar gizliyse üçü de null).
+
+## 2. Sağlık
+
+`GET /health` → `200 { "ok": true, "service": "kimgeliyo-api" }`
+
+## 3. Oturum ve profil (`/auth`)
+
+### `POST /auth/signup`
+Gövde (camelCase, eski biçim): `{ "fullName": string, "username": string, "password": string, "birthDate"?: "YYYY-AA-GG"|null, "bio"?: string, "legacyId"?: uuid }`
+- `fullName`: kırpılır, 1–60 karakter. `username`: kırpılır, küçük harfe çevrilir, `^[a-z0-9_.]{3,20}$`.
+  `password`: 8–128 karakter. `birthDate`: 1900 ve sonrası, Türkiye saatine göre bugün ya da önce.
+  `bio`: satır sonları sadeleştirilir, en çok 150 karakter, boşsa null. `legacyId`: telefondaki eski
+  hesabın kimliği; boştaysa korunur.
+- `201 { "token": string, "user": Profile }`
+- Hatalar: `400 missing_name`, `400 invalid_username`, `400 weak_password`, `400 invalid_birth_date`,
+  `400 bio_too_long`, `409 username_taken`, `429 too_many_attempts` (bir IP'den saatte 10 hesap).
+
+### `POST /auth/signin`
+Gövde: `{ "username": string, "password": string }` → `200 { "token": string, "user": Profile }`
+- Hatalar: `401 invalid_credentials` (olmayan kullanıcı ve yanlış şifre aynı), `429 too_many_attempts`
+  (kullanıcı adı başına 5, IP başına 30 serbest hata; sonra bekleme 30 sn'den ikiye katlanarak en çok 15 dk).
+
+### `GET /auth/me` → `200 { "user": Profile }`
+
+### `PATCH /auth/me`
+Gövde (hepsi isteğe bağlı, snake_case): `{ "full_name"?, "username"?, "birth_date"?, "bio"?, "privacy"? }`
+→ `200 { "user": Profile }`. Kurallar signup ile aynı; `birth_date`/`bio` null ya da "" ile silinir.
+- Hatalar: `400 missing_name`, `400 invalid_username`, `409 username_taken`, `400 invalid_birth_date`,
+  `400 bio_too_long`, `400 invalid_privacy`.
+
+### `POST /auth/signout` → `200 { "ok": true }` (anahtar geçersizleşir; anahtarsız da 200).
+
+## 4. Kişiler (`/users`)
+
+Kişi **yalnızca kullanıcı adıyla** bulunur. Takip **istek → kabul** iledir. Kişisel mesajlaşma yoktur.
+
+### `GET /users/search?q=<metin>`
+`q` kırpılır, küçük harfe çevrilir, baştaki `@` atılır; 2–20 karakter değilse `{ "users": [] }`.
+Tam eşleşme (gizlilik ne olursa olsun) önce, sonra bu harflerle **başlayan herkese açık** hesaplar,
+kullanıcı adına göre; en çok 20; kişinin kendisi hariç. Aramada `username` her zaman doludur.
+→ `200 { "users": PersonSummary[] }`
+
+### `GET /users/:id` → `200 { "user": PersonView }` · `404 user_not_found`
+
+### `POST /users/:id/follow`
+Takip isteği gönderir (karşı tarafa `follow_request` bildirimi). Zaten istek varsa ya da takip
+ediliyorsa bir şey yapmaz. → `200 { "follow_status": "requested" | "following" }`
+- Hatalar: `404 user_not_found`, `400 cannot_follow_self`, `429 too_many_attempts` (saatte 100 istek).
+
+### `DELETE /users/:id/follow`
+Bekleyen isteği geri çeker (okunmamış istek bildirimi de silinir) ve/veya takibi bırakır.
+→ `200 { "follow_status": "none" }` · `404 user_not_found` (geçersiz biçimli kimlik), `400 cannot_follow_self`
+
+### `GET /users/:id/stats` → `200 Stats` (bkz. 6.4)
+- Hatalar: `404 user_not_found`, `403 profile_hidden` (`can_see_details` false ise).
+
+## 5. Takip ve bildirimler (`/me`)
+
+### `GET /me/follow-requests` → `200 { "requests": (PersonSummary & { "requested_at": ms })[] }` (yeni önce, en çok 500)
+### `POST /me/follow-requests/:id/accept` → `200 { "ok": true }` (isteyene `follow_accepted` bildirimi) · `404 request_not_found`
+### `POST /me/follow-requests/:id/reject` → `200 { "ok": true }` (sessiz; bildirim yok) · `404 request_not_found`
+### `DELETE /me/followers/:id` → `200 { "ok": true }` (takipçiyi çıkarır) · `404 user_not_found` (geçersiz kimlik)
+### `GET /me/following` · `GET /me/followers` → `200 { "users": PersonSummary[] }` (yeni önce, en çok 500)
+
+### `GET /me/notifications`
+En yeni 50 bildirim ve okunmamış sayısı:
+
+```json
+{
+  "notifications": [
+    {
+      "id": "uuid",
+      "type": "follow_request" | "follow_accepted" | "event_invite" | "event_rsvp" | "event_cancelled" | "event_closed" | "event_comment",
+      "created_at": 1765454400000,
+      "read": false,
+      "user": PersonSummary | null,
+      "event": { "id": "uuid" | null, "title": "Kahve içelim" } | null,
+      "rsvp": "going" | "notGoing" | null
+    }
+  ],
+  "unread": 3
+}
+```
+
+| type | kime | `user` | `event` | `rsvp` |
+|---|---|---|---|---|
+| `follow_request` | istek alan | isteyen | null | null |
+| `follow_accepted` | isteği kabul edilen | kabul eden | null | null |
+| `event_invite` | her davetli (etkinlik kurulunca) | sahip | `{id,title}`; etkinlik silindiyse null | null |
+| `event_rsvp` | sahip (davetli yanıtını **değiştirince**) | yanıtlayan | `{id,title}` / null | `going` \| `notGoing` |
+| `event_cancelled` | her davetli (sahip **kapanmamış** etkinliği silince) | sahip | `{ "id": null, "title": "<silinen başlık>" }` | null |
+| `event_closed` | kapanışta "geldi" sayılan davetliler | sahip | `{id,title}` / null | null |
+| `event_comment` | sahip ve diğer katılanlar (yazan hariç) | yorumu yazan | `{id,title}` / null | null |
+
+Bilinmeyen türler gelebilir; uygulama bilmediklerini göstermez. Kişi silinmişse `user` null olur.
+
+### `POST /me/notifications/read` → `200 { "ok": true }` (hepsini okundu yapar)
+### `POST /me/notifications/:id/read` → `200 { "ok": true }` (tek bildirim; zaten okunduysa da 200) · `404 notification_not_found` (yok ya da başkasının)
+
+## 6. Hesap verileri (`/me`)
+
+### 6.1 Profil fotoğrafı
+
+#### `PUT /me/avatar`
+Gövde: `{ "data": "<base64 JPEG>" }` (isteğe bağlı `data:image/jpeg;base64,` öneki kabul edilir).
+Uygulama fotoğrafı en çok 256 px'e küçültüp JPEG gönderir.
+- Kod çözülmüş boyut **en çok 150 KB (153 600 bayt)**, ilk baytlar `FF D8 FF` olmalı.
+- → `200 { "user": Profile }` (yeni `avatar_url` ile; her yüklemede `?v=` değişir)
+- Hatalar: `400 invalid_image` (yok, base64 değil, JPEG değil ya da çok büyük),
+  `429 too_many_attempts` (saatte 30 yükleme).
+
+#### `DELETE /me/avatar` → `200 { "user": Profile }` (`avatar_url: null`)
+
+#### `GET /avatars/:userId` (oturum gerekmez)
+→ `200`, gövde JPEG baytları, `Content-Type: image/jpeg`, `Cache-Control: public, max-age=86400`.
+`?v=` parametresi yok sayılır (yalnızca önbellek için). Yoksa `404 { "error": "avatar_not_found" }`.
+
+### 6.2 Ayarlar
+
+#### `GET /me/settings` → `200 { "settings": { "app_sounds": true } }`
+- `app_sounds`: "Uygulama sesleri" (ses-tercih.ts), varsayılan `true`.
+
+#### `PATCH /me/settings`
+Gövde: değiştirilecek ayarlar, ör. `{ "app_sounds": false }` → `200 { "settings": {...tümü} }`.
+- Bilinmeyen ad ya da boolean olmayan değer → `400 invalid_settings` (hiçbiri yazılmaz). `{}` geçerlidir.
+
+### 6.3 Premium ve aylık hak
+
+#### `GET /me/entitlement`
+
+```json
+{
+  "premium": true,
+  "source": "test" | "store" | "none",
+  "monthly_limit": 2 | null,
+  "used_this_month": 1,
+  "period": "2026-12",
+  "resets_at": 1798750800000
+}
+```
+
+- Premium: kullanıcı adı `fambo` ya da `fatih` (büyük/küçük harf fark etmez) → `source: "test"`;
+  ya da süresi geçmemiş (`expires_at` null ya da gelecekte) `entitlements` satırı → `"store"`.
+- `monthly_limit`: ücretsizde 2, Premium'da null (sınırsız).
+- `used_this_month`: bu ay **oluşturulan** etkinlik sayısı (Premium'da da sayılır). Silmek hakkı geri vermez.
+- `period` ve ay sınırı **Türkiye saatine (Europe/Istanbul, UTC+3)** göredir; `resets_at` bir sonraki
+  ayın 1'i 00:00 Türkiye saatidir (ms).
+
+### 6.4 Sosyal puan ve rozetler
+
+#### `GET /me/stats` (her zaman) · `GET /users/:id/stats` (yalnızca `can_see_details` ise; değilse `403 profile_hidden`)
+
+```json
+{
+  "stats": {
+    "score": 130, "invited": 4, "organized": 0, "kept": 3, "broke": 0,
+    "declined_with_excuse": 0, "declined_no_excuse": 0, "organizers": 1, "keep_rate": 1
+  },
+  "badges": [ Badge ],
+  "next_badge": Badge | null
+}
+```
+
+`Badge = { key, name, condition, min_score, min_kept, min_keep_rate, min_organizers, min_invited }`
+(`badges` kazanılanlar, liste sırasıyla; `next_badge` henüz alınmamış ilk rozet).
+
+Formül (social-score.ts / badges.ts ile aynı): puan 100'den başlar; yalnızca **kapanmış**
+etkinliklerdeki davetler işlenir: katılıyorum+geldi +10, katılıyorum+gelmedi −25, mazeretli
+katılamıyorum 0, mazeretsiz katılamıyorum −2, yanıtsız 0; puan 0'ın altına inmez.
+`invited` tüm davetler (kapanmamışlar dahil), `organized` düzenlediği etkinlikler, `organizers`
+sözünü tuttuğu farklı sahip sayısı, `keep_rate = kept / (kept + broke)` (söz yoksa 0).
+Rozetler: `sozune-sadik` (≥130 puan, ≥3 gelme), `kesin-gelir` (≥180, ≥8 gelme, oran ≥0.9),
+`gercek-dost` (≥250, ≥5 farklı sahip), `ortamin-aranani` (≥300, ≥20 davet).
+
+## 7. Etkinlikler (`/events`)
+
+### 7.1 Kurallar
+
+- **Görünürlük**: etkinliği yalnızca sahibi ve davetlileri görür. Başka herkese (ve olmayan ya da
+  bozuk kimliğe) her uçta `404 event_not_found`.
+- **Davet**: sahip yalnızca **takip ettiği** (kabul edilmiş takip: sahip → kişi) kişileri davet eder;
+  kendini davet edemez. Davetliler kurulumdan sonra değişmez; takip sonradan bırakılsa da
+  mevcut davet geçerli kalır.
+- **Yanıt**: her davetli kendi yanıtını verir (`going` / `notGoing` + isteğe bağlı mazeret).
+  Sahip davetli adına yanıt vermez. Etkinlik saati geçse de kapanana kadar yanıt değişebilir.
+  `going` dışına geçince yoklama işareti silinir.
+- **Yoklama ve kapanış**: etkinlik saati geldikten sonra (`starts_at <= şimdi`) sahip "katılıyorum"
+  diyenleri geldi/gelmedi işaretler ve etkinliği kapatır. Kapanışta işaretsiz `going` → geldi
+  (`attended: true`). Kapanınca yanıt ve yoklama **donar** (`409 event_closed`).
+- **Katılan** (`isParticipant`): sahip ya da `going` + `attended: true`.
+  **Destekçi** (`canSupport`): sahip ya da `going` + `attended` false değil.
+- **Yorumlar**: yalnızca kapanmış etkinlikte, yalnızca katılanlar yazar. Yorumu yazan ya da sahip siler.
+  Kişisel mesajlaşma yoktur; yorumlar dışında yazı alanı yoktur.
+- **Tepkiler** (`like`, `heart`, aç/kapa): etkinliğe — destekçiler, kapanmadan önce de;
+  yoruma — yalnızca kapanmış etkinlikte, katılanlar.
+- **Premium**: kilitli sebep (`yastik-partisi`) ve davet kartı Premium ister; ücretsizde ayda 2 etkinlik.
+
+### 7.2 Event nesnesi
+
+```json
+{
+  "id": "uuid",
+  "owner": PersonSummary,
+  "my_role": "owner" | "invitee",
+  "reason": "kahve",
+  "title": "Kahve içelim",
+  "starts_at": 1765458000000,
+  "location": { "name": "Kafe", "address": "Moda" } | null,
+  "details": "",
+  "notes": "",
+  "created_at": 1765454400000,
+  "closed_at": null,
+  "needs_closing": false,
+  "invite_card_id": null,
+  "helper_organizer_id": null,
+  "invite_code": null,
+  "invitees": [
+    PersonSummary & {
+      "rsvp": "pending" | "going" | "notGoing",
+      "excuse": "Hastayım" | null,
+      "attended": true | false | null,
+      "responded_at": 1765455000000 | null
+    }
+  ],
+  "counts": { "going": 1, "not_going": 0, "pending": 1 },
+  "reactions": { "like": { "count": 2, "mine": true }, "heart": { "count": 0, "mine": false } },
+  "comments": [
+    {
+      "id": "uuid",
+      "author": PersonSummary,
+      "text": "Harikaydı",
+      "created_at": 1765465200000,
+      "reactions": { "like": { "count": 0, "mine": false }, "heart": { "count": 1, "mine": true } },
+      "can_delete": true
+    }
+  ],
+  "permissions": {
+    "can_rsvp": false,
+    "can_mark_attendance": false,
+    "can_close": false,
+    "can_delete": true,
+    "can_comment": false,
+    "can_support": true,
+    "can_react_to_comments": false
+  }
+}
+```
+
+- `needs_closing`: kapanmamış ve `starts_at <= şimdi` (yoklama bekliyor).
+- `invitees`: davet sırasıyla. `excuse` yalnızca **sahibe ve mazereti yazan kişiye** görünür;
+  diğer davetlilere null gelir.
+- `comments`: eskiden yeniye.
+- `helper_organizer_id`, `invite_code`: yer tutucu, şimdilik hep null.
+- `permissions` (bakan kişiye göre, kolaylık için): `can_rsvp` = davetli ve kapanmamış;
+  `can_mark_attendance` = `can_close` = sahip, kapanmamış ve saat gelmiş; `can_delete` = sahip;
+  `can_comment` = `can_react_to_comments` = kapanmış ve katılan; `can_support` = destekçi.
+
+Değiştiren her uç (rsvp, attendance, close, comments, reactions, yorum silme) güncel etkinliği
+`{ "event": Event }` olarak döner.
+
+### 7.3 Uçlar
+
+#### `GET /events?scope=all|upcoming|past`
+Benim etkinliklerim (sahibi olduklarım + davet edildiklerim). `scope` varsayılan `all`;
+`upcoming`: `starts_at > şimdi`, `past`: `starts_at <= şimdi` (kapanmış olsun olmasın).
+Sıra her zaman `starts_at` artan (yakın önce; uygulama geçmişi kendisi ters çevirir). En çok 500
+(`past`'ta en yeni 500).
+→ `200 { "events": Event[] }` · `400 invalid_scope`
+
+#### `GET /events/:id` → `200 { "event": Event }` · `404 event_not_found`
+
+#### `POST /events`
+Gövde:
+
+```json
+{
+  "reason": "kahve",
+  "title": "Kahve içelim",
+  "starts_at": 1765458000000,
+  "invitee_ids": ["uuid", "uuid"],
+  "location": { "name": "Kafe", "address": "Moda" },
+  "details": "",
+  "notes": "",
+  "invite_card_id": null
+}
+```
+
+- `title`, `details`, `notes`, `location.name/address` kırpılır. Boş başlık → sebebin adı
+  (ör. `"Halı saha"`). Ad ve adres ikisi de boşsa ya da `location` nesne değilse `location: null`.
+- `invitee_ids` tekrarları atılır; sıra korunur.
+- Denetim sırası ve hatalar (ilk hata döner):
+  1. `400 invalid_reason` — sebep listede yok (event-reasons.ts anahtarları)
+  2. `400 invalid_starts_at` — `starts_at` sayı (ms) ya da ayrıştırılabilen ISO metni değil
+  3. `400 starts_at_in_past` — `starts_at < şimdi − 60 sn`
+  4. `400 missing_invitees` — `invitee_ids` dizi değil ya da boş
+  5. `400 title_too_long` — başlık 80 karakterden uzun
+  6. `400 details_too_long` / `400 notes_too_long` — 2000 karakterden uzun
+  7. `400 location_too_long` — ad ya da adres 200 karakterden uzun
+  8. `400 invalid_invitees` — dizide UUID olmayan öğe var
+  9. `400 too_many_invitees` — tekrarlar atıldıktan sonra 200'den fazla kişi
+  10. `400 invalid_invitees` — listede kendisi ya da sahibin takip etmediği (kabul edilmemiş istek dahil) kişi var
+  11. `400 invalid_invite_card` — `invite_card_id` metin değil
+  12. `403 premium_required` — ücretsiz kullanıcı kilitli sebep ya da herhangi bir davet kartı seçti
+  13. `400 invalid_invite_card` — Premium ama kart bu sebebe ait değil ya da bilinmiyor
+  14. `429 too_many_attempts` — saatte 30 etkinlik (kişi başına)
+  15. `403 monthly_limit_reached` (+`resets_at`) — ücretsizde bu ay 2 etkinlik kuruldu
+- Reddedilen istekler aylık hakkı tüketmez.
+- `invite_card_id` (null, `""` ya da yok → kartsız). Kartlar (invite-cards.ts):
+  `yastik-partisi`: `yastik-gece-yarisi`, `yastik-pamuk`, `yastik-kavga`, `yastik-film-gecesi`;
+  `nisan`: `nisan-sampanya`; `dugun`: `dugun-fildisi`; `kina`: `kina-bordo`;
+  `dogum-gunu`: `dogum-konfeti`; `mezuniyet`: `mezuniyet-kep`.
+- Başarı: `201 { "event": Event }`; her davetliye `event_invite` bildirimi.
+
+#### `DELETE /events/:id`
+Yalnızca sahip. → `200 { "ok": true }`. Etkinlik kapanmamışsa her davetliye `event_cancelled`
+bildirimi (başlıkla). Yorumlar, tepkiler, davetler de silinir. Aylık hak geri gelmez.
+- Hatalar: `404 event_not_found`, `403 not_owner`.
+
+#### `POST /events/:id/rsvp`
+Gövde: `{ "rsvp": "going" | "notGoing", "excuse"?: string | null }`
+- `excuse` kırpılır, en çok 200 karakter; yalnızca `notGoing` ile ve boş değilse saklanır
+  (aksi hâlde silinir). `going` dışına geçince `attended` null olur.
+- Yanıt değiştiyse sahibe `event_rsvp` bildirimi (aynı yanıtı tekrar vermek bildirim üretmez).
+- → `200 { "event": Event }`
+- Hatalar (bu sırayla): `404 event_not_found`, `403 not_invited` (sahip dahil davetli olmayan),
+  `409 event_closed`, `400 invalid_rsvp`, `400 invalid_excuse` (metin değil), `400 excuse_too_long`.
+
+#### `POST /events/:id/attendance`
+Gövde: `{ "user_id": "uuid", "attended": true | false | null }` (null = işareti kaldır; alan zorunlu)
+- → `200 { "event": Event }`
+- Hatalar (bu sırayla): `404 event_not_found`, `403 not_owner`, `409 event_closed`,
+  `409 not_started` (`starts_at > şimdi`), `400 invalid_attended`, `400 invalid_invitee`
+  (`user_id` bu etkinliğin davetlisi değil), `409 not_going` (davetli `going` dememiş).
+
+#### `POST /events/:id/close`
+Yoklamayı bitirir: işaretsiz `going` → `attended: true`; `closed_at = şimdi`. Kapanışta geldi sayılan
+her davetliye `event_closed` bildirimi. → `200 { "event": Event }`
+- Hatalar: `404 event_not_found`, `403 not_owner`, `409 event_closed`, `409 not_started`.
+
+#### `POST /events/:id/comments`
+Gövde: `{ "text": string }` (kırpılır, 1–500 karakter). → `201 { "event": Event }`.
+Sahip ve diğer katılanlara (yazan hariç) `event_comment` bildirimi.
+- Hatalar (bu sırayla): `404 event_not_found`, `409 event_not_closed`, `403 not_participant`,
+  `400 empty_comment`, `400 comment_too_long`, `429 too_many_attempts` (saatte 60 yorum).
+
+#### `DELETE /events/:id/comments/:commentId`
+Yorumu yazan ya da etkinlik sahibi. Yorumun tepkileri de silinir. → `200 { "event": Event }`
+- Hatalar: `404 event_not_found`, `404 comment_not_found`, `403 cannot_delete_comment`.
+
+#### `POST /events/:id/reactions`
+Gövde: `{ "kind": "like" | "heart", "comment_id"?: "uuid" | null }` — aynı kişi aynı türü tekrar
+gönderirse tepki geri alınır (aç/kapa). → `200 { "event": Event }`
+- `comment_id` yok/null → etkinliğe: `403 not_participant` (destekçi değil).
+- `comment_id` var → yoruma: `409 event_not_closed`, `403 not_participant` (katılan değil),
+  `404 comment_not_found`.
+- Ortak: `404 event_not_found`, `400 invalid_reaction`.
+
+## 8. Saatlik sınırlar (kişi başına, sabit pencere)
+
+| İşlem | Sınır | Hata |
+|---|---|---|
+| Hesap açma (IP başına) | 10 / saat | `429 too_many_attempts` |
+| Takip isteği | 100 / saat | `429 too_many_attempts` |
+| Etkinlik oluşturma | 30 / saat | `429 too_many_attempts` |
+| Yorum | 60 / saat | `429 too_many_attempts` |
+| Profil fotoğrafı yükleme | 30 / saat | `429 too_many_attempts` |
+
+## 9. Henüz yok
+
+- Push bildirimleri (`push_tokens` tablosu kullanılmıyor; karar bekliyor).
+- Mağaza ödemesinin `entitlements` tablosuna yazılması (şimdilik yalnızca test hesapları ve elle
+  eklenen satırlar).
+- Yardımcı etkinlik sorumlusu (5.3) ve özel davet kodu (5.5): alanlar var, hep null.

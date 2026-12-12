@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 
-import { currentUser, fail, type Ctx, type Env, type Privacy, type UserRow } from './auth';
+import { AVATAR_V_COL, avatarUrl, currentUser, fail, originOf, type Ctx, type Env, type Privacy, type UserRow } from './auth';
 import { hitWindow } from './throttle';
 import { normalizeUsername, UUID_RE } from './validation';
 
@@ -37,36 +37,39 @@ export type PersonView = PersonSummary & {
   following_count: number | null;
 };
 
-type PersonRow = {
+export type PersonRow = {
   id: string;
   username: string;
   display_name: string | null;
-  avatar_url: string | null;
+  avatar_v: number | null;
   privacy: Privacy;
   i_follow: number;
   i_requested: number;
   follows_me: number;
 };
 
+/** Kişiye bakan: kimliği ve fotoğraf adreslerinin kurulacağı köken. */
+export type Viewer = { id: string; origin: string };
+
 /** Kişi sütunları; ?1 her zaman bakan kişinin kimliğidir. */
-const PERSON_COLS = `u.id, u.username, u.display_name, u.avatar_url, u.privacy,
+export const PERSON_COLS = `u.id, u.username, u.display_name, ${AVATAR_V_COL}, u.privacy,
   EXISTS (SELECT 1 FROM follows WHERE follower_id = ?1 AND followee_id = u.id) AS i_follow,
   EXISTS (SELECT 1 FROM follow_requests WHERE requester_id = ?1 AND target_id = u.id) AS i_requested,
   EXISTS (SELECT 1 FROM follows WHERE follower_id = u.id AND followee_id = ?1) AS follows_me`;
 
 /** Ayrıntıları görebilir mi: kendisi, herkese açık ya da takipçilere açık ve kabul edilmiş takipçi. */
-function canSee(viewerId: string, row: PersonRow): boolean {
+export function canSee(viewerId: string, row: Pick<PersonRow, 'id' | 'privacy' | 'i_follow'>): boolean {
   if (row.id === viewerId) return true;
   if (row.privacy === 'public') return true;
   return row.privacy === 'followers' && !!row.i_follow;
 }
 
-function toSummary(viewerId: string, row: PersonRow, showUsername = false): PersonSummary {
-  const see = canSee(viewerId, row);
+export function toSummary(viewer: Viewer, row: PersonRow, showUsername = false): PersonSummary {
+  const see = canSee(viewer.id, row);
   return {
     id: row.id,
     full_name: row.display_name,
-    avatar_url: row.avatar_url,
+    avatar_url: avatarUrl(viewer.origin, row.id, row.avatar_v),
     username: see || showUsername ? row.username : null,
     privacy: row.privacy,
     can_see_details: see,
@@ -80,14 +83,16 @@ export function escapeLike(s: string): string {
   return s.replace(/[\\%_]/g, (m) => `\\${m}`);
 }
 
-const validId = (id: string) => UUID_RE.test(id);
-/** Yoldaki :id (kimlikler küçük harfle saklanır). */
-const paramId = (c: Ctx) => (c.req.param('id') ?? '').toLowerCase();
+export const viewerOf = (c: Ctx, me: { id: string }): Viewer => ({ id: me.id, origin: originOf(c) });
 
-type Handler = (c: Ctx, me: UserRow, t: number) => Promise<Response>;
+export const validId = (id: string) => UUID_RE.test(id);
+/** Yoldaki :id (kimlikler küçük harfle saklanır). */
+export const paramId = (c: Ctx) => (c.req.param('id') ?? '').toLowerCase();
+
+export type Handler = (c: Ctx, me: UserRow, t: number) => Promise<Response>;
 
 /** Oturum zorunlu: yoksa 401 not_signed_in. */
-function authed(now: () => number) {
+export function authed(now: () => number) {
   return (h: Handler) => async (c: Ctx) => {
     const t = now();
     const cur = await currentUser(c, t);
@@ -96,11 +101,11 @@ function authed(now: () => number) {
   };
 }
 
-async function people(db: D1Database, sql: string, ...params: unknown[]): Promise<PersonRow[]> {
+export async function people(db: D1Database, sql: string, ...params: unknown[]): Promise<PersonRow[]> {
   return (await db.prepare(sql).bind(...params).all<PersonRow>()).results;
 }
 
-async function notify(db: D1Database, userId: string, type: string, payload: Record<string, string>, t: number) {
+export async function notify(db: D1Database, userId: string, type: string, payload: Record<string, string>, t: number) {
   await db
     .prepare('INSERT INTO notifications (id, user_id, type, payload, read_at, created_at) VALUES (?, ?, ?, ?, NULL, ?)')
     .bind(crypto.randomUUID(), userId, type, JSON.stringify(payload), t)
@@ -132,7 +137,7 @@ export function userRoutes(now: () => number = Date.now) {
         SEARCH_LIMIT,
       );
       // Kullanıcı adını arayan zaten yazdı: aramada her zaman döner.
-      return c.json({ users: rows.map((row) => toSummary(me.id, row, true)) });
+      return c.json({ users: rows.map((row) => toSummary(viewerOf(c, me), row, true)) });
     }),
   );
 
@@ -151,7 +156,7 @@ export function userRoutes(now: () => number = Date.now) {
         .bind(me.id, id)
         .first<PersonRow & { bio: string | null; followers_count: number; following_count: number }>();
       if (!row) return fail(c, 404, 'user_not_found');
-      const summary = toSummary(me.id, row);
+      const summary = toSummary(viewerOf(c, me), row);
       const see = summary.can_see_details;
       const user: PersonView = {
         ...summary,
@@ -222,17 +227,33 @@ export function userRoutes(now: () => number = Date.now) {
 
 type NotificationRow = { id: string; type: string; payload: string | null; read_at: number | null; created_at: number };
 
-/** Bildirimdeki kişi: istek için "from", kabul için "by". Bilinmeyen tür → kişi yok. */
-function notificationPerson(n: NotificationRow): string | null {
-  const key = n.type === 'follow_request' ? 'from' : n.type === 'follow_accepted' ? 'by' : null;
-  if (!key || !n.payload) return null;
+/** Etkinlik bildirim türleri (events.ts üretir). */
+export const EVENT_NOTIFICATION_TYPES = ['event_invite', 'event_rsvp', 'event_cancelled', 'event_closed', 'event_comment'] as const;
+
+function payloadOf(n: NotificationRow): Record<string, unknown> {
+  if (!n.payload) return {};
   try {
     const p: unknown = JSON.parse(n.payload);
-    const v = p && typeof p === 'object' ? (p as Record<string, unknown>)[key] : null;
-    return typeof v === 'string' ? v : null;
+    return p && typeof p === 'object' && !Array.isArray(p) ? (p as Record<string, unknown>) : {};
   } catch {
-    return null;
+    return {};
   }
+}
+
+const strOrNull = (v: unknown) => (typeof v === 'string' ? v : null);
+
+/** Bildirimdeki kişi: istek için "from", diğer bilinen türlerde "by". Bilinmeyen tür → kişi yok. */
+function notificationPerson(n: NotificationRow): string | null {
+  const p = payloadOf(n);
+  if (n.type === 'follow_request') return strOrNull(p.from);
+  if (n.type === 'follow_accepted' || (EVENT_NOTIFICATION_TYPES as readonly string[]).includes(n.type)) return strOrNull(p.by);
+  return null;
+}
+
+/** Bildirimdeki etkinlik kimliği (iptal bildiriminde etkinlik silinmiştir: kimlik yok). */
+function notificationEventId(n: NotificationRow): string | null {
+  if (n.type === 'event_cancelled' || !(EVENT_NOTIFICATION_TYPES as readonly string[]).includes(n.type)) return null;
+  return strOrNull(payloadOf(n).event);
 }
 
 /** /me: gelen istekler, takipçiler, takip edilenler ve bildirimler. */
@@ -254,7 +275,7 @@ export function meRoutes(now: () => number = Date.now) {
         LIST_LIMIT,
       );
       const requests = (rows as Array<PersonRow & { requested_at: number }>).map((row) => ({
-        ...toSummary(me.id, row),
+        ...toSummary(viewerOf(c, me), row),
         requested_at: row.requested_at,
       }));
       return c.json({ requests });
@@ -311,7 +332,7 @@ export function meRoutes(now: () => number = Date.now) {
         me.id,
         LIST_LIMIT,
       );
-      return c.json({ users: rows.map((row) => toSummary(me.id, row)) });
+      return c.json({ users: rows.map((row) => toSummary(viewerOf(c, me), row)) });
     }),
   );
 
@@ -325,7 +346,7 @@ export function meRoutes(now: () => number = Date.now) {
         me.id,
         LIST_LIMIT,
       );
-      return c.json({ users: rows.map((row) => toSummary(me.id, row)) });
+      return c.json({ users: rows.map((row) => toSummary(viewerOf(c, me), row)) });
     }),
   );
 
@@ -351,7 +372,18 @@ export function meRoutes(now: () => number = Date.now) {
           me.id,
           JSON.stringify(ids),
         );
-        for (const row of rows) byId.set(row.id, toSummary(me.id, row));
+        for (const row of rows) byId.set(row.id, toSummary(viewerOf(c, me), row));
+      }
+      const eventIds = [...new Set(list.map(notificationEventId).filter((v): v is string => !!v))];
+      const titles = new Map<string, string>();
+      if (eventIds.length) {
+        const rows = (
+          await db
+            .prepare('SELECT id, title FROM events WHERE id IN (SELECT value FROM json_each(?))')
+            .bind(JSON.stringify(eventIds))
+            .all<{ id: string; title: string }>()
+        ).results;
+        for (const row of rows) titles.set(row.id, row.title);
       }
       const unread = await db
         .prepare('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL')
@@ -359,12 +391,20 @@ export function meRoutes(now: () => number = Date.now) {
         .first<{ n: number }>();
       const notifications = list.map((n) => {
         const pid = notificationPerson(n);
+        const eid = notificationEventId(n);
+        const p = payloadOf(n);
+        let event: { id: string | null; title: string } | null = null;
+        if (eid && titles.has(eid)) event = { id: eid, title: titles.get(eid)! };
+        else if (n.type === 'event_cancelled' && typeof p.title === 'string') event = { id: null, title: p.title };
+        const rsvp = n.type === 'event_rsvp' && (p.rsvp === 'going' || p.rsvp === 'notGoing') ? p.rsvp : null;
         return {
           id: n.id,
           type: n.type,
           created_at: n.created_at,
           read: n.read_at !== null,
           user: (pid && byId.get(pid)) || null,
+          event,
+          rsvp,
         };
       });
       return c.json({ notifications, unread: unread?.n ?? 0 });
@@ -375,6 +415,20 @@ export function meRoutes(now: () => number = Date.now) {
     '/notifications/read',
     auth(async (c, me, t) => {
       await c.env.DB.prepare('UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL').bind(t, me.id).run();
+      return c.json({ ok: true });
+    }),
+  );
+
+  // Tek bildirimi okundu işaretler (zaten okunduysa bir şey değişmez).
+  r.post(
+    '/notifications/:id/read',
+    auth(async (c, me, t) => {
+      const id = paramId(c);
+      if (!validId(id)) return fail(c, 404, 'notification_not_found');
+      const db = c.env.DB;
+      const row = await db.prepare('SELECT read_at FROM notifications WHERE id = ? AND user_id = ?').bind(id, me.id).first<{ read_at: number | null }>();
+      if (!row) return fail(c, 404, 'notification_not_found');
+      if (row.read_at === null) await db.prepare('UPDATE notifications SET read_at = ? WHERE id = ?').bind(t, id).run();
       return c.json({ ok: true });
     }),
   );

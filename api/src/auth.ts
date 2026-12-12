@@ -40,7 +40,8 @@ export type UserRow = {
   username: string;
   password_hash: string;
   display_name: string | null;
-  avatar_url: string | null;
+  /** Profil fotoğrafının son değişme anı (avatars tablosu); fotoğraf yoksa null. */
+  avatar_v: number | null;
   bio: string | null;
   birth_date: string | null;
   privacy: Privacy;
@@ -58,19 +59,30 @@ export type Profile = {
 
 export type Ctx = Context<{ Bindings: Env }>;
 
-function toProfile(u: UserRow): Profile {
+/** İsteğin geldiği adres (ör. https://api.kimgeliyo.com); fotoğraf adresleri buna göre kurulur. */
+export const originOf = (c: { req: { url: string } }) => new URL(c.req.url).origin;
+
+/** Profil fotoğrafı adresi: herkese açık GET /avatars/:id, ?v= önbelleği yeni fotoğrafta tazeler. */
+export function avatarUrl(origin: string, id: string, version: number | null): string | null {
+  return version === null || version === undefined ? null : `${origin}/avatars/${id}?v=${version}`;
+}
+
+/** SQL: kullanıcının fotoğraf sürümü (u takma adlı users satırı için). */
+export const AVATAR_V_COL = '(SELECT updated_at FROM avatars WHERE user_id = u.id) AS avatar_v';
+
+export function toProfile(u: UserRow, origin: string): Profile {
   return {
     id: u.id,
     full_name: u.display_name,
     username: u.username,
-    avatar_url: u.avatar_url,
+    avatar_url: avatarUrl(origin, u.id, u.avatar_v),
     bio: u.bio,
     birth_date: u.birth_date,
     privacy: u.privacy,
   };
 }
 
-export function fail(c: Ctx, status: 400 | 401 | 404 | 409 | 429, error: string, retryAfterMs?: number) {
+export function fail(c: Ctx, status: 400 | 401 | 403 | 404 | 409 | 429, error: string, retryAfterMs?: number) {
   if (retryAfterMs) c.header('Retry-After', String(Math.ceil(retryAfterMs / 1000)));
   return c.json(retryAfterMs ? { error, retryAfterMs } : { error }, status);
 }
@@ -106,7 +118,7 @@ export async function currentUser(c: AuthCtx, now: number): Promise<{ user: User
   const sid = await tokenId(m[1]);
   const row = await c.env.DB
     .prepare(
-      `SELECT u.id, u.username, u.password_hash, u.display_name, u.avatar_url, u.bio, u.birth_date, u.privacy, s.expires_at
+      `SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`,
     )
     .bind(sid)
@@ -187,8 +199,8 @@ export function authRoutes(now: () => number = Date.now) {
       throw e;
     }
     const token = await startSession(db, id, t);
-    const user: UserRow = { id, username, password_hash: hash, display_name: name.value, avatar_url: null, bio: bio.value, birth_date: birth.value, privacy: 'public' };
-    return c.json({ token, user: toProfile(user) }, 201);
+    const user: UserRow = { id, username, password_hash: hash, display_name: name.value, avatar_v: null, bio: bio.value, birth_date: birth.value, privacy: 'public' };
+    return c.json({ token, user: toProfile(user, originOf(c)) }, 201);
   });
 
   r.post('/signin', async (c) => {
@@ -204,7 +216,7 @@ export function authRoutes(now: () => number = Date.now) {
 
     const user = username
       ? await db
-          .prepare('SELECT id, username, password_hash, display_name, avatar_url, bio, birth_date, privacy FROM users WHERE username = ?')
+          .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy FROM users u WHERE u.username = ?`)
           .bind(username)
           .first<UserRow>()
       : null;
@@ -222,13 +234,13 @@ export function authRoutes(now: () => number = Date.now) {
     // Süresi dolmuş oturumları temizle.
     await db.prepare('DELETE FROM sessions WHERE user_id = ? AND expires_at <= ?').bind(user.id, t).run();
     const token = await startSession(db, user.id, t);
-    return c.json({ token, user: toProfile(user) });
+    return c.json({ token, user: toProfile(user, originOf(c)) });
   });
 
   r.get('/me', async (c) => {
     const cur = await currentUser(c, now());
     if (!cur) return fail(c, 401, 'not_signed_in');
-    return c.json({ user: toProfile(cur.user) });
+    return c.json({ user: toProfile(cur.user, originOf(c)) });
   });
 
   r.patch('/me', async (c) => {
@@ -274,7 +286,7 @@ export function authRoutes(now: () => number = Date.now) {
       if (String(e).includes('UNIQUE')) return fail(c, 409, 'username_taken');
       throw e;
     }
-    return c.json({ user: toProfile(next) });
+    return c.json({ user: toProfile(next, originOf(c)) });
   });
 
   r.post('/signout', async (c) => {

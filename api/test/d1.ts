@@ -35,11 +35,26 @@ export function createTestDb() {
         return { results: db.prepare(sql).all(...params) as T[], success: true };
       },
       async run() {
+        return stmt.runSync();
+      },
+      runSync() {
         const r = db.prepare(sql).run(...params);
         return { success: true, meta: { changes: r.changes } };
       },
     };
     return stmt;
   };
-  return { DB: { prepare } as unknown as D1Database, raw: db };
+  // D1 batch: hepsi tek işlemde; biri hata verirse hiçbiri yazılmaz.
+  const batch = async (stmts: Array<ReturnType<typeof prepare>>) => {
+    db.exec('BEGIN');
+    try {
+      const out = stmts.map((s) => s.runSync());
+      db.exec('COMMIT');
+      return out;
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  };
+  return { DB: { prepare, batch } as unknown as D1Database, raw: db };
 }
