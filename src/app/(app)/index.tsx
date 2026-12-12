@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, brandStyles, H2, IconButton, Label, Screen } from '@/components/drawer/brand-ui';
@@ -9,6 +10,7 @@ import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
+import { useFollow } from '@/lib/follow-context';
 import { formatEventDate } from '@/lib/date-utils';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { needsClosing, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
@@ -27,6 +29,13 @@ export default function HomeScreen() {
   const now = useNow();
   const { profile } = useAuth();
   const { events, friendById } = useKimGeliyo();
+  const { unread, refreshNotifications } = useFollow();
+  // Ana ekran her açıldığında zil rozeti tazelenir (arka planda sorgu yok).
+  useFocusEffect(
+    useCallback(() => {
+      refreshNotifications();
+    }, [refreshNotifications]),
+  );
   const firstName = (profile?.full_name || profile?.username || '').split(' ')[0];
 
   const upcoming = events.filter((e) => Date.parse(e.startsAt) > now);
@@ -41,7 +50,15 @@ export default function HomeScreen() {
         <AppHeader
           title="KimGeliyo"
           accent="?"
-          right={<IconButton icon={require('@/assets/images/menu-icons/bell.png')} label="Bildirimler" />}
+          right={
+            <IconButton
+              testID="bildirimler-ac"
+              icon={require('@/assets/images/menu-icons/bell.png')}
+              label="Bildirimler"
+              badge={unread}
+              onPress={() => router.push('/bildirimler')}
+            />
+          }
         />
       }
       bareFooter

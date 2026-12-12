@@ -29,6 +29,15 @@ export function tooManyAttemptsMessage(retryAfterMs = 0): string {
   return `Çok fazla hatalı deneme. ${wait} sonra tekrar dene.`;
 }
 
+/** Takip isteği gibi işlemler çok sık yapılınca (sunucu 429). */
+export function tooManyRequestsMessage(retryAfterMs = 0): string {
+  const sec = Math.max(1, Math.ceil(retryAfterMs / 1000));
+  const wait = sec >= 60 ? `${Math.ceil(sec / 60)} dakika` : `${sec} saniye`;
+  return `Çok sık denedin. ${wait} sonra tekrar dene.`;
+}
+
+export const TIMEOUT_MESSAGE = 'Sunucu zamanında cevap vermedi. Biraz sonra tekrar dene.';
+
 const MESSAGES: Record<string, string> = {
   invalid_credentials: 'Kullanıcı adı veya şifre hatalı.',
   username_taken: 'Bu kullanıcı adı alınmış. Başka bir tane dene.',
@@ -40,6 +49,12 @@ const MESSAGES: Record<string, string> = {
   not_supported: 'Bu özellik henüz açık değil.',
   invalid_birth_date: 'Geçerli bir doğum tarihi seç (bugünden sonra olamaz).',
   server_unavailable: 'Sunucuya şu an ulaşılamıyor. Biraz sonra tekrar dene.',
+  network_error: NETWORK_ERROR_MESSAGE,
+  timeout: TIMEOUT_MESSAGE,
+  cannot_follow_self: 'Kendini takip edemezsin.',
+  user_not_found: 'Bu kişi bulunamadı. Hesabını kapatmış olabilir.',
+  request_not_found: 'Bu istek artık yok. Geri alınmış ya da zaten yanıtlanmış olabilir.',
+  invalid_privacy: 'Bu gizlilik seçimi geçerli değil.',
   premium_required: PREMIUM_REQUIRED_MESSAGE,
   monthly_limit: MONTHLY_LIMIT_MESSAGE,
 };
@@ -49,6 +64,7 @@ export function authErrorMessage(error: ErrorLike): string {
   if (!error) return '';
   if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE;
   if (error.code === 'too_many_attempts') return tooManyAttemptsMessage(error.retryAfterMs);
+  if (error.code === 'too_many_requests') return tooManyRequestsMessage(error.retryAfterMs);
   const known = error.code ? MESSAGES[error.code] : undefined;
   if (known) return known;
   // Bilinmeyen hatanın iç metni (dosya yolu, yerel hata vb.) kullanıcıya gösterilmez.

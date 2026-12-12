@@ -8,16 +8,19 @@ import {
   effectiveStatus,
   FREE_MONTHLY_EVENT_LIMIT,
   isPerkEnabled,
+  isPremiumTestUsername,
   isReasonLocked,
   monthKey,
   MonthlyLimitError,
   nextMonthStart,
+  PREMIUM_TEST_USERNAMES,
   PremiumRequiredError,
 } from '@/lib/entitlements';
 import { errorToMessage } from '@/lib/errors';
 import { EVENT_REASONS, findReason, isPremiumReason, PREMIUM_REASON_KEYS } from '@/lib/event-reasons';
 import { cardShareText, cardsForReason, INVITE_CARD_TEMPLATES, isCardForReason, renderCard } from '@/lib/invite-cards';
-import { createKimGeliyoService, type NewEventInput } from '@/lib/kimgeliyo-service';
+import { DEMO_FRIENDS } from '@/lib/demo-friends';
+import { createKimGeliyoService, isDemoAccount, type NewEventInput } from '@/lib/kimgeliyo-service';
 import type { KeyValueStore } from '@/lib/local-auth-service';
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
@@ -320,5 +323,45 @@ describe('deneme hesabı Premium (6.2)', () => {
     await expect(svc.createEvent('u2', input({ reason: 'yastik-partisi' }))).rejects.toBeInstanceOf(PremiumRequiredError);
     ent.setDemoPremium('fambo-id', false);
     expect((await ent.getStatus('fambo-id')).isPremium).toBe(false);
+  });
+});
+
+describe('test hesapları Premium: fambo ve fatih', () => {
+  it('liste tek yerde: fambo ve fatih', () => {
+    expect([...PREMIUM_TEST_USERNAMES].sort()).toEqual(['fambo', 'fatih']);
+  });
+
+  it('kullanıcı adı eşleşmesi: büyük/küçük harf ve baştaki @ fark etmez, başkası eşleşmez', () => {
+    expect(isPremiumTestUsername('fatih')).toBe(true);
+    expect(isPremiumTestUsername('@Fatih ')).toBe(true);
+    expect(isPremiumTestUsername('fambo')).toBe(true);
+    expect(isPremiumTestUsername('fatih2')).toBe(false);
+    expect(isPremiumTestUsername('ayse')).toBe(false);
+    expect(isPremiumTestUsername('')).toBe(false);
+    expect(isPremiumTestUsername(null)).toBe(false);
+  });
+
+  it('fatih sınırsız Premium: kilitli sebep açık, aylık sınır yok, cihaza yazılmaz', async () => {
+    const { svc, ent, store } = make();
+    ent.setDemoPremium('fatih-id', isPremiumTestUsername('fatih'));
+    expect(await ent.getStatus('fatih-id')).toMatchObject({ isPremium: true, source: 'demo', expiresAt: null });
+    for (let i = 0; i < 5; i++) await svc.createEvent('fatih-id', input());
+    await svc.createEvent('fatih-id', input({ reason: 'yastik-partisi' }));
+    expect(await ent.getQuota('fatih-id')).toMatchObject({ limit: null, canCreate: true });
+    expect(store.data.has('kimgeliyo.premium.fatih-id')).toBe(false);
+  });
+
+  it('fatih demo arkadaş ve demo geçmiş almaz; yalnızca fambo alır', async () => {
+    const { svc } = make();
+    expect(isDemoAccount('fatih')).toBe(false);
+    expect(isDemoAccount('fambo')).toBe(true);
+    expect(await svc.listFriends('fatih-id', 'fatih')).toEqual([]);
+    expect(await svc.listFriends('fambo-id', 'fambo')).toHaveLength(DEMO_FRIENDS.length);
+  });
+
+  it('başka kullanıcı adı Premium olmaz', async () => {
+    const { ent } = make();
+    ent.setDemoPremium('u3', isPremiumTestUsername('ayse'));
+    expect((await ent.getStatus('u3')).isPremium).toBe(false);
   });
 });

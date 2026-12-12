@@ -4,10 +4,10 @@ import { useAuth } from '@/lib/auth';
 import type { Friend } from '@/lib/demo-friends';
 import { demoHistory } from '@/lib/demo-history';
 import { nativeReminders } from '@/lib/event-reminders-native';
-import { computeQuota, FREE_STATUS, type EventQuota, type PremiumStatus } from '@/lib/entitlements';
+import { computeQuota, FREE_STATUS, isPremiumTestUsername, type EventQuota, type PremiumStatus } from '@/lib/entitlements';
 import { entitlementService, kimGeliyoService } from '@/lib/kimgeliyo-backend';
 import type { PlanId } from '@/lib/premium';
-import { DEMO_ACCOUNT_USERNAME, type KimGeliyoEvent, type NewEventInput, type ReactionKind, type Rsvp } from '@/lib/kimgeliyo-service';
+import { isDemoAccount, type KimGeliyoEvent, type NewEventInput, type ReactionKind, type Rsvp } from '@/lib/kimgeliyo-service';
 
 type State = {
   friends: Friend[];
@@ -71,8 +71,8 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     if (!userId) return;
     let alive = true;
-    // 6.2: deneme hesabı (fambo) Premium, sınırsız.
-    entitlementService.setDemoPremium(userId, username === DEMO_ACCOUNT_USERNAME);
+    // 6.2: test hesapları (fambo, fatih) Premium, sınırsız. Demo arkadaş/geçmiş yalnızca fambo'da (aşağıda).
+    entitlementService.setDemoPremium(userId, isPremiumTestUsername(username));
     Promise.all([entitlementService.getStatus(userId), entitlementService.getQuota(userId)])
       .then(([premium, quota]) => {
         if (alive) setEnt({ userId, premium, quota });
@@ -188,7 +188,7 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
   const current = data.userId === userId;
   const friends = useMemo(() => (current ? data.friends : []), [current, data.friends]);
   const events = useMemo(() => (current ? data.events : []), [current, data.events]);
-  const demo = useMemo(() => (userId && username === DEMO_ACCOUNT_USERNAME ? demoHistory(userId) : []), [userId, username]);
+  const demo = useMemo(() => (userId && isDemoAccount(username) ? demoHistory(userId) : []), [userId, username]);
   const history = useMemo(() => [...demo, ...events], [demo, events]);
   const entCurrent = ent.userId === userId;
   const premium = entCurrent ? ent.premium : FREE_STATUS;

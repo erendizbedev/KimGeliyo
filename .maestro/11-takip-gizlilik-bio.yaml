@@ -67,6 +67,10 @@ appId: com.kimgeliyo.app
 - tapOn:
     id: "menu-arkadaslar"
 - waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Ayşe Yılmaz.*"
+    direction: DOWN
+    timeout: 5000
 - tapOn: "Ayşe Yılmaz.*"
 - extendedWaitUntil:
     visible:
@@ -88,11 +92,18 @@ appId: com.kimgeliyo.app
 - tapOn:
     id: "geri"
 - extendedWaitUntil:
-    visible: "Arkadaşların.*"
+    visible: "Ayşe Yılmaz.*"
     timeout: 5000
-- assertVisible: ".*Takiptesin.*"
+- scrollUntilVisible:
+    element: ".*Takiptesin.*"
+    direction: DOWN
+    timeout: 5000
 - takeScreenshot: 75-arkadaslar-takiptesin
-# Gizli profil: Elif -> yalnızca ad + foto + Takip et (onaysız)
+# Gizli profil: Elif -> yalnızca ad + foto + Takip et (demo kişi: onaysız, yerel)
+- scrollUntilVisible:
+    element: "Elif Şahin.*"
+    direction: DOWN
+    timeout: 5000
 - tapOn: "Elif Şahin.*"
 - extendedWaitUntil:
     visible:
@@ -116,5 +127,5 @@ appId: com.kimgeliyo.app
 - tapOn:
     id: "geri"
 - extendedWaitUntil:
-    visible: "Arkadaşların.*"
+    visible: "Elif Şahin.*"
     timeout: 5000

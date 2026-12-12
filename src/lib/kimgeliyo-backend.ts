@@ -1,10 +1,12 @@
 import { randomUUID } from 'expo-crypto';
 import Storage from 'expo-sqlite/kv-store';
 
+import { API_BASE_URL, API_TIMEOUT_MS } from '@/lib/api-config';
 import { createEntitlementService } from '@/lib/entitlements';
 import { createFollowService } from '@/lib/follow-service';
 import { createKimGeliyoService } from '@/lib/kimgeliyo-service';
 import type { KeyValueStore } from '@/lib/local-auth-service';
+import { createPeopleService } from '@/lib/people-service';
 
 const deviceStore: KeyValueStore = {
   getItem: (k) => Storage.getItemAsync(k),
@@ -27,11 +29,22 @@ export const kimGeliyoService = createKimGeliyoService({
   entitlements: entitlementService,
 });
 
-/** Takip ve profil gizliliği: şimdilik cihazda. */
+/**
+ * Deneme hesabının (fambo) demo arkadaşlarını takip etme kaydı ve sunucudaki gizlilik
+ * seçiminin telefondaki kopyası (çevrimdışı açılış için). Gerçek takip sunucuda: peopleService.
+ */
 export const followService = createFollowService({
   getItem: (k) => Storage.getItemAsync(k),
   setItem: (k, v) => Storage.setItemAsync(k, v),
   removeItem: async (k) => {
     await Storage.removeItemAsync(k);
   },
+});
+
+/** Kişi arama, takip istekleri ve bildirimler: Kim Geliyo? sunucusunda (oturum anahtarıyla). */
+export const peopleService = createPeopleService({
+  baseUrl: API_BASE_URL,
+  timeoutMs: API_TIMEOUT_MS,
+  store: deviceStore,
+  fetch: (input, init) => fetch(input, init),
 });

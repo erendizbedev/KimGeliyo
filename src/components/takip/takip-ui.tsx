@@ -3,9 +3,23 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { PRIVACY_HINTS, PRIVACY_LABELS, PRIVACY_LEVELS, type FollowCounts, type ProfilePrivacy } from '@/lib/follow-service';
+import { FOLLOW_BUTTON_LABELS, type FollowStatus } from '@/lib/people-service';
 
-/** Takip et (sarı dolu) / Takiptesin (siyah, sarı çerçeve). Tekrar basınca takip bırakılır. */
-export function FollowButton({ following, onPress }: { following: boolean; onPress: () => Promise<void> }) {
+/**
+ * Takip butonu: "Takip et" (sarı dolu) → "İstek gönderildi" (çerçeveli; dokununca istek geri alınır)
+ * → "Takiptesin ✓" (siyah, sarı çerçeve; dokununca takip bırakılır). `compact`: liste satırı için küçük.
+ */
+export function FollowButton({
+  status,
+  onPress,
+  compact,
+  testID = 'takip-butonu',
+}: {
+  status: FollowStatus;
+  onPress: () => Promise<void>;
+  compact?: boolean;
+  testID?: string;
+}) {
   const [busy, setBusy] = useState(false);
   async function press() {
     if (busy) return;
@@ -16,17 +30,33 @@ export function FollowButton({ following, onPress }: { following: boolean; onPre
       setBusy(false);
     }
   }
+  const filled = status === 'none';
+  const label =
+    status === 'following'
+      ? 'Takiptesin. Takibi bırakmak için dokun.'
+      : status === 'requested'
+        ? 'Takip isteği gönderildi. Geri almak için dokun.'
+        : 'Takip et. Takip isteği gönderir.';
   return (
     <Pressable
-      testID="takip-butonu"
+      testID={testID}
       onPress={press}
       disabled={busy}
+      hitSlop={compact ? 4 : undefined}
       accessibilityRole="button"
-      accessibilityState={{ selected: following, busy }}
-      accessibilityLabel={following ? 'Takiptesin. Takibi bırakmak için dokun.' : 'Takip et'}
-      style={({ pressed }) => [styles.btn, following ? styles.btnOn : styles.btnOff, (pressed || busy) && { opacity: 0.75 }]}>
-      <Text style={[styles.btnText, { color: following ? Brand.yellow : Brand.black }]} maxFontSizeMultiplier={1.3}>
-        {following ? 'Takiptesin ✓' : 'Takip et'}
+      accessibilityState={{ selected: status !== 'none', busy }}
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        styles.btn,
+        compact && styles.btnCompact,
+        filled ? styles.btnOff : status === 'requested' ? styles.btnReq : styles.btnOn,
+        (pressed || busy) && { opacity: 0.75 },
+      ]}>
+      <Text
+        style={[styles.btnText, compact && styles.btnTextCompact, { color: filled ? Brand.black : status === 'requested' ? Brand.text : Brand.yellow }]}
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.3}>
+        {FOLLOW_BUTTON_LABELS[status]}
       </Text>
     </Pressable>
   );
@@ -94,13 +124,17 @@ export function PrivacyPicker({
   );
 }
 
-/** Gizli profil uyarısı. */
-export function PrivateNotice() {
+/** Gizli profil uyarısı. "Takipçiler" seçili profilde takip isteği kabul edilince açılır. */
+export function PrivateNotice({ privacy = 'private' }: { privacy?: ProfilePrivacy }) {
   return (
     <View style={styles.notice} testID="gizli-profil">
       <Text style={styles.lock}>🔒</Text>
       <Text style={styles.noticeTitle}>Bu profil gizli</Text>
-      <Text style={styles.noticeText}>Hakkında yazısı, sosyal puan, rozetler ve etkinlik geçmişi yalnızca profil sahibine açık.</Text>
+      <Text style={styles.noticeText}>
+        {privacy === 'followers'
+          ? 'Hakkında yazısı, sosyal puan, rozetler ve etkinlik geçmişi yalnızca takipçilerine açık. Takip isteğin kabul edilince görebilirsin.'
+          : 'Hakkında yazısı, sosyal puan, rozetler ve etkinlik geçmişi yalnızca profil sahibine açık.'}
+      </Text>
     </View>
   );
 }
@@ -109,6 +143,9 @@ const styles = StyleSheet.create({
   btn: { minHeight: TOUCH_MIN, minWidth: 160, borderRadius: 16, paddingHorizontal: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   btnOff: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
   btnOn: { backgroundColor: Brand.black, borderColor: Brand.yellow },
+  btnReq: { backgroundColor: Brand.surfaceRaised, borderColor: Brand.line },
+  btnCompact: { minWidth: 0, minHeight: 44, borderRadius: 12, paddingHorizontal: 12 },
+  btnTextCompact: { fontSize: 13 },
   btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16 },
   stats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4 },
   stat: { alignItems: 'center', minWidth: 72 },

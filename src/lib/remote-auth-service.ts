@@ -31,7 +31,9 @@ export type RemoteAuthDeps = {
   timeoutMs?: number;
 };
 
-const TOKEN_KEY = 'kimgeliyo.remote.token';
+/** Sunucu oturum anahtarının telefondaki yeri (people-service de buradan okur). */
+export const REMOTE_TOKEN_KEY = 'kimgeliyo.remote.token';
+const TOKEN_KEY = REMOTE_TOKEN_KEY;
 const SESSION_KEY = 'kimgeliyo.remote.session';
 const profileKey = (userId: string) => `kimgeliyo.remote.profile.${userId}`;
 const avatarKey = (userId: string) => `kimgeliyo.remote.avatar.${userId}`;

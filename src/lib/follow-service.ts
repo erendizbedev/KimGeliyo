@@ -32,7 +32,8 @@ function parsePrivacy(raw: string | null): ProfilePrivacy {
  * - "Takipçiler" seçiliyse yalnızca profil sahibini takip edenler her şeyi görür; diğerleri gizli profil gibi görür.
  * - Gizli profilde başkaları yalnızca ad, fotoğraf ve "Takip et" butonunu görür;
  *   kullanıcı adı, şehir, hakkında yazısı (bio), takipçi/takip sayıları, sosyal puan, rozetler ve etkinlik geçmişi gizlidir.
- *   Takip isteği onayı henüz yok; bu yüzden takip etmek de gizli profili açmaz.
+ *   Takip bir istektir (people-service.ts): karşı taraf kabul edince takip başlar. Gizli profili
+ *   kabul edilmiş takip de açmaz. Sunucu aynı kuralı uygular (can_see_details).
  */
 export function canSeeProfileDetails(
   viewerId: string,

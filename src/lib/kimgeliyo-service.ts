@@ -222,6 +222,14 @@ function toggle(list: Reaction[], kind: ReactionKind, by: string, at: string): R
 }
 
 export const DEMO_ACCOUNT_USERNAME = 'fambo';
+
+/**
+ * Demo arkadaşlar ve demo geçmiş yalnızca deneme hesabında (fambo). Sınırsız Premium alan
+ * diğer test hesapları (ör. fatih, entitlements.ts PREMIUM_TEST_USERNAMES) bunları almaz.
+ */
+export function isDemoAccount(username: string | null | undefined): boolean {
+  return username === DEMO_ACCOUNT_USERNAME;
+}
 const friendsKey = (u: string) => `kimgeliyo.friends.${u}`;
 const eventsKey = (u: string) => `kimgeliyo.events.${u}`;
 const notificationsKey = (u: string) => `kimgeliyo.notifications.${u}`;
@@ -281,7 +289,7 @@ export function createKimGeliyoService(deps: {
       const raw = await store.getItem(friendsKey(userId));
       // Doğum tarihi sonradan eklendi: eski kayıtlı demo arkadaşlara örnek tarihi tamamla.
       if (raw !== null) return parseList<Friend>(raw).map(withDemoBirthDate);
-      const seed = username === DEMO_ACCOUNT_USERNAME ? [...DEMO_FRIENDS] : [];
+      const seed = isDemoAccount(username) ? [...DEMO_FRIENDS] : [];
       await store.setItem(friendsKey(userId), JSON.stringify(seed));
       return seed;
     },

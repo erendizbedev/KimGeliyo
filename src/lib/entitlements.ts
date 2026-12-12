@@ -10,7 +10,9 @@
  * - 5.2 Katılım ücretsiz; herkes herkesin etkinliğine katılabilir. Yanıt/yoklama hiçbir sınıra bağlı değil.
  * - 4.1 / 4.2 Kilitli sebepler: event-reasons.ts içinde `premium: true`.
  * - 6.2 Deneme hesabı (fambo) Premium sayılır, sınırsız kullanır (Fambo'nun kararı, 11 Aralık 2026).
- *   Kayıt cihaza yazılmaz; kullanıcı adı "fambo" olduğu sürece geçerlidir (setDemoPremium).
+ *   Proje sahibinin test hesabı "fatih" de aynı şekilde sınırsız Premium (12 Aralık 2026).
+ *   Liste: PREMIUM_TEST_USERNAMES. Kayıt cihaza yazılmaz; kullanıcı adı listede olduğu sürece
+ *   geçerlidir (setDemoPremium). Yalnızca Premium: demo arkadaşlar ve demo geçmiş sadece fambo'da.
  * - 5.3 Yardımcı etkinlik sorumlusu, 5.5 özel davet kodu: yalnızca veri modelinde yer var,
  *   kurallar Fambo ile konuşulunca yazılacak (PREMIUM_PERKS içinde kapalı).
  */
@@ -39,7 +41,16 @@ export function isPerkEnabled(perk: PremiumPerk): boolean {
   return PREMIUM_PERKS[perk].enabled;
 }
 
-/** Kullanıcının Premium durumu. source: 'store' = mağaza ödemesi, 'demo' = deneme hesabı (fambo), 'none' = ücretsiz. */
+/** Ödeme olmadan sınırsız Premium sayılan test hesapları (kullanıcı adı). Demo arkadaş/geçmiş yalnızca fambo'da. */
+export const PREMIUM_TEST_USERNAMES: readonly string[] = ['fambo', 'fatih'];
+
+/** Bu kullanıcı adı ödeme olmadan Premium sayılır mı? (büyük/küçük harf ve baştaki @ fark etmez) */
+export function isPremiumTestUsername(username: string | null | undefined): boolean {
+  if (!username) return false;
+  return PREMIUM_TEST_USERNAMES.includes(username.trim().replace(/^@+/, '').toLocaleLowerCase('en-US'));
+}
+
+/** Kullanıcının Premium durumu. source: 'store' = mağaza ödemesi, 'demo' = test hesabı (PREMIUM_TEST_USERNAMES), 'none' = ücretsiz. */
 export type PremiumStatus = {
   isPremium: boolean;
   plan: PlanId | null;
@@ -52,7 +63,7 @@ export type PremiumStatus = {
 
 export const FREE_STATUS: PremiumStatus = { isPremium: false, plan: null, since: null, expiresAt: null, source: 'none' };
 
-/** Deneme hesabının (fambo) Premium durumu: süresiz, ödeme yok. */
+/** Test hesaplarının (PREMIUM_TEST_USERNAMES) Premium durumu: süresiz, ödeme yok. */
 export const DEMO_STATUS: PremiumStatus = { isPremium: true, plan: null, since: null, expiresAt: null, source: 'demo' };
 
 /** Süresi dolmuşsa ücretsiz sayar. */
@@ -145,7 +156,7 @@ export interface EntitlementService {
   assertCanCreate(userId: string, reasonKey: string): Promise<void>;
   /** Etkinlik oluşturulduktan sonra sayaca yazar (silmek geri almaz). */
   recordCreation(userId: string, at?: string): Promise<void>;
-  /** 6.2: deneme hesabını (fambo) Premium say / sayma. Cihaza yazılmaz, oturum açılınca çağrılır. */
+  /** 6.2: test hesabını (PREMIUM_TEST_USERNAMES: fambo, fatih) Premium say / sayma. Cihaza yazılmaz, oturum açılınca çağrılır. */
   setDemoPremium(userId: string, on: boolean): void;
 }
 
