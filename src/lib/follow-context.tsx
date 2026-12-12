@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
 import { peopleService } from '@/lib/kimgeliyo-backend';
+import { createRequestSeq, loadLatest } from '@/lib/request-seq';
 import type { FollowCounts, ProfilePrivacy } from '@/lib/follow-service';
 import {
   followActionFor,
@@ -112,6 +113,14 @@ export function FollowProvider({ children }: PropsWithChildren) {
   }, [userId]);
 
   const [server, setServer] = useState<Server>(() => emptyServer(null));
+  // Eski yenileme cevabı daha yeni yenilemeyi ya da yerel değişikliği (takip, istek yanıtı vb.) ezmesin.
+  const [listSeq] = useState(createRequestSeq);
+  const [notifSeq] = useState(createRequestSeq);
+  /** Yerel değişiklik: o ana kadar başlamış yenilemelerin sonucu yazılmaz (yeniden okunur). */
+  const localChange = useCallback(() => {
+    listSeq.bump();
+    notifSeq.bump();
+  }, [listSeq, notifSeq]);
 
   /** Yalnızca hâlâ aynı kullanıcı açıksa yazar (çıkış/geçişte eski cevap karışmasın). */
   const patchServer = useCallback((uid: string, fn: (s: Server) => Server) => {
@@ -122,48 +131,56 @@ export function FollowProvider({ children }: PropsWithChildren) {
   const refreshNotifications = useCallback(async () => {
     const uid = current.current;
     if (!uid) return '';
-    try {
-      const [n, requests] = await Promise.all([peopleService.listNotifications(), peopleService.listFollowRequests()]);
-      patchServer(uid, (s) => ({
-        ...s,
-        notifications: n.notifications,
-        unread: n.unread,
-        requests,
-        people: remember(s.people, [...requests, ...n.notifications.flatMap((x) => (x.user ? [x.user] : []))]),
-      }));
-      return '';
-    } catch (e) {
-      // Zil rozeti sessiz kalır; bildirim ekranı bu metni gösterir.
-      return errorToMessage(e, 'Bildirimler yüklenemedi.');
-    }
-  }, [patchServer]);
+    const res = await loadLatest(notifSeq, () =>
+      Promise.all([peopleService.listNotifications(), peopleService.listFollowRequests()]).then(
+        ([n, requests]) => ({
+          error: '',
+          update: (s: Server): Server => ({
+            ...s,
+            notifications: n.notifications,
+            unread: n.unread,
+            requests,
+            people: remember(s.people, [...requests, ...n.notifications.flatMap((x) => (x.user ? [x.user] : []))]),
+          }),
+        }),
+        // Zil rozeti sessiz kalır; bildirim ekranı bu metni gösterir.
+        (e: unknown) => ({ error: errorToMessage(e, 'Bildirimler yüklenemedi.'), update: null }),
+      ),
+    );
+    if (!res) return '';
+    if (res.value.update) patchServer(uid, res.value.update);
+    return res.value.error;
+  }, [patchServer, notifSeq]);
 
   const refresh = useCallback(async () => {
     const uid = current.current;
     if (!uid) return;
     patchServer(uid, (s) => ({ ...s, listStatus: 'loading', listError: '' }));
-    try {
-      const [following, followers, requests, n] = await Promise.all([
+    const res = await loadLatest(listSeq, () =>
+      Promise.all([
         peopleService.listFollowing(),
         peopleService.listFollowers(),
         peopleService.listFollowRequests(),
         peopleService.listNotifications(),
-      ]);
-      patchServer(uid, (s) => ({
-        ...s,
-        following,
-        followers,
-        requests,
-        notifications: n.notifications,
-        unread: n.unread,
-        people: remember(s.people, [...following, ...followers, ...requests]),
-        listStatus: 'ready',
-        listError: '',
-      }));
-    } catch (e) {
-      patchServer(uid, (s) => ({ ...s, listStatus: 'error', listError: errorToMessage(e, 'Liste yüklenemedi.') }));
-    }
-  }, [patchServer]);
+      ]).then(
+        ([following, followers, requests, n]) =>
+          (s: Server): Server => ({
+            ...s,
+            following,
+            followers,
+            requests,
+            notifications: n.notifications,
+            unread: n.unread,
+            people: remember(s.people, [...following, ...followers, ...requests]),
+            listStatus: 'ready',
+            listError: '',
+          }),
+        (e: unknown) =>
+          (s: Server): Server => ({ ...s, listStatus: 'error', listError: errorToMessage(e, 'Liste yüklenemedi.') }),
+      ),
+    );
+    if (res) patchServer(uid, res.value);
+  }, [patchServer, listSeq]);
 
   // Oturum açılınca bir kez; uygulama öne gelince bildirimler ve istekler yenilenir (arka planda sorgu yok).
   useEffect(() => {
@@ -177,6 +194,7 @@ export function FollowProvider({ children }: PropsWithChildren) {
 
   const setStatus = useCallback(
     (uid: string, id: string, status: FollowStatus) => {
+      localChange();
       patchServer(uid, (s) => {
         const known = s.people[id];
         const people = known ? { ...s.people, [id]: withFollowStatus(known, status, uid) } : s.people;
@@ -190,7 +208,7 @@ export function FollowProvider({ children }: PropsWithChildren) {
         return { ...s, people, following };
       });
     },
-    [patchServer],
+    [patchServer, localChange],
   );
 
   const loadPerson = useCallback(
@@ -230,14 +248,16 @@ export function FollowProvider({ children }: PropsWithChildren) {
     const uid = current.current;
     if (!uid) return;
     await peopleService.markNotificationsRead();
+    localChange();
     // Rozet sıfırlanır; satırlar bu açılışta "yeni" olarak işaretli kalır, sonraki yenilemede okunmuş gelir.
     patchServer(uid, (s) => ({ ...s, unread: 0, notifications: s.notifications.map((n) => ({ ...n, read: true })) }));
-  }, [patchServer]);
+  }, [patchServer, localChange]);
 
   const markNotificationRead = useCallback(
     async (id: string) => {
       const uid = current.current;
       if (!uid) return;
+      localChange();
       patchServer(uid, (s) => {
         const n = s.notifications.find((x) => x.id === id);
         if (!n || n.read) return s;
@@ -250,7 +270,7 @@ export function FollowProvider({ children }: PropsWithChildren) {
       // Bildirim artık yoksa (404) da sorun değil.
       await peopleService.markNotificationRead(id).catch(() => undefined);
     },
-    [patchServer],
+    [patchServer, localChange],
   );
 
   const answerRequest = useCallback(
@@ -259,6 +279,7 @@ export function FollowProvider({ children }: PropsWithChildren) {
       if (!uid) return;
       if (accept) await peopleService.acceptRequest(requesterId);
       else await peopleService.rejectRequest(requesterId);
+      localChange();
       patchServer(uid, (s) => {
         const req = s.requests.find((r) => r.id === requesterId);
         const followers =
@@ -267,7 +288,7 @@ export function FollowProvider({ children }: PropsWithChildren) {
         return { ...s, followers, people, requests: s.requests.filter((r) => r.id !== requesterId) };
       });
     },
-    [patchServer],
+    [patchServer, localChange],
   );
 
   const acceptRequest = useCallback((id: string) => answerRequest(id, true), [answerRequest]);
@@ -278,13 +299,14 @@ export function FollowProvider({ children }: PropsWithChildren) {
       const uid = current.current;
       if (!uid) return;
       await peopleService.removeFollower(id);
+      localChange();
       patchServer(uid, (s) => ({
         ...s,
         followers: s.followers.filter((f) => f.id !== id),
         people: s.people[id] ? { ...s.people, [id]: { ...s.people[id], follows_me: false } } : s.people,
       }));
     },
-    [patchServer],
+    [patchServer, localChange],
   );
 
   const myPrivacy: ProfilePrivacy = profile?.privacy ?? 'public';

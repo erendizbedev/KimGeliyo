@@ -8,6 +8,7 @@ import { errorToMessage } from '@/lib/errors';
 import { nativeReminders } from '@/lib/event-reminders-native';
 import { accountService, kimGeliyoService } from '@/lib/kimgeliyo-backend';
 import type { KimGeliyoEvent, NewEventInput, ReactionKind } from '@/lib/kimgeliyo-service';
+import { createRequestSeq, loadLatest } from '@/lib/request-seq';
 
 /** Sunucudan okuma durumu: 'error' iken ekran eski veri yerine "Tekrar dene" gösterir. */
 export type LoadStatus = 'loading' | 'ready' | 'error';
@@ -70,6 +71,8 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
   });
   const [ent, setEnt] = useState<{ userId: string | null; premium: PremiumStatus; quota: EventQuota } | null>(null);
   const [stats, setStats] = useState<{ userId: string | null; view: StatsView | null; error: string | null } | null>(null);
+  // Eski liste cevabı daha yeni yenilemeyi ya da yerel değişikliği (replace/drop) ezmesin.
+  const [eventsSeq] = useState(createRequestSeq);
   const userRef = useRef(userId);
   useEffect(() => {
     userRef.current = userId;
@@ -83,13 +86,15 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
   const refreshEvents = useCallback(async () => {
     const uid = userId;
     if (!uid) return;
-    try {
-      commitEvents(uid, await kimGeliyoService.listEvents(), 'ready', null);
-    } catch (e) {
-      // Eski veri gösterilmez: ekran "Tekrar dene" kutusu gösterir.
-      commitEvents(uid, [], 'error', errorToMessage(e));
-    }
-  }, [userId, commitEvents]);
+    const res = await loadLatest(eventsSeq, () =>
+      kimGeliyoService.listEvents().then(
+        (events): [KimGeliyoEvent[], LoadStatus, string | null] => [events, 'ready', null],
+        // Eski veri gösterilmez: ekran "Tekrar dene" kutusu gösterir.
+        (e: unknown): [KimGeliyoEvent[], LoadStatus, string | null] => [[], 'error', errorToMessage(e)],
+      ),
+    );
+    if (res) commitEvents(uid, ...res.value);
+  }, [userId, commitEvents, eventsSeq]);
 
   const commitEnt = useCallback((uid: string, e: Entitlement) => {
     if (userRef.current === uid) setEnt({ userId: uid, premium: e.premium, quota: e.quota });
@@ -131,17 +136,25 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
     return () => sub.remove();
   }, [userId, refreshEvents, refreshPremium]);
 
-  const replace = useCallback((ev: KimGeliyoEvent) => {
-    setData((d) => {
-      const has = d.events.some((e) => e.id === ev.id);
-      const events = has ? d.events.map((e) => (e.id === ev.id ? ev : e)) : [...d.events, ev];
-      return { ...d, events: events.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)) };
-    });
-  }, []);
+  const replace = useCallback(
+    (ev: KimGeliyoEvent) => {
+      eventsSeq.bump();
+      setData((d) => {
+        const has = d.events.some((e) => e.id === ev.id);
+        const events = has ? d.events.map((e) => (e.id === ev.id ? ev : e)) : [...d.events, ev];
+        return { ...d, events: events.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)) };
+      });
+    },
+    [eventsSeq],
+  );
 
-  const drop = useCallback((id: string) => {
-    setData((d) => ({ ...d, events: d.events.filter((e) => e.id !== id) }));
-  }, []);
+  const drop = useCallback(
+    (id: string) => {
+      eventsSeq.bump();
+      setData((d) => ({ ...d, events: d.events.filter((e) => e.id !== id) }));
+    },
+    [eventsSeq],
+  );
 
   const loadEvent = useCallback(
     async (id: string) => {
