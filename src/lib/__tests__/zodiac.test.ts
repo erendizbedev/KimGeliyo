@@ -1,6 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { DEMO_FRIENDS } from '@/lib/demo-friends';
 import {
   daysInMonth,
   formatBirthDate,
@@ -86,13 +85,5 @@ describe('doğum tarihi', () => {
   it('Türkçe biçimler', () => {
     expect(formatBirthDate('1995-03-15')).toBe('15 Mart 1995');
     expect(formatBirthDate('yok')).toBe('');
-  });
-});
-
-describe('demo arkadaşlar', () => {
-  it('25 demo arkadaşın geçerli doğum tarihi var ve 12 burcun hepsi görünür', () => {
-    expect(DEMO_FRIENDS).toHaveLength(25);
-    for (const f of DEMO_FRIENDS) expect(isValidBirthDate(f.birth_date, NOW)).toBe(true);
-    expect(new Set(DEMO_FRIENDS.map((f) => zodiacFromBirthDate(f.birth_date)?.id)).size).toBe(12);
   });
 });

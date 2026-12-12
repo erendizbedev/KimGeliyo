@@ -1,32 +1,53 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Body, H2, Screen } from '@/components/drawer/brand-ui';
 import { ReasonBadge } from '@/components/kimgeliyo/icon';
+import { LoadError } from '@/components/kimgeliyo/load-error';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { useNow } from '@/hooks/use-now';
+import { useAuth } from '@/lib/auth';
 import { formatEventDate } from '@/lib/date-utils';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
-import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
-import { rsvpCounts } from '@/lib/social-score';
+import { myInvite, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 
-/** Alt menüdeki "Etkinlikler": oluşturduğun yaklaşan ve geçmiş buluşmalar. */
+/** Satırdaki kısa durum: kendi etkinliğinde gelen sayısı, davetinde kendi yanıtın. */
+function pillFor(e: KimGeliyoEvent, me: string | undefined, past: boolean): string {
+  if (e.myRole === 'owner') return past ? (e.closedAt ? 'Kapandı' : 'Yoklama bekliyor') : `${e.counts.going} geliyor`;
+  const r = myInvite(e, me)?.rsvp;
+  const answer = r === 'going' ? 'Katılıyorum' : r === 'notGoing' ? 'Katılamıyorum' : 'Yanıt bekliyor';
+  return `${e.owner.full_name} çağırdı · ${past && e.closedAt ? 'Kapandı' : answer}`;
+}
+
+/** Alt menüdeki "Etkinlikler": düzenlediğin ve davet edildiğin yaklaşan ve geçmiş buluşmalar (sunucudan). */
 export default function EtkinliklerScreen() {
   const now = useNow();
-  const { events } = useKimGeliyo();
+  const { session } = useAuth();
+  const { events, eventsStatus, eventsError, refreshEvents } = useKimGeliyo();
+  useFocusEffect(
+    useCallback(() => {
+      void refreshEvents();
+    }, [refreshEvents]),
+  );
+  const me = session?.userId;
   const upcoming = events.filter((e) => Date.parse(e.startsAt) > now);
   const past = events.filter((e) => Date.parse(e.startsAt) <= now).reverse();
+
+  if (eventsStatus !== 'ready') {
+    return (
+      <Screen header={<AppHeader title="Etkinlikler" />}>
+        {eventsStatus === 'error' ? <LoadError message={eventsError ?? ''} onRetry={refreshEvents} /> : <Body>Yükleniyor…</Body>}
+      </Screen>
+    );
+  }
 
   return (
     <Screen header={<AppHeader title="Etkinlikler" />}>
       <H2>Yaklaşan</H2>
-      {upcoming.length ? upcoming.map((e) => <Row key={e.id} e={e} pill={`${rsvpCounts(e).going} geliyor`} />) : <Body>Yaklaşan buluşman yok.</Body>}
+      {upcoming.length ? upcoming.map((e) => <Row key={e.id} e={e} pill={pillFor(e, me, false)} />) : <Body>Yaklaşan buluşman yok.</Body>}
       <H2>Geçmiş</H2>
-      {past.length ? (
-        past.map((e) => <Row key={e.id} e={e} pill={e.closedAt ? 'Kapandı' : 'Yoklama bekliyor'} />)
-      ) : (
-        <Body>Henüz geçmiş buluşman yok.</Body>
-      )}
+      {past.length ? past.map((e) => <Row key={e.id} e={e} pill={pillFor(e, me, true)} />) : <Body>Henüz geçmiş buluşman yok.</Body>}
     </Screen>
   );
 }

@@ -2,14 +2,13 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { H2 } from '@/components/drawer/brand-ui';
-import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
 import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
+import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { formatEventDate } from '@/lib/date-utils';
-import type { Friend } from '@/lib/demo-friends';
 import { sesCal } from '@/lib/ses';
-import { MAX_COMMENT, REACTION_KINDS, reactionSummary, type KimGeliyoEvent, type Reaction, type ReactionKind } from '@/lib/kimgeliyo-service';
+import { MAX_COMMENT, REACTION_KINDS, type KimGeliyoEvent, type ReactionKind, type ReactionSummary } from '@/lib/kimgeliyo-service';
 
 /** Her tepki türünün ikonu ve etiketi. Yeni tür eklenince buraya bir satır yazılır. */
 export const REACTION_UI: Record<ReactionKind, { icon: IconName; label: string }> = {
@@ -21,15 +20,17 @@ type Props = {
   ev: KimGeliyoEvent;
   me: string;
   myName: string;
-  friendById: (id: string) => Friend | undefined;
   onReact: (kind: ReactionKind, commentId?: string) => Promise<void>;
   onComment: (text: string) => Promise<void>;
   onDelete: (commentId: string) => Promise<void>;
   onError: (e: unknown) => void;
 };
 
-/** Kapanmış etkinlikte yorumlar ve yorum tepkileri. Yalnızca katılanlar (organizatör + gelenler) yazar. */
-export function EventComments({ ev, me, myName, friendById, onReact, onComment, onDelete, onError }: Props) {
+/**
+ * Kapanmış etkinlikte yorumlar ve yorum tepkileri. Yalnızca katılanlar (organizatör + gelenler)
+ * yazar ve tepki verir; kimin ne yapabileceğini sunucu söyler (permissions, canDelete).
+ */
+export function EventComments({ ev, me, myName, onReact, onComment, onDelete, onError }: Props) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -48,20 +49,18 @@ export function EventComments({ ev, me, myName, friendById, onReact, onComment, 
 
       {ev.comments.length === 0 ? <Text style={styles.empty}>İlk yorumu sen yaz: nasıldı?</Text> : null}
       {ev.comments.map((c) => {
-        const mine = c.authorId === me;
-        const f = c.authorId === ev.ownerId ? undefined : friendById(c.authorId);
-        const name = c.authorId === me ? myName || 'Sen' : (f?.full_name ?? 'Biri');
+        const name = c.authorId === me ? myName || 'Sen' : (c.author?.full_name ?? 'Biri');
         return (
           <View key={c.id} style={styles.comment}>
-            {f ? <FriendAvatar look={f.avatar} size={36} /> : <MeAvatar name={name} />}
+            {c.author ? <UyeAvatar person={c.author} size={36} /> : <MeAvatar name={name} />}
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={styles.author}>
                 {name} <Text style={styles.time}>· {formatEventDate(c.createdAt)}</Text>
               </Text>
               <Text style={styles.text}>{c.text}</Text>
               <View style={styles.commentActions}>
-                <Reactions list={c.reactions} me={me} onPress={(k) => onReact(k, c.id).catch(onError)} />
-                {mine || ev.ownerId === me ? (
+                <Reactions summary={c.reactions} onPress={(k) => onReact(k, c.id).catch(onError)} disabled={!ev.permissions.canReactToComments} />
+                {c.canDelete ? (
                   <Pressable onPress={() => onDelete(c.id).catch(onError)} accessibilityRole="button" accessibilityLabel="Yorumu sil" hitSlop={8}>
                     <Text style={styles.del}>Sil</Text>
                   </Pressable>
@@ -72,6 +71,7 @@ export function EventComments({ ev, me, myName, friendById, onReact, onComment, 
         );
       })}
 
+      {ev.permissions.canComment ? (
       <View style={styles.inputRow}>
         <TextInput
           value={text}
@@ -92,16 +92,17 @@ export function EventComments({ ev, me, myName, friendById, onReact, onComment, 
           <Icon name="send" size={20} color={Brand.black} />
         </Pressable>
       </View>
+      ) : null}
     </>
   );
 }
 
 /** Tepki düğmeleri (beğeni, kalp). big: etkinlik altında etiketli; değilse yorum altında küçük. */
-export function Reactions({ list, me, onPress, big, disabled }: { list: Reaction[]; me: string; onPress: (k: ReactionKind) => void; big?: boolean; disabled?: boolean }) {
+export function Reactions({ summary, onPress, big, disabled }: { summary: ReactionSummary; onPress: (k: ReactionKind) => void; big?: boolean; disabled?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {REACTION_KINDS.map((k) => {
-        const { count, mine } = reactionSummary(list, k, me);
+        const { count, mine } = summary[k];
         const ui = REACTION_UI[k];
         return (
           <Pressable

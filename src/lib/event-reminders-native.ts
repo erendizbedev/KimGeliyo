@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import {
+  cancelAllReminders,
   OLD_REMINDER_CHANNELS,
   preReminderContent,
   REMINDER_KINDS,
@@ -59,6 +60,12 @@ export const nativeReminders: EventReminders = {
     await Promise.all(
       REMINDER_KINDS.map((kind) => Notifications.cancelScheduledNotificationAsync(reminderIdFor(kind, eventId)).catch(() => {})),
     );
+  },
+  async cancelAll() {
+    await cancelAllReminders({
+      getAllScheduledNotificationsAsync: () => Notifications.getAllScheduledNotificationsAsync(),
+      cancelScheduledNotificationAsync: (id) => Notifications.cancelScheduledNotificationAsync(id),
+    });
   },
 };
 

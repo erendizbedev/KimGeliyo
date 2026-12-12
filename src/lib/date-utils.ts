@@ -30,3 +30,13 @@ export function countdownParts(targetMs: number, nowMs: number): [string, string
   const m = Math.floor((ms % 3600e3) / 60e3);
   return [pad(d), pad(h), pad(m)];
 }
+
+/** Türkiye saati (Europe/Istanbul, 2016'dan beri sabit UTC+3); sunucunun ay sınırı buna göre. */
+const TR_OFFSET_MS = 3 * 60 * 60_000;
+
+/** Unix ms → Türkiye saatine göre "1 Ocak" (ör. aylık hakkın yenileneceği gün). */
+export function formatTrDay(ms: number): string {
+  if (!Number.isFinite(ms)) return '';
+  const d = new Date(ms + TR_OFFSET_MS);
+  return `${d.getUTCDate()} ${MONTHS_TR[d.getUTCMonth()]}`;
+}

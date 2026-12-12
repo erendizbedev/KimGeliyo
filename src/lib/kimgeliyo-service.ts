@@ -1,13 +1,14 @@
-import { DEMO_FRIENDS, type Friend } from '@/lib/demo-friends';
-import type { EntitlementService } from '@/lib/entitlements';
+import { createApiClient, isObj, ApiError, type ApiClientDeps } from '@/lib/api-client';
 import { findReason } from '@/lib/event-reasons';
-import { isCardForReason } from '@/lib/invite-cards';
-import type { KeyValueStore } from '@/lib/local-auth-service';
+import { parsePerson, toTime, type PersonSummary } from '@/lib/people-service';
 
-const DEMO_BIRTH = new Map(DEMO_FRIENDS.map((f) => [f.id, f.birth_date ?? null]));
-function withDemoBirthDate(f: Friend): Friend {
-  return f.birth_date === undefined && DEMO_BIRTH.has(f.id) ? { ...f, birth_date: DEMO_BIRTH.get(f.id) } : f;
-}
+/**
+ * Etkinlikler Kim Geliyo? sunucusunda (api/API.md 7). Telefonda etkinlik, yanıt, yoklama,
+ * yorum ya da tepki SAKLANMAZ; her ekran sunucudan okur.
+ *
+ * Kurallar sunucuda uygulanır (kim yanıt verir, kim yoklama alır, kim yorum yazar…);
+ * uygulama hangi butonu göstereceğini sunucunun `permissions` nesnesinden okur.
+ */
 
 /** Etkinlik konumu. lat/lng şimdilik yok; harita uygulamasında ad + adresle aranır. */
 export type EventLocation = { name: string; address: string };
@@ -15,48 +16,98 @@ export type EventLocation = { name: string; address: string };
 /** Davetlinin yanıtı. */
 export type Rsvp = 'pending' | 'going' | 'notGoing';
 
+/** Davetlinin durumu (sosyal puan ve geçmiş hesapları için kısa biçim). */
 export type Attendee = {
   rsvp: Rsvp;
-  /** "Katılamıyorum" derken yazdığı mazeret */
-  excuse?: string;
+  /** "Katılamıyorum" derken yazdığı mazeret (yalnızca sahibe ve yazana görünür). */
+  excuse?: string | null;
   /** Etkinlikten sonra organizatörün işareti: geldi / gelmedi. null = işaretlenmedi. */
   attended: boolean | null;
 };
 
-/** Davet bildirimi. Sunucu yokken cihazda sırada bekler; arka uç bağlanınca gönderilir. */
-export type InviteNotification = {
-  id: string;
-  eventId: string;
-  toFriendId: string;
-  text: string;
-  createdAt: string;
-  status: 'queued' | 'sent';
+/** Davetli: kişi bilgisi + yanıtı. */
+export type Invitee = PersonSummary & {
+  rsvp: Rsvp;
+  excuse: string | null;
+  attended: boolean | null;
+  /** Yanıt verdiği an (ms); yanıtsızsa null. */
+  respondedAt: number | null;
 };
 
 /**
  * Tepki türleri: beğeni, kalp. Yeni tür eklemek için listeye anahtar yazmak
- * (ve arayüzde ikonunu tanımlamak) yeter; kayıt biçimi değişmez.
+ * (ve arayüzde ikonunu tanımlamak) yeter.
  */
 export const REACTION_KINDS = ['like', 'heart'] as const;
 export type ReactionKind = (typeof REACTION_KINDS)[number];
 
-/** Bir kişinin bir tepkisi. by = kullanıcı ya da arkadaş kimliği. */
-export type Reaction = { kind: ReactionKind; by: string; at: string };
+/** Her tepki türü için sayı ve "ben verdim mi". */
+export type ReactionSummary = Record<ReactionKind, { count: number; mine: boolean }>;
 
 /** Etkinlik kapandıktan sonra katılanların yorumu. */
 export type EventComment = {
   id: string;
+  author: PersonSummary | null;
   authorId: string;
   text: string;
+  /** ISO tarih-saat */
   createdAt: string;
-  reactions: Reaction[];
+  reactions: ReactionSummary;
+  /** Yorumu yazan ya da etkinlik sahibi silebilir. */
+  canDelete: boolean;
+};
+
+/** Bakan kişiye göre izinler (sunucu hesaplar). */
+export type EventPermissions = {
+  canRsvp: boolean;
+  canMarkAttendance: boolean;
+  canClose: boolean;
+  canDelete: boolean;
+  canComment: boolean;
+  canSupport: boolean;
+  canReactToComments: boolean;
 };
 
 export const MAX_COMMENT = 500;
+export const MAX_EXCUSE = 200;
 
 export type KimGeliyoEvent = {
   id: string;
+  owner: PersonSummary;
   ownerId: string;
+  /** Bakan kişi etkinliğin sahibi mi davetlisi mi? */
+  myRole: 'owner' | 'invitee';
+  reason: string;
+  title: string;
+  /** ISO tarih-saat */
+  startsAt: string;
+  location: EventLocation | null;
+  details: string;
+  notes: string;
+  createdAt: string;
+  /** Organizatör yoklamayı bitirip etkinliği kapattığında. Sosyal puan bundan sonra işlenir. */
+  closedAt: string | null;
+  /** Kapanmamış ve saati gelmiş (yoklama bekliyor). */
+  needsClosing: boolean;
+  /** Premium özel davet kartı (invite-cards.ts). null = kart yok. */
+  inviteCardId: string | null;
+  /** YER TUTUCU (madde 5.3): Premium'da yardımcı etkinlik sorumlusu. Şimdilik hep null. */
+  helperOrganizerId: string | null;
+  /** YER TUTUCU (madde 5.5): özel davet kodu. Şimdilik hep null. */
+  inviteCode: string | null;
+  /** Davetliler, davet sırasıyla. */
+  invitees: Invitee[];
+  inviteeIds: string[];
+  /** Davetli kimliği → yanıt ve yoklama. */
+  attendees: Record<string, Attendee>;
+  counts: { going: number; notGoing: number; pending: number };
+  reactions: ReactionSummary;
+  /** Eskiden yeniye. */
+  comments: EventComment[];
+  permissions: EventPermissions;
+};
+
+export type NewEventInput = {
   reason: string;
   title: string;
   /** ISO tarih-saat */
@@ -65,45 +116,7 @@ export type KimGeliyoEvent = {
   location: EventLocation | null;
   details: string;
   notes: string;
-  createdAt: string;
-  attendees: Record<string, Attendee>;
-  /** Organizatör yoklamayı bitirip etkinliği kapattığında. Sosyal puan bundan sonra işlenir. */
-  closedAt: string | null;
-  /** Kapanıştan sonra katılanların yorumları */
-  comments: EventComment[];
-  /** Etkinliğe verilen destek tepkileri (beğeni, kalp) */
-  reactions: Reaction[];
-  /**
-   * Premium özel davet kartı (invite-cards.ts, madde 5.4). null = kart yok.
-   * Yalnızca Premium kullanıcı ve o sebebe ait kartla dolar.
-   */
-  inviteCardId: string | null;
-  /**
-   * YER TUTUCU (madde 5.3, "konuşma bekliyor"): Premium'da 1 yardımcı etkinlik sorumlusu.
-   * Şimdilik her zaman null; kurallar konuşulunca doldurulacak.
-   */
-  helperOrganizerId: string | null;
-  /**
-   * YER TUTUCU (madde 5.5, karar bekliyor): özel davet ve buluşmalara özel kod.
-   * Şimdilik her zaman null.
-   */
-  inviteCode: string | null;
-};
-
-type ServerManaged =
-  | 'id'
-  | 'ownerId'
-  | 'createdAt'
-  | 'attendees'
-  | 'closedAt'
-  | 'comments'
-  | 'reactions'
-  | 'inviteCardId'
-  | 'helperOrganizerId'
-  | 'inviteCode';
-
-export type NewEventInput = Omit<KimGeliyoEvent, ServerManaged> & {
-  /** Premium davet kartı seçimi; ücretsiz kullanıcıda ya da sebebe uymayan kartta yok sayılır. */
+  /** Premium davet kartı; yoksa null. */
   inviteCardId?: string | null;
 };
 
@@ -119,7 +132,7 @@ export const EVENT_ERROR_MESSAGES: Record<EventFieldError, string> = {
 
 export const MAX_TITLE = 80;
 
-/** Formu kaydetmeden önce denetler; ilk hatayı döner. */
+/** Formu göndermeden önce denetler (sunucu da aynı kuralları uygular); ilk hatayı döner. */
 export function validateEvent(input: Partial<NewEventInput>, now = Date.now()): EventFieldError | null {
   if (!findReason(input.reason)) return 'reason';
   const t = input.startsAt ? Date.parse(input.startsAt) : NaN;
@@ -139,293 +152,228 @@ export class EventValidationError extends Error {
   }
 }
 
-export interface KimGeliyoService {
-  /** Kullanıcının arkadaşları. Deneme hesabında (fambo) ilk seferde 25 demo arkadaş eklenir. */
-  listFriends(userId: string, username: string | null): Promise<Friend[]>;
-  /** Kullanıcının etkinlikleri, tarihe göre (yakın olan önce). */
-  listEvents(userId: string): Promise<KimGeliyoEvent[]>;
-  getEvent(userId: string, id: string): Promise<KimGeliyoEvent | null>;
-  createEvent(userId: string, input: NewEventInput): Promise<KimGeliyoEvent>;
-  deleteEvent(userId: string, id: string): Promise<void>;
-  /** Davetlinin yanıtını kaydeder (şimdilik organizatör demo olarak işaretler). */
-  setRsvp(userId: string, eventId: string, friendId: string, rsvp: Rsvp, excuse?: string): Promise<KimGeliyoEvent>;
-  /** Etkinlik saati geldikten sonra: kişi geldi mi? */
-  setAttendance(userId: string, eventId: string, friendId: string, attended: boolean | null): Promise<KimGeliyoEvent>;
-  /**
-   * Yoklamayı bitirir ve etkinliği kapatır. "Katılıyorum" deyip işaretlenmeyenler geldi sayılır
-   * (yani hiç işaret yoksa "herkes geldi"). Kapanınca yanıt ve yoklama değişmez.
-   */
-  closeEvent(userId: string, eventId: string): Promise<KimGeliyoEvent>;
-  /** Kapanmış etkinliğe katılan biri (organizatör ya da gelen) yorum yazar. */
-  addComment(userId: string, eventId: string, authorId: string, text: string): Promise<KimGeliyoEvent>;
-  /** Yorumu yazan ya da organizatör siler. */
-  deleteComment(userId: string, eventId: string, commentId: string, actorId: string): Promise<KimGeliyoEvent>;
-  /**
-   * Tepki verir/geri alır. commentId yoksa etkinliğe: organizatör ve "katılıyorum" diyenler
-   * etkinlikten önce de destekleyebilir (kapanışta gelmedi işaretlenen veremez).
-   * commentId varsa yoruma: yalnızca kapanmış etkinlikte, katılanlar.
-   */
-  toggleReaction(userId: string, eventId: string, actorId: string, kind: ReactionKind, commentId?: string): Promise<KimGeliyoEvent>;
-  /** Bekleyen ve gönderilen davet bildirimleri. */
-  listNotifications(userId: string): Promise<InviteNotification[]>;
-}
-
-export class EventNotFoundError extends Error {
-  constructor() {
-    super('Etkinlik bulunamadı.');
-    this.name = 'EventNotFoundError';
-  }
-}
-
-export class EventClosedError extends Error {
-  constructor() {
-    super('Etkinlik kapandı; yanıt ve yoklama artık değişmez.');
-    this.name = 'EventClosedError';
-  }
-}
-
-export class NotParticipantError extends Error {
-  constructor() {
-    super('Yalnızca etkinliğe katılanlar yorum yapabilir ve tepki verebilir.');
-    this.name = 'NotParticipantError';
-  }
-}
-
 /** Etkinlik saati geldi ama organizatör henüz kapatmadı: yoklama bekliyor. */
 export function needsClosing(e: Pick<KimGeliyoEvent, 'startsAt' | 'closedAt'>, now = Date.now()): boolean {
   return !e.closedAt && Date.parse(e.startsAt) <= now;
 }
 
-/** Etkinliğe dahil olanlar: organizatör ve "katılıyorum" deyip gelenler. */
-export function isParticipant(e: Pick<KimGeliyoEvent, 'ownerId' | 'attendees'>, id: string): boolean {
-  if (id === e.ownerId) return true;
-  const a = e.attendees[id];
-  return a?.rsvp === 'going' && a.attended === true;
+/** Bu kişinin etkinlikteki yanıtı (davetli değilse null). */
+export function myInvite(e: Pick<KimGeliyoEvent, 'invitees'>, userId: string | null | undefined): Invitee | null {
+  if (!userId) return null;
+  return e.invitees.find((i) => i.id === userId) ?? null;
 }
 
-/** Etkinliğe destek tepkisi verebilir mi: organizatör ya da "katılıyorum" deyip gelmedi işaretlenmeyen. */
-export function canSupport(e: Pick<KimGeliyoEvent, 'ownerId' | 'attendees'>, id: string): boolean {
-  if (id === e.ownerId) return true;
-  const a = e.attendees[id];
-  return a?.rsvp === 'going' && a.attended !== false;
+/**
+ * Etkinlik ekranında gösterilecek hâl: listedeki (değişikliklerle güncel) ya da ekranın sunucudan
+ * okuduğu. Liste okunamadıysa (ör. uygulama öne gelince bağlantı hatası) ya da henüz yüklenmediyse
+ * açık etkinlik "bulunamadı" görünmez.
+ */
+export function eventToShow(
+  list: readonly KimGeliyoEvent[],
+  id: string,
+  loaded: KimGeliyoEvent | null | undefined,
+): KimGeliyoEvent | undefined {
+  return list.find((e) => e.id === id) ?? (loaded && loaded.id === id ? loaded : undefined);
 }
 
-/** Bir tepki listesinde bu türden kaç tane var, ben verdim mi? */
-export function reactionSummary(list: Reaction[], kind: ReactionKind, me: string) {
-  const of = list.filter((r) => r.kind === kind);
-  return { count: of.length, mine: of.some((r) => r.by === me) };
-}
+// ——— Sunucu cevabını okuma ———
 
-function toggle(list: Reaction[], kind: ReactionKind, by: string, at: string): Reaction[] {
-  const has = list.some((r) => r.kind === kind && r.by === by);
-  return has ? list.filter((r) => !(r.kind === kind && r.by === by)) : [...list, { kind, by, at }];
-}
+const RSVPS: readonly string[] = ['pending', 'going', 'notGoing'];
 
-export const DEMO_ACCOUNT_USERNAME = 'fambo';
-const friendsKey = (u: string) => `kimgeliyo.friends.${u}`;
-const eventsKey = (u: string) => `kimgeliyo.events.${u}`;
-const notificationsKey = (u: string) => `kimgeliyo.notifications.${u}`;
+const iso = (ms: number) => new Date(ms).toISOString();
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+const bool = (v: unknown) => v === true;
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
 
-function parseList<T>(raw: string | null): T[] {
-  if (!raw) return [];
-  try {
-    const v: unknown = JSON.parse(raw);
-    return Array.isArray(v) ? (v as T[]) : [];
-  } catch {
-    return [];
+export function parseReactions(raw: unknown): ReactionSummary {
+  const r = isObj(raw) ? raw : {};
+  const out = {} as ReactionSummary;
+  for (const k of REACTION_KINDS) {
+    const v = isObj(r[k]) ? (r[k] as Record<string, unknown>) : {};
+    out[k] = { count: num(v.count), mine: bool(v.mine) };
   }
+  return out;
 }
 
-export function createKimGeliyoService(deps: {
-  store: KeyValueStore;
-  newId: () => string;
-  now?: () => number;
-  /**
-   * Premium kuralları (kilitli sebepler, ücretsizde ayda 2 etkinlik). Verilmezse sınır yok
-   * (eski testler ve demo geçmişi için).
-   */
-  entitlements?: EntitlementService;
-}): KimGeliyoService {
-  const { store, newId, entitlements } = deps;
+function parseInvitee(raw: unknown): Invitee | null {
+  const p = parsePerson(raw);
+  if (!p || !isObj(raw)) return null;
+  const att = raw.attended;
+  return {
+    ...p,
+    rsvp: RSVPS.includes(raw.rsvp as string) ? (raw.rsvp as Rsvp) : 'pending',
+    excuse: typeof raw.excuse === 'string' && raw.excuse ? raw.excuse : null,
+    attended: att === true || att === false ? att : null,
+    respondedAt: raw.responded_at == null ? null : toTime(raw.responded_at) || null,
+  };
+}
+
+function parseComment(raw: unknown): EventComment | null {
+  if (!isObj(raw) || typeof raw.id !== 'string') return null;
+  const author = parsePerson(raw.author);
+  return {
+    id: raw.id,
+    author,
+    authorId: author?.id ?? '',
+    text: str(raw.text),
+    createdAt: iso(toTime(raw.created_at)),
+    reactions: parseReactions(raw.reactions),
+    canDelete: bool(raw.can_delete),
+  };
+}
+
+function parsePermissions(raw: unknown): EventPermissions {
+  const p = isObj(raw) ? raw : {};
+  return {
+    canRsvp: bool(p.can_rsvp),
+    canMarkAttendance: bool(p.can_mark_attendance),
+    canClose: bool(p.can_close),
+    canDelete: bool(p.can_delete),
+    canComment: bool(p.can_comment),
+    canSupport: bool(p.can_support),
+    canReactToComments: bool(p.can_react_to_comments),
+  };
+}
+
+/** Sunucunun Event nesnesi → uygulamadaki etkinlik; bozuksa null. */
+export function parseEvent(raw: unknown): KimGeliyoEvent | null {
+  if (!isObj(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  const owner = parsePerson(raw.owner);
+  const startsAt = toTime(raw.starts_at);
+  if (!owner || !startsAt) return null;
+  const invitees = Array.isArray(raw.invitees) ? raw.invitees.map(parseInvitee).filter((i): i is Invitee => !!i) : [];
+  const loc = isObj(raw.location) ? raw.location : null;
+  const counts = isObj(raw.counts) ? raw.counts : {};
+  const closed = raw.closed_at == null ? 0 : toTime(raw.closed_at);
+  return {
+    id: raw.id,
+    owner,
+    ownerId: owner.id,
+    myRole: raw.my_role === 'owner' ? 'owner' : 'invitee',
+    reason: str(raw.reason),
+    title: str(raw.title) || findReason(str(raw.reason))?.label || 'Etkinlik',
+    startsAt: iso(startsAt),
+    location: loc ? { name: str(loc.name), address: str(loc.address) } : null,
+    details: str(raw.details),
+    notes: str(raw.notes),
+    createdAt: iso(toTime(raw.created_at) || startsAt),
+    closedAt: closed ? iso(closed) : null,
+    needsClosing: bool(raw.needs_closing),
+    inviteCardId: typeof raw.invite_card_id === 'string' && raw.invite_card_id ? raw.invite_card_id : null,
+    helperOrganizerId: typeof raw.helper_organizer_id === 'string' ? raw.helper_organizer_id : null,
+    inviteCode: typeof raw.invite_code === 'string' ? raw.invite_code : null,
+    invitees,
+    inviteeIds: invitees.map((i) => i.id),
+    attendees: Object.fromEntries(
+      invitees.map((i) => [i.id, i.excuse ? { rsvp: i.rsvp, excuse: i.excuse, attended: i.attended } : { rsvp: i.rsvp, attended: i.attended }]),
+    ),
+    counts: {
+      going: num(counts.going),
+      notGoing: num(counts.not_going),
+      pending: num(counts.pending),
+    },
+    reactions: parseReactions(raw.reactions),
+    comments: Array.isArray(raw.comments) ? raw.comments.map(parseComment).filter((c): c is EventComment => !!c) : [],
+    permissions: parsePermissions(raw.permissions),
+  };
+}
+
+// ——— Servis ———
+
+export type EventScope = 'all' | 'upcoming' | 'past';
+
+export interface KimGeliyoService {
+  /** Benim etkinliklerim (sahibi olduklarım + davet edildiklerim), yakın olan önce. */
+  listEvents(scope?: EventScope): Promise<KimGeliyoEvent[]>;
+  /** Tek etkinlik; yoksa ya da göremiyorsam ApiError('event_not_found'). */
+  getEvent(id: string): Promise<KimGeliyoEvent>;
+  /** Yeni etkinlik; yalnızca takip ettiğim kişiler davet edilebilir. Her davetliye bildirim gider. */
+  createEvent(input: NewEventInput): Promise<KimGeliyoEvent>;
+  /** Yalnızca sahip. Kapanmamışsa davetlilere "iptal" bildirimi gider. */
+  deleteEvent(id: string): Promise<void>;
+  /** Davetli kendi yanıtını verir: Katılıyorum / Katılamıyorum (+ isteğe bağlı mazeret). */
+  setRsvp(id: string, rsvp: 'going' | 'notGoing', excuse?: string | null): Promise<KimGeliyoEvent>;
+  /** Saat geldikten sonra sahip: "katılıyorum" diyen kişi geldi mi? (null = işareti kaldır) */
+  setAttendance(id: string, userId: string, attended: boolean | null): Promise<KimGeliyoEvent>;
+  /** Yoklamayı bitirir; işaretsiz "katılıyorum"lar geldi sayılır. */
+  closeEvent(id: string): Promise<KimGeliyoEvent>;
+  addComment(id: string, text: string): Promise<KimGeliyoEvent>;
+  deleteComment(id: string, commentId: string): Promise<KimGeliyoEvent>;
+  /** Tepki aç/kapa: commentId yoksa etkinliğe, varsa yoruma. */
+  toggleReaction(id: string, kind: ReactionKind, commentId?: string): Promise<KimGeliyoEvent>;
+}
+
+export function createKimGeliyoService(deps: ApiClientDeps & { now?: () => number }): KimGeliyoService {
+  const api = createApiClient(deps);
   const now = deps.now ?? Date.now;
+  const enc = encodeURIComponent;
 
-  async function readEvents(userId: string) {
-    return parseList<KimGeliyoEvent>(await store.getItem(eventsKey(userId))).map((e) => ({
-      ...e,
-      attendees: e.attendees ?? {},
-      closedAt: e.closedAt ?? null,
-      comments: (e.comments ?? []).map((c) => ({ ...c, reactions: c.reactions ?? [] })),
-      reactions: e.reactions ?? [],
-      inviteCardId: e.inviteCardId ?? null,
-      helperOrganizerId: e.helperOrganizerId ?? null,
-      inviteCode: e.inviteCode ?? null,
-    }));
-  }
-
-  async function updateEvent(userId: string, eventId: string, fn: (e: KimGeliyoEvent) => KimGeliyoEvent) {
-    const events = await readEvents(userId);
-    const i = events.findIndex((e) => e.id === eventId);
-    if (i < 0) throw new EventNotFoundError();
-    events[i] = fn(events[i]);
-    await store.setItem(eventsKey(userId), JSON.stringify(events));
-    return events[i];
-  }
-
-  function attendee(e: KimGeliyoEvent, friendId: string): Attendee {
-    if (!e.inviteeIds.includes(friendId)) throw new Error('Bu kişi davetli değil.');
-    return e.attendees[friendId] ?? { rsvp: 'pending', attended: null };
+  function eventOf(res: unknown): KimGeliyoEvent {
+    const e = parseEvent(isObj(res) ? res.event : null);
+    if (!e) throw new ApiError('server_unavailable');
+    return e;
   }
 
   return {
-    async listFriends(userId, username) {
-      const raw = await store.getItem(friendsKey(userId));
-      // Doğum tarihi sonradan eklendi: eski kayıtlı demo arkadaşlara örnek tarihi tamamla.
-      if (raw !== null) return parseList<Friend>(raw).map(withDemoBirthDate);
-      const seed = username === DEMO_ACCOUNT_USERNAME ? [...DEMO_FRIENDS] : [];
-      await store.setItem(friendsKey(userId), JSON.stringify(seed));
-      return seed;
+    async listEvents(scope = 'all') {
+      const res = await api.request<{ events?: unknown }>('GET', `/events?scope=${scope}`);
+      const list = Array.isArray(res?.events) ? res.events.map(parseEvent).filter((e): e is KimGeliyoEvent => !!e) : [];
+      return list.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
     },
 
-    async listEvents(userId) {
-      return (await readEvents(userId)).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+    async getEvent(id) {
+      return eventOf(await api.request('GET', `/events/${enc(id)}`));
     },
 
-    async getEvent(userId, id) {
-      return (await readEvents(userId)).find((e) => e.id === id) ?? null;
-    },
-
-    async createEvent(userId, input) {
+    async createEvent(input) {
       const err = validateEvent(input, now());
       if (err) throw new EventValidationError(err);
-      const reason = findReason(input.reason)!;
-      // Kilitli sebep ve aylık hak kontrolü (Premium kuralları).
-      if (entitlements) await entitlements.assertCanCreate(userId, reason.key);
-      const premium = entitlements ? (await entitlements.getStatus(userId)).isPremium : false;
-      const inviteCardId = premium && isCardForReason(input.inviteCardId, reason.key) ? input.inviteCardId! : null;
-      const inviteeIds = [...new Set(input.inviteeIds)];
-      const event: KimGeliyoEvent = {
-        id: newId(),
-        ownerId: userId,
-        reason: reason.key,
-        title: input.title.trim() || reason.label,
-        startsAt: new Date(input.startsAt).toISOString(),
-        inviteeIds,
-        location:
-          input.location && (input.location.name.trim() || input.location.address.trim())
-            ? { name: input.location.name.trim(), address: input.location.address.trim() }
-            : null,
-        details: input.details.trim(),
-        notes: input.notes.trim(),
-        createdAt: new Date(now()).toISOString(),
-        attendees: Object.fromEntries(inviteeIds.map((id) => [id, { rsvp: 'pending', attended: null } as Attendee])),
-        closedAt: null,
-        comments: [],
-        reactions: [],
-        inviteCardId,
-        helperOrganizerId: null,
-        inviteCode: null,
-      };
-      const events = await readEvents(userId);
-      events.push(event);
-      await store.setItem(eventsKey(userId), JSON.stringify(events));
-      // Aylık sayaca yaz: silmek hakkı geri vermez.
-      if (entitlements) await entitlements.recordCreation(userId, event.createdAt);
-      // Eklenen her kişiye davet bildirimi (arka uç bağlanınca gönderilecek).
-      const queue = parseList<InviteNotification>(await store.getItem(notificationsKey(userId)));
-      for (const id of inviteeIds) {
-        queue.push({
-          id: newId(),
-          eventId: event.id,
-          toFriendId: id,
-          text: `"${event.title}" etkinliğine davet edildin. Geliyor musun?`,
-          createdAt: event.createdAt,
-          status: 'queued',
-        });
-      }
-      await store.setItem(notificationsKey(userId), JSON.stringify(queue));
-      return event;
+      const loc = input.location;
+      return eventOf(
+        await api.request('POST', '/events', {
+          reason: input.reason,
+          title: input.title.trim(),
+          starts_at: Date.parse(input.startsAt),
+          invitee_ids: [...new Set(input.inviteeIds)],
+          location: loc && (loc.name.trim() || loc.address.trim()) ? { name: loc.name.trim(), address: loc.address.trim() } : null,
+          details: input.details.trim(),
+          notes: input.notes.trim(),
+          invite_card_id: input.inviteCardId || null,
+        }),
+      );
     },
 
-    async setRsvp(userId, eventId, friendId, rsvp, excuse) {
-      return updateEvent(userId, eventId, (e) => {
-        if (e.closedAt) throw new EventClosedError();
-        const a = attendee(e, friendId);
-        const next: Attendee = { ...a, rsvp, attended: rsvp === 'going' ? a.attended : null };
-        if (rsvp === 'notGoing' && excuse?.trim()) next.excuse = excuse.trim();
-        else delete next.excuse;
-        return { ...e, attendees: { ...e.attendees, [friendId]: next } };
-      });
+    async deleteEvent(id) {
+      await api.request('DELETE', `/events/${enc(id)}`);
     },
 
-    async setAttendance(userId, eventId, friendId, attended) {
-      return updateEvent(userId, eventId, (e) => {
-        if (e.closedAt) throw new EventClosedError();
-        if (Date.parse(e.startsAt) > now()) throw new Error('Etkinlik saati gelmeden yoklama alınamaz.');
-        const a = attendee(e, friendId);
-        if (a.rsvp !== 'going') throw new Error('Yalnızca "katılıyorum" diyenler için yoklama alınır.');
-        return { ...e, attendees: { ...e.attendees, [friendId]: { ...a, attended } } };
-      });
+    async setRsvp(id, rsvp, excuse) {
+      const text = rsvp === 'notGoing' ? (excuse ?? '').trim() : '';
+      return eventOf(await api.request('POST', `/events/${enc(id)}/rsvp`, { rsvp, excuse: text || null }));
     },
 
-    async closeEvent(userId, eventId) {
-      return updateEvent(userId, eventId, (e) => {
-        if (e.closedAt) throw new EventClosedError();
-        if (Date.parse(e.startsAt) > now()) throw new Error('Etkinlik saati gelmeden kapatılamaz.');
-        const attendees = Object.fromEntries(
-          Object.entries(e.attendees).map(([id, a]) => [id, a.rsvp === 'going' && a.attended === null ? { ...a, attended: true } : a]),
-        );
-        return { ...e, attendees, closedAt: new Date(now()).toISOString() };
-      });
+    async setAttendance(id, userId, attended) {
+      return eventOf(await api.request('POST', `/events/${enc(id)}/attendance`, { user_id: userId, attended }));
     },
 
-    async addComment(userId, eventId, authorId, text) {
+    async closeEvent(id) {
+      return eventOf(await api.request('POST', `/events/${enc(id)}/close`));
+    },
+
+    async addComment(id, text) {
       const body = text.trim();
-      if (!body) throw new Error('Yorum boş olamaz.');
-      if (body.length > MAX_COMMENT) throw new Error(`Yorum en fazla ${MAX_COMMENT} karakter olabilir.`);
-      return updateEvent(userId, eventId, (e) => {
-        if (!e.closedAt) throw new Error('Yorumlar etkinlik kapandıktan sonra açılır.');
-        if (!isParticipant(e, authorId)) throw new NotParticipantError();
-        const c: EventComment = { id: newId(), authorId, text: body, createdAt: new Date(now()).toISOString(), reactions: [] };
-        return { ...e, comments: [...e.comments, c] };
-      });
+      if (!body) throw new ApiError('empty_comment');
+      if (body.length > MAX_COMMENT) throw new ApiError('comment_too_long');
+      return eventOf(await api.request('POST', `/events/${enc(id)}/comments`, { text: body }));
     },
 
-    async deleteComment(userId, eventId, commentId, actorId) {
-      return updateEvent(userId, eventId, (e) => {
-        const c = e.comments.find((x) => x.id === commentId);
-        if (!c) throw new Error('Yorum bulunamadı.');
-        if (c.authorId !== actorId && e.ownerId !== actorId) throw new Error('Bu yorumu yalnızca yazan ya da organizatör silebilir.');
-        return { ...e, comments: e.comments.filter((x) => x.id !== commentId) };
-      });
+    async deleteComment(id, commentId) {
+      return eventOf(await api.request('DELETE', `/events/${enc(id)}/comments/${enc(commentId)}`));
     },
 
-    async toggleReaction(userId, eventId, actorId, kind, commentId) {
-      if (!(REACTION_KINDS as readonly string[]).includes(kind)) throw new Error('Bilinmeyen tepki.');
-      return updateEvent(userId, eventId, (e) => {
-        const at = new Date(now()).toISOString();
-        if (!commentId) {
-          if (!canSupport(e, actorId)) throw new NotParticipantError();
-          return { ...e, reactions: toggle(e.reactions, kind, actorId, at) };
-        }
-        if (!e.closedAt) throw new Error('Yorumlar etkinlik kapandıktan sonra açılır.');
-        if (!isParticipant(e, actorId)) throw new NotParticipantError();
-        if (!e.comments.some((c) => c.id === commentId)) throw new Error('Yorum bulunamadı.');
-        return {
-          ...e,
-          comments: e.comments.map((c) => (c.id === commentId ? { ...c, reactions: toggle(c.reactions, kind, actorId, at) } : c)),
-        };
-      });
-    },
-
-    async listNotifications(userId) {
-      return parseList<InviteNotification>(await store.getItem(notificationsKey(userId)));
-    },
-
-    async deleteEvent(userId, id) {
-      const events = (await readEvents(userId)).filter((e) => e.id !== id);
-      await store.setItem(eventsKey(userId), JSON.stringify(events));
-      const queue = parseList<InviteNotification>(await store.getItem(notificationsKey(userId))).filter((n) => n.eventId !== id);
-      await store.setItem(notificationsKey(userId), JSON.stringify(queue));
+    async toggleReaction(id, kind, commentId) {
+      if (!(REACTION_KINDS as readonly string[]).includes(kind)) throw new ApiError('invalid_reaction');
+      return eventOf(await api.request('POST', `/events/${enc(id)}/reactions`, { kind, comment_id: commentId ?? null }));
     },
   };
 }

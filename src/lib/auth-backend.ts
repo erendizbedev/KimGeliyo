@@ -1,19 +1,17 @@
-import { CryptoDigestAlgorithm, digestStringAsync, getRandomBytes, randomUUID } from 'expo-crypto';
-import { Directory, File, Paths } from 'expo-file-system';
+import { Directory, Paths } from 'expo-file-system';
 import Storage from 'expo-sqlite/kv-store';
 
 import { API_BASE_URL, API_TIMEOUT_MS } from '@/lib/api-config';
 import type { AuthService } from '@/lib/auth-service';
-import { createLocalAuthService, type KeyValueStore } from '@/lib/local-auth-service';
-import { bytesToHex } from '@/lib/password';
 import { createRemoteAuthService } from '@/lib/remote-auth-service';
+import { clearStaleData, TOKEN_KEY, type KeyValueStore } from '@/lib/session-store';
 
 /**
- * Uygulamanın kullandığı kimlik doğrulama: Kim Geliyo? sunucusu (api.kimgeliyo.com).
- * Telefondaki eski yerel hesaplar yalnızca ilk girişte sunucuya taşınmak için okunur.
+ * Uygulamanın kullandığı hesap servisi: Kim Geliyo? sunucusu (api.kimgeliyo.com).
+ * Telefonda yalnızca oturum anahtarı durur (session-store.ts).
  * Not: Modül yüklenirken tarayıcı/cihaz globallerine dokunulmaz (derlemede Node'da da yüklenir).
  */
-const store: KeyValueStore = {
+export const deviceStore: KeyValueStore = {
   getItem: (k) => Storage.getItemAsync(k),
   setItem: (k, v) => Storage.setItemAsync(k, v),
   removeItem: async (k) => {
@@ -21,34 +19,43 @@ const store: KeyValueStore = {
   },
 };
 
-async function persistAvatar(userId: string, sourceUri: string) {
-  const dir = new Directory(Paths.document, 'avatars', userId);
-  dir.create({ intermediates: true, idempotent: true });
-  const target = new File(dir, `avatar-${Date.now()}.jpg`);
-  await new File(sourceUri).copy(target);
-  return target.uri;
-}
-
-async function removeAvatar(uri: string) {
-  const file = new File(uri);
-  if (file.exists) file.delete();
-}
-
-const legacy = createLocalAuthService({
-  store,
-  sha256: (data) => digestStringAsync(CryptoDigestAlgorithm.SHA256, data),
-  newId: () => randomUUID(),
-  newSalt: () => bytesToHex(getRandomBytes(16)),
-  persistAvatar,
-  removeAvatar,
-});
+/** Oturum anahtarı (sunucuya giden her istekte). */
+export const getToken = () => deviceStore.getItem(TOKEN_KEY);
 
 export const authService: AuthService = createRemoteAuthService({
   baseUrl: API_BASE_URL,
   timeoutMs: API_TIMEOUT_MS,
-  store,
+  store: deviceStore,
   fetch: (input, init) => fetch(input, init),
-  legacy,
-  persistAvatar,
-  removeAvatar,
 });
+
+/** Eski sürümlerin telefona kopyaladığı profil fotoğrafları ve web'deki profil önbelleği. */
+async function removeOldFiles() {
+  try {
+    const dir = new Directory(Paths.document, 'avatars');
+    if (dir.exists) dir.delete();
+  } catch {
+    // Web'de ya da izin yoksa geç.
+  }
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const keys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('kimgeliyo.') && k !== TOKEN_KEY) keys.push(k);
+      }
+      keys.forEach((k) => localStorage.removeItem(k));
+    }
+  } catch {
+    // localStorage yoksa geç.
+  }
+}
+
+/**
+ * Güncellemeden sonra eski yerel veriyi (hesaplar, etkinlikler, demo arkadaşlar, Premium sayacı,
+ * profil önbelleği, ses tercihi, fotoğraf kopyaları) siler; yalnızca oturum anahtarı kalır.
+ * Açılışta bir kez çağrılır.
+ */
+export function cleanupLegacyData(): Promise<number> {
+  return clearStaleData({ store: deviceStore, allKeys: () => Storage.getAllKeysAsync(), removeFiles: removeOldFiles });
+}

@@ -1,6 +1,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
+import { AuthError } from '@/lib/auth-service';
 
 /** Galeriden kare bir fotoğraf seçtirir. İptal edilirse null döner. */
 export async function pickAvatar(): Promise<ImagePicker.ImagePickerAsset | null> {
@@ -14,27 +15,35 @@ export async function pickAvatar(): Promise<ImagePicker.ImagePickerAsset | null>
   return result.assets[0] ?? null;
 }
 
-/** Profil fotoğrafının kenar uzunluğu (px). Ekranda en fazla ~100 dp gösteriliyor. */
-const AVATAR_SIZE = 512;
+/** Sunucuya gönderilen profil fotoğrafının en uzun kenarı (px, api/API.md 6.1). */
+export const AVATAR_SIZE = 256;
+/** Sunucunun kabul ettiği en büyük JPEG (bayt). */
+export const AVATAR_MAX_BYTES = 153_600;
 
-/**
- * Fotoğrafı 512 px JPEG'e küçültür: gösterim hızlanır, cihazda az yer kaplar.
- * Küçültme başarısız olursa orijinal dosya kullanılır.
- */
-async function shrinkAvatar(asset: ImagePicker.ImagePickerAsset): Promise<{ uri: string; mimeType: string; ext: string }> {
-  try {
-    const context = ImageManipulator.manipulate(asset.uri);
-    if (!asset.width || asset.width > AVATAR_SIZE) context.resize({ width: AVATAR_SIZE, height: null });
-    const image = await context.renderAsync();
-    const result = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
-    return { uri: result.uri, mimeType: 'image/jpeg', ext: 'jpg' };
-  } catch {
-    const ext = (asset.mimeType?.split('/')[1] ?? asset.uri.split('.').pop() ?? 'jpg').toLowerCase();
-    return { uri: asset.uri, mimeType: asset.mimeType ?? `image/${ext}`, ext };
-  }
+/** base64 metnin çözülmüş bayt sayısı. */
+export function base64Bytes(b64: string): number {
+  const clean = b64.replace(/\s/g, '');
+  const pad = clean.endsWith('==') ? 2 : clean.endsWith('=') ? 1 : 0;
+  return Math.floor((clean.length * 3) / 4) - pad;
 }
 
-/** Seçilen fotoğrafı 512 px JPEG'e küçültür ve geçici dosya adresini döner. */
-export async function prepareAvatar(asset: ImagePicker.ImagePickerAsset): Promise<string> {
-  return (await shrinkAvatar(asset)).uri;
+/**
+ * Seçilen fotoğrafı en çok 256 px JPEG'e küçültür ve base64 döner (PUT /me/avatar için).
+ * Fotoğraf telefonda saklanmaz; geçici dosya sistemin önbelleğinde kalır.
+ */
+export async function prepareAvatar(asset: Pick<ImagePicker.ImagePickerAsset, 'uri' | 'width' | 'height'>): Promise<string> {
+  try {
+    for (const compress of [0.8, 0.6, 0.4]) {
+      const context = ImageManipulator.manipulate(asset.uri);
+      const wide = (asset.width ?? 0) >= (asset.height ?? 0);
+      if (wide) context.resize({ width: AVATAR_SIZE, height: null });
+      else context.resize({ width: null, height: AVATAR_SIZE });
+      const image = await context.renderAsync();
+      const result = await image.saveAsync({ format: SaveFormat.JPEG, compress, base64: true });
+      if (result.base64 && base64Bytes(result.base64) <= AVATAR_MAX_BYTES) return result.base64;
+    }
+  } catch {
+    // Aşağıda kullanıcıya anlaşılır hata verilir.
+  }
+  throw new AuthError('invalid_image');
 }

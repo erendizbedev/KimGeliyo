@@ -1,36 +1,75 @@
-import Storage from 'expo-sqlite/kv-store';
+/**
+ * "Uygulama sesleri" ayarı (varsayılan açık). Kim Geliyo? sunucusunda durur (GET/PATCH
+ * /me/settings, `app_sounds`); telefonda saklanmaz. Marka sesleri ve sistem bildirimleri
+ * bundan etkilenmez. Oturum açılınca kaynak bağlanır (sesTercihKaynaginiAyarla), kapanınca sökülür.
+ */
 
-/** "Uygulama sesleri" ayarı (varsayılan açık). Cihazda kv-store'da durur; marka sesleri ve sistem bildirimleri bundan etkilenmez. */
-export const SES_TERCIH_ANAHTARI = 'ayar:uygulama-sesleri';
+/** Ayarın okunduğu/yazıldığı yer (uygulamada sunucu, testlerde sahte). */
+export type SesTercihKaynagi = {
+  oku(): Promise<boolean>;
+  /** Yazar ve sunucunun kaydettiği değeri döner. */
+  yaz(acik: boolean): Promise<boolean>;
+};
 
 let acik = true;
+let kaynak: SesTercihKaynagi | null = null;
 let yuklendi: Promise<void> | null = null;
 const dinleyiciler = new Set<(acik: boolean) => void>();
+
+function bildir() {
+  dinleyiciler.forEach((f) => f(acik));
+}
 
 /** Anlık değer (eşzamanlı okunur; yüklenene kadar varsayılan açık). */
 export function uygulamaSesleriAcikMi(): boolean {
   return acik;
 }
 
-/** Kayıtlı tercihi bir kez yükler; hata olursa varsayılan (açık) kalır. */
+/** Oturum açılınca sunucu bağlanır; null = oturum kapandı (varsayılana döner). */
+export function sesTercihKaynaginiAyarla(yeni: SesTercihKaynagi | null): void {
+  kaynak = yeni;
+  yuklendi = null;
+  if (!yeni) {
+    acik = true;
+    bildir();
+  }
+}
+
+/** Tercihi sunucudan bir kez yükler; hata olursa varsayılan (açık) kalır, sonraki çağrıda tekrar denenir. */
 export function sesTercihiniYukle(): Promise<void> {
-  yuklendi ??= Storage.getItemAsync(SES_TERCIH_ANAHTARI)
+  const k = kaynak;
+  if (!k) return Promise.resolve();
+  yuklendi ??= k
+    .oku()
     .then((v) => {
-      if (v === '0') acik = false;
-      else if (v === '1') acik = true;
-      dinleyiciler.forEach((f) => f(acik));
+      if (kaynak !== k) return;
+      acik = v;
+      bildir();
     })
-    .catch(() => {});
+    .catch(() => {
+      yuklendi = null;
+    });
   return yuklendi;
 }
 
-export async function uygulamaSesleriniAyarla(deger: boolean): Promise<void> {
+/**
+ * Ayarı değiştirir: ekranda hemen değişir, sunucuya yazılamazsa eski değere döner.
+ * Kaydedildiyse true.
+ */
+export async function uygulamaSesleriniAyarla(deger: boolean): Promise<boolean> {
+  const onceki = acik;
   acik = deger;
-  dinleyiciler.forEach((f) => f(acik));
+  bildir();
+  const k = kaynak;
+  if (!k) return true;
   try {
-    await Storage.setItemAsync(SES_TERCIH_ANAHTARI, deger ? '1' : '0');
+    acik = await k.yaz(deger);
+    bildir();
+    return true;
   } catch {
-    // Kaydedilemezse bu oturumda geçerli kalır.
+    acik = onceki;
+    bildir();
+    return false;
   }
 }
 
@@ -44,6 +83,7 @@ export function sesTercihineAboneOl(f: (acik: boolean) => void): () => void {
 /** Yalnızca testler için. */
 export function sesTercihiniSifirla(): void {
   acik = true;
+  kaynak = null;
   yuklendi = null;
   dinleyiciler.clear();
 }

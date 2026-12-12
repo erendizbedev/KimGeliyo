@@ -8,7 +8,11 @@ Katılanların profilinde geri sayım görünür, buluşmadan önce hatırlatma 
 ## Teknoloji
 - Expo SDK 58, React Native 0.88, React 19.3, TypeScript, Expo Router (`src/app/`)
 - Hesaplar sunucuda: `src/lib/remote-auth-service.ts` → https://api.kimgeliyo.com (Cloudflare Worker, kod varsayılan dal `claude/project-thread-4kjcoc` içindeki `api/`, D1 kimgeliyo-db). Adres `src/lib/api-config.ts`.
-- Eski yerel hesaplar (`local-auth-service.ts`) yalnızca ilk girişte sunucuya taşınır; deneme hesabı fambo/admin123 taşınmaz.
+- Kişi arama, takip istekleri, bildirimler, profil gizliliği: `src/lib/people-service.ts` (sunucu), durum `follow-context.tsx`. Kişi yalnızca kullanıcı adıyla aranır; takip bir istektir (kabul/ret); uygulamada kişisel mesaj yok.
+- Her şey sunucuda: etkinlikler, davetler, yanıtlar, yorumlar (`kimgeliyo-service.ts`), Premium/aylık hak, sosyal puan, rozetler, ayarlar (`account-service.ts`), profil fotoğrafı (`PUT /me/avatar`). Ortak istek katmanı `api-client.ts`. Sunucu sözleşmesi: api deposundaki `API.md`.
+- Telefonda yalnızca oturum jetonu durur (`session-store.ts`); açılışta diğer eski yerel kayıtlar silinir. Demo veri, yerel hesap, profil önbelleği yok.
+- Premium durumu `GET /me/entitlement` ile sunucudan gelir (fambo, fatih test hesapları sunucuda sınırsız Premium).
+- Bildirimler yalnızca uygulama içi (zil + Bildirimler); açılışta, öne gelince ve ekran odağında yenilenir, arka planda yoklama yok.
 - Supabase yok. `android/` depoda yok; `expo prebuild` ile üretilir.
 
 ## Klasörler

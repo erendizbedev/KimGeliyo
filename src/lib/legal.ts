@@ -38,7 +38,7 @@ export type LegalSection = {
 /** Sayfanın başındaki "Kısaca" kutusu. */
 export const LEGAL_SUMMARY: string[] = [
   'Kim Geliyo buluşmayı kurmana yardım eder; buluşmanın kendisi sana ve arkadaşlarına aittir.',
-  'Bilgilerin şimdilik yalnızca telefonunda durur, bize gönderilmez.',
+  'Bilgilerin Kim Geliyo? sunucularında saklanır; telefonunda yalnızca oturumunu açık tutan anahtar durur.',
   'Davet ettiğin ve katıldığın kişilerle aranızdaki her şeyden siz sorumlusunuz.',
   'Haklarını KVKK verir; bize her zaman yazabilirsin.',
 ];
@@ -103,7 +103,8 @@ export const LEGAL_SECTIONS: LegalSection[] = [
       },
       'Amaç: hesabını açmak, buluşma kurmanı ve davet etmeni sağlamak, hatırlatma göstermek, sosyal puanı hesaplamak ve uygulamanın güvenliğini korumak.',
       'Hukuki sebep: KVKK madde 5/2 (c) sözleşmenin kurulması ve ifası, (f) meşru menfaat; isteğe bağlı bilgiler için senin tercihin.',
-      'Toplama yöntemi ve saklama: bilgileri uygulamaya sen girersin. Şimdilik yalnızca telefonunda saklanır, bir sunucuya gönderilmez ve kimseye aktarılmaz. Uygulamayı sildiğinde telefonundan silinir.',
+      'Toplama yöntemi ve saklama: bilgileri uygulamaya sen girersin. Bilgilerin Kim Geliyo? sunucularında saklanır; telefonunda yalnızca oturumunu açık tutan anahtar durur. Bu yüzden telefon değiştirdiğinde ya da uygulamayı yeniden kurduğunda giriş yaparak kaldığın yerden devam edersin.',
+      'Sunucu hizmet sağlayıcısı, saklama süreleri ve yurt dışına aktarım bilgileri, metin hukukçu kontrolünden geçerken buraya eklenecek.',
       'KVKK madde 11 uyarınca şu haklara sahipsin:',
       {
         list: [
@@ -129,12 +130,12 @@ export const LEGAL_SECTIONS: LegalSection[] = [
       {
         list: [
           'Profilini gizli yapabilirsin. Gizli profilde puanın, rozetlerin, hakkında yazın ve burcun görünmez.',
-          'Fotoğraflarına yalnızca profil fotoğrafı seçtiğinde, senin onayınla erişilir.',
-          'Bildirimler buluşma hatırlatmaları içindir ve telefonunda oluşturulur.',
+          'Fotoğraflarına yalnızca profil fotoğrafı seçtiğinde, senin onayınla erişilir. Seçtiğin fotoğraf küçültülüp sunucuya yüklenir ve profilinde görünür; istediğin zaman kaldırabilirsin.',
+          'Takip istekleri, davetler, yanıtlar ve yorum bildirimleri uygulamanın içinde (zil) görünür; telefonuna anlık bildirim (push) gönderilmez. Buluşma hatırlatmaları telefonunda oluşturulur.',
           'Bir daveti WhatsApp ya da başka bir uygulamayla paylaştığında, metin senin isteğinle o uygulamaya geçer ve onun kurallarına tabidir.',
         ],
       },
-      'İleride davetlerin arkadaşlarının telefonlarına ulaşması için bir sunucu kullanılacak. O zaman hangi bilginin nerede ve ne kadar süre tutulacağı bu metinde açıkça yazılacak ve uygulamada duyurulacak.',
+      'Davetlerin arkadaşlarına ulaşsın diye buluşmaların, takip ilişkilerin ve bildirimlerin Kim Geliyo? sunucusunda tutulur. Bir buluşmayı yalnızca onu kuran ve davet edilenler görür. Davet edebileceğin kişiler, takip isteğini kabul etmiş olanlardır.',
     ],
   },
   {
@@ -146,7 +147,7 @@ export const LEGAL_SECTIONS: LegalSection[] = [
       'Kim Geliyo\'yu kullanarak bu koşulları kabul etmiş olursun.',
       {
         list: [
-          'Hesabının ve şifrenin güvenliğinden sen sorumlusun. Hesabın şimdilik yalnızca telefonunda durduğu için uygulamayı silmek ya da telefon değiştirmek bilgilerinin kaybolmasına yol açabilir.',
+          'Hesabının ve şifrenin güvenliğinden sen sorumlusun. Bilgilerin sunucuda durur; uygulamayı silmek ya da telefon değiştirmek hesabını silmez.',
           'Ücretsiz planda her ay en fazla 2 buluşma kurabilirsin. Başkalarının buluşmalarına katılmak her zaman ücretsizdir.',
           'Bazı buluşma sebepleri ve özel davet kartları Kim Geliyo Premium\'a özeldir.',
           'Premium şu an açık değildir, ödeme alınmaz. Açıldığında fiyat, yenileme ve iptal koşulları burada ve Premium sayfasında yazılacaktır.',

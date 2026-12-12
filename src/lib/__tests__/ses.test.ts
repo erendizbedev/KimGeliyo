@@ -115,13 +115,43 @@ describe('sesCal', () => {
     expect(mockPlayer.play).toHaveBeenCalledTimes(1);
   });
 
-  it('tercih kalıcı: kapalı kaydedilmişse yüklenince kapalı, varsayılan açık', async () => {
+  it('tercih sunucuda: oturum açılınca okunur; oturum yoksa ve kapanınca varsayılan açık', async () => {
     expect(tercih.uygulamaSesleriAcikMi()).toBe(true);
-    mockStore.set(tercih.SES_TERCIH_ANAHTARI, '0');
+    const yazilan: boolean[] = [];
+    tercih.sesTercihKaynaginiAyarla({ oku: async () => false, yaz: async (v) => (yazilan.push(v), v) });
     await tercih.sesTercihiniYukle();
     expect(tercih.uygulamaSesleriAcikMi()).toBe(false);
-    await tercih.uygulamaSesleriniAyarla(true);
-    expect(mockStore.get(tercih.SES_TERCIH_ANAHTARI)).toBe('1');
+    expect(await tercih.uygulamaSesleriniAyarla(true)).toBe(true);
+    expect(yazilan).toEqual([true]);
+    expect(tercih.uygulamaSesleriAcikMi()).toBe(true);
+    tercih.sesTercihKaynaginiAyarla({ oku: async () => false, yaz: async (v) => v });
+    await tercih.sesTercihiniYukle();
+    tercih.sesTercihKaynaginiAyarla(null);
+    expect(tercih.uygulamaSesleriAcikMi()).toBe(true);
+    expect(mockStore.size).toBe(0);
+  });
+
+  it('sunucuya yazılamazsa eski değere döner; okunamazsa açık kalır ve tekrar denenir', async () => {
+    const gorulen: boolean[] = [];
+    tercih.sesTercihineAboneOl((v) => gorulen.push(v));
+    let okuma = 0;
+    tercih.sesTercihKaynaginiAyarla({
+      oku: async () => {
+        okuma++;
+        throw new Error('internet yok');
+      },
+      yaz: async () => {
+        throw new Error('internet yok');
+      },
+    });
+    await tercih.sesTercihiniYukle();
+    await tercih.sesTercihiniYukle();
+    expect(okuma).toBe(2);
+    expect(tercih.uygulamaSesleriAcikMi()).toBe(true);
+    expect(await tercih.uygulamaSesleriniAyarla(false)).toBe(false);
+    expect(tercih.uygulamaSesleriAcikMi()).toBe(true);
+    // Önce hemen kapandı, sonra eski değere döndü.
+    expect(gorulen).toEqual([false, true]);
   });
 
   it('hiçbir hata dışarı sızmaz', () => {

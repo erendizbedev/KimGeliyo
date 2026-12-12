@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -9,6 +9,7 @@ import { BirthDateField } from '@/components/burc/birth-date-picker';
 import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader } from '@/components/drawer/brand-ui';
 import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
+import { LoadError } from '@/components/kimgeliyo/load-error';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { ProfilIkon } from '@/components/profil/profil-ikon';
 
@@ -18,7 +19,7 @@ import { useNow } from '@/hooks/use-now';
 import { HISTORY_LABELS, personHistory, type HistoryStatus } from '@/lib/activity';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
-import { BADGES, hasBadge, personStats } from '@/lib/badges';
+import { BADGES, type PersonStats } from '@/lib/badges';
 import { formatEventDate } from '@/lib/date-utils';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
@@ -44,11 +45,31 @@ const STATUS_COLOR: Record<HistoryStatus, string> = {
   unmarked: Brand.textMuted,
 };
 
-/** Profil: vitrin (kimlik kartı, sosyal puan, rozetler, son etkinlikler). Ayarlar ⚙ ile ayrı sayfada. */
+const EMPTY_STATS: PersonStats = {
+  score: 0,
+  invited: 0,
+  organized: 0,
+  kept: 0,
+  broke: 0,
+  declinedWithExcuse: 0,
+  declinedNoExcuse: 0,
+  organizers: 0,
+  keepRate: 0,
+};
+
+/**
+ * Profil: vitrin (kimlik kartı, sosyal puan, rozetler, son etkinlikler). Ayarlar ⚙ ile ayrı sayfada.
+ * Hepsi sunucudan: profil ve fotoğraf (/auth/me, /me/avatar), puan ve rozetler (/me/stats).
+ */
 export default function ProfileScreen() {
-  const { session, profile, updateProfile, setAvatar } = useAuth();
+  const { session, profile, updateProfile, setAvatar, removeAvatar } = useAuth();
   const { myCounts, myPrivacy } = useFollow();
-  const { history, selfId: rawSelfId } = useKimGeliyo();
+  const { events, selfId: rawSelfId, myStats, myStatsError, refreshStats } = useKimGeliyo();
+  useFocusEffect(
+    useCallback(() => {
+      void refreshStats();
+    }, [refreshStats]),
+  );
   const selfId = rawSelfId ?? session?.userId ?? '';
   const now = useNow(60_000);
   const { duzenle } = useLocalSearchParams<{ duzenle?: string }>();
@@ -71,10 +92,26 @@ export default function ProfileScreen() {
       const asset = await pickAvatar();
       if (!asset) return;
       setPhotoLoading(true);
+      // 256 px JPEG'e küçültülüp sunucuya yüklenir; telefonda kopyası tutulmaz.
       await setAvatar(await prepareAvatar(asset));
       setInfo('Fotoğraf güncellendi.');
     } catch (e) {
       setError(errorToMessage(e, 'Fotoğraf kaydedilemedi.'));
+    } finally {
+      setPhotoLoading(false);
+    }
+  }
+
+  async function onRemovePhoto() {
+    if (!session || photoLoading) return;
+    setError('');
+    setInfo('');
+    setPhotoLoading(true);
+    try {
+      await removeAvatar();
+      setInfo('Fotoğraf kaldırıldı.');
+    } catch (e) {
+      setError(errorToMessage(e, 'Fotoğraf kaldırılamadı.'));
     } finally {
       setPhotoLoading(false);
     }
@@ -113,8 +150,9 @@ export default function ProfileScreen() {
   }
 
   const initial = (profile?.full_name ?? profile?.username ?? '?').charAt(0).toLocaleUpperCase('tr');
-  const stats = personStats(selfId, history, now);
-  const recent = personHistory(selfId, history, now).slice(0, 3);
+  const stats = myStats?.stats ?? EMPTY_STATS;
+  const earned = new Set((myStats?.badges ?? []).map((b) => b.key));
+  const recent = personHistory(selfId, events, now).slice(0, 3);
   const promised = stats.kept + stats.broke;
   const rate = Math.round(stats.keepRate * 100);
 
@@ -157,7 +195,14 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {editing ? (
           <>
-            <View style={{ alignItems: 'center' }}>{avatar}</View>
+            <View style={{ alignItems: 'center', gap: 6 }}>
+              {avatar}
+              {profile?.avatar_url ? (
+                <Pressable testID="profil-foto-kaldir" onPress={onRemovePhoto} disabled={photoLoading} hitSlop={8} accessibilityRole="button">
+                  <Text style={styles.link}>Fotoğrafı kaldır</Text>
+                </Pressable>
+              ) : null}
+            </View>
             <View style={styles.form}>
               <Field testID="profil-ad" label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} />
               <Field
@@ -225,12 +270,15 @@ export default function ProfileScreen() {
                 <View style={styles.counts} testID="takip-sayilari">
                   <Count n={myCounts.followers} label="takipçi" />
                   <Count n={myCounts.following} label="takip" />
-                  <Count n={stats.organized + stats.kept} label="etkinlik" />
+                  {myStats ? <Count n={stats.organized + stats.kept} label="etkinlik" /> : null}
                 </View>
               </View>
             </View>
 
+            {myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="profil-puan-hata" /> : null}
+
             {/* Sosyal puan: halka gelme oranını gösterir */}
+            {myStats ? (
             <Pressable
               onPress={() => router.push('/sosyal-puan')}
               accessibilityRole="button"
@@ -267,6 +315,7 @@ export default function ProfileScreen() {
                 </Text>
               </View>
             </Pressable>
+            ) : null}
 
             {/* Rozetler: Stil B kapı tabelası */}
             <Text style={styles.h3} accessibilityRole="header">
@@ -274,7 +323,7 @@ export default function ProfileScreen() {
             </Text>
             <View style={styles.badges}>
               {BADGES.map((b) => {
-                const on = hasBadge(b, stats);
+                const on = earned.has(b.key);
                 return (
                   <View key={b.key} style={styles.badge} accessibilityLabel={`${b.name}: ${on ? 'alındı' : 'henüz alınmadı'}`}>
                     <BadgeIcon badgeKey={b.key} earned={on} size={52} />

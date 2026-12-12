@@ -1,7 +1,7 @@
 import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 
 /**
- * Etkinlik saati gelince organizatöre giden yerel bildirim (sunucu yok, telefonda zamanlanır).
+ * Etkinlik saati gelince organizatöre giden hatırlatma: telefonun bildirim sistemine kurulur (push değil). Etkinlik verisi sunucuda; burada yalnızca zamanlanmış bildirim durur.
  * Arayüz ayrı tutuldu: testlerde sahte, uygulamada expo-notifications kullanılır.
  */
 export interface EventReminders {
@@ -9,6 +9,8 @@ export interface EventReminders {
   scheduleStart(ev: Pick<KimGeliyoEvent, 'id' | 'title' | 'startsAt'>): Promise<void>;
   /** Etkinliğin bildirimini kaldırır (silinince ya da kapanınca). */
   cancel(eventId: string): Promise<void>;
+  /** Uygulamanın kurduğu bütün etkinlik hatırlatmalarını kaldırır (çıkışta: eski hesabın başlıkları telefonda kalmasın). */
+  cancelAll(): Promise<void>;
 }
 
 export const reminderId = (eventId: string) => `etkinlik-basladi-${eventId}`;
@@ -51,6 +53,24 @@ export const REMINDER_KINDS = Object.keys(REMINDER_PROFILES) as ReminderKind[];
 /** Ön hatırlatmanın kimliği (başladı bildirimi için reminderId). */
 export const reminderIdFor = (kind: ReminderKind, eventId: string) => `${REMINDER_PROFILES[kind].idPrefix}${eventId}`;
 
+/** Bu bildirim kimliği uygulamanın kurduğu bir etkinlik hatırlatması mı? */
+export const isReminderId = (identifier: string) =>
+  REMINDER_KINDS.some((kind) => identifier.startsWith(REMINDER_PROFILES[kind].idPrefix));
+
+/** expo-notifications'ın cancelAll için kullanılan kısmı (testte sahte). */
+export type ScheduledNotificationsApi = {
+  getAllScheduledNotificationsAsync(): Promise<readonly { identifier: string }[]>;
+  cancelScheduledNotificationAsync(identifier: string): Promise<void>;
+};
+
+/** Zamanlanmış bildirimlerden yalnızca etkinlik hatırlatmalarını kaldırır; biri kalkmazsa diğerleri yine kalkar. */
+export async function cancelAllReminders(api: ScheduledNotificationsApi): Promise<void> {
+  const all = await api.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    all.filter((n) => isReminderId(n.identifier)).map((n) => api.cancelScheduledNotificationAsync(n.identifier).catch(() => {})),
+  );
+}
+
 /** Başlangıçtan önce gelen hatırlatmaların metni. */
 export function preReminderContent(kind: Exclude<ReminderKind, 'start'>, ev: Pick<KimGeliyoEvent, 'id' | 'title'>) {
   const body = { day: 'Etkinliğe 1 gün kaldı.', hour: 'Etkinliğe 1 saat kaldı.', soon: 'Başlamak üzere: 10 dakika kaldı.' }[kind];
@@ -80,4 +100,5 @@ export function eventIdFromData(data: unknown): string | null {
 export const noopReminders: EventReminders = {
   scheduleStart: async () => {},
   cancel: async () => {},
+  cancelAll: async () => {},
 };

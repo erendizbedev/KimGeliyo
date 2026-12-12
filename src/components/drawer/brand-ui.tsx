@@ -81,14 +81,36 @@ export function AppHeader({
   );
 }
 
-export function IconButton({ icon, label, onPress }: { icon: number; label: string; onPress?: () => void }) {
+/** Üst çubuk ikonu. `badge` > 0 ise sağ üstte sarı sayı rozeti çıkar (ör. okunmamış bildirim). */
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  badge,
+  testID,
+}: {
+  icon: number;
+  label: string;
+  onPress?: () => void;
+  badge?: number;
+  testID?: string;
+}) {
+  const count = badge && badge > 0 ? badge : 0;
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={count ? `${label}, ${count} okunmamış` : label}
       style={({ pressed }) => [styles.iconBtn, pressed && { backgroundColor: Brand.surfaceRaised }]}>
       <Image source={icon} style={{ width: 24, height: 24 }} tintColor={Brand.text} />
+      {count ? (
+        <View style={styles.badge} testID={testID ? `${testID}-rozet` : undefined}>
+          <Text style={styles.badgeText} maxFontSizeMultiplier={1.1}>
+            {count > 99 ? '99+' : count}
+          </Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -194,6 +216,21 @@ export const brandStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   bar: { height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 4 },
   iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  badge: {
+    position: 'absolute',
+    top: 4,
+    right: 2,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Brand.yellow,
+    borderWidth: 2,
+    borderColor: Brand.black,
+  },
+  badgeText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11, lineHeight: 14, color: Brand.black },
   title: { fontFamily: BrandFonts.heading, fontSize: 26, letterSpacing: 0.3, color: Brand.text, marginLeft: 6 },
   titleFlex: { flex: 1 },
   h1: { fontFamily: BrandFonts.heading, fontSize: 40, lineHeight: 46, letterSpacing: 0.3, color: Brand.text },

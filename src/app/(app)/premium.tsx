@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Body, H1, H2, Label, PrimaryButton, Screen } from '@/components/drawer/brand-ui';
@@ -21,7 +22,13 @@ export default function PremiumScreen() {
   const [selected, setSelected] = useState<PlanId>('yearly');
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { premium, activatePremium } = useKimGeliyo();
+  const { premium, refreshPremium } = useKimGeliyo();
+  // Premium durumu sunucudan (GET /me/entitlement) okunur.
+  useFocusEffect(
+    useCallback(() => {
+      void refreshPremium();
+    }, [refreshPremium]),
+  );
   const savings = yearlySavingsPercent();
 
   const buy = async () => {
@@ -33,8 +40,8 @@ export default function PremiumScreen() {
       const res = await startPremiumPurchase(plan);
       if (res.status === 'not_available') setNotice(res.message);
       else if (res.status === 'success') {
-        // Ödeme sağlayıcısı onaylayınca Premium bu hesapta açılır (kilitli sebepler, sınırsız etkinlik, kartlar).
-        await activatePremium(plan.id);
+        // Ödeme sağlayıcısı onaylayınca Premium sunucuda bu hesaba yazılır; durum sunucudan yeniden okunur.
+        await refreshPremium();
         setNotice('Premium açıldı. Hoş geldin!');
       }
       else setNotice(null);
@@ -69,8 +76,8 @@ export default function PremiumScreen() {
           <Image source={CROWN} style={{ width: 20, height: 20 }} tintColor={Brand.black} />
           <View style={{ flex: 1 }}>
             <Text style={styles.activeText}>Premium üyesisin. Teşekkürler!</Text>
-            {premium.source === 'demo' ? (
-              <Text style={styles.activeSub}>Deneme hesabı: tüm Premium özellikleri açık, sınırsız etkinlik.</Text>
+            {premium.source === 'test' ? (
+              <Text style={styles.activeSub}>Test hesabı: tüm Premium özellikleri açık, sınırsız etkinlik.</Text>
             ) : null}
           </View>
         </View>
