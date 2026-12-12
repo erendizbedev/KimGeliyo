@@ -6,6 +6,7 @@ import { EVENT_REASONS } from '@/lib/event-reasons';
 import {
   createKimGeliyoService,
   EventValidationError,
+  eventToShow,
   inviteMessage,
   mapsUrl,
   myInvite,
@@ -144,6 +145,17 @@ describe('sunucu etkinliğini okuma', () => {
     expect(needsClosing(e, Date.parse('2026-12-20T17:59:00Z'))).toBe(false);
     expect(needsClosing(e, Date.parse('2026-12-20T18:00:00Z'))).toBe(true);
     expect(needsClosing({ ...e, closedAt: '2026-12-21T00:00:00Z' }, Date.parse('2026-12-22T00:00:00Z'))).toBe(false);
+  });
+});
+
+describe('etkinlik ekranında gösterilen', () => {
+  it('liste okunamasa (boş) da ekranın okuduğu etkinlik gösterilir; listede varsa güncel olan', () => {
+    const loaded = parseEvent(serverEvent({ title: 'Eski' }))!;
+    const fresh = { ...loaded, title: 'Yeni' };
+    expect(eventToShow([], loaded.id, loaded)).toBe(loaded);
+    expect(eventToShow([fresh], loaded.id, loaded)).toBe(fresh);
+    expect(eventToShow([], loaded.id, null)).toBeUndefined();
+    expect(eventToShow([], 'baska', loaded)).toBeUndefined();
   });
 });
 

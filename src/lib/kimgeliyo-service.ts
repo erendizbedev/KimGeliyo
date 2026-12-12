@@ -163,6 +163,19 @@ export function myInvite(e: Pick<KimGeliyoEvent, 'invitees'>, userId: string | n
   return e.invitees.find((i) => i.id === userId) ?? null;
 }
 
+/**
+ * Etkinlik ekranında gösterilecek hâl: listedeki (değişikliklerle güncel) ya da ekranın sunucudan
+ * okuduğu. Liste okunamadıysa (ör. uygulama öne gelince bağlantı hatası) ya da henüz yüklenmediyse
+ * açık etkinlik "bulunamadı" görünmez.
+ */
+export function eventToShow(
+  list: readonly KimGeliyoEvent[],
+  id: string,
+  loaded: KimGeliyoEvent | null | undefined,
+): KimGeliyoEvent | undefined {
+  return list.find((e) => e.id === id) ?? (loaded && loaded.id === id ? loaded : undefined);
+}
+
 // ——— Sunucu cevabını okuma ———
 
 const RSVPS: readonly string[] = ['pending', 'going', 'notGoing'];

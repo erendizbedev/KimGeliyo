@@ -20,11 +20,22 @@ import { findReason } from '@/lib/event-reasons';
 import { errorToMessage } from '@/lib/errors';
 import { cardShareText, findCard } from '@/lib/invite-cards';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
-import { inviteMessage, mapsUrl, MAX_EXCUSE, myInvite, REACTION_KINDS, type Attendee, type Invitee } from '@/lib/kimgeliyo-service';
+import {
+  eventToShow,
+  inviteMessage,
+  mapsUrl,
+  MAX_EXCUSE,
+  myInvite,
+  REACTION_KINDS,
+  type Attendee,
+  type Invitee,
+  type KimGeliyoEvent,
+} from '@/lib/kimgeliyo-service';
 import { sesCal, type SesAdi } from '@/lib/ses';
 import { attendeeDelta, SCORE_RULES } from '@/lib/social-score';
 
-type Load = { id: string; status: 'loading' | 'ready' | 'missing' | 'error'; error: string };
+/** event: ekranın sunucudan okuduğu hâli (liste okunamasa da etkinlik açık kalır). */
+type Load = { id: string; status: 'loading' | 'ready' | 'missing' | 'error'; error: string; event?: KimGeliyoEvent };
 
 export default function EventDetailScreen() {
   const { id, yeni } = useLocalSearchParams<{ id: string; yeni?: string }>();
@@ -43,10 +54,10 @@ export default function EventDetailScreen() {
   // Ekran her açıldığında etkinlik sunucudan okunur (yanıtlar, yoklama, yorumlar güncel gelsin).
   const reload = useCallback(async () => {
     if (!id) return;
-    setLoad((l) => ({ id, status: l.id === id && l.status === 'ready' ? 'ready' : 'loading', error: '' }));
+    setLoad((l) => ({ id, status: l.id === id && l.status === 'ready' ? 'ready' : 'loading', error: '', event: l.id === id ? l.event : undefined }));
     try {
-      await loadEvent(id);
-      setLoad({ id, status: 'ready', error: '' });
+      const event = await loadEvent(id);
+      setLoad({ id, status: 'ready', error: '', event });
     } catch (e) {
       const missing = (e as { code?: string }).code === 'event_not_found';
       setLoad({ id, status: missing ? 'missing' : 'error', error: missing ? '' : errorToMessage(e, 'Etkinlik yüklenemedi.') });
@@ -60,7 +71,7 @@ export default function EventDetailScreen() {
   );
 
   const current = load.id === id ? load : { id, status: 'loading' as const, error: '' };
-  const ev = current.status === 'ready' ? events.find((e) => e.id === id) : undefined;
+  const ev = current.status === 'ready' ? eventToShow(events, id, current.event) : undefined;
 
   if (!ev) {
     return (
