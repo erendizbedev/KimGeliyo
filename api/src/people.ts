@@ -288,13 +288,18 @@ export function meRoutes(now: () => number = Date.now) {
       const id = paramId(c);
       if (!validId(id)) return fail(c, 404, 'request_not_found');
       const db = c.env.DB;
-      // Önce istek silinir: iki kez kabul edilse bile tek takip ve tek bildirim olur.
-      const req = await db.prepare('DELETE FROM follow_requests WHERE requester_id = ? AND target_id = ?').bind(id, me.id).run();
+      // Takip ve isteğin silinmesi tek işlemde (yarıda kalırsa istek kaybolmaz). Takip yalnızca istek
+      // varsa yazılır; iki kez kabul edilse bile isteği yalnızca biri siler: tek bildirim olur.
+      const [, req] = await db.batch([
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO follows (follower_id, followee_id, created_at)
+             SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM follow_requests WHERE requester_id = ?1 AND target_id = ?2)`,
+          )
+          .bind(id, me.id, t),
+        db.prepare('DELETE FROM follow_requests WHERE requester_id = ? AND target_id = ?').bind(id, me.id),
+      ]);
       if (req.meta.changes === 0) return fail(c, 404, 'request_not_found');
-      await db
-        .prepare('INSERT OR IGNORE INTO follows (follower_id, followee_id, created_at) VALUES (?, ?, ?)')
-        .bind(id, me.id, t)
-        .run();
       await notify(db, id, 'follow_accepted', { by: me.id }, t);
       return c.json({ ok: true });
     }),

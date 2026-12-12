@@ -187,6 +187,18 @@ describe('takip isteği', () => {
     expect(again.json.error).toBe('request_not_found');
   });
 
+  it('takip yazılamazsa istek kaybolmaz (kabul tek işlem)', async () => {
+    const a = await user('ali');
+    const b = await user('veli');
+    await follow(a, b);
+    env.raw.exec("CREATE TRIGGER takip_hatasi BEFORE INSERT ON follows BEGIN SELECT RAISE(ABORT, 'takip yazılamadı'); END");
+    expect((await accept(b, a)).status).toBe(500);
+    env.raw.exec('DROP TRIGGER takip_hatasi');
+    expect((await call('GET', '/me/follow-requests', b.token)).json.requests.map((p: Json) => p.id)).toEqual([a.id]);
+    expect((await accept(b, a)).status).toBe(200);
+    expect((await call('GET', '/me/following', a.token)).json.users.map((p: Json) => p.id)).toEqual([b.id]);
+  });
+
   it('reddedince istek sessizce silinir', async () => {
     const a = await user('ali');
     const b = await user('veli');
