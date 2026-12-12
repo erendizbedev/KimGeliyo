@@ -9,6 +9,7 @@ import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader } from '@/components/drawer/brand-ui';
 import { BadgeRow } from '@/components/kimgeliyo/badge-row';
 import { LoadError } from '@/components/kimgeliyo/load-error';
+import { PremiumTag } from '@/components/kimgeliyo/premium-lock';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { KlavyeGuvenliAlan } from '@/components/klavye-alani';
 import { ProfilIkon } from '@/components/profil/profil-ikon';
@@ -68,7 +69,7 @@ export default function ProfileScreen() {
   // Klavye açılınca odaktaki kutu klavyenin üstüne kayar.
   const { ref: kaydirmaRef, onScroll, scrollEventThrottle } = useKlavyeKaydirma();
   const { myCounts, myPrivacy } = useFollow();
-  const { events, selfId: rawSelfId, myStats, myStatsError, refreshStats } = useKimGeliyo();
+  const { events, selfId: rawSelfId, myStats, myStatsError, refreshStats, premium } = useKimGeliyo();
   useFocusEffect(
     useCallback(() => {
       void refreshStats();
@@ -268,7 +269,14 @@ export default function ProfileScreen() {
                 <Text style={styles.name} numberOfLines={2}>
                   {profile?.full_name}
                 </Text>
-                <Text style={styles.username}>@{profile?.username}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Text style={styles.username}>@{profile?.username}</Text>
+                  {premium.isPremium ? (
+                    <Pressable onPress={() => router.push('/premium')} accessibilityRole="button" testID="profil-premium" hitSlop={12}>
+                      <PremiumTag />
+                    </Pressable>
+                  ) : null}
+                </View>
                 <ZodiacBadge birthDate={profile?.birth_date} align="flex-start" />
                 {profile?.bio ? (
                   <Text style={styles.bio} testID="profil-bio-metin">
