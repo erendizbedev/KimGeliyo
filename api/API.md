@@ -255,8 +255,13 @@ Gövde: değiştirilecek ayarlar, ör. `{ "app_sounds": false }` → `200 { "set
 (`badges` kazanılanlar, liste sırasıyla; `next_badge` henüz alınmamış ilk rozet).
 
 Formül (social-score.ts / badges.ts ile aynı): puan 100'den başlar; yalnızca **kapanmış**
-etkinliklerdeki davetler işlenir: katılıyorum+geldi +10, katılıyorum+gelmedi −25, mazeretli
+etkinlikler kapanış sırasıyla işlenir: katılıyorum+geldi = etkinlik puanı (sebep kademesi: Evde +10,
+Dışarıda +15, Hareket/doğa +20, Büyük gün +25) × o anki en yüksek rozet çarpanı (Sözüne sadık x1,25,
+Kesin gelir x1,5, Gerçek dost x1,75, Ortamın arananı x2), katılıyorum+gelmedi −25 (çarpılmaz), mazeretli
 katılamıyorum 0, mazeretsiz katılamıyorum −2, yanıtsız 0; puan 0'ın altına inmez.
+Organizatör, kapattığı ve en az 1 kişinin geldiği her etkinlik için: (etkinlik puanı + gelen×2 [en çok 15]
++ katılım bonusu [gelen/söz veren ≥0,9 → 10, ≥0,7 → 5]) × yoğunluk çarpanı (1–4 gelen x1, 5–9 x2, 10+ x3).
+`stats.organizer_points` bu kısmın toplamıdır (puana dahil). Ayrıntı: src/stats.ts.
 `invited` tüm davetler (kapanmamışlar dahil), `organized` düzenlediği etkinlikler, `organizers`
 sözünü tuttuğu farklı sahip sayısı, `keep_rate = kept / (kept + broke)` (söz yoksa 0).
 Rozetler: `sozune-sadik` (≥130 puan, ≥3 gelme), `kesin-gelir` (≥180, ≥8 gelme, oran ≥0.9),
