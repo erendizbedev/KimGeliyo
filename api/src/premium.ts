@@ -48,7 +48,7 @@ export const EVENT_REASONS: readonly { key: string; label: string; premium?: tru
   { key: 'parti', label: 'Parti' },
   { key: 'okey-partisi', label: 'Okey partisi', premium: true },
   { key: 'monopoly', label: 'Monopoly', premium: true },
-  { key: 'gaming', label: 'Gaming / YouTube' },
+  { key: 'gaming', label: 'Gaming / YouTube', premium: true },
   { key: 'date', label: 'Date', premium: true },
   { key: 'yastik-partisi', label: 'Yastık partisi', premium: true },
   { key: 'toplanti', label: 'Toplantı' },
