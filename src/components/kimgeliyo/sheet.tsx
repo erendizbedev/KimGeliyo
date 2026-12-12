@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { useKlavyeAcik } from '@/hooks/use-klavye';
 
 /** Alttan açılan pencere. */
 export function Sheet({
@@ -22,11 +23,14 @@ export function Sheet({
   tall?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const klavyeAcik = useKlavyeAcik();
+  // Android'de pencere kenardan kenara: klavye pencereyi küçültmez. "padding" paneli klavyenin üstüne
+  // iter; yüzdeli yükseklikler kalan alana göre hesaplanır, içerik (ScrollView/FlatList) kendi içinde kayar.
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Pencereyi kapat" />
-        <View style={[styles.panel, tall && { height: '88%' }, { paddingBottom: insets.bottom + 12 }]} accessibilityViewIsModal>
+        <View style={[styles.panel, tall && { height: '88%' }, { paddingBottom: (klavyeAcik ? 0 : insets.bottom) + 12 }]} accessibilityViewIsModal>
           <View style={styles.grip} />
           <View style={styles.head}>
             <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.1} numberOfLines={1}>

@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import type { SocialProvider } from '@/lib/auth-service';
 
 export const Brand = {
@@ -28,10 +29,17 @@ export const Brand = {
 } as const;
 
 export function AuthScreen({ title, subtitle, children }: PropsWithChildren<{ title: string; subtitle?: string }>) {
+  // Klavye açılınca odaktaki kutu klavyenin üstüne kaysın.
+  const { ref: kaydirmaRef, onScroll, scrollEventThrottle } = useKlavyeKaydirma();
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          ref={kaydirmaRef}
+          onScroll={onScroll}
+          scrollEventThrottle={scrollEventThrottle}
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
           <View style={styles.body}>{children}</View>
