@@ -8,7 +8,7 @@
 export const FREE_MONTHLY_EVENT_LIMIT = 2;
 
 /** Ödeme olmadan sınırsız Premium sayılan test hesapları (kullanıcı adı, büyük/küçük harf fark etmez). */
-export const PREMIUM_TEST_USERNAMES: readonly string[] = ['fambo', 'fatih'];
+export const PREMIUM_TEST_USERNAMES: readonly string[] = ['fambo', 'fatih', 'kimgeliyo'];
 
 /** Buluşma sebepleri (event-reasons.ts EVENT_REASONS anahtarları, aynı sırayla). */
 export const EVENT_REASONS: readonly { key: string; label: string; premium?: true }[] = [
@@ -46,6 +46,10 @@ export const EVENT_REASONS: readonly { key: string; label: string; premium?: tru
   { key: 'bayramlasma', label: 'Bayramlaşma' },
   { key: 'ugurlama', label: 'Uğurlama / karşılama' },
   { key: 'parti', label: 'Parti' },
+  { key: 'okey-partisi', label: 'Okey partisi', premium: true },
+  { key: 'monopoly', label: 'Monopoly', premium: true },
+  { key: 'gaming', label: 'Gaming / YouTube' },
+  { key: 'date', label: 'Date', premium: true },
   { key: 'yastik-partisi', label: 'Yastık partisi', premium: true },
   { key: 'toplanti', label: 'Toplantı' },
   { key: 'diger', label: 'Diğer' },

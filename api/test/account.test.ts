@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { AVATAR_MAX_BYTES } from '../src/account';
 import { isPremiumTestUsername, nextPeriodStart, periodOf } from '../src/premium';
-import { computeStats } from '../src/stats';
+import { computeStats, organizerPoints, reasonPoints } from '../src/stats';
 import { harness, HOUR, type Json, type User } from './helpers';
 
 const h = harness();
@@ -112,7 +112,7 @@ describe('Premium yardımcıları', () => {
 
 describe('sosyal puan ve rozetler', () => {
   it('badges.ts ile aynı formül', () => {
-    const inv = (rsvp: string, attended: number | null, excuse: string | null = null, closed = 1, owner_id = 'o1') => ({ owner_id, closed, rsvp, excuse, attended });
+    const inv = (rsvp: string, attended: number | null, excuse: string | null = null, closed = 1, owner_id = 'o1') => ({ owner_id, closed, rsvp, excuse, attended, reason: 'sohbet' });
     const s = computeStats(
       [inv('going', 1), inv('going', 1, null, 1, 'o2'), inv('going', 0), inv('notGoing', null, 'hasta'), inv('notGoing', null), inv('pending', null), inv('going', 1, null, 0)],
       3,
@@ -127,8 +127,21 @@ describe('sosyal puan ve rozetler', () => {
       declined_no_excuse: 1,
       organizers: 2,
       keep_rate: 2 / 3,
+      organizer_points: 0,
     });
     expect(computeStats([inv('going', 0), inv('going', 0), inv('going', 0), inv('going', 0), inv('going', 0)], 0).score).toBe(0);
+  });
+
+  it('etkinlik puanı kademeli, rozet çarpanı ve organizatör yoğunluk çarpanı', () => {
+    expect([reasonPoints('okey-partisi'), reasonPoints('kahve'), reasonPoints('hali-saha'), reasonPoints('dugun'), reasonPoints('yok')]).toEqual([10, 15, 20, 25, 15]);
+    // 2 halı saha (+20 +20 = 140), 3. gelişte Sözüne sadık yok (kept 2) → +20 = 160; 4.: rozet var (≥130, 3 gelme) → 20 × 1,25 = 25
+    const hs = (t: number) => ({ owner_id: 'o1', closed: 1, rsvp: 'going', excuse: null, attended: 1, reason: 'hali-saha', closed_at: t });
+    expect(computeStats([hs(1), hs(2), hs(3), hs(4)], 0).score).toBe(100 + 20 + 20 + 20 + 25);
+    expect(organizerPoints('hali-saha', 9, 10)).toBe(96);
+    expect(organizerPoints('kahve', 0, 3)).toBe(0);
+    expect(organizerPoints('dugun', 20, 20)).toBe((25 + 30 + 10) * 3);
+    const s = computeStats([], 1, [{ reason: 'hali-saha', closed_at: 5, came: 9, promised: 10 }]);
+    expect(s).toMatchObject({ score: 196, organizer_points: 96 });
   });
 
   async function keptEvents(owner: User, guest: User, n: number) {
@@ -154,10 +167,10 @@ describe('sosyal puan ve rozetler', () => {
     // Kapanmamış davet: sayılır ama puan etkisi yok.
     await createEvent(owner, [guest]);
     r = await call('GET', '/me/stats', guest.token);
-    expect(r.json.stats).toMatchObject({ score: 130, invited: 4, kept: 3, broke: 0, organizers: 1, keep_rate: 1 });
+    expect(r.json.stats).toMatchObject({ score: 145, invited: 4, kept: 3, broke: 0, organizers: 1, keep_rate: 1 });
     expect(r.json.badges.map((b: Json) => b.key)).toEqual(['sozune-sadik']);
     expect(r.json.next_badge.key).toBe('kesin-gelir');
-    expect((await call('GET', '/me/stats', owner.token)).json.stats).toMatchObject({ organized: 4, invited: 0, score: 100 });
+    expect((await call('GET', '/me/stats', owner.token)).json.stats).toMatchObject({ organized: 4, invited: 0, score: 100 + 3 * 27, organizer_points: 81 });
   });
 
   it('başkasının puanı yalnızca gizlilik izin verirse', async () => {
