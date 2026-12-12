@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useRoute } from 'expo-router';
 import { useCallback, type ReactNode } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { useKlavyeAcik, useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { goBackOrHome, handleHardwareBack, isHomeRoute } from '@/lib/navigation';
 
 /**
@@ -107,10 +108,16 @@ export function Screen({
   bareFooter?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const klavyeAcik = useKlavyeAcik();
+  const { ref, onScroll, scrollEventThrottle } = useKlavyeKaydirma();
+  // Klavye açılınca alan daralır (alt şerit de klavyenin üstüne çıkar), odaktaki kutu görünür alana kayar.
   return (
-    <View style={{ flex: 1, backgroundColor: Brand.black, paddingTop: insets.top }}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: Brand.black, paddingTop: insets.top }}>
       {header}
       <ScrollView
+        ref={ref}
+        onScroll={onScroll}
+        scrollEventThrottle={scrollEventThrottle}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: footer ? 20 : insets.bottom + 32 }}
         keyboardShouldPersistTaps="handled"
@@ -118,8 +125,8 @@ export function Screen({
         {children}
       </ScrollView>
       {/* Alt buton sabit şeritte: listenin üstüne binmez. */}
-      {footer ? bareFooter ? footer : <View style={[styles.footer, { paddingBottom: insets.bottom + 14 }]}>{footer}</View> : null}
-    </View>
+      {footer ? bareFooter ? footer : <View style={[styles.footer, { paddingBottom: (klavyeAcik ? 0 : insets.bottom) + 14 }]}>{footer}</View> : null}
+    </KeyboardAvoidingView>
   );
 }
 

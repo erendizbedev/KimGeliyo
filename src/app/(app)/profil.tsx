@@ -2,7 +2,6 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { BirthDateField } from '@/components/burc/birth-date-picker';
@@ -10,10 +9,12 @@ import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader } from '@/components/drawer/brand-ui';
 import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
 import { openPerson } from '@/components/kimgeliyo/person';
+import { KlavyeGuvenliAlan } from '@/components/klavye-alani';
 import { ProfilIkon } from '@/components/profil/profil-ikon';
 
 import { ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { useNow } from '@/hooks/use-now';
 import { HISTORY_LABELS, personHistory, type HistoryStatus } from '@/lib/activity';
 import { useAuth } from '@/lib/auth';
@@ -47,6 +48,8 @@ const STATUS_COLOR: Record<HistoryStatus, string> = {
 /** Profil: vitrin (kimlik kartı, sosyal puan, rozetler, son etkinlikler). Ayarlar ⚙ ile ayrı sayfada. */
 export default function ProfileScreen() {
   const { session, profile, updateProfile, setAvatar } = useAuth();
+  // Klavye açılınca odaktaki kutu klavyenin üstüne kayar.
+  const { ref: kaydirmaRef, onScroll, scrollEventThrottle } = useKlavyeKaydirma();
   const { myCounts, myPrivacy } = useFollow();
   const { history, selfId: rawSelfId } = useKimGeliyo();
   const selfId = rawSelfId ?? session?.userId ?? '';
@@ -152,9 +155,14 @@ export default function ProfileScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <KlavyeGuvenliAlan style={styles.safe}>
       <AppHeader title="Profil" right={gear} />
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={kaydirmaRef}
+        onScroll={onScroll}
+        scrollEventThrottle={scrollEventThrottle}
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled">
         {editing ? (
           <>
             <View style={{ alignItems: 'center' }}>{avatar}</View>
@@ -334,7 +342,7 @@ export default function ProfileScreen() {
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </KlavyeGuvenliAlan>
   );
 }
 

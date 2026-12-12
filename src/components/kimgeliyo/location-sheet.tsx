@@ -4,6 +4,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fro
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { mapsUrl, type EventLocation } from '@/lib/kimgeliyo-service';
 
 const QUICK = ['Benim evim', 'Kafe', 'Restoran', 'Halı saha', 'Park', 'Ofis'];
@@ -31,6 +32,7 @@ export function LocationSheet({
     }
   }
   const has = !!(name.trim() || address.trim());
+  const { ref: kaydirmaRef, onScroll, scrollEventThrottle } = useKlavyeKaydirma();
 
   return (
     <Sheet
@@ -46,7 +48,12 @@ export function LocationSheet({
           }}
         />
       }>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={kaydirmaRef}
+        onScroll={onScroll}
+        scrollEventThrottle={scrollEventThrottle}
+        contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
+        keyboardShouldPersistTaps="handled">
         <View style={styles.chips}>
           {QUICK.map((q) => (
             <Pressable key={q} onPress={() => setName(q)} style={[styles.chip, name === q && styles.chipOn]} accessibilityRole="button">

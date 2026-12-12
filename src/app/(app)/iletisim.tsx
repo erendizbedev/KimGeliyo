@@ -1,13 +1,14 @@
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/drawer/brand-ui';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { useAuth } from '@/lib/auth';
 import {
   GONDERIM_ACIK,
@@ -33,7 +34,7 @@ export default function IletisimScreen() {
   const insets = useSafeAreaInsets();
   const { profile } = useAuth();
   const ad = (profile?.full_name || profile?.username || '').split(' ')[0];
-  const scroll = useRef<ScrollViewInstance>(null);
+  const { ref: scroll, onScroll, scrollEventThrottle } = useKlavyeKaydirma();
 
   const [adim, setAdim] = useState<Adim>('konu');
   const [konu, setKonu] = useState<KonuId | null>(null);
@@ -86,11 +87,14 @@ export default function IletisimScreen() {
   const sonra = (a: Adim) => ['konu', 'mesaj', 'ekran', 'ozet', 'bitti'].indexOf(adim) > ['konu', 'mesaj', 'ekran', 'ozet', 'bitti'].indexOf(a);
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: Brand.black }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    // Android'de de "padding": pencere kenardan kenara olduğu için klavye pencereyi küçültmez.
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: Brand.black }} behavior="padding">
       <View style={{ flex: 1, paddingTop: insets.top }}>
         <AppHeader title="Bize ulaşın" />
         <ScrollView
           ref={scroll}
+          onScroll={onScroll}
+          scrollEventThrottle={scrollEventThrottle}
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 6, paddingBottom: insets.bottom + 32 }}
           keyboardShouldPersistTaps="handled"
