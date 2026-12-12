@@ -1,0 +1,38 @@
+appId: com.kimgeliyo.app
+---
+# v0.16: etkinlik puanı davet ekranında, Premium kilitli sebep (Gaming)
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Sunucu,.*"
+    timeout: 30000
+- tapOn:
+    id: "ana-yeni-etkinlik"
+- extendedWaitUntil:
+    visible: "Buluşma sebebi"
+    timeout: 15000
+- tapOn: "Buluşma sebebi"
+- extendedWaitUntil:
+    visible:
+      id: "sebep-hali-saha"
+    timeout: 10000
+- tapOn:
+    id: "sebep-hali-saha"
+- extendedWaitUntil:
+    visible: "BU ETKİNLİĞİN PUANI"
+    timeout: 10000
+- assertVisible: "\\+20"
+- takeScreenshot: s09-etkinlik-puani-hali-saha
+- tapOn: "Buluşma sebebi"
+- scrollUntilVisible:
+    element:
+      id: "sebep-gaming"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: s10-sebep-listesi-gaming-kilitli
+- tapOn:
+    id: "sebep-gaming"
+- extendedWaitUntil:
+    visible: ".*Premium.*"
+    timeout: 10000
+- takeScreenshot: s11-gaming-premium-kilidi

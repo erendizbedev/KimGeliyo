@@ -1,0 +1,55 @@
+appId: com.kimgeliyo.app
+---
+# Oturum kalıcılığı, çıkış, yanlış şifre, sunucudan giriş
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Sunucu,.*"
+    timeout: 30000
+- takeScreenshot: s04-yeniden-acilis-oturum-acik
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-cikis"
+- extendedWaitUntil:
+    visible: "Giriş yap"
+    timeout: 15000
+- takeScreenshot: s05-cikis-sonrasi
+- tapOn: "Giriş yap"
+- extendedWaitUntil:
+    visible:
+      id: "giris-kullanici"
+    timeout: 10000
+- tapOn:
+    id: "giris-kullanici"
+- inputText: ${KULLANICI}
+- tapOn:
+    id: "giris-sifre"
+- inputText: "yanlis9999"
+- hideKeyboard
+- tapOn:
+    id: "giris-gonder"
+- extendedWaitUntil:
+    visible: ".*hatalı.*"
+    timeout: 30000
+- takeScreenshot: s06-yanlis-sifre
+- tapOn:
+    id: "giris-sifre"
+- eraseText: 20
+- inputText: "Deneme12345"
+- hideKeyboard
+- tapOn:
+    id: "giris-gonder"
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Sunucu,.*"
+    timeout: 30000
+- takeScreenshot: s07-giris-sonrasi-ana-ekran
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-profil"
+- extendedWaitUntil:
+    visible:
+      id: "profil-duzenle"
+    timeout: 15000
+- takeScreenshot: s08-profil-sunucudan

@@ -1,0 +1,62 @@
+appId: com.kimgeliyo.app
+---
+# Sunucuda (api.kimgeliyo.com) yeni hesap: benzersiz kullanıcı adı ${KULLANICI}
+- launchApp
+- extendedWaitUntil:
+    visible: "Hesap oluştur"
+    timeout: 30000
+- takeScreenshot: s01-acilis
+- tapOn: "Hesap oluştur"
+- extendedWaitUntil:
+    visible:
+      id: "kayit-ad"
+    timeout: 10000
+- tapOn:
+    id: "kayit-ad"
+- inputText: "Sunucu Deneme"
+- tapOn:
+    id: "kayit-kullanici"
+- inputText: ${KULLANICI}
+- scrollUntilVisible:
+    element:
+      id: "kayit-sifre"
+    direction: DOWN
+    timeout: 5000
+- tapOn:
+    id: "kayit-sifre"
+- inputText: "Deneme12345"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "kayit-sifre-tekrar"
+    direction: DOWN
+    timeout: 5000
+- tapOn:
+    id: "kayit-sifre-tekrar"
+- inputText: "Deneme12345"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "kayit-dogum"
+    direction: DOWN
+    timeout: 5000
+- tapOn:
+    id: "kayit-dogum"
+- extendedWaitUntil:
+    visible:
+      id: "dogum-ozet"
+    timeout: 5000
+- tapOn: "1990'ler"
+- tapOn:
+    id: "dogum-yil-1995"
+- tapOn: "Oca(k)?"
+- tapOn: "15"
+- tapOn: "Tamam"
+- waitForAnimationToEnd
+- takeScreenshot: s02-kayit-dolu
+- tapOn:
+    id: "kayit-gonder"
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Sunucu,.*"
+    timeout: 30000
+- takeScreenshot: s03-kayit-sonrasi-ana-ekran
