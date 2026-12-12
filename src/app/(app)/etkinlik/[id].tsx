@@ -5,6 +5,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fro
 import { AppHeader, Body, brandStyles, H2, Label, Screen } from '@/components/drawer/brand-ui';
 import { Countdown } from '@/components/kimgeliyo/countdown';
 import { EventComments, Reactions } from '@/components/kimgeliyo/event-comments';
+import { OrganizerSummarySheet, StoryCard } from '@/components/kimgeliyo/event-extras';
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { InviteCard } from '@/components/kimgeliyo/invite-card';
 import { LoadError } from '@/components/kimgeliyo/load-error';
@@ -17,6 +18,7 @@ import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
 import { formatEventDate } from '@/lib/date-utils';
+import { organizerPoints, reasonPoints, type OrganizerSummary } from '@/lib/event-points';
 import { findReason } from '@/lib/event-reasons';
 import { errorToMessage } from '@/lib/errors';
 import { cardShareText, findCard } from '@/lib/invite-cards';
@@ -50,6 +52,7 @@ export default function EventDetailScreen() {
   const [err, setErr] = useState('');
   const [cardFor, setCardFor] = useState<string | null>(null);
   const [pickFor, setPickFor] = useState<string | null>(null);
+  const [summary, setSummary] = useState<{ s: OrganizerSummary; came: number } | null>(null);
   const [load, setLoad] = useState<Load>({ id: '', status: 'loading', error: '' });
 
   // Ekran her açıldığında etkinlik sunucudan okunur (yanıtlar, yoklama, yorumlar güncel gelsin).
@@ -158,6 +161,8 @@ export default function EventDetailScreen() {
           <Text style={styles.done}>Etkinlik başladı. Yoklamayı düzenleyen alacak.</Text>
         )}
       </View>
+      {!closed ? <StoryCard reason={ev.reason} seed={me + ev.id} /> : null}
+      <OrganizerSummarySheet summary={summary?.s ?? null} came={summary?.came ?? 0} onClose={() => setSummary(null)} />
 
       {!isOwner && mine ? (
         <View style={styles.myBox} testID="benim-yanitim">
@@ -315,7 +320,7 @@ export default function EventDetailScreen() {
 
       <H2>Sosyal puan</H2>
       <View style={styles.scores}>
-        <ScoreCard n={signed(SCORE_RULES.keptPromise)} label="Sözünü tutan" good />
+        <ScoreCard n={signed(reasonPoints(ev.reason))} label="Sözünü tutan (rozetle x2'ye kadar)" good />
         <ScoreCard n={signed(SCORE_RULES.brokePromise)} label={'"Katılıyorum" deyip gelmeyen'} />
         <ScoreCard n={signed(SCORE_RULES.declinedNoExcuse)} label={'Mazeretsiz "katılmıyorum"'} />
       </View>
@@ -336,7 +341,7 @@ export default function EventDetailScreen() {
           <View style={{ paddingHorizontal: 20, gap: 8 }}>
             <Body style={{ fontSize: Yazi.metin }}>Yanıtı: {answerLabel(pick)}</Body>
             {pick.rsvp === 'notGoing' && pick.excuse ? <Body style={{ fontSize: Yazi.metin }}>Mazeret: {pick.excuse}</Body> : null}
-            {started && pick.rsvp === 'going' ? <Body style={{ fontSize: Yazi.metin }}>{attendanceText(pick, closed)}</Body> : null}
+            {started && pick.rsvp === 'going' ? <Body style={{ fontSize: Yazi.metin }}>{attendanceText(pick, closed, ev.reason)}</Body> : null}
             {perms.canMarkAttendance && pick.rsvp === 'going' ? (
               <View style={styles.chips}>
                 <Chip
@@ -412,6 +417,8 @@ export default function EventDetailScreen() {
                 .then(() => {
                   // Puan işlendi: gelmeyen varsa düşüş, hepsi geldiyse artış sesi (etkinlik_kapandi yalnızca bildirimdir).
                   if (going.length) sesCal(absent ? 'puan_dustu' : 'puan_artti');
+                  const came = going.length - absent;
+                  setSummary({ s: organizerPoints(ev.reason, came, going.length), came });
                 })
                 .catch(fail);
             }}
@@ -462,9 +469,9 @@ function supportText(n: number, kinds: number) {
   return n ? `${n} destek tepkisi. Katılanlar beğeni ya da kalple destekleyebilir.` : `Katılanlar etkinliği ${kinds} tepkiyle destekleyebilir: beğeni, kalp.`;
 }
 
-function attendanceText(a: Attendee, closed: boolean) {
-  if (a.attended === true) return `Geldi · +${attendeeDelta(a, true)} puan`;
-  if (a.attended === false) return `Gelmedi · ${attendeeDelta(a, true)} puan`;
+function attendanceText(a: Attendee, closed: boolean, reason: string) {
+  if (a.attended === true) return `Geldi · +${attendeeDelta(a, true, reason)} puan`;
+  if (a.attended === false) return `Gelmedi · ${attendeeDelta(a, true, reason)} puan`;
   return closed ? 'Geldi' : 'İşaretlenmezse geldi sayılır';
 }
 

@@ -111,6 +111,7 @@ export default function HomeScreen() {
         <Pressable
           onPress={() => router.push('/yeni-etkinlik')}
           accessibilityRole="button"
+          testID="ana-yeni-etkinlik"
           style={({ pressed }) => [brandStyles.card, styles.nextCard, styles.empty, pressed && { opacity: 0.85 }]}>
           <View style={styles.emptyIcon}>
             <Icon name="plus" size={26} />

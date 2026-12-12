@@ -6,7 +6,7 @@
  * Kilitli sebepler (notlar/sonraki-guncelleme.md, bölüm 4):
  * - 4.1 Bazı sebepler Premium'a özel, yanında kilit (Fambo'nun kararı)  → `premium: true`
  * - 4.2 "Yastık partisi" eklendi ve kilitli (Fambo'nun kararı)
- * - 4.3 Kilitlenecek diğer sebepler: KARAR BEKLİYOR. Seçilince ilgili satıra `premium: true` yazmak yeter.
+ * - 4.3 Kilitli: Yastık partisi, Okey partisi, Monopoly, Gaming / YouTube, Date (13 Aralık 2026, Premium seçeneği 1).
  * - 4.4 "Balo" ve 4.5 "Kitap okuma": KARAR BEKLİYOR, listeye eklenmedi.
  *   Eklenirse: { key: 'balo', ... } / { key: 'kitap-okuma', ... } satırı yazılır, ikon icon-data.ts'e eklenir.
  */
@@ -47,6 +47,10 @@ export const EVENT_REASONS: readonly EventReason[] = [
   { key: 'bayramlasma', label: 'Bayramlaşma', icon: 'handshake', emoji: '🤝' },
   { key: 'ugurlama', label: 'Uğurlama / karşılama', icon: 'plane', emoji: '✈️' },
   { key: 'parti', label: 'Parti', icon: 'party-popper', emoji: '🎉' },
+  { key: 'okey-partisi', label: 'Okey partisi', icon: 'blocks', emoji: '🀄', premium: true },
+  { key: 'monopoly', label: 'Monopoly', icon: 'landmark', emoji: '🎩', premium: true },
+  { key: 'gaming', label: 'Gaming / YouTube', icon: 'gamepad-2', emoji: '🎮', premium: true },
+  { key: 'date', label: 'Date', icon: 'heart-handshake', emoji: '❤️', premium: true },
   { key: 'yastik-partisi', label: 'Yastık partisi', icon: 'bed-double', emoji: '🛏️', premium: true },
   { key: 'toplanti', label: 'Toplantı', icon: 'briefcase', emoji: '💼' },
   { key: 'diger', label: 'Diğer', icon: 'sparkles', emoji: '✨' },
