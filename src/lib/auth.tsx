@@ -2,6 +2,7 @@ import { createContext, use, useCallback, useEffect, useRef, useState, type Prop
 
 import { accountService } from '@/lib/kimgeliyo-backend';
 import { authService, cleanupLegacyData } from '@/lib/auth-backend';
+import { nativeReminders } from '@/lib/event-reminders-native';
 import type { Account, Profile, ProfilePatch, Session, SignUpInput, SocialProvider } from '@/lib/auth-service';
 import { sesTercihKaynaginiAyarla, sesTercihiniYukle } from '@/lib/ses-tercih';
 import { onSessionExpired } from '@/lib/session-store';
@@ -63,6 +64,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const mine = ++seq.current;
     try {
       const account = await authService.restoreSession();
+      // Oturum yoksa (sunucu anahtarı reddetti) önceki hesabın hatırlatmaları telefonda kalmaz.
+      if (!account) void nativeReminders.cancelAll().catch(() => {});
       if (mine === seq.current) apply(account);
     } catch {
       if (mine !== seq.current) return;
@@ -92,6 +95,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     } catch {
       // Ekrandaki oturum yine kapanır.
     }
+    // Çıkışta (401 ile düşen oturum dahil) eski hesabın etkinlik hatırlatmaları ve başlıkları silinir.
+    void nativeReminders.cancelAll().catch(() => {});
     apply(null);
   }, [apply]);
 
