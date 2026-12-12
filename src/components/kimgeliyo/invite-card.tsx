@@ -4,6 +4,7 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import { ICONS, type IconName } from '@/components/kimgeliyo/icon-data';
 import { InviteMotif } from '@/components/kimgeliyo/invite-motifs';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { renderCard, type CardTextInput, type InviteCardTemplate } from '@/lib/invite-cards';
 
 const iconOf = (n: string): IconName => (n in ICONS ? (n as IconName) : 'sparkles');
@@ -32,16 +33,16 @@ export function InviteCard({ template, text, mini, locked }: { template: InviteC
           {c.headline}
         </Text>
       </View>
-      <Text style={[styles.greeting, mini && { fontSize: 14 }, { color: ink }]} numberOfLines={mini ? 1 : 2}>
+      <Text style={[styles.greeting, mini && { fontSize: Yazi.metin }, { color: ink }]} numberOfLines={mini ? 1 : 2}>
         {c.greeting}
       </Text>
       {!mini ? <Text style={[styles.line, { color: ink }]}>{c.line}</Text> : null}
       <View style={[styles.rule, { backgroundColor: accent }]} />
-      <Text style={[styles.title, mini && { fontSize: 13 }, { color: ink }]} numberOfLines={1}>
+      <Text style={[styles.title, mini && { fontSize: Yazi.metin }, { color: ink }]} numberOfLines={1}>
         {c.title}
       </Text>
       {c.when ? (
-        <Text style={[styles.meta, mini && { fontSize: 11 }, { color: ink }]} numberOfLines={1}>
+        <Text style={[styles.meta, mini && { fontSize: Yazi.kucuk }, { color: ink }]} numberOfLines={1}>
           {c.when}
         </Text>
       ) : null}
@@ -98,15 +99,15 @@ const styles = StyleSheet.create({
   motif: { alignItems: 'center', marginBottom: 2 },
   headlineCentered: { textAlign: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
-  headline: { flex: 1, fontFamily: BrandFonts.heading, fontSize: 26, letterSpacing: 0.6 },
-  headlineMini: { fontSize: 15, letterSpacing: 0.3 },
-  greeting: { fontFamily: BrandFonts.bodySemiBold, fontSize: 20 },
-  line: { fontFamily: BrandFonts.body, fontSize: 16, lineHeight: 23, opacity: 0.9 },
+  headline: { flex: 1, fontFamily: BrandFonts.heading, fontSize: Yazi.sayac },
+  headlineMini: { fontSize: Yazi.metin, letterSpacing: 0.3 },
+  greeting: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum },
+  line: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, opacity: 0.9 },
   rule: { height: 2, width: 36, borderRadius: 1, marginVertical: 6 },
-  title: { fontFamily: BrandFonts.bodySemiBold, fontSize: 17 },
-  meta: { fontFamily: BrandFonts.body, fontSize: 14, opacity: 0.85 },
-  signature: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, marginTop: 10 },
-  draft: { position: 'absolute', right: 14, bottom: 10, fontFamily: BrandFonts.body, fontSize: 11, opacity: 0.55 },
+  title: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart },
+  meta: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, opacity: 0.85 },
+  signature: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, marginTop: 10 },
+  draft: { position: 'absolute', right: 14, bottom: 10, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, opacity: 0.55 },
   lock: {
     position: 'absolute',
     right: 8,
@@ -120,6 +121,6 @@ const styles = StyleSheet.create({
   },
   option: { width: '48%', borderRadius: 18, padding: 6, borderWidth: 2, borderColor: 'transparent' },
   optionOn: { borderColor: Brand.yellow, backgroundColor: Brand.surfaceRaised },
-  optName: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text, marginTop: 8, marginHorizontal: 4 },
-  optMood: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, marginHorizontal: 4, marginBottom: 4 },
+  optName: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text, marginTop: 8, marginHorizontal: 4 },
+  optMood: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginHorizontal: 4, marginBottom: 4 },
 });

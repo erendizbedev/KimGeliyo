@@ -34,7 +34,7 @@ export default function SignInScreen() {
   }
 
   return (
-    <AuthScreen title="GİRİŞ YAP" subtitle="Tekrar hoş geldin.">
+    <AuthScreen title="Giriş yap" subtitle="Tekrar hoş geldin.">
       <FormFrame>
       <Field
         testID="giris-kullanici"

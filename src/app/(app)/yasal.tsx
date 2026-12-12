@@ -5,6 +5,7 @@ import { AppHeader, Body, H1, Screen } from '@/components/drawer/brand-ui';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { ICONS, type IconName } from '@/components/kimgeliyo/icon-data';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { LEGAL_CONTACT, LEGAL_DRAFT, LEGAL_SECTIONS, LEGAL_SUMMARY, type LegalBlock } from '@/lib/legal';
 
 const iconOf = (n: string): IconName => (n in ICONS ? (n as IconName) : 'file-text');
@@ -112,22 +113,22 @@ const styles = StyleSheet.create({
     borderColor: Brand.yellow,
     backgroundColor: '#2C251A',
   },
-  draftText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 13, lineHeight: 18, color: Brand.text },
+  draftText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 19, color: Brand.text },
   summary: { marginTop: 16, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: 20, padding: 18, gap: 12 },
-  summaryTitle: { fontFamily: BrandFonts.heading, fontSize: 22, letterSpacing: 0.4, color: Brand.yellow },
+  summaryTitle: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.yellow },
   summaryRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   summaryIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  summaryText: { flex: 1, fontFamily: BrandFonts.body, fontSize: 15, lineHeight: 22, color: Brand.text },
+  summaryText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text },
   item: { borderBottomWidth: 1, borderBottomColor: Brand.line },
   q: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
   badge: { width: 40, height: 40, borderRadius: 12, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  qText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 17, color: Brand.text },
-  qSub: { fontFamily: BrandFonts.body, fontSize: 14, lineHeight: 20, color: Brand.textMuted, marginTop: 2 },
+  qText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
+  qSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: 2 },
   answer: { paddingBottom: 16, paddingLeft: 54 },
-  lead: { fontFamily: BrandFonts.bodyMedium, fontSize: 16, lineHeight: 24, color: Brand.yellow, marginBottom: 10 },
-  p: { fontSize: 15, lineHeight: 23, marginBottom: 10 },
+  lead: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, lineHeight: 24, color: Brand.yellow, marginBottom: 10 },
+  p: { fontSize: Yazi.metin, lineHeight: 20, marginBottom: 10 },
   li: { flexDirection: 'row', gap: 10 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Brand.yellow, marginTop: 9 },
-  liText: { flex: 1, fontSize: 15, lineHeight: 23 },
-  updated: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, marginTop: 20 },
+  liText: { flex: 1, fontSize: Yazi.metin, lineHeight: 20 },
+  updated: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 20 },
 });

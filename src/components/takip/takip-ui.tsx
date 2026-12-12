@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { PRIVACY_HINTS, PRIVACY_LABELS, PRIVACY_LEVELS, type FollowCounts, type ProfilePrivacy } from '@/lib/follow-service';
 import { FOLLOW_BUTTON_LABELS, type FollowStatus } from '@/lib/people-service';
 
@@ -145,21 +146,21 @@ const styles = StyleSheet.create({
   btnOn: { backgroundColor: Brand.black, borderColor: Brand.yellow },
   btnReq: { backgroundColor: Brand.surfaceRaised, borderColor: Brand.line },
   btnCompact: { minWidth: 0, minHeight: 44, borderRadius: 12, paddingHorizontal: 12 },
-  btnTextCompact: { fontSize: 13 },
-  btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16 },
+  btnTextCompact: { fontSize: Yazi.metin },
+  btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart },
   stats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4 },
   stat: { alignItems: 'center', minWidth: 72 },
-  statN: { fontFamily: BrandFonts.heading, fontSize: 24, color: Brand.text },
-  statL: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted },
+  statN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayfa, color: Brand.text },
+  statL: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
   divider: { width: 1, height: 32, backgroundColor: Brand.line },
-  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow, marginBottom: 8 },
+  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow, marginBottom: 8 },
   segment: { flexDirection: 'row', backgroundColor: Brand.surface, borderRadius: 16, borderWidth: 1, borderColor: Brand.line, padding: 4, gap: 4 },
   segBtn: { flex: 1, minHeight: TOUCH_MIN - 4, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   segOn: { backgroundColor: Brand.yellow },
-  segText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14 },
-  hint: { fontFamily: BrandFonts.body, fontSize: 13, lineHeight: 19, color: Brand.textMuted, marginTop: 8 },
+  segText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin },
+  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: 8 },
   notice: { alignItems: 'center', gap: 6, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: 20, padding: 22, marginTop: 24 },
   lock: { fontSize: 28 },
-  noticeTitle: { fontFamily: BrandFonts.heading, fontSize: 22, color: Brand.text },
-  noticeText: { fontFamily: BrandFonts.body, fontSize: 14, lineHeight: 20, color: Brand.textMuted, textAlign: 'center' },
+  noticeTitle: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text },
+  noticeText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, textAlign: 'center' },
 });

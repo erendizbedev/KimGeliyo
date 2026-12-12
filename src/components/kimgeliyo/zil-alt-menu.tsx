@@ -7,6 +7,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { useTikTik } from '@/components/giris/use-tik-tik';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 
 const BAR = 76; // alt menü yüksekliği (güvenli alan hariç)
 const BELL = 78; // sarı zil
@@ -139,7 +140,7 @@ export function ZilAltMenu() {
           </View>
         </Pressable>
         <Text style={[styles.label, { top: RISE + BELL / 2 + 6 }]} maxFontSizeMultiplier={1.1} numberOfLines={1}>
-          KİM GELİYO?
+          Kim Geliyo?
         </Text>
       </View>
     </View>
@@ -157,7 +158,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
-  tipText: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.text },
+  tipText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text },
   tipArrow: {
     width: 10,
     height: 10,
@@ -184,7 +185,7 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     gap: 4,
   },
-  tabText: { fontFamily: BrandFonts.bodyMedium, fontSize: 11 },
+  tabText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk },
   abs: { position: 'absolute', alignSelf: 'center' },
   notch: {
     width: NOTCH,
@@ -227,9 +228,8 @@ const styles = StyleSheet.create({
   label: {
     position: 'absolute',
     alignSelf: 'center',
-    fontFamily: BrandFonts.heading,
-    fontSize: 15,
-    letterSpacing: 0.6,
+    fontFamily: BrandFonts.headingBold,
+    fontSize: Yazi.metin,
     color: Brand.yellow,
   },
 });

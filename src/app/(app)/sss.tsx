@@ -4,6 +4,7 @@ import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native
 
 import { AppHeader, Body, H1, Screen } from '@/components/drawer/brand-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 
 const FAQ: [string, string][] = [
   [
@@ -50,7 +51,7 @@ export default function SssScreen() {
         })}
       </View>
       <View style={styles.help}>
-        <Body style={{ fontSize: 15 }}>Cevabını bulamadın mı?</Body>
+        <Body style={{ fontSize: Yazi.metin }}>Cevabını bulamadın mı?</Body>
         <Pressable accessibilityRole="button" style={styles.ghost}>
           <Text style={styles.ghostText}>Bize yaz</Text>
         </Pressable>
@@ -62,7 +63,7 @@ export default function SssScreen() {
 const styles = StyleSheet.create({
   item: { borderBottomWidth: 1, borderBottomColor: Brand.line },
   q: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  qText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 17, color: Brand.text },
+  qText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
   help: { marginTop: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   ghost: {
     minHeight: TOUCH_MIN + 4,
@@ -72,5 +73,5 @@ const styles = StyleSheet.create({
     borderColor: Brand.line,
     justifyContent: 'center',
   },
-  ghostText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
+  ghostText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
 });

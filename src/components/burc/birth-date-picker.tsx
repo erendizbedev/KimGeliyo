@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ZodiacIcon } from '@/components/burc/zodiac-badge';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { MONTHS_TR } from '@/lib/date-utils';
 import {
@@ -204,16 +205,16 @@ export function BirthDateField({
 }
 
 const styles = StyleSheet.create({
-  section: { fontFamily: BrandFonts.bodySemiBold, fontSize: 12, letterSpacing: 1.2, color: Brand.yellow, marginTop: 18, marginBottom: 8 },
+  section: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, color: Brand.yellow, marginTop: 18, marginBottom: 8 },
   row: { flexDirection: 'row', gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { width: 44, height: 44, borderRadius: 12, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   chipWide: { width: 72 },
   chipOn: { backgroundColor: Brand.yellow },
-  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
+  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
   summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  summary: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text, textAlign: 'center' },
-  label: { color: Brand.text, fontSize: 14, fontWeight: '600' },
+  summary: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, textAlign: 'center' },
+  label: { color: Brand.text, fontSize: Yazi.metin, fontWeight: '600' },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -223,7 +224,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   boxPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 14 },
-  boxText: { fontSize: 16, color: Brand.text },
+  boxText: { fontSize: Yazi.kart, color: Brand.text },
   clear: { paddingHorizontal: 14, paddingVertical: 12 },
-  clearText: { color: Brand.yellow, fontSize: 16 },
+  clearText: { color: Brand.yellow, fontSize: Yazi.kart },
 });

@@ -6,6 +6,7 @@ import { Animated, BackHandler, Easing, Pressable, StyleSheet, Text, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '';
@@ -173,19 +174,19 @@ const styles = StyleSheet.create({
   logo: { width: 154, height: 46 },
   me: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, minHeight: 56 },
   avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 19, color: Brand.black },
-  meName: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.text },
-  meSub: { fontFamily: BrandFonts.body, fontSize: 14, color: Brand.textMuted, marginTop: 2 },
+  avatarText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.black },
+  meName: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
+  meSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 2 },
   nav: { padding: 12, gap: 6 },
   item: { height: 60, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16 },
   itemOn: { backgroundColor: Brand.yellow },
   itemPressed: { backgroundColor: Brand.surfaceRaised },
   icon: { width: 24, height: 24 },
-  itemText: { fontFamily: BrandFonts.heading, fontSize: 22, letterSpacing: 0.5, color: Brand.text },
+  itemText: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text },
   badge: {
     marginLeft: 'auto',
     fontFamily: BrandFonts.bodySemiBold,
-    fontSize: 13,
+    fontSize: Yazi.metin,
     color: Brand.yellow,
     backgroundColor: Brand.yellowSoft,
     paddingHorizontal: 9,
@@ -205,5 +206,5 @@ const styles = StyleSheet.create({
   },
   footBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: TOUCH_MIN },
   footIcon: { width: 20, height: 20 },
-  footText: { fontFamily: BrandFonts.body, fontSize: 14, color: Brand.textMuted },
+  footText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
 });

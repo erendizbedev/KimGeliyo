@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
 import { Marka, MarkaFont } from '@/constants/marka';
+import { Yazi } from '@/constants/yazi';
 
 import { KAPI_MINI_ORAN, KAPI_MINI_SVG } from './kapi-svg';
 import { MarkaButon } from './marka-buton';
@@ -45,8 +46,8 @@ export function TelefonGirisEkrani({ onGeri, onKodGonder, onHesapOlustur, gonder
         </View>
 
         <Text style={stil.baslik}>
-          TELEFONUMLA{'\n'}
-          <Text style={{ color: Marka.sari }}>GİRİŞ YAP</Text>
+          Telefonumla{'\n'}
+          <Text style={{ color: Marka.sari }}>giriş yap</Text>
         </Text>
         <Text style={stil.alt}>Numarana 6 haneli bir doğrulama kodu göndereceğiz.</Text>
 
@@ -98,17 +99,17 @@ const stil = StyleSheet.create({
   kapsayici: { flexGrow: 1, paddingHorizontal: 24 },
   ust: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   geri: { width: 48, height: 48, borderRadius: 14, backgroundColor: Marka.kanat, alignItems: 'center', justifyContent: 'center' },
-  baslik: { fontFamily: MarkaFont.baslik, fontSize: 56, lineHeight: 63, color: Marka.krem, marginTop: 12 },
-  alt: { fontFamily: MarkaFont.normal, fontSize: 16, lineHeight: 23, color: Marka.gri, marginTop: 14 },
-  etiket: { fontFamily: MarkaFont.kalin, fontSize: 13, color: Marka.gri, marginTop: 28, marginBottom: 8 },
+  baslik: { fontFamily: MarkaFont.baslik, fontSize: Yazi.sayac, lineHeight: 40, color: Marka.krem, marginTop: 12 },
+  alt: { fontFamily: MarkaFont.normal, fontSize: Yazi.kart, lineHeight: 23, color: Marka.gri, marginTop: 14 },
+  etiket: { fontFamily: MarkaFont.kalin, fontSize: Yazi.metin, color: Marka.gri, marginTop: 28, marginBottom: 8 },
   alan: { height: 64, overflow: 'hidden', borderRadius: 16, backgroundColor: Marka.kanat, borderWidth: 2, borderColor: Marka.sari, flexDirection: 'row', alignItems: 'center' },
   onek: { height: '100%', justifyContent: 'center', paddingLeft: 16, paddingRight: 14, borderRightWidth: 1, borderRightColor: Marka.ayrac },
-  onekYazi: { fontFamily: MarkaFont.kalin, fontSize: 18, color: Marka.krem },
-  girdi: { flex: 1, minWidth: 0, width: '100%', height: '100%', borderWidth: 0, paddingHorizontal: 14, fontFamily: MarkaFont.kalin, fontSize: 20, letterSpacing: 0.6, color: Marka.krem },
+  onekYazi: { fontFamily: MarkaFont.kalin, fontSize: Yazi.bolum, color: Marka.krem },
+  girdi: { flex: 1, minWidth: 0, width: '100%', height: '100%', borderWidth: 0, paddingHorizontal: 14, fontFamily: MarkaFont.kalin, fontSize: Yazi.bolum, letterSpacing: 0.6, color: Marka.krem },
   ipucu: { flexDirection: 'row', gap: 8, marginTop: 14, alignItems: 'flex-start' },
-  ipucuYazi: { flex: 1, fontFamily: MarkaFont.normal, fontSize: 13, lineHeight: 19, color: Marka.gri },
+  ipucuYazi: { flex: 1, fontFamily: MarkaFont.normal, fontSize: Yazi.metin, lineHeight: 19, color: Marka.gri },
   bosluk: { flex: 1, minHeight: 32 },
   hesap: { height: 48, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  hesapYazi: { fontFamily: MarkaFont.orta, fontSize: 15, color: Marka.gri },
-  kosul: { fontFamily: MarkaFont.normal, fontSize: 12, lineHeight: 18, color: Marka.soluk, textAlign: 'center', marginTop: 4 },
+  hesapYazi: { fontFamily: MarkaFont.orta, fontSize: Yazi.metin, color: Marka.gri },
+  kosul: { fontFamily: MarkaFont.normal, fontSize: Yazi.kucuk, lineHeight: 18, color: Marka.soluk, textAlign: 'center', marginTop: 4 },
 });

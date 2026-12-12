@@ -9,6 +9,7 @@ import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
 import { useFollow } from '@/lib/follow-context';
@@ -224,27 +225,27 @@ function EventRow({
 }
 
 const styles = StyleSheet.create({
-  hello: { fontFamily: BrandFonts.heading, fontSize: 32, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
+  hello: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, lineHeight: 38, color: Brand.text },
   nextCard: { marginTop: 18 },
   startBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: Brand.yellow },
-  startTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.black },
-  startSub: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.black, marginTop: 2 },
+  startTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.black },
+  startSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.black, marginTop: 2 },
   nextHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  cardTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 18, color: Brand.text, marginTop: 4 },
-  meta: { fontFamily: BrandFonts.body, fontSize: 14, color: Brand.textMuted, marginTop: 10 },
+  cardTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text, marginTop: 4 },
+  meta: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 10 },
   going: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 },
   face: { borderRadius: 16, borderWidth: 2, borderColor: Brand.surface },
-  goingText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 13, color: Brand.text },
+  goingText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
   empty: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   emptyIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  emptyText: { fontFamily: BrandFonts.body, fontSize: 15, color: Brand.text, marginTop: 4 },
+  emptyText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text, marginTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Brand.line },
-  rowTitle: { fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text },
-  rowSub: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, marginTop: 2 },
+  rowTitle: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
+  rowSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 2 },
   pill: {
     alignSelf: 'flex-start',
     fontFamily: BrandFonts.bodySemiBold,
-    fontSize: 12,
+    fontSize: Yazi.kucuk,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,

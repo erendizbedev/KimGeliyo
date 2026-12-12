@@ -14,6 +14,7 @@ import {
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { formatEventDate, monthGrid, MONTHS_TR, WEEKDAYS_TR } from '@/lib/date-utils';
 import {
@@ -341,33 +342,33 @@ function Cetvel({ visible, dk, onChange }: { visible: boolean; dk: number; onCha
 const styles = StyleSheet.create({
   monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   monthBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
-  month: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.text },
-  monthToggle: { fontFamily: BrandFonts.bodyMedium, fontSize: 12, color: Brand.yellow },
+  month: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
+  monthToggle: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.yellow },
   navs: { flexDirection: 'row' },
   nav: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   navDot: { width: 34, height: 34, borderRadius: 17, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
-  wd: { width: `${100 / 7}%`, textAlign: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: 11, color: Brand.textMuted, paddingBottom: 4 },
+  wd: { width: `${100 / 7}%`, textAlign: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted, paddingBottom: 4 },
   cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
   dayDot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   dayToday: { borderWidth: 1.5, borderColor: Brand.line },
   dayOn: { backgroundColor: Brand.yellow },
-  day: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
+  day: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
   line: { height: 1, backgroundColor: Brand.line, marginTop: 10, marginBottom: 6 },
   timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   step: { width: 52, height: 52, borderRadius: 26, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  stepSign: { fontFamily: BrandFonts.bodySemiBold, fontSize: 22, lineHeight: 24, color: Brand.yellow },
-  stepHint: { fontFamily: BrandFonts.bodyMedium, fontSize: 11, color: Brand.textMuted },
-  big: { fontFamily: BrandFonts.heading, fontSize: 56, letterSpacing: 1, color: Brand.text },
+  stepSign: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, lineHeight: 24, color: Brand.yellow },
+  stepHint: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted },
+  big: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac, color: Brand.text },
   ruler: { height: 48, marginTop: 6, justifyContent: 'center' },
   tick: { width: 1.5, height: 10, backgroundColor: Brand.line, marginTop: 4 },
   tickMajor: { height: 18, backgroundColor: Brand.textMuted },
-  tickLabel: { position: 'absolute', top: 26, textAlign: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: 11, color: Brand.textMuted },
+  tickLabel: { position: 'absolute', top: 26, textAlign: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted },
   indicator: { position: 'absolute', left: '50%', top: 0, width: 3, height: 28, marginLeft: -1.5, borderRadius: 2, backgroundColor: Brand.yellow },
   quick: { flexDirection: 'row', marginHorizontal: -4, marginTop: 8 },
   quickCell: { flex: 1, height: 48, padding: 4 },
   chip: { flex: 1, borderRadius: 20, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
-  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.text },
-  summary: { fontFamily: BrandFonts.bodyMedium, fontSize: 14, color: Brand.text, textAlign: 'center' },
+  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  summary: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, textAlign: 'center' },
 });

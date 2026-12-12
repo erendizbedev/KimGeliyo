@@ -5,6 +5,7 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { personSubtitle, type PersonSummary } from '@/lib/people-service';
 
 const norm = (s: string) => s.toLocaleLowerCase('tr').trim();
@@ -132,13 +133,13 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.black,
     paddingHorizontal: 12,
   },
-  searchInput: { flex: 1, height: 44, color: Brand.text, fontFamily: BrandFonts.body, fontSize: 15, paddingVertical: 0 },
+  searchInput: { flex: 1, height: 44, color: Brand.text, fontFamily: BrandFonts.body, fontSize: Yazi.metin, paddingVertical: 0 },
   all: { height: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
-  allText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.yellow },
+  allText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 8, borderRadius: 12 },
-  name: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text },
-  sub: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted, marginTop: 1 },
+  name: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
+  sub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: 1 },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: '#5A544D', alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
-  empty: { fontFamily: BrandFonts.body, fontSize: 14, color: Brand.textMuted, textAlign: 'center', padding: 24 },
+  empty: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, textAlign: 'center', padding: 24 },
 });

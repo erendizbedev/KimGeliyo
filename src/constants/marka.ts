@@ -12,7 +12,9 @@ export const Marka = {
 } as const;
 
 export const MarkaFont = {
-  baslik: 'Anton',
+  baslik: 'BricolageGrotesque-Medium',
+  /** Logo yazısı ve büyük sayılar */
+  baslikKalin: 'BricolageGrotesque-SemiBold',
   normal: 'Inter-Regular',
   orta: 'Inter-Medium',
   kalin: 'Inter-SemiBold',

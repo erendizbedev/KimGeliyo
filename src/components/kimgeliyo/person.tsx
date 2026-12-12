@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
 import { BADGES, type BadgeRule } from '@/lib/badges';
 import { useFollow } from '@/lib/follow-context';
@@ -120,8 +121,8 @@ export function RankRow({ rank, person, count, unit }: { rank: number; person: P
 const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingLeft: 8, paddingRight: 14, borderRadius: 16, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
   badgeOn: { borderColor: Brand.yellow, backgroundColor: Brand.yellowSoft },
-  badgeName: { fontFamily: BrandFonts.heading, fontSize: 19, letterSpacing: 0.4, color: Brand.text },
-  cond: { fontFamily: BrandFonts.body, fontSize: 13, lineHeight: 19, color: Brand.textMuted, marginTop: 2 },
+  badgeName: { fontFamily: BrandFonts.heading, fontSize: Yazi.bolum, color: Brand.text },
+  cond: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   chip: {
     flexDirection: 'row',
@@ -135,10 +136,10 @@ const styles = StyleSheet.create({
     paddingRight: 7,
     paddingVertical: 2,
   },
-  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11, color: Brand.yellow },
+  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.yellow },
   rank: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderBottomWidth: 1, borderBottomColor: Brand.line },
-  rankN: { width: 22, fontFamily: BrandFonts.heading, fontSize: 20, color: Brand.textMuted, textAlign: 'center' },
-  rankName: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text },
-  rankCount: { fontFamily: BrandFonts.heading, fontSize: 20, color: Brand.yellow },
-  rankUnit: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
+  rankN: { width: 22, fontFamily: BrandFonts.headingBold, fontSize: Yazi.bolum, color: Brand.textMuted, textAlign: 'center' },
+  rankName: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
+  rankCount: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.bolum, color: Brand.yellow },
+  rankUnit: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
 });

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } fro
 import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 
 /**
  * Telefonun yazı boyutu büyütülse de form satırları taşmasın diye yazı büyümesi sınırlanır (6.9).
@@ -98,11 +99,11 @@ const styles = StyleSheet.create({
   boxFilled: { borderColor: Brand.yellow },
   iconWrap: { width: 34, height: 34, borderRadius: 10, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   iconWrapFilled: { backgroundColor: Brand.yellow },
-  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11, letterSpacing: 0.9, textTransform: 'uppercase', color: Brand.yellow },
-  value: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text, marginTop: 2 },
+  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.9, textTransform: 'uppercase', color: Brand.yellow },
+  value: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, marginTop: 2 },
   placeholder: { fontFamily: BrandFonts.body, color: Brand.textMuted },
   chev: { width: 26, height: 26, borderRadius: 13, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   chevFilled: { backgroundColor: Brand.yellow },
-  input: { fontFamily: BrandFonts.body, fontSize: 15, color: Brand.text, paddingVertical: 2, paddingHorizontal: 0, marginTop: 2 },
+  input: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text, paddingVertical: 2, paddingHorizontal: 0, marginTop: 2 },
   inputMulti: { minHeight: 48, textAlignVertical: 'top' },
 });

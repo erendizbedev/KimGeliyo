@@ -1,7 +1,8 @@
 /**
  * KimGeliyo? marka renkleri ve yazı tipleri.
  * Renkler: "Yumuşak gece" paleti (Fambo seçti, 12 Aralık 2026; docs/tasarim/tema-yumusak-gece/).
- * Başlıklar: Anton (kalın, marka). Açıklamalar: Inter (ince, rahat okunan).
+ * Başlıklar: Bricolage Grotesque (Fambo seçti, 12 Aralık 2026). Açıklamalar: Inter (ince, rahat okunan).
+ * Yazı boyları: src/constants/yazi.ts.
  * Android'de yazı tipleri APK'ya gömülüdür (app.json > expo-font); aile adı = dosya adı.
  */
 export const Brand = {
@@ -26,7 +27,9 @@ export const Brand = {
 } as const;
 
 export const BrandFonts = {
-  heading: 'Anton',
+  heading: 'BricolageGrotesque-Medium',
+  /** Logo yazısı ve büyük sayılar */
+  headingBold: 'BricolageGrotesque-SemiBold',
   body: 'Inter-Regular',
   bodyMedium: 'Inter-Medium',
   bodySemiBold: 'Inter-SemiBold',

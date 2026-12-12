@@ -3,6 +3,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 
 // WhatsApp logosu: Simple Icons (CC0). Marka rengi #25D366.
 const WHATSAPP_PATH =
@@ -44,5 +45,5 @@ const styles = StyleSheet.create({
   btn: { flex: 1, minHeight: 52, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   wa: { backgroundColor: WHATSAPP_GREEN },
   other: { backgroundColor: Brand.surfaceRaised, borderWidth: 1, borderColor: Brand.line },
-  text: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.text },
+  text: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
 });

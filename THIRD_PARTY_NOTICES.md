@@ -83,3 +83,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+## Bricolage Grotesque yazı tipi (assets/fonts/BricolageGrotesque-Medium.ttf, assets/fonts/BricolageGrotesque-SemiBold.ttf)
+
+SIL Open Font License, Version 1.1. https://openfontlicense.org
+
+Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+
+Yazı tipi dosyaları değiştirilmeden (ağırlık 500 ve 600 statik dosyaları) uygulamaya gömüldü; yalnızca dosya adları değişti. Lisansın tam metni: https://openfontlicense.org/open-font-license-official-text/

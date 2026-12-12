@@ -3,6 +3,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { ZODIAC_PATHS } from '@/components/burc/zodiac-icon-data';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { zodiacFromBirthDate, type ZodiacSignId } from '@/lib/zodiac';
 
 /** Burç simgesi: sarı çizgi (marka). */
@@ -67,5 +68,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.yellow, letterSpacing: 0.3 },
+  name: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow, letterSpacing: 0.3 },
 });

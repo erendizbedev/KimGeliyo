@@ -6,6 +6,7 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { formatEventDate } from '@/lib/date-utils';
 import { sesCal } from '@/lib/ses';
 import { MAX_COMMENT, REACTION_KINDS, type KimGeliyoEvent, type ReactionKind, type ReactionSummary } from '@/lib/kimgeliyo-service';
@@ -135,19 +136,19 @@ function MeAvatar({ name }: { name: string }) {
 }
 
 const styles = StyleSheet.create({
-  empty: { fontFamily: BrandFonts.body, fontSize: 14, color: Brand.textMuted, marginVertical: 6 },
+  empty: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginVertical: 6 },
   comment: { flexDirection: 'row', gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Brand.line },
-  author: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.text },
-  time: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
-  text: { fontFamily: BrandFonts.body, fontSize: 15, lineHeight: 21, color: Brand.text },
+  author: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  time: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
+  text: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text },
   commentActions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  del: { fontFamily: BrandFonts.bodyMedium, fontSize: 13, color: Brand.textMuted },
+  del: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted },
   react: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 10, borderRadius: 10, backgroundColor: Brand.surfaceRaised },
   reactBig: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12 },
   reactOn: { backgroundColor: Brand.yellow },
-  reactText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.text },
+  reactText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
   me: { width: 36, height: 36, borderRadius: 18, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  meText: { fontFamily: BrandFonts.heading, fontSize: 18, color: Brand.black },
+  meText: { fontFamily: BrandFonts.heading, fontSize: Yazi.bolum, color: Brand.black },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 14 },
   input: {
     flex: 1,
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     color: Brand.text,
     fontFamily: BrandFonts.body,
-    fontSize: 16,
+    fontSize: Yazi.kart,
   },
   send: { width: 48, height: 48, borderRadius: 14, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
 });
