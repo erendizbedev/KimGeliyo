@@ -124,6 +124,22 @@ describe('oturum ve profil', () => {
     expect((await call('PATCH', '/auth/me', { username: 'ayse.y' }, token)).json.user.username).toBe('ayse.y');
   });
 
+  it('Premium test adlarına sonradan geçilemez; kendi adı olan değiştirebilir, kayıt serbest', async () => {
+    const { token } = (await signup()).json;
+    for (const name of ['fatih', 'FAMBO', ' Fatih ']) {
+      const r = await call('PATCH', '/auth/me', { username: name }, token);
+      expect(r.status, name).toBe(409);
+      expect(r.json.error).toBe('username_taken');
+    }
+    expect((await call('GET', '/auth/me', undefined, token)).json.user.username).toBe('ayse');
+
+    const owner = await signup({ username: 'Fambo' }, '1.1.1.2');
+    expect(owner.status).toBe(201);
+    const same = await call('PATCH', '/auth/me', { username: 'FAMBO', full_name: 'Fambo' }, owner.json.token);
+    expect(same.status).toBe(200);
+    expect(same.json.user.username).toBe('fambo');
+  });
+
   it('anahtarın kendisi veritabanında saklanmaz', async () => {
     const { token } = (await signup()).json;
     const row = env.raw.prepare('SELECT id FROM sessions').get() as { id: string };

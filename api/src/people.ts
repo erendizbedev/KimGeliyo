@@ -12,6 +12,10 @@ import { normalizeUsername, UUID_RE } from './validation';
 
 /** Bir kişiden saatte en çok bu kadar yeni takip isteği. */
 export const FOLLOW_REQUESTS_PER_HOUR = 100;
+/** Bir kişiden aynı kişiye 24 saatte en çok bu kadar yeni takip isteği (iste-geri çek-iste döngüsü). */
+export const FOLLOW_REQUESTS_PER_TARGET_PER_DAY = 3;
+/** Bir kişiden saatte en çok bu kadar arama (tam eşleşme gizli hesabı da bulur: tahmini sınırlar). */
+export const SEARCHES_PER_HOUR = 300;
 export const SEARCH_LIMIT = 20;
 export const LIST_LIMIT = 500;
 export const NOTIFICATION_LIMIT = 50;
@@ -121,10 +125,12 @@ export function userRoutes(now: () => number = Date.now) {
   // bu harflerle başlayan herkese açık hesaplar. Ad, şehir vb. alanlarda arama yapılmaz.
   r.get(
     '/search',
-    auth(async (c, me) => {
+    auth(async (c, me, t) => {
       let q = normalizeUsername(c.req.query('q') ?? '');
       if (q.startsWith('@')) q = q.slice(1);
       if (q.length < 2 || q.length > SEARCH_MAX) return c.json({ users: [] });
+      const wait = await hitWindow(c.env.DB, `search:u:${me.id}`, t, SEARCHES_PER_HOUR, 60 * 60_000);
+      if (wait > 0) return fail(c, 429, 'too_many_attempts', wait);
       const rows = await people(
         c.env.DB,
         `SELECT ${PERSON_COLS} FROM users u
@@ -191,6 +197,8 @@ export function userRoutes(now: () => number = Date.now) {
 
       const wait = await hitWindow(db, `follow:u:${me.id}`, t, FOLLOW_REQUESTS_PER_HOUR, 60 * 60_000);
       if (wait > 0) return fail(c, 429, 'too_many_attempts', wait);
+      const pairWait = await hitWindow(db, `follow:pair:${me.id}:${id}`, t, FOLLOW_REQUESTS_PER_TARGET_PER_DAY, 24 * 60 * 60_000);
+      if (pairWait > 0) return fail(c, 429, 'too_many_attempts', pairWait);
       const res = await db
         .prepare('INSERT OR IGNORE INTO follow_requests (requester_id, target_id, created_at) VALUES (?, ?, ?)')
         .bind(me.id, id, t)

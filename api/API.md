@@ -112,6 +112,8 @@ Gövde (hepsi isteğe bağlı, snake_case): `{ "full_name"?, "username"?, "birth
 → `200 { "user": Profile }`. Kurallar signup ile aynı; `birth_date`/`bio` null ya da "" ile silinir.
 - Hatalar: `400 missing_name`, `400 invalid_username`, `409 username_taken`, `400 invalid_birth_date`,
   `400 bio_too_long`, `400 invalid_privacy`.
+- Premium test kullanıcı adlarına (`fambo`, `fatih`; büyük/küçük harf fark etmez) sonradan geçilemez:
+  ad zaten sizin değilse `409 username_taken` (sebep belirtilmez). Bu adlarla kayıt olmak serbesttir.
 
 ### `POST /auth/signout` → `200 { "ok": true }` (anahtar geçersizleşir; anahtarsız da 200).
 
@@ -124,13 +126,16 @@ Kişi **yalnızca kullanıcı adıyla** bulunur. Takip **istek → kabul** iledi
 Tam eşleşme (gizlilik ne olursa olsun) önce, sonra bu harflerle **başlayan herkese açık** hesaplar,
 kullanıcı adına göre; en çok 20; kişinin kendisi hariç. Aramada `username` her zaman doludur.
 → `200 { "users": PersonSummary[] }`
+- Hatalar: `429 too_many_attempts` (kişi başına saatte 300 arama; 2 karakterden kısa ya da 20'den
+  uzun, boş dönen aramalar sayılmaz).
 
 ### `GET /users/:id` → `200 { "user": PersonView }` · `404 user_not_found`
 
 ### `POST /users/:id/follow`
 Takip isteği gönderir (karşı tarafa `follow_request` bildirimi). Zaten istek varsa ya da takip
 ediliyorsa bir şey yapmaz. → `200 { "follow_status": "requested" | "following" }`
-- Hatalar: `404 user_not_found`, `400 cannot_follow_self`, `429 too_many_attempts` (saatte 100 istek).
+- Hatalar: `404 user_not_found`, `400 cannot_follow_self`, `429 too_many_attempts` (saatte 100 istek;
+  aynı kişiye 24 saatte en çok 3 yeni istek). Bekleyen isteği tekrarlamak sınırı harcamaz.
 
 ### `DELETE /users/:id/follow`
 Bekleyen isteği geri çeker (okunmamış istek bildirimi de silinir) ve/veya takibi bırakır.
@@ -445,7 +450,9 @@ gönderirse tepki geri alınır (aç/kapa). → `200 { "event": Event }`
 | İşlem | Sınır | Hata |
 |---|---|---|
 | Hesap açma (IP başına) | 10 / saat | `429 too_many_attempts` |
+| Kullanıcı arama | 300 / saat | `429 too_many_attempts` |
 | Takip isteği | 100 / saat | `429 too_many_attempts` |
+| Aynı kişiye takip isteği | 3 / 24 saat | `429 too_many_attempts` |
 | Etkinlik oluşturma | 30 / saat | `429 too_many_attempts` |
 | Yorum | 60 / saat | `429 too_many_attempts` |
 | Profil fotoğrafı yükleme | 30 / saat | `429 too_many_attempts` |

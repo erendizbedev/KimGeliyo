@@ -1,5 +1,6 @@
 import { Hono, type Context } from 'hono';
 
+import { isPremiumTestUsername } from './premium';
 import { hashPassword, iterationsFrom, needsRehash, newToken, tokenId, verifyPassword } from './password';
 import { clearAttempts, hitWindow, recordFailure, remainingLock } from './throttle';
 import {
@@ -258,6 +259,8 @@ export function authRoutes(now: () => number = Date.now) {
       const username = normalizeUsername(str(b.username));
       if (!isValidUsername(username)) return fail(c, 400, 'invalid_username');
       if (username !== cur.user.username) {
+        // Premium test adları yalnızca o adla kayıt olana aittir; sonradan bu ada geçilemez.
+        if (isPremiumTestUsername(username)) return fail(c, 409, 'username_taken');
         const taken = await c.env.DB.prepare('SELECT 1 FROM users WHERE username = ? AND id <> ?').bind(username, cur.user.id).first();
         if (taken) return fail(c, 409, 'username_taken');
       }

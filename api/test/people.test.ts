@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createApp } from '../src/index';
-import { FOLLOW_REQUESTS_PER_HOUR } from '../src/people';
+import { FOLLOW_REQUESTS_PER_HOUR, FOLLOW_REQUESTS_PER_TARGET_PER_DAY, SEARCHES_PER_HOUR } from '../src/people';
 import { createTestDb } from './d1';
 
 let clock = Date.UTC(2026, 11, 11, 12);
@@ -113,6 +113,23 @@ describe('arama (yalnızca kullanıcı adıyla)', () => {
     const [hit] = await search(me, 'sakli');
     expect(hit).toMatchObject({ username: 'sakli', full_name: 'Saklı Kişi', privacy: 'private', can_see_details: false, follow_status: 'none', follows_me: false });
     expect(hit.bio).toBeUndefined();
+  });
+
+  it(`saatte en çok ${SEARCHES_PER_HOUR} arama (kişi başına)`, async () => {
+    const a = await user('ali');
+    const b = await user('bora');
+    await user('gizli1', undefined, 'private');
+    for (let i = 0; i < SEARCHES_PER_HOUR; i++) await search(a, `ar${i}`);
+    // Kısa (boş dönen) arama sayılmaz ve engellenmez.
+    expect((await call('GET', '/users/search?q=g', a.token)).status).toBe(200);
+    const r = await call('GET', '/users/search?q=gizli1', a.token);
+    expect(r.status).toBe(429);
+    expect(r.json.error).toBe('too_many_attempts');
+    expect(Number(r.headers.get('Retry-After'))).toBeGreaterThan(0);
+    // Sınır kişi başına: başkası arayabilir.
+    expect(names(await search(b, 'gizli1'))).toEqual(['gizli1']);
+    clock += 60 * 60_000;
+    expect(names(await search(a, 'gizli1'))).toEqual(['gizli1']);
   });
 
   it('oturum olmadan 401', async () => {
@@ -306,6 +323,27 @@ describe('takip isteği', () => {
     expect((await notifications(target)).notifications).toEqual([]);
     clock += 60 * 60_000;
     expect((await follow(a, target)).json.follow_status).toBe('requested');
+  });
+
+  it(`aynı kişiye 24 saatte en çok ${FOLLOW_REQUESTS_PER_TARGET_PER_DAY} yeni istek`, async () => {
+    const a = await user('ali');
+    const b = await user('bora');
+    const c = await user('cem');
+    for (let i = 0; i < FOLLOW_REQUESTS_PER_TARGET_PER_DAY; i++) {
+      expect((await follow(a, b)).json.follow_status).toBe('requested');
+      // Bekleyen isteği tekrarlamak serbest ve sayılmaz.
+      expect((await follow(a, b)).json.follow_status).toBe('requested');
+      expect((await call('DELETE', `/users/${b.id}/follow`, a.token)).status).toBe(200);
+    }
+    const r = await follow(a, b);
+    expect(r.status).toBe(429);
+    expect(r.json.error).toBe('too_many_attempts');
+    expect(Number(r.headers.get('Retry-After'))).toBeGreaterThan(0);
+    // Başka kişiye istek ve başkasının aynı kişiye isteği etkilenmez.
+    expect((await follow(a, c)).json.follow_status).toBe('requested');
+    expect((await follow(c, b)).json.follow_status).toBe('requested');
+    clock += 24 * 60 * 60_000;
+    expect((await follow(a, b)).json.follow_status).toBe('requested');
   });
 
   it('oturum olmadan tüm kişi uçları 401', async () => {
