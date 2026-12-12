@@ -71,7 +71,7 @@ Bir buluşma ayarlamak çoğu zaman herkesi tek tek aramak, mesaj grubunda cevap
 
 - **Uygulama içinde kişiden kişiye özel mesajlaşma yoktur ve olmayacak.** Kim Geliyo! bir sohbet uygulaması değil, buluşma uygulamasıdır.
 - **Kişiler yalnızca kullanıcı adıyla bulunur.**
-- **Bütün veriler sunucuda durur, telefonda değil.**
+- **Her şey sunucuda tutulur, telefonda değil.** Sürüm 0.12 ile üyelik, giriş ve profil sunucuya taşındı; kişiler, bildirimler ve buluşmalar da sunucuya taşınıyor.
 
 Misyonumuz, proje sahibinin kendi sözleriyle:
 
