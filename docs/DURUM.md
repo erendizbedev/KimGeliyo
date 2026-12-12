@@ -1,10 +1,21 @@
 # Kim Geliyo! — Proje durumu
 
-Tarih: 10 Aralık 2026 (Türkiye saati), son güncelleme 11 Aralık 2026 01:35
+Tarih: 10 Aralık 2026 (Türkiye saati), son güncelleme 12 Aralık 2026
 Kaynak: Fambo ile yapılan proje konuşmaları ve `notlar/sonraki-guncelleme.md` dosyası (proje dosyalarında).
 Bu belge Fambo'nun isteğiyle ("Tüm detayları hem proje belleğine hem de derleme deposuna kaydet", 10 Aralık 2026) depoya eklendi.
 
 > İmza anahtarı ve şifreleri bu belgede ve depoda yer almaz. Anahtar yalnızca proje dosyalarındaki `imza/` klasöründe durur.
+
+## Güncelleme: sürüm 0.15.0, yeni tema (12 Aralık 2026)
+
+Fambo'nun seçimleri (12 Aralık 2026): "Yumuşak gece" renkleri, Bricolage Grotesque başlıklar, "Renkli madalyon" rozetler. Sürüm **0.15.0 (versionCode 15)**.
+
+- Renkler ("Yumuşak gece", `src/constants/brand.ts` ve `marka.ts`): zemin `#1A1816`, yüzey `#24211E`, yükseltilmiş yüzey `#2E2A26`, çizgi `#3B3631`, yazı `#EDE6D6`, soluk yazı `#B3AB9B`, vurgu `#E8B64C` (üstündeki yazı `#1A1816`), ikincil `#9DB59A`, başarı `#93C99E`, uyarı `#EFA46B`, tehlike `#F0907E`. Tasarım: `tasarim/tema-yumusak-gece/`.
+- Yazı tipleri: başlıklar Bricolage Grotesque (500), logo ve büyük sayılar Bricolage Grotesque (600), metin Inter. Anton kaldırıldı. Tasarım: `tasarim/yazi-bricolage/`.
+- Yazı ölçeği (`src/constants/yazi.ts`, 6 adım): sayfa başlığı 22, bölüm başlığı 18, kart başlığı 16, metin 14, küçük yazı 12, sayaç 28. Arayüz ölçeği (0.9) bunları ayrıca küçültür.
+- Rozetler "Renkli madalyon": her rozet kendi renginde dolu yuvarlak, ince açık halka, içinde koyu çizgi ikon (Sözüne sadık yeşil, Kesin gelir mavi, Gerçek dost pembe, Ortamın arananı mor). Alınmamış rozet gri, kesik halkalı ve kilitli. Adlar normal yazımla, en çok 2 satır, sabit genişlikte; yan yana adlar birbirine değmez. Tasarım: `tasarim/rozet-madalyon/`.
+- Profil sırası (kendi profilin ve kişi sayfası): fotoğraf, ad, @kullanıcı adı, burç (küçük etiket: elementin renginde yuvarlak içinde burç simgesi ve burç adı), hakkında yazısı, rozetler (hakkında yoksa burçtan hemen sonra), sonra takipçi / takip / etkinlik sayıları. Burç artık rozet sırasında değil.
+- Telefonda denenmedi, testler çalıştırılmadı.
 
 ## Güncelleme: sürüm 0.14.0 (12 Aralık 2026)
 

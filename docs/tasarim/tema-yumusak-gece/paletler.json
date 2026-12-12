@@ -1,0 +1,275 @@
+{
+  "standart": "WCAG 2.1 (normal yazı >= 4.5:1, büyük başlık >= 3:1)",
+  "paletler": {
+    "yumusak_gece": {
+      "palet": {
+        "ad": "Yumuşak gece",
+        "zemin": "#1A1816",
+        "yuzey": "#24211E",
+        "yukseltilmis_yuzey": "#2E2A26",
+        "cizgi": "#3B3631",
+        "yazi": "#EDE6D6",
+        "soluk_yazi": "#B3AB9B",
+        "vurgu": "#E8B64C",
+        "vurgu_yazi": "#E8B64C",
+        "vurgu_ustu_yazi": "#1A1816",
+        "ikincil": "#9DB59A",
+        "basari": "#93C99E",
+        "uyari": "#EFA46B",
+        "tehlike": "#F0907E"
+      },
+      "kontrast": {
+        "yazi/zemin": {
+          "oran": 14.24,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "yazi/yuzey": {
+          "oran": 12.88,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "yazi/yukseltilmis": {
+          "oran": 11.45,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "soluk/zemin": {
+          "oran": 7.77,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "soluk/yuzey": {
+          "oran": 7.03,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "soluk/yukseltilmis": {
+          "oran": 6.25,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "vurgu_yazi/zemin": {
+          "oran": 9.46,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "vurgu_yazi/yuzey": {
+          "oran": 8.56,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "vurgu_yazi/yukseltilmis": {
+          "oran": 7.61,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "vurgu_ustu/vurgu": {
+          "oran": 9.46,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "ikincil/yuzey": {
+          "oran": 7.25,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "basari/yuzey": {
+          "oran": 8.46,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "uyari/yuzey": {
+          "oran": 7.77,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "tehlike/yuzey": {
+          "oran": 6.86,
+          "esik": 4.5,
+          "gecti": true
+        }
+      }
+    },
+    "krem_gunduz": {
+      "palet": {
+        "ad": "Krem gündüz",
+        "zemin": "#FAF5EA",
+        "yuzey": "#FFFCF5",
+        "yukseltilmis_yuzey": "#F2EBDB",
+        "cizgi": "#E3D9C5",
+        "yazi": "#2A2520",
+        "soluk_yazi": "#6B6155",
+        "vurgu": "#F2B705",
+        "vurgu_yazi": "#8A5A00",
+        "vurgu_ustu_yazi": "#2A2520",
+        "ikincil": "#3D6B66",
+        "basari": "#2E7547",
+        "uyari": "#975400",
+        "tehlike": "#B0382C"
+      },
+      "kontrast": {
+        "yazi/zemin": {
+          "oran": 13.96,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "yazi/yuzey": {
+          "oran": 14.81,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "yazi/yukseltilmis": {
+          "oran": 12.78,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "soluk/zemin": {
+          "oran": 5.57,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "soluk/yuzey": {
+          "oran": 5.91,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "soluk/yukseltilmis": {
+          "oran": 5.1,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "vurgu_yazi/zemin": {
+          "oran": 5.45,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "vurgu_yazi/yuzey": {
+          "oran": 5.78,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "vurgu_yazi/yukseltilmis": {
+          "oran": 4.99,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "vurgu_ustu/vurgu": {
+          "oran": 8.35,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "ikincil/yuzey": {
+          "oran": 5.87,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "basari/yuzey": {
+          "oran": 5.46,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "uyari/yuzey": {
+          "oran": 5.72,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "tehlike/yuzey": {
+          "oran": 5.94,
+          "esik": 4.5,
+          "gecti": true
+        }
+      }
+    },
+    "gece_mavisi": {
+      "palet": {
+        "ad": "Gece mavisi",
+        "zemin": "#141B2B",
+        "yuzey": "#1C2539",
+        "yukseltilmis_yuzey": "#263149",
+        "cizgi": "#33405A",
+        "yazi": "#EEF0F4",
+        "soluk_yazi": "#A5B0C4",
+        "vurgu": "#F3BD45",
+        "vurgu_yazi": "#F3BD45",
+        "vurgu_ustu_yazi": "#141B2B",
+        "ikincil": "#8DB1DE",
+        "basari": "#7FD0A3",
+        "uyari": "#F5A46A",
+        "tehlike": "#F48C83"
+      },
+      "kontrast": {
+        "yazi/zemin": {
+          "oran": 15.07,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "yazi/yuzey": {
+          "oran": 13.4,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "yazi/yukseltilmis": {
+          "oran": 11.38,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "soluk/zemin": {
+          "oran": 7.87,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "soluk/yuzey": {
+          "oran": 7.0,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "soluk/yukseltilmis": {
+          "oran": 5.94,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "vurgu_yazi/zemin": {
+          "oran": 9.97,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "vurgu_yazi/yuzey": {
+          "oran": 8.87,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "vurgu_yazi/yukseltilmis": {
+          "oran": 7.53,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "vurgu_ustu/vurgu": {
+          "oran": 9.97,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "ikincil/yuzey": {
+          "oran": 6.9,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "basari/yuzey": {
+          "oran": 8.34,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "uyari/yuzey": {
+          "oran": 7.57,
+          "esik": 4.5,
+          "gecti": true
+        },
+        "tehlike/yuzey": {
+          "oran": 6.5,
+          "esik": 4.5,
+          "gecti": true
+        }
+      }
+    }
+  }
+}

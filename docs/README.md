@@ -38,6 +38,9 @@ Her klasör bir tasarım turu. PNG önizleme; HTML dosyaları tarayıcıda açı
 | `premium-v1/` | Premium sayfası |
 | `buton-v2/` | Ana ekran "+ Kim Geliyo?" düğmesi 4 seçenek. Seçilen: 2 "Kapı zili" |
 | `web-v1/`, `web-v2/`, `web-video-v1/` | Tanıtım web sitesi ekran görüntüleri |
+| `tema-yumusak-gece/` | Renk teması "Yumuşak gece" (seçilen), paletler ve kontrast oranları |
+| `yazi-bricolage/` | Yazı tipi: Bricolage Grotesque başlık + Inter metin, 6 adımlı yazı ölçeği (seçilen) |
+| `rozet-madalyon/` | Rozetler "Renkli madalyon" (seçilen) |
 
 ## Ses (`ses/`)
 
