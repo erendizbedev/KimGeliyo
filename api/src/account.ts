@@ -1,0 +1,205 @@
+import { Hono } from 'hono';
+
+import { AVATAR_V_COL, body, fail, originOf, toProfile, type Env, type UserRow } from './auth';
+import { authed, canSee, paramId, validId } from './people';
+import { FREE_MONTHLY_EVENT_LIMIT, nextPeriodStart, periodOf, premiumStatus, usedThisPeriod } from './premium';
+import { statsFor } from './stats';
+import { hitWindow } from './throttle';
+
+/**
+ * Hesaba bağlı sunucu verileri: profil fotoğrafı, ayarlar, Premium hakkı ve sosyal puan.
+ * Telefonda yalnızca oturum anahtarı kalır.
+ */
+
+/** Profil fotoğrafı: en çok 150 KB JPEG (uygulama 256 px'e küçültür). */
+export const AVATAR_MAX_BYTES = 150 * 1024;
+export const AVATAR_UPLOADS_PER_HOUR = 30;
+export const AVATAR_CACHE_SECONDS = 86_400;
+
+/**
+ * Ayarlar: API adı → saklama anahtarı, varsayılan. app_sounds uygulamadaki ses-tercih.ts
+ * ("ayar:uygulama-sesleri", varsayılan açık) ile aynıdır; "1"/"0" olarak saklanır.
+ */
+const SETTINGS = {
+  app_sounds: { key: 'ayar:uygulama-sesleri', default: true },
+} as const;
+type SettingName = keyof typeof SETTINGS;
+
+/** base64 (isteğe bağlı "data:image/jpeg;base64," önekiyle) → baytlar; geçersizse null. */
+export function decodeBase64(input: string): Uint8Array | null {
+  const raw = input.replace(/^data:image\/jpe?g;base64,/i, '').replace(/\s+/g, '');
+  if (!raw || raw.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return null;
+  try {
+    const bin = atob(raw);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+const isJpeg = (b: Uint8Array) => b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+
+function bytesToBase64(b: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+async function readSettings(db: D1Database, userId: string) {
+  const rows = (await db.prepare('SELECT key, value FROM user_settings WHERE user_id = ?').bind(userId).all<{ key: string; value: string }>()).results;
+  const stored = new Map(rows.map((r) => [r.key, r.value]));
+  const out = {} as Record<SettingName, boolean>;
+  for (const [name, def] of Object.entries(SETTINGS) as [SettingName, (typeof SETTINGS)[SettingName]][]) {
+    const v = stored.get(def.key);
+    out[name] = v === '1' ? true : v === '0' ? false : def.default;
+  }
+  return out;
+}
+
+async function freshUser(db: D1Database, id: string): Promise<UserRow> {
+  return (await db
+    .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy FROM users u WHERE u.id = ?`)
+    .bind(id)
+    .first<UserRow>())!;
+}
+
+/** /me altındaki hesap verileri. */
+export function accountRoutes(now: () => number = Date.now) {
+  const r = new Hono<{ Bindings: Env }>();
+  const auth = authed(now);
+
+  r.put(
+    '/avatar',
+    auth(async (c, me, t) => {
+      const b = await body(c);
+      if (typeof b.data !== 'string') return fail(c, 400, 'invalid_image');
+      // Kod çözmeden önce kaba boyut denetimi (base64 4/3 büyür).
+      if (b.data.length > Math.ceil((AVATAR_MAX_BYTES * 4) / 3) + 64) return fail(c, 400, 'invalid_image');
+      const bytes = decodeBase64(b.data);
+      if (!bytes || !isJpeg(bytes)) return fail(c, 400, 'invalid_image');
+      if (bytes.length > AVATAR_MAX_BYTES) return fail(c, 400, 'invalid_image');
+      const db = c.env.DB;
+      const wait = await hitWindow(db, `avatar:u:${me.id}`, t, AVATAR_UPLOADS_PER_HOUR, 60 * 60_000);
+      if (wait > 0) return fail(c, 429, 'too_many_attempts', wait);
+      // Aynı milisaniyede iki yükleme olsa da adres değişsin diye sürüm hep artar.
+      const prev = await db.prepare('SELECT updated_at FROM avatars WHERE user_id = ?').bind(me.id).first<{ updated_at: number }>();
+      const version = Math.max(t, (prev?.updated_at ?? 0) + 1);
+      await db
+        .prepare(
+          `INSERT INTO avatars (user_id, data, updated_at) VALUES (?1, ?2, ?3)
+           ON CONFLICT(user_id) DO UPDATE SET data = ?2, updated_at = ?3`,
+        )
+        .bind(me.id, bytesToBase64(bytes), version)
+        .run();
+      return c.json({ user: toProfile(await freshUser(db, me.id), originOf(c)) });
+    }),
+  );
+
+  r.delete(
+    '/avatar',
+    auth(async (c, me) => {
+      await c.env.DB.prepare('DELETE FROM avatars WHERE user_id = ?').bind(me.id).run();
+      return c.json({ user: toProfile(await freshUser(c.env.DB, me.id), originOf(c)) });
+    }),
+  );
+
+  r.get(
+    '/settings',
+    auth(async (c, me) => c.json({ settings: await readSettings(c.env.DB, me.id) })),
+  );
+
+  // Yalnızca gönderilen ayarlar değişir; bilinmeyen ad ya da yanlış tür → 400 invalid_settings.
+  r.patch(
+    '/settings',
+    auth(async (c, me, t) => {
+      const b = await body(c);
+      const entries = Object.entries(b);
+      for (const [name, value] of entries) {
+        if (!(name in SETTINGS) || typeof value !== 'boolean') return fail(c, 400, 'invalid_settings');
+      }
+      const db = c.env.DB;
+      for (const [name, value] of entries) {
+        await db
+          .prepare(
+            `INSERT INTO user_settings (user_id, key, value, updated_at) VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(user_id, key) DO UPDATE SET value = ?3, updated_at = ?4`,
+          )
+          .bind(me.id, SETTINGS[name as SettingName].key, value ? '1' : '0', t)
+          .run();
+      }
+      return c.json({ settings: await readSettings(db, me.id) });
+    }),
+  );
+
+  r.get(
+    '/entitlement',
+    auth(async (c, me, t) => {
+      const db = c.env.DB;
+      const status = await premiumStatus(db, me, t);
+      const period = periodOf(t);
+      return c.json({
+        premium: status.premium,
+        source: status.source,
+        monthly_limit: status.premium ? null : FREE_MONTHLY_EVENT_LIMIT,
+        used_this_month: await usedThisPeriod(db, me.id, period),
+        period,
+        resets_at: nextPeriodStart(t),
+      });
+    }),
+  );
+
+  r.get(
+    '/stats',
+    auth(async (c, me) => c.json(await statsFor(c.env.DB, me.id))),
+  );
+
+  return r;
+}
+
+/** /users/:id/stats: başkasının puanı, profil ayrıntılarını görebiliyorsa. */
+export function userStatsRoutes(now: () => number = Date.now) {
+  const r = new Hono<{ Bindings: Env }>();
+  const auth = authed(now);
+  r.get(
+    '/:id/stats',
+    auth(async (c, me) => {
+      const id = paramId(c);
+      if (!validId(id)) return fail(c, 404, 'user_not_found');
+      const row = await c.env.DB
+        .prepare(
+          `SELECT u.id, u.privacy, EXISTS (SELECT 1 FROM follows WHERE follower_id = ?1 AND followee_id = u.id) AS i_follow
+           FROM users u WHERE u.id = ?2`,
+        )
+        .bind(me.id, id)
+        .first<{ id: string; privacy: 'public' | 'followers' | 'private'; i_follow: number }>();
+      if (!row) return fail(c, 404, 'user_not_found');
+      if (!canSee(me.id, row)) return fail(c, 403, 'profile_hidden');
+      return c.json(await statsFor(c.env.DB, id));
+    }),
+  );
+  return r;
+}
+
+/** Herkese açık profil fotoğrafı (oturum gerekmez; ad ve fotoğraf gizlilikten bağımsız açıktır). */
+export function avatarRoutes() {
+  const r = new Hono<{ Bindings: Env }>();
+  r.get('/:id', async (c) => {
+    const id = (c.req.param('id') ?? '').toLowerCase();
+    const row = validId(id)
+      ? await c.env.DB.prepare('SELECT data FROM avatars WHERE user_id = ?').bind(id).first<{ data: string }>()
+      : null;
+    if (!row) return c.json({ error: 'avatar_not_found' }, 404);
+    const bytes = decodeBase64(row.data)!;
+    return new Response(bytes, {
+      status: 200,
+      headers: {
+        'Content-Type': 'image/jpeg',
+        'Content-Length': String(bytes.length),
+        'Cache-Control': `public, max-age=${AVATAR_CACHE_SECONDS}`,
+      },
+    });
+  });
+  return r;
+}

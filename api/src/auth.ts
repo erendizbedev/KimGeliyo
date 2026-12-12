@@ -1,5 +1,6 @@
 import { Hono, type Context } from 'hono';
 
+import { isPremiumTestUsername } from './premium';
 import { hashPassword, iterationsFrom, needsRehash, newToken, tokenId, verifyPassword } from './password';
 import { clearAttempts, hitWindow, recordFailure, remainingLock } from './throttle';
 import {
@@ -29,14 +30,22 @@ export const IP_FREE_FAILS = 30;
 /** Bir IP'den saatte en çok bu kadar yeni hesap. */
 export const SIGNUP_PER_HOUR = 10;
 
-type UserRow = {
+/** Profil gizliliği (uygulamadaki canSeeProfileDetails ile aynı anlam). */
+export const PRIVACY_LEVELS = ['public', 'followers', 'private'] as const;
+export type Privacy = (typeof PRIVACY_LEVELS)[number];
+
+export const isPrivacy = (v: unknown): v is Privacy => typeof v === 'string' && (PRIVACY_LEVELS as readonly string[]).includes(v);
+
+export type UserRow = {
   id: string;
   username: string;
   password_hash: string;
   display_name: string | null;
-  avatar_url: string | null;
+  /** Profil fotoğrafının son değişme anı (avatars tablosu); fotoğraf yoksa null. */
+  avatar_v: number | null;
   bio: string | null;
   birth_date: string | null;
+  privacy: Privacy;
 };
 
 export type Profile = {
@@ -46,27 +55,40 @@ export type Profile = {
   avatar_url: string | null;
   bio: string | null;
   birth_date: string | null;
+  privacy: Privacy;
 };
 
-type Ctx = Context<{ Bindings: Env }>;
+export type Ctx = Context<{ Bindings: Env }>;
 
-function toProfile(u: UserRow): Profile {
+/** İsteğin geldiği adres (ör. https://api.kimgeliyo.com); fotoğraf adresleri buna göre kurulur. */
+export const originOf = (c: { req: { url: string } }) => new URL(c.req.url).origin;
+
+/** Profil fotoğrafı adresi: herkese açık GET /avatars/:id, ?v= önbelleği yeni fotoğrafta tazeler. */
+export function avatarUrl(origin: string, id: string, version: number | null): string | null {
+  return version === null || version === undefined ? null : `${origin}/avatars/${id}?v=${version}`;
+}
+
+/** SQL: kullanıcının fotoğraf sürümü (u takma adlı users satırı için). */
+export const AVATAR_V_COL = '(SELECT updated_at FROM avatars WHERE user_id = u.id) AS avatar_v';
+
+export function toProfile(u: UserRow, origin: string): Profile {
   return {
     id: u.id,
     full_name: u.display_name,
     username: u.username,
-    avatar_url: u.avatar_url,
+    avatar_url: avatarUrl(origin, u.id, u.avatar_v),
     bio: u.bio,
     birth_date: u.birth_date,
+    privacy: u.privacy,
   };
 }
 
-function fail(c: Ctx, status: 400 | 401 | 404 | 409 | 429, error: string, retryAfterMs?: number) {
+export function fail(c: Ctx, status: 400 | 401 | 403 | 404 | 409 | 429, error: string, retryAfterMs?: number) {
   if (retryAfterMs) c.header('Retry-After', String(Math.ceil(retryAfterMs / 1000)));
   return c.json(retryAfterMs ? { error, retryAfterMs } : { error }, status);
 }
 
-async function body(c: Ctx): Promise<Record<string, unknown>> {
+export async function body(c: Ctx): Promise<Record<string, unknown>> {
   try {
     const b: unknown = await c.req.json();
     return b && typeof b === 'object' && !Array.isArray(b) ? (b as Record<string, unknown>) : {};
@@ -75,7 +97,7 @@ async function body(c: Ctx): Promise<Record<string, unknown>> {
   }
 }
 
-const str = (v: unknown) => (typeof v === 'string' ? v : '');
+export const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const clientIp = (c: Ctx) => c.req.header('CF-Connecting-IP') ?? 'bilinmiyor';
 
 async function startSession(db: D1Database, userId: string, now: number) {
@@ -87,14 +109,17 @@ async function startSession(db: D1Database, userId: string, now: number) {
   return token;
 }
 
+/** Oturum okumak için gereken en az bağlam (diğer rota dosyaları da kullanır). */
+type AuthCtx = { env: Env; req: { header(name: string): string | undefined } };
+
 /** Authorization: Bearer <anahtar> → kullanıcı; geçersizse null. */
-async function currentUser(c: Ctx, now: number): Promise<{ user: UserRow; sid: string } | null> {
+export async function currentUser(c: AuthCtx, now: number): Promise<{ user: UserRow; sid: string } | null> {
   const m = /^Bearer\s+([A-Za-z0-9_-]{20,100})$/.exec(c.req.header('Authorization') ?? '');
   if (!m) return null;
   const sid = await tokenId(m[1]);
   const row = await c.env.DB
     .prepare(
-      `SELECT u.id, u.username, u.password_hash, u.display_name, u.avatar_url, u.bio, u.birth_date, s.expires_at
+      `SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`,
     )
     .bind(sid)
@@ -175,8 +200,8 @@ export function authRoutes(now: () => number = Date.now) {
       throw e;
     }
     const token = await startSession(db, id, t);
-    const user: UserRow = { id, username, password_hash: hash, display_name: name.value, avatar_url: null, bio: bio.value, birth_date: birth.value };
-    return c.json({ token, user: toProfile(user) }, 201);
+    const user: UserRow = { id, username, password_hash: hash, display_name: name.value, avatar_v: null, bio: bio.value, birth_date: birth.value, privacy: 'public' };
+    return c.json({ token, user: toProfile(user, originOf(c)) }, 201);
   });
 
   r.post('/signin', async (c) => {
@@ -192,7 +217,7 @@ export function authRoutes(now: () => number = Date.now) {
 
     const user = username
       ? await db
-          .prepare('SELECT id, username, password_hash, display_name, avatar_url, bio, birth_date FROM users WHERE username = ?')
+          .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy FROM users u WHERE u.username = ?`)
           .bind(username)
           .first<UserRow>()
       : null;
@@ -210,13 +235,13 @@ export function authRoutes(now: () => number = Date.now) {
     // Süresi dolmuş oturumları temizle.
     await db.prepare('DELETE FROM sessions WHERE user_id = ? AND expires_at <= ?').bind(user.id, t).run();
     const token = await startSession(db, user.id, t);
-    return c.json({ token, user: toProfile(user) });
+    return c.json({ token, user: toProfile(user, originOf(c)) });
   });
 
   r.get('/me', async (c) => {
     const cur = await currentUser(c, now());
     if (!cur) return fail(c, 401, 'not_signed_in');
-    return c.json({ user: toProfile(cur.user) });
+    return c.json({ user: toProfile(cur.user, originOf(c)) });
   });
 
   r.patch('/me', async (c) => {
@@ -234,6 +259,8 @@ export function authRoutes(now: () => number = Date.now) {
       const username = normalizeUsername(str(b.username));
       if (!isValidUsername(username)) return fail(c, 400, 'invalid_username');
       if (username !== cur.user.username) {
+        // Premium test adları yalnızca o adla kayıt olana aittir; sonradan bu ada geçilemez.
+        if (isPremiumTestUsername(username)) return fail(c, 409, 'username_taken');
         const taken = await c.env.DB.prepare('SELECT 1 FROM users WHERE username = ? AND id <> ?').bind(username, cur.user.id).first();
         if (taken) return fail(c, 409, 'username_taken');
       }
@@ -249,16 +276,20 @@ export function authRoutes(now: () => number = Date.now) {
       if (!bio.ok) return fail(c, 400, bio.error);
       next.bio = bio.value;
     }
+    if (b.privacy !== undefined) {
+      if (!isPrivacy(b.privacy)) return fail(c, 400, 'invalid_privacy');
+      next.privacy = b.privacy;
+    }
     try {
       await c.env.DB
-        .prepare('UPDATE users SET username = ?, display_name = ?, bio = ?, birth_date = ? WHERE id = ?')
-        .bind(next.username, next.display_name, next.bio, next.birth_date, next.id)
+        .prepare('UPDATE users SET username = ?, display_name = ?, bio = ?, birth_date = ?, privacy = ? WHERE id = ?')
+        .bind(next.username, next.display_name, next.bio, next.birth_date, next.privacy, next.id)
         .run();
     } catch (e) {
       if (String(e).includes('UNIQUE')) return fail(c, 409, 'username_taken');
       throw e;
     }
-    return c.json({ user: toProfile(next) });
+    return c.json({ user: toProfile(next, originOf(c)) });
   });
 
   r.post('/signout', async (c) => {
