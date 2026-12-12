@@ -1,0 +1,54 @@
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { PrimaryButton } from '@/components/auth-ui';
+import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
+import { useAuth } from '@/lib/auth';
+
+export const KURTARMA_ACIKLAMA =
+  'Bu kodu güvenli bir yere yaz. Şifreni unutursan yalnızca bu kodla sıfırlayabilirsin. Kod bir kez gösterilir.';
+
+/**
+ * "Kurtarma kodun": üye olunca, şifre sıfırlanınca ya da Ayarlar'dan yeni kod alınınca bir kez
+ * gösterilir. Kod yalnızca bellekte durur; "Kaydettim" ile o da silinir. (Pano bağımlılığı
+ * olmadığı için Kopyala düğmesi yok; kod seçilip kopyalanabilir.)
+ */
+export function KurtarmaKoduModal() {
+  const { recoveryCode, dismissRecoveryCode } = useAuth();
+  return (
+    <Modal visible={!!recoveryCode} animationType="slide" onRequestClose={() => {}} statusBarTranslucent>
+      <SafeAreaView style={styles.safe}>
+        <ScrollView contentContainerStyle={styles.scroll}>
+          <Text style={styles.title} accessibilityRole="header">
+            Kurtarma kodun
+          </Text>
+          <Text style={styles.text}>{KURTARMA_ACIKLAMA}</Text>
+          <View style={styles.box}>
+            <Text testID="kurtarma-kodu" selectable style={styles.code} accessibilityLabel={`Kurtarma kodu: ${(recoveryCode ?? '').split('').join(' ')}`}>
+              {recoveryCode}
+            </Text>
+          </View>
+          <PrimaryButton testID="kurtarma-kaydettim" title="Kaydettim" onPress={dismissRecoveryCode} />
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Brand.black },
+  scroll: { flexGrow: 1, padding: 24, justifyContent: 'center', gap: 20 },
+  title: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, color: Brand.yellow },
+  text: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.text, lineHeight: 24 },
+  box: {
+    borderWidth: 2,
+    borderColor: Brand.yellow,
+    borderRadius: 18,
+    paddingVertical: 20,
+    paddingHorizontal: 12,
+    backgroundColor: Brand.yellowSoft,
+    alignItems: 'center',
+  },
+  code: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.bolum, letterSpacing: 1.5, color: Brand.text, textAlign: 'center' },
+});

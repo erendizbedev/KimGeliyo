@@ -3,7 +3,7 @@ import { createContext, use, useCallback, useEffect, useRef, useState, type Prop
 import { accountService } from '@/lib/kimgeliyo-backend';
 import { authService, cleanupLegacyData } from '@/lib/auth-backend';
 import { nativeReminders } from '@/lib/event-reminders-native';
-import type { Account, Profile, ProfilePatch, Session, SignUpInput, SocialProvider } from '@/lib/auth-service';
+import type { Account, Profile, ProfilePatch, ResetPasswordInput, Session, SignUpInput, SocialProvider } from '@/lib/auth-service';
 import { sesTercihKaynaginiAyarla, sesTercihiniYukle } from '@/lib/ses-tercih';
 import { onSessionExpired } from '@/lib/session-store';
 
@@ -33,6 +33,15 @@ type AuthState = {
   removeAvatar: () => Promise<void>;
   /** Profili sunucudan yeniden okur (bağlantı hatasında "Tekrar dene"). */
   refreshProfile: () => Promise<void>;
+  /** Şifremi unuttum: kurtarma koduyla yeni şifre; başarılıysa oturum açılır ve yeni kod gösterilir. */
+  resetPassword: (input: ResetPasswordInput) => Promise<void>;
+  /** Yeni kurtarma kodu üretir (eskisi geçersiz olur) ve gösterir. */
+  newRecoveryCode: () => Promise<void>;
+  hasRecoveryCode: () => Promise<boolean>;
+  /** Bir kez gösterilecek kurtarma kodu; yalnızca bellekte durur, telefona yazılmaz. */
+  recoveryCode: string | null;
+  /** "Kaydettim": kodu bellekten de siler. */
+  dismissRecoveryCode: () => void;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -48,10 +57,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileStatus, setProfileStatus] = useState<ProfileStatus>('idle');
   const [loading, setLoading] = useState(true);
+  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const seq = useRef(0);
 
   const apply = useCallback((account: Account | null) => {
     seq.current++;
+    setRecoveryCode(account?.recoveryCode ?? null);
     setSession(account?.session ?? null);
     setProfile(account?.profile ?? null);
     setProfileStatus(account ? 'ready' : 'idle');
@@ -125,6 +136,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (!session) return restore();
     setProfile(await authService.getProfile());
   }, [restore, session]);
+  const resetPassword = useCallback(async (input: ResetPasswordInput) => apply(await authService.resetPassword(input)), [apply]);
+  const newRecoveryCode = useCallback(async () => setRecoveryCode(await authService.newRecoveryCode()), []);
+  const hasRecoveryCode = useCallback(() => authService.hasRecoveryCode(), []);
+  const dismissRecoveryCode = useCallback(() => setRecoveryCode(null), []);
 
   return (
     <AuthContext
@@ -141,6 +156,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setAvatar,
         removeAvatar,
         refreshProfile,
+        resetPassword,
+        newRecoveryCode,
+        hasRecoveryCode,
+        recoveryCode,
+        dismissRecoveryCode,
       }}>
       {children}
     </AuthContext>

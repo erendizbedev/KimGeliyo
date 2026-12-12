@@ -5,6 +5,7 @@ import {
   type AuthService,
   type Profile,
   type ProfilePatch,
+  type ResetPasswordInput,
   type SignUpInput,
 } from '@/lib/auth-service';
 import type { ProfilePrivacy } from '@/lib/follow-service';
@@ -35,6 +36,7 @@ const KNOWN_CODES: readonly AuthErrorCode[] = [
   'bio_too_long',
   'invalid_privacy',
   'invalid_image',
+  'invalid_recovery',
 ];
 
 const PRIVACIES: readonly string[] = ['public', 'followers', 'private'];
@@ -123,7 +125,13 @@ export function createRemoteAuthService(deps: RemoteAuthDeps): AuthService {
     if (typeof t !== 'string' || !t) throw new AuthError('server_unavailable');
     const profile = profileFrom(res);
     await store.setItem(TOKEN_KEY, t);
-    return accountOf(profile);
+    const code = recoveryCodeOf(res);
+    return code ? { ...accountOf(profile), recoveryCode: code } : accountOf(profile);
+  }
+
+  function recoveryCodeOf(res: unknown): string | null {
+    const c = res && typeof res === 'object' ? (res as { recovery_code?: unknown }).recovery_code : undefined;
+    return typeof c === 'string' && c ? c : null;
   }
 
   return {
@@ -166,6 +174,27 @@ export function createRemoteAuthService(deps: RemoteAuthDeps): AuthService {
       await store.removeItem(TOKEN_KEY);
       // Sunucudaki oturumu da kapat; internet yoksa telefondaki anahtar yine silinir.
       if (t) await request('POST', '/auth/signout', undefined, t).catch(() => {});
+    },
+
+    async resetPassword({ username, recoveryCode, newPassword }: ResetPasswordInput) {
+      return startSession(
+        await request('POST', '/auth/reset-password', {
+          username: normalizeUsername(username),
+          recovery_code: recoveryCode.trim(),
+          new_password: newPassword,
+        }),
+      );
+    },
+
+    async newRecoveryCode() {
+      const code = recoveryCodeOf(await authed('POST', '/auth/recovery-code'));
+      if (!code) throw new AuthError('server_unavailable');
+      return code;
+    },
+
+    async hasRecoveryCode() {
+      const res = await authed<{ has_recovery_code?: unknown }>('GET', '/auth/me');
+      return res?.has_recovery_code === true;
     },
 
     async getProfile() {

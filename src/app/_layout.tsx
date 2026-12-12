@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
 import { ConnectionErrorScreen } from '@/components/error-screens';
+import { KurtarmaKoduModal } from '@/components/kurtarma-kodu';
 import { useBrandFonts } from '@/hooks/use-brand-fonts';
 import { AuthProvider, useAuth } from '@/lib/auth';
 
@@ -28,6 +29,7 @@ function RootNavigator() {
   }
 
   return (
+    <>
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />
@@ -37,6 +39,9 @@ function RootNavigator() {
         <Stack.Screen name="(app)" />
       </Stack.Protected>
     </Stack>
+    {/* Üye olunca / şifre sıfırlanınca / yeni kod alınınca bir kez gösterilen kurtarma kodu */}
+    <KurtarmaKoduModal />
+    </>
   );
 }
 

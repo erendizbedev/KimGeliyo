@@ -46,6 +46,7 @@ export const TIMEOUT_MESSAGE = 'Sunucu zamanında cevap vermedi. Biraz sonra tek
 
 const MESSAGES: Record<string, string> = {
   invalid_credentials: 'Kullanıcı adı veya şifre hatalı.',
+  invalid_recovery: 'Kullanıcı adı veya kurtarma kodu hatalı.',
   username_taken: 'Bu kullanıcı adı alınmış. Başka bir tane dene.',
   invalid_username: 'Kullanıcı adı 3-20 karakter olmalı; sadece küçük harf, rakam, _ ve . kullanılabilir.',
   weak_password: 'Şifre 8-128 karakter olmalı.',
