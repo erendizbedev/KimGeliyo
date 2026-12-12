@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   headlineCentered: { textAlign: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
   headline: { flex: 1, fontFamily: BrandFonts.heading, fontSize: Yazi.sayac },
-  headlineMini: { fontSize: Yazi.metin, letterSpacing: 0.3 },
+  headlineMini: { fontSize: Yazi.metin },
   greeting: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum },
   line: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, opacity: 0.9 },
   rule: { height: 2, width: 36, borderRadius: 1, marginVertical: 6 },

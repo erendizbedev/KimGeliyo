@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 
 /**
  * Sunucudan okunamayınca eski veri yerine gösterilen kutu: Türkçe açıklama ve "Tekrar dene".
@@ -38,8 +39,8 @@ export function LoadError({ message, onRetry, testID }: { message: string; onRet
 
 const styles = StyleSheet.create({
   box: { marginTop: 16, padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: Brand.danger, backgroundColor: Brand.surface, gap: 8 },
-  title: { fontFamily: BrandFonts.bodySemiBold, fontSize: 17, color: Brand.text },
-  text: { fontFamily: BrandFonts.body, fontSize: 14, lineHeight: 20, color: Brand.textMuted },
+  title: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
+  text: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
   btn: { minHeight: TOUCH_MIN, borderRadius: 12, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.black },
+  btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.black },
 });

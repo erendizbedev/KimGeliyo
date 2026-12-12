@@ -99,7 +99,7 @@ export default function SosyalPuanScreen() {
       <BadgeList earned={earned} showConditions />
 
       <H2>En çok düzenleyenler</H2>
-      <Body style={{ fontSize: 13, marginBottom: 4 }}>Birlikte olduğun etkinliklerden.</Body>
+      <Body style={{ fontSize: Yazi.metin, marginBottom: 4 }}>Birlikte olduğun etkinliklerden.</Body>
       {rankList(topOrganizers(events), 'etkinlik')}
 
       <H2>En çok katılanlar</H2>

@@ -60,7 +60,7 @@ export function TelefonGirisEkrani({ onGeri, onKodGonder, onHesapOlustur, gonder
             value={bicimle(rakamlar)}
             onChangeText={(t) => setRakamlar(t.replace(/\D/g, '').replace(/^0/, '').slice(0, 10))}
             placeholder="5xx xxx xx xx"
-            placeholderTextColor="#6E6A60"
+            placeholderTextColor={Marka.soluk}
             keyboardType="phone-pad"
             textContentType="telephoneNumber"
             autoComplete="tel"
