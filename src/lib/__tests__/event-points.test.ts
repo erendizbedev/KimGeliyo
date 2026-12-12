@@ -19,7 +19,7 @@ describe('etkinlik puanı (sunucudaki api/src/stats.ts ile aynı)', () => {
     expect(findReason('okey-partisi')?.premium).toBe(true);
     expect(findReason('monopoly')?.premium).toBe(true);
     expect(findReason('date')?.premium).toBe(true);
-    expect(findReason('gaming')?.premium).toBeUndefined();
+    expect(findReason('gaming')?.premium).toBe(true);
   });
   it('rozet çarpanı en yüksek rozetten', () => {
     expect(badgeMultiplier([])).toBe(1);

@@ -39,8 +39,8 @@ describe('kilitli sebepler (4.1, 4.2)', () => {
     expect(isReasonLocked('olmayan', false)).toBe(false);
   });
 
-  it('kilitli sebepler: Okey, Monopoly, Date, Yastık partisi (4.3, 13 Aralık)', () => {
-    expect(EVENT_REASONS.filter((r) => r.premium).map((r) => r.key)).toEqual(['okey-partisi', 'monopoly', 'date', 'yastik-partisi']);
+  it('kilitli sebepler: Okey, Monopoly, Gaming, Date, Yastık partisi (4.3, 13 Aralık)', () => {
+    expect(EVENT_REASONS.filter((r) => r.premium).map((r) => r.key)).toEqual(['okey-partisi', 'monopoly', 'gaming', 'date', 'yastik-partisi']);
   });
 });
 
