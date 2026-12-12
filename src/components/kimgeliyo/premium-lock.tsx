@@ -5,6 +5,7 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import { InviteCardOption } from '@/components/kimgeliyo/invite-card';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { FREE_MONTHLY_EVENT_LIMIT } from '@/lib/entitlements';
 import { findReason } from '@/lib/event-reasons';
 import { cardsForReason } from '@/lib/invite-cards';
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  tagText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 12, letterSpacing: 0.3 },
+  tagText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.3 },
   hero: {
     width: 60,
     height: 60,
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 14,
   },
-  body: { fontFamily: BrandFonts.body, fontSize: 16, lineHeight: 24, color: Brand.textMuted },
-  sub: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text, marginTop: 18, marginBottom: 10 },
+  body: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 24, color: Brand.textMuted },
+  sub: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text, marginTop: 18, marginBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
 });

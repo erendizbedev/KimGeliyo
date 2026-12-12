@@ -2,7 +2,7 @@
 
 **KURAL (Fambo, 7 Aralık 2026 22:13 TR): Her güncelleme öncesi bu dosya okunacak, güncelleme buna göre yapılacak.**
 
-Son güncelleme: 10 Aralık 2026, 23:30 TR
+Son güncelleme: 12 Aralık 2026 TR
 Şu anki durum: APK yapılmayacak, kod yazılmayacak, PR açılmayacak (Fambo, 7 Aralık 2026 22:10 TR). Maddeler geliştirme detayı olarak burada tutulur.
 
 Sütunlar:
@@ -85,7 +85,15 @@ Fambo'nun mesajı (7 Aralık 2026 22:42 TR, olduğu gibi):
 | 6.4 | Web sitesi: indirme düğmesine tıklanınca son APK (v0.7) inilsin | yapıldı (PR 31, merge bekliyor): web/indir/KimGeliyo.apk; etiket "APK indir", Google Play'de değil notu | Fambo, 11 Aralık 2026 01:31 TR | Hayır |
 | 6.5 | Web sitesi: yazılar ve menüler güzelleşsin, uygulama tasarımına bağlı | yapıldı (PR 31, merge bekliyor) | Fambo, 11 Aralık 2026 01:31 TR | Hayır |
 
+## 7. v0.15 için yeni maddeler (12 Aralık 2026)
+
+| # | Madde | Durum | Kaynak | Karar gerekli mi |
+|---|-------|-------|--------|------------------|
+| 7.1 | Yeni tema: "Yumuşak gece" renkleri, Bricolage Grotesque başlıklar, "Renkli madalyon" rozetler. Burç simgesi rozet sırasında görünmesin, profilin hemen altına (ad ve @kullanıcı adının altına) çekilsin; rozetler hakkında yazısının hemen altına konsun | yapıldı (sürüm 0.15.0, PR açıldı, merge bekliyor; telefonda denenmedi) | Fambo, 12 Aralık 2026 16:25 TR | Hayır. Fambo seçti |
+
 ## Değişiklik geçmişi
+
+- 12 Aralık 2026 TR: 7.1 eklendi (yeni tema, burç ve rozet yeri; sürüm 0.15.0).
 
 - 11 Aralık 2026 01:45 TR: 6.3–6.5 eklendi; PR 31 açıldı (web sitesi). Ekran görüntüleri tasarim/web-v2/.
 

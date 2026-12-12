@@ -8,6 +8,7 @@ import { ProfilIkon, type ProfilIkonAdi } from '@/components/profil/profil-ikon'
 import { SesAyari } from '@/components/ses-ayari';
 import { PrivacyPicker } from '@/components/takip/takip-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
@@ -116,7 +117,7 @@ function Row({
 const styles = StyleSheet.create({
   label: {
     fontFamily: BrandFonts.bodySemiBold,
-    fontSize: 12,
+    fontSize: Yazi.kucuk,
     letterSpacing: 1.6,
     color: Brand.yellow,
     marginBottom: 8,
@@ -126,7 +127,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: TOUCH_MIN + 8 },
   sesSatir: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   ic: { width: 36, height: 36, borderRadius: 11, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  icDanger: { backgroundColor: 'rgba(255,138,122,0.14)' },
-  rowText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text },
-  chev: { fontFamily: BrandFonts.body, fontSize: 22, color: Brand.textMuted },
+  icDanger: { backgroundColor: 'rgba(240,144,126,0.14)' },
+  rowText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
+  chev: { fontFamily: BrandFonts.body, fontSize: Yazi.sayfa, color: Brand.textMuted },
 });

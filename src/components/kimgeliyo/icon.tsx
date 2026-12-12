@@ -36,7 +36,7 @@ export const REASON_TONES: Record<string, { bg: string; fg: string }> = {
   konser: { bg: '#2E2442', fg: '#B9A0FF' },
   sohbet: { bg: '#1E2F3A', fg: '#74C8F0' },
   ozledim: { bg: '#3A1E26', fg: '#FF7A93' },
-  'ev-misafirligi': { bg: '#3A3017', fg: '#F2B705' },
+  'ev-misafirligi': { bg: '#3A3017', fg: '#E8B64C' },
   'bebek-ziyareti': { bg: '#1F3535', fg: '#7FE0D0' },
   'aile-ziyareti': { bg: '#2B3A1E', fg: '#B5DE6A' },
   toplanti: { bg: '#262B38', fg: '#9DB4E8' },

@@ -8,6 +8,7 @@ import { openPerson } from '@/components/kimgeliyo/person';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { KucukButon, UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
@@ -128,9 +129,9 @@ const styles = StyleSheet.create({
   row: { gap: 10, paddingVertical: 12, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: Brand.line, borderRadius: 12 },
   unread: { backgroundColor: Brand.yellowSoft },
   main: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  text: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, lineHeight: 21, color: Brand.text },
-  time: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted, marginTop: 2 },
+  text: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 21, color: Brand.text },
+  time: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: 2 },
   actions: { flexDirection: 'row', gap: 8, paddingLeft: 56 },
   markAll: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
-  markAllText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.yellow },
+  markAllText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
 });

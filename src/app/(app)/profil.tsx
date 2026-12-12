@@ -7,7 +7,7 @@ import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { BirthDateField } from '@/components/burc/birth-date-picker';
 import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader } from '@/components/drawer/brand-ui';
-import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
+import { BadgeRow } from '@/components/kimgeliyo/badge-row';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { KlavyeGuvenliAlan } from '@/components/klavye-alani';
@@ -20,13 +20,14 @@ import { useNow } from '@/hooks/use-now';
 import { HISTORY_LABELS, personHistory, type HistoryStatus } from '@/lib/activity';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
-import { BADGES, type PersonStats } from '@/lib/badges';
+import type { PersonStats } from '@/lib/badges';
 import { formatEventDate } from '@/lib/date-utils';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import type { ProfilePrivacy } from '@/lib/follow-service';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { BIO_MAX, isValidUsername, normalizeBio, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
+import { Yazi } from '@/constants/yazi';
 
 /** Profil ekranındaki gizlilik satırı (Ayarlar'da değişir). */
 const PRIVACY_SUMMARY: Record<ProfilePrivacy, string> = {
@@ -59,7 +60,7 @@ const EMPTY_STATS: PersonStats = {
 };
 
 /**
- * Profil: vitrin (kimlik kartı, sosyal puan, rozetler, son etkinlikler). Ayarlar ⚙ ile ayrı sayfada.
+ * Profil: vitrin (kimlik kartı ve içinde rozetler, sosyal puan, son etkinlikler). Ayarlar ⚙ ile ayrı sayfada.
  * Hepsi sunucudan: profil ve fotoğraf (/auth/me, /me/avatar), puan ve rozetler (/me/stats).
  */
 export default function ProfileScreen() {
@@ -154,7 +155,6 @@ export default function ProfileScreen() {
 
   const initial = (profile?.full_name ?? profile?.username ?? '?').charAt(0).toLocaleUpperCase('tr');
   const stats = myStats?.stats ?? EMPTY_STATS;
-  const earned = new Set((myStats?.badges ?? []).map((b) => b.key));
   const recent = personHistory(selfId, events, now).slice(0, 3);
   const promised = stats.kept + stats.broke;
   const rate = Math.round(stats.keepRate * 100);
@@ -242,13 +242,13 @@ export default function ProfileScreen() {
           </>
         ) : (
           <>
-            {/* Kimlik kartı: sarı geçişli kapak, fotoğraf, ad, burç, hakkında, sayılar */}
+            {/* Kimlik kartı: sarı geçişli kapak, fotoğraf, ad, @kullanıcı adı, burç, hakkında, rozetler, sayılar */}
             <View style={styles.card} testID="profil-kimlik">
               <Svg style={StyleSheet.absoluteFill} width="100%" height={70} preserveAspectRatio="none">
                 <Defs>
                   <LinearGradient id="kapak" x1="0" y1="0" x2="1" y2="0">
-                    <Stop offset="0" stopColor="#1a1606" />
-                    <Stop offset="0.6" stopColor="#3a2d05" />
+                    <Stop offset="0" stopColor="#242019" />
+                    <Stop offset="0.6" stopColor="#493C22" />
                     <Stop offset="1" stopColor={Brand.yellow} />
                   </LinearGradient>
                 </Defs>
@@ -275,6 +275,8 @@ export default function ProfileScreen() {
                     {profile.bio}
                   </Text>
                 ) : null}
+                {/* Rozetler: renkli madalyonlar, hakkında yazısının hemen altında */}
+                {myStats ? <BadgeRow earned={myStats.badges} testID="profil-rozetler" /> : null}
                 <View style={styles.counts} testID="takip-sayilari">
                   <Count n={myCounts.followers} label="takipçi" />
                   <Count n={myCounts.following} label="takip" />
@@ -324,24 +326,6 @@ export default function ProfileScreen() {
               </View>
             </Pressable>
             ) : null}
-
-            {/* Rozetler: Stil B kapı tabelası */}
-            <Text style={styles.h3} accessibilityRole="header">
-              Rozetler
-            </Text>
-            <View style={styles.badges}>
-              {BADGES.map((b) => {
-                const on = earned.has(b.key);
-                return (
-                  <View key={b.key} style={styles.badge} accessibilityLabel={`${b.name}: ${on ? 'alındı' : 'henüz alınmadı'}`}>
-                    <BadgeIcon badgeKey={b.key} earned={on} size={52} />
-                    <Text style={[styles.badgeName, !on && { color: Brand.textMuted }]} numberOfLines={2}>
-                      {b.name.toLocaleUpperCase('tr')}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
 
             {/* Etkinlik geçmişi: son 3, tümü kişi sayfasında */}
             <View style={styles.h3Row}>
@@ -413,7 +397,7 @@ const styles = StyleSheet.create({
   avatarWrap: { width: 88, height: 88 },
   avatar: { width: 88, height: 88, borderRadius: 44, borderWidth: 3, borderColor: Brand.surface },
   avatarEmpty: { backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontFamily: BrandFonts.heading, fontSize: 40, color: Brand.black },
+  initial: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, color: Brand.black },
   camera: {
     position: 'absolute',
     right: 0,
@@ -428,31 +412,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   editBtn: { minHeight: 40, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: Brand.yellow, justifyContent: 'center', marginBottom: 4 },
-  editText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.yellow },
-  name: { fontFamily: BrandFonts.heading, fontSize: 28, color: Brand.text, letterSpacing: 0.5, marginTop: 8 },
-  username: { fontSize: 15, color: Brand.yellow, fontFamily: BrandFonts.bodySemiBold, marginBottom: 4 },
-  bio: { fontSize: 15, lineHeight: 22, color: Brand.text, marginTop: 6 },
+  editText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
+  name: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: 8 },
+  username: { fontSize: Yazi.metin, color: Brand.yellow, fontFamily: BrandFonts.bodySemiBold, marginBottom: 4 },
+  bio: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text, marginTop: 6 },
   counts: { flexDirection: 'row', gap: 18, marginTop: 10 },
-  count: { fontFamily: BrandFonts.body, fontSize: 14, color: Brand.textMuted },
+  count: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
   countN: { fontFamily: BrandFonts.bodySemiBold, color: Brand.text },
   scoreCard: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 },
   ringCenter: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  ringN: { fontFamily: BrandFonts.heading, fontSize: 24, color: Brand.text },
-  kicker: { fontFamily: BrandFonts.bodySemiBold, fontSize: 12, letterSpacing: 1.6, color: Brand.yellow },
-  scoreTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.text, marginTop: 4 },
-  muted: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, marginTop: 2 },
-  h3: { fontFamily: BrandFonts.heading, fontSize: 22, color: Brand.text, marginTop: 22, marginBottom: 10 },
+  ringN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayfa, color: Brand.text },
+  kicker: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.6, color: Brand.yellow },
+  scoreTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, marginTop: 4 },
+  muted: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 2 },
+  h3: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: 22, marginBottom: 10 },
   h3Row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 22, marginBottom: 10 },
-  link: { fontFamily: BrandFonts.bodyMedium, fontSize: 14, color: Brand.yellow },
-  badges: { flexDirection: 'row', gap: 8 },
-  badge: { flex: 1, alignItems: 'center', gap: 6 },
-  badgeName: { fontFamily: BrandFonts.heading, fontSize: 11, letterSpacing: 0.3, color: Brand.text, textAlign: 'center' },
+  link: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.yellow },
   timeline: { borderLeftWidth: 2, borderLeftColor: Brand.line, marginLeft: 6, paddingLeft: 16, gap: 14 },
   tlItem: { flexDirection: 'row', gap: 10 },
   dot: { position: 'absolute', left: -23, top: 4, width: 12, height: 12, borderRadius: 6 },
-  tlTitle: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text },
+  tlTitle: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
   privacyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, minHeight: TOUCH_MIN + 4, marginTop: 20 },
-  privacyText: { flex: 1, fontFamily: BrandFonts.body, fontSize: 14, color: Brand.text },
+  privacyText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text },
   form: { gap: 16, marginTop: 20 },
   bioInput: { minHeight: 96, textAlignVertical: 'top' },
   actions: { marginTop: 'auto', gap: 12, paddingTop: 24 },

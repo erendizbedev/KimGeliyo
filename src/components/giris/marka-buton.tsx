@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Marka, MarkaFont } from '@/constants/marka';
+import { Yazi } from '@/constants/yazi';
 
 type Tur = 'birincil' | 'cerceve' | 'koyu';
 
@@ -44,5 +45,5 @@ export function MarkaButon({ etiket, tur = 'birincil', ikon, sagIkon, onPress, d
 const stil = StyleSheet.create({
   buton: { height: 56, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center', width: '100%' },
   icerik: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  etiket: { fontFamily: MarkaFont.kalin, fontSize: 17, letterSpacing: -0.1 },
+  etiket: { fontFamily: MarkaFont.kalin, fontSize: Yazi.kart, letterSpacing: -0.1 },
 });

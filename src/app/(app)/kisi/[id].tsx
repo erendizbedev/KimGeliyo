@@ -5,11 +5,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader, Body, H2, Label, Screen } from '@/components/drawer/brand-ui';
 import { LoadError } from '@/components/kimgeliyo/load-error';
-import { BadgeList, usePeople } from '@/components/kimgeliyo/person';
+import { BadgeRow } from '@/components/kimgeliyo/badge-row';
+import { usePeople } from '@/components/kimgeliyo/person';
 import { FollowButton, FollowStats, PrivateNotice } from '@/components/takip/takip-ui';
 import { KucukButon, UyeAvatar, useFollowPress } from '@/components/takip/uye-ui';
 import { ErrorText } from '@/components/auth-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { HISTORY_LABELS, personHistory, type HistoryStatus } from '@/lib/activity';
 import { useAuth } from '@/lib/auth';
@@ -69,7 +71,7 @@ function SelfProfile() {
         <UyeAvatar person={{ full_name: name, avatar_url: profile?.avatar_url ?? null }} size={84} />
         <View style={{ flex: 1 }}>
           <Text style={styles.name} numberOfLines={2} testID="kisi-ad">
-            {name.toLocaleUpperCase('tr')}
+            {name}
           </Text>
           {profile?.username ? <Text style={styles.user}>@{profile.username}</Text> : null}
           <ZodiacBadge birthDate={profile?.birth_date ?? null} testID="kisi-burc" />
@@ -81,6 +83,8 @@ function SelfProfile() {
           {profile.bio}
         </Text>
       ) : null}
+      {/* Rozetler: hakkında yazısının hemen altında (yoksa burçtan sonra) */}
+      {myStats ? <BadgeRow earned={myStats.badges} testID="kisi-rozetler" /> : null}
       <View style={styles.follow}>
         <FollowStats counts={myCounts} />
       </View>
@@ -89,7 +93,7 @@ function SelfProfile() {
   );
 }
 
-/** Puan, rozetler ve ortak organizasyonlar. */
+/** Sayılar ve ortak organizasyonlar (rozetler üstte, hakkında yazısının altında). */
 function ProfileDetails({
   personId,
   view,
@@ -116,9 +120,6 @@ function ProfileDetails({
         <Stat n={stats.broke} label="Gelmedi" />
         <Stat n={stats.declinedWithExcuse + stats.declinedNoExcuse} label="Katılmadı" />
       </View>
-
-      <H2>Rozetler</H2>
-      <BadgeList earned={view.badges} />
 
       <H2>Organizasyonlar</H2>
       {!items.length ? <Body>Birlikte olduğunuz bir organizasyon yok.</Body> : null}
@@ -247,7 +248,7 @@ function MemberProfile({ id }: { id: string }) {
         <UyeAvatar person={member} size={84} />
         <View style={{ flex: 1 }}>
           <Text style={styles.name} numberOfLines={2} testID="kisi-ad">
-            {member.full_name.toLocaleUpperCase('tr')}
+            {member.full_name}
           </Text>
           {canSee && member.username ? <Text style={styles.user}>@{member.username}</Text> : null}
         </View>
@@ -258,6 +259,8 @@ function MemberProfile({ id }: { id: string }) {
           {p.bio}
         </Text>
       ) : null}
+      {/* Rozetler: hakkında yazısının hemen altında */}
+      {canSee && !view.hidden && view.view ? <BadgeRow earned={view.view.badges} testID="kisi-rozetler" /> : null}
       {pending ? (
         <View style={styles.request} testID="kisi-istek">
           <Text style={styles.requestText}>{member.full_name} seni takip etmek istiyor.</Text>
@@ -300,13 +303,13 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12 },
   name: {
     fontFamily: BrandFonts.heading,
-    fontSize: 26,
-    lineHeight: 32,
+    fontSize: Yazi.sayfa,
+    lineHeight: 31,
     color: Brand.text,
   },
   user: {
     fontFamily: BrandFonts.body,
-    fontSize: 14,
+    fontSize: Yazi.metin,
     color: Brand.textMuted,
     marginTop: 2,
   },
@@ -318,12 +321,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 10,
   },
-  scoreN: { fontFamily: BrandFonts.heading, fontSize: 30, color: Brand.yellow },
-  scoreL: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
+  scoreN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac, color: Brand.yellow },
+  scoreL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   bio: {
     fontFamily: BrandFonts.body,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: Yazi.metin,
+    lineHeight: 20,
     color: Brand.text,
     marginTop: 12,
   },
@@ -337,10 +340,10 @@ const styles = StyleSheet.create({
     borderColor: Brand.yellow,
     backgroundColor: Brand.yellowSoft,
   },
-  requestText: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text },
+  requestText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
   tag: {
     fontFamily: BrandFonts.body,
-    fontSize: 12,
+    fontSize: Yazi.kucuk,
     color: Brand.textMuted,
     backgroundColor: Brand.surfaceRaised,
     borderRadius: 8,
@@ -357,8 +360,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Brand.line,
   },
-  statN: { fontFamily: BrandFonts.heading, fontSize: 22, color: Brand.text },
-  statL: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
+  statN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayfa, color: Brand.text },
+  statL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -369,16 +372,16 @@ const styles = StyleSheet.create({
     borderBottomColor: Brand.line,
   },
   emoji: { fontSize: 24, width: 32, textAlign: 'center' },
-  title: { fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text },
+  title: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
   sub: {
     fontFamily: BrandFonts.body,
-    fontSize: 13,
+    fontSize: Yazi.metin,
     color: Brand.textMuted,
     marginTop: 2,
   },
   status: {
     fontFamily: BrandFonts.bodySemiBold,
-    fontSize: 13,
+    fontSize: Yazi.metin,
     maxWidth: 120,
     textAlign: 'right',
   },

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Brand, TOUCH_MIN } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 
 // Bu ekranlar özel yazı tipi kullanmaz: yazı tipi yüklenemese bile görünsünler.
 
@@ -101,8 +102,8 @@ const styles = StyleSheet.create({
     padding: 32,
     gap: 16,
   },
-  title: { color: Brand.text, fontSize: 24, fontWeight: '800', textAlign: 'center' },
-  message: { color: Brand.textMuted, fontSize: 16, lineHeight: 22, textAlign: 'center' },
+  title: { color: Brand.text, fontSize: Yazi.sayfa, fontWeight: '800', textAlign: 'center' },
+  message: { color: Brand.textMuted, fontSize: Yazi.kart, lineHeight: 22, textAlign: 'center' },
   button: {
     marginTop: 8,
     minHeight: TOUCH_MIN,
@@ -114,7 +115,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pressed: { opacity: 0.8 },
-  buttonText: { color: Brand.black, fontSize: 16, fontWeight: '800' },
+  buttonText: { color: Brand.black, fontSize: Yazi.kart, fontWeight: '800' },
   link: { minHeight: TOUCH_MIN, justifyContent: 'center', paddingHorizontal: 16 },
-  linkText: { color: Brand.yellow, fontSize: 15, fontWeight: '600' },
+  linkText: { color: Brand.yellow, fontSize: Yazi.metin, fontWeight: '600' },
 });

@@ -4,6 +4,7 @@ import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { PremiumTag } from '@/components/kimgeliyo/premium-lock';
 import { Sheet } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { isReasonLocked } from '@/lib/entitlements';
 import { EVENT_REASONS } from '@/lib/event-reasons';
 
@@ -71,6 +72,6 @@ export function ReasonPicker({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 18 },
   rowOn: { backgroundColor: Brand.yellow },
-  label: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: 17.5, lineHeight: 24, letterSpacing: 0.15, color: Brand.text },
+  label: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, lineHeight: 23, letterSpacing: 0.15, color: Brand.text },
   check: { width: 24, height: 24, borderRadius: 12, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center' },
 });

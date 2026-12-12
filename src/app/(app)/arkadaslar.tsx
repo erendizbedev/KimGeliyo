@@ -9,6 +9,7 @@ import { confirmAction } from '@/components/takip/onay';
 import { FollowButton } from '@/components/takip/takip-ui';
 import { KucukButon, UyeSatiri, useFollowPress } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
@@ -209,12 +210,12 @@ const styles = StyleSheet.create({
     borderColor: Brand.yellow,
     backgroundColor: Brand.surface,
   },
-  at: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.yellow },
-  input: { flex: 1, minHeight: TOUCH_MIN, fontFamily: BrandFonts.body, fontSize: 16, color: Brand.text },
+  at: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.yellow },
+  input: { flex: 1, minHeight: TOUCH_MIN, fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.text },
   clear: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  clearText: { fontSize: 16, color: Brand.textMuted },
-  hint: { fontFamily: BrandFonts.body, fontSize: 13, lineHeight: 19, color: Brand.textMuted, marginTop: 8, marginBottom: 6 },
-  self: { fontFamily: BrandFonts.bodySemiBold, fontSize: 13, color: Brand.textMuted, paddingHorizontal: 8 },
+  clearText: { fontSize: Yazi.kart, color: Brand.textMuted },
+  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: 8, marginBottom: 6 },
+  self: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.textMuted, paddingHorizontal: 8 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -224,10 +225,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Brand.line,
   },
-  name: { fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text },
+  name: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
   sub: {
     fontFamily: BrandFonts.body,
-    fontSize: 13,
+    fontSize: Yazi.metin,
     color: Brand.textMuted,
     marginTop: 2,
   },
@@ -239,6 +240,6 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 8,
   },
-  scoreN: { fontFamily: BrandFonts.heading, fontSize: 20, color: Brand.yellow },
-  scoreL: { fontFamily: BrandFonts.body, fontSize: 11, color: Brand.textMuted },
+  scoreN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.bolum, color: Brand.yellow },
+  scoreL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
 });

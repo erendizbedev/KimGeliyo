@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
 import { BADGES, type BadgeRule } from '@/lib/badges';
 import { useFollow } from '@/lib/follow-context';
@@ -55,7 +56,7 @@ export function usePeople() {
 export const openPerson = (id: string) => router.push({ pathname: '/kisi/[id]', params: { id } });
 
 /**
- * Rozet listesi: alınanlar sarı, alınmayanlar soluk; isteğe bağlı koşul açıklamasıyla.
+ * Rozet listesi (renkli madalyonlar): alınanlar vurgulu, alınmayanlar soluk; isteğe bağlı koşul açıklamasıyla.
  * Hangi rozetin alındığını sunucu söyler (earned).
  */
 export function BadgeList({ earned, showConditions }: { earned: readonly BadgeRule[]; showConditions?: boolean }) {
@@ -68,31 +69,14 @@ export function BadgeList({ earned, showConditions }: { earned: readonly BadgeRu
         const on = keys.has(b.key);
         return (
           <View key={b.key} style={[styles.badge, on && styles.badgeOn]} accessibilityLabel={`${b.name}: ${on ? 'alındı' : 'henüz alınmadı'}. ${b.condition}`}>
-            <BadgeIcon badgeKey={b.key} earned={on} size={56} />
+            <BadgeIcon badgeKey={b.key} earned={on} size={48} />
             <View style={{ flex: 1 }}>
-              <Text style={[styles.badgeName, !on && { color: Brand.textMuted }]}>{b.name.toLocaleUpperCase('tr')}</Text>
+              <Text style={[styles.badgeName, !on && { color: Brand.textMuted }]}>{b.name}</Text>
               {showConditions ? <Text style={styles.cond}>{b.condition}</Text> : null}
             </View>
           </View>
         );
       })}
-    </View>
-  );
-}
-
-/** Kısa rozet etiketleri (yalnızca alınanlar, sunucudan). */
-export function BadgeChips({ earned }: { earned: readonly BadgeRule[] }) {
-  if (!earned.length) return null;
-  return (
-    <View style={styles.chips}>
-      {earned.map((b) => (
-        <View key={b.key} style={styles.chip}>
-          <BadgeIcon badgeKey={b.key} earned size={16} />
-          <Text style={styles.chipText} maxFontSizeMultiplier={1.2}>
-            {b.name}
-          </Text>
-        </View>
-      ))}
     </View>
   );
 }
@@ -119,26 +103,13 @@ export function RankRow({ rank, person, count, unit }: { rank: number; person: P
 
 const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingLeft: 8, paddingRight: 14, borderRadius: 16, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
-  badgeOn: { borderColor: Brand.yellow, backgroundColor: Brand.yellowSoft },
-  badgeName: { fontFamily: BrandFonts.heading, fontSize: 19, letterSpacing: 0.4, color: Brand.text },
-  cond: { fontFamily: BrandFonts.body, fontSize: 13, lineHeight: 19, color: Brand.textMuted, marginTop: 2 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    borderWidth: 1,
-    borderColor: Brand.yellow,
-    backgroundColor: Brand.yellowSoft,
-    borderRadius: 8,
-    paddingLeft: 3,
-    paddingRight: 7,
-    paddingVertical: 2,
-  },
-  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11, color: Brand.yellow },
+  // Madalyon kendi renginde; alınan rozetin kartı yalnızca biraz yükselir.
+  badgeOn: { backgroundColor: Brand.surfaceRaised },
+  badgeName: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
+  cond: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: 2 },
   rank: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderBottomWidth: 1, borderBottomColor: Brand.line },
-  rankN: { width: 22, fontFamily: BrandFonts.heading, fontSize: 20, color: Brand.textMuted, textAlign: 'center' },
-  rankName: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text },
-  rankCount: { fontFamily: BrandFonts.heading, fontSize: 20, color: Brand.yellow },
-  rankUnit: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
+  rankN: { width: 22, fontFamily: BrandFonts.headingBold, fontSize: Yazi.bolum, color: Brand.textMuted, textAlign: 'center' },
+  rankName: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
+  rankCount: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.bolum, color: Brand.yellow },
+  rankUnit: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
 });

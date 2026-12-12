@@ -6,6 +6,7 @@ import { AppHeader, Body, H2, Screen } from '@/components/drawer/brand-ui';
 import { ReasonBadge } from '@/components/kimgeliyo/icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
 import { formatEventDate } from '@/lib/date-utils';
@@ -80,10 +81,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Brand.line,
   },
-  title: { fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text },
+  title: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
   sub: {
     fontFamily: BrandFonts.body,
-    fontSize: 13,
+    fontSize: Yazi.metin,
     color: Brand.textMuted,
     marginTop: 2,
   },

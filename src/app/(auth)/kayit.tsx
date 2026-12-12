@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BirthDateField } from '@/components/burc/birth-date-picker';
 import { AuthScreen, Brand, ErrorText, Field, FormFrame, InfoText, PrimaryButton, SocialButtons, type TextInputRef } from '@/components/auth-ui';
 import { useSocialSignIn } from '@/components/use-social-sign-in';
+import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
 import { AuthError } from '@/lib/auth-service';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
@@ -84,7 +85,7 @@ export default function SignUpScreen() {
   }
 
   return (
-    <AuthScreen title="HESAP OLUŞTUR" subtitle="Profilini oluştur, hemen başla.">
+    <AuthScreen title="Hesap oluştur" subtitle="Profilini oluştur, hemen başla.">
       <Pressable onPress={onPick} style={styles.avatarWrap} accessibilityRole="button" accessibilityLabel="Fotoğraf ekle">
         {photo ? (
           <Image source={{ uri: photo.uri }} style={styles.avatar} />
@@ -189,5 +190,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarPlus: { color: Brand.yellow, fontSize: 40, fontWeight: '300' },
-  avatarLabel: { color: Brand.muted, fontSize: 14 },
+  avatarLabel: { color: Brand.muted, fontSize: Yazi.metin },
 });

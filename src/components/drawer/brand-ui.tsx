@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { useKlavyeAcik, useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { goBackOrHome, handleHardwareBack, isHomeRoute } from '@/lib/navigation';
 
@@ -152,7 +153,7 @@ export function Screen({
   );
 }
 
-/** Kalın marka başlığı (Anton). İkinci satır sarı yazılır. */
+/** Marka başlığı (Bricolage Grotesque). İkinci satır sarı yazılır. */
 export function H1({ children, accent, compact }: { children: ReactNode; accent?: string; compact?: boolean }) {
   return (
     <Text style={[styles.h1, compact && styles.h1Compact]} accessibilityRole="header" maxFontSizeMultiplier={compact ? 1.1 : undefined}>
@@ -237,15 +238,15 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: Brand.black,
   },
-  badgeText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11, lineHeight: 14, color: Brand.black },
-  title: { fontFamily: BrandFonts.heading, fontSize: 26, letterSpacing: 0.3, color: Brand.text, marginLeft: 6 },
+  badgeText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, lineHeight: 14, color: Brand.black },
+  title: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginLeft: 6 },
   titleFlex: { flex: 1 },
-  h1: { fontFamily: BrandFonts.heading, fontSize: 40, lineHeight: 46, letterSpacing: 0.3, color: Brand.text },
-  h1Compact: { fontSize: 34, lineHeight: 39 },
-  h2: { fontFamily: BrandFonts.heading, fontSize: 22, letterSpacing: 0.4, color: Brand.text, marginTop: 26, marginBottom: 10 },
-  body: { fontFamily: BrandFonts.body, fontSize: 16, lineHeight: 25, color: Brand.textMuted },
-  lead: { fontFamily: BrandFonts.body, fontSize: 17, lineHeight: 27, color: Brand.text, marginTop: 12 },
-  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow },
+  h1: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, lineHeight: 40, color: Brand.text },
+  h1Compact: { fontSize: Yazi.sayac, lineHeight: 39 },
+  h2: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: 26, marginBottom: 10 },
+  body: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.textMuted },
+  lead: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.text, marginTop: 12 },
+  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow },
   footer: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: Brand.line, backgroundColor: Brand.black },
   primary: {
     height: 58,
@@ -258,6 +259,6 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   primaryCompact: { height: 52, borderRadius: 16, paddingHorizontal: 18 },
-  primaryTextCompact: { fontSize: 16, flexShrink: 1 },
-  primaryText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 17, color: Brand.black },
+  primaryTextCompact: { fontSize: Yazi.kart, flexShrink: 1 },
+  primaryText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.black },
 });

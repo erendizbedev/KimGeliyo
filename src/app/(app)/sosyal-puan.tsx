@@ -7,6 +7,7 @@ import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { BadgeList, RankRow, usePeople } from '@/components/kimgeliyo/person';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { topAttendees, topOrganizers, type Ranked } from '@/lib/activity';
 import { useNow } from '@/hooks/use-now';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
@@ -71,9 +72,9 @@ export default function SosyalPuanScreen() {
           <Label>Rozetin</Label>
           <View style={styles.levelRow}>
             {earned.length ? <BadgeIcon badgeKey={earned[earned.length - 1].key} earned size={44} /> : null}
-            <Text style={[styles.level, { flexShrink: 1 }]}>{level.toLocaleUpperCase('tr')}</Text>
+            <Text style={[styles.level, { flexShrink: 1 }]}>{level}</Text>
           </View>
-          <Body style={{ fontSize: 14, lineHeight: 20 }}>
+          <Body style={{ fontSize: Yazi.metin, lineHeight: 20 }}>
             {next ? `Sıradaki rozet: ${next.name}` : 'Bütün rozetler sende!'}
           </Body>
         </View>
@@ -82,7 +83,7 @@ export default function SosyalPuanScreen() {
         <View style={[styles.fill, { width: `${progress * 100}%` }]} />
       </View>
       {next ? (
-        <Body style={{ fontSize: 13, marginTop: 6 }}>
+        <Body style={{ fontSize: Yazi.metin, marginTop: 6 }}>
           {next.minScore > stats.score ? `${next.name} için ${next.minScore - stats.score} puan daha.` : `Puan yeterli; ${next.name} için diğer koşul eksik.`}
         </Body>
       ) : null}
@@ -98,7 +99,7 @@ export default function SosyalPuanScreen() {
       <BadgeList earned={earned} showConditions />
 
       <H2>En çok düzenleyenler</H2>
-      <Body style={{ fontSize: 13, marginBottom: 4 }}>Birlikte olduğun etkinliklerden.</Body>
+      <Body style={{ fontSize: Yazi.metin, marginBottom: 4 }}>Birlikte olduğun etkinliklerden.</Body>
       {rankList(topOrganizers(events), 'etkinlik')}
 
       <H2>En çok katılanlar</H2>
@@ -141,15 +142,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  score: { fontFamily: BrandFonts.heading, fontSize: 42, lineHeight: 48, color: Brand.yellow },
-  scoreMax: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
-  level: { fontFamily: BrandFonts.heading, fontSize: 28, lineHeight: 34, color: Brand.text, marginTop: 4 },
+  score: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac, lineHeight: 40, color: Brand.yellow },
+  scoreMax: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
+  level: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, lineHeight: 37, color: Brand.text, marginTop: 4 },
   track: { height: 8, borderRadius: 4, backgroundColor: Brand.surfaceRaised, marginTop: 18, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: Brand.yellow },
   stats: { flexDirection: 'row', gap: 8, marginTop: 18 },
   stat: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line },
-  statN: { fontFamily: BrandFonts.heading, fontSize: 22, color: Brand.text },
-  statL: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
+  statN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayfa, color: Brand.text },
+  statL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   rule: {
     minHeight: 56,
     flexDirection: 'row',
@@ -159,6 +160,6 @@ const styles = StyleSheet.create({
     borderBottomColor: Brand.line,
     gap: 12,
   },
-  ruleText: { flex: 1, fontFamily: BrandFonts.body, fontSize: 16, color: Brand.text },
-  pts: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16 },
+  ruleText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.text },
+  pts: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart },
 });

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Body, H1, H2, Label, PrimaryButton, Screen } from '@/components/drawer/brand-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import {
   PREMIUM_FEATURES,
@@ -82,7 +83,7 @@ export default function PremiumScreen() {
           </View>
         </View>
       ) : null}
-      <H1 accent="DAHA ÇOK BULUŞ.">ARKADAŞLIĞIN HAKKINI VER,</H1>
+      <H1 accent="daha çok buluş.">Arkadaşlığın hakkını ver,</H1>
       <Body lead>
         Kim Geliyo ücretsiz. Premium ise buluşmaları sık kuran, kalabalığı toplayan, bağlarına sahip çıkan senin gibiler için.
       </Body>
@@ -93,7 +94,7 @@ export default function PremiumScreen() {
           <View style={styles.dot} />
           <View style={{ flex: 1 }}>
             <Text style={styles.featureTitle}>{f.title}</Text>
-            <Body style={{ fontSize: 15, lineHeight: 22 }}>{f.text}</Body>
+            <Body style={{ fontSize: Yazi.metin, lineHeight: 20 }}>{f.text}</Body>
           </View>
         </View>
       ))}
@@ -117,7 +118,7 @@ export default function PremiumScreen() {
               <View style={[styles.radio, on && styles.radioOn]}>{on ? <View style={styles.radioDot} /> : null}</View>
               <View style={{ flex: 1 }}>
                 <View style={styles.planHead}>
-                  <Text style={styles.planTitle}>{p.title.toLocaleUpperCase('tr')}</Text>
+                  <Text style={styles.planTitle}>{p.title}</Text>
                   {p.id === 'yearly' && savings > 0 ? <Text style={styles.save}>%{savings} kazançlı</Text> : null}
                 </View>
                 <Text style={styles.price}>
@@ -150,7 +151,7 @@ const styles = StyleSheet.create({
   },
   feature: { flexDirection: 'row', gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Brand.line },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Brand.yellow, marginTop: 7 },
-  featureTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 17, color: Brand.text, marginBottom: 4 },
+  featureTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, marginBottom: 4 },
   plan: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -166,10 +167,10 @@ const styles = StyleSheet.create({
   radioOn: { borderColor: Brand.yellow },
   radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: Brand.yellow },
   planHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  planTitle: { fontFamily: BrandFonts.heading, fontSize: 22, letterSpacing: 0.5, color: Brand.text },
+  planTitle: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text },
   save: {
     fontFamily: BrandFonts.bodySemiBold,
-    fontSize: 12,
+    fontSize: Yazi.kucuk,
     color: Brand.black,
     backgroundColor: Brand.yellow,
     paddingHorizontal: 8,
@@ -177,9 +178,9 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     overflow: 'hidden',
   },
-  price: { fontFamily: BrandFonts.heading, fontSize: 30, color: Brand.yellow, marginTop: 4 },
-  per: { fontFamily: BrandFonts.body, fontSize: 15, color: Brand.textMuted },
-  planSub: { fontFamily: BrandFonts.body, fontSize: 14, color: Brand.textMuted, marginTop: 2 },
+  price: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac, color: Brand.yellow, marginTop: 4 },
+  per: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
+  planSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 2 },
   active: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -190,7 +191,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     marginBottom: 14,
   },
-  activeText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.black },
-  activeSub: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.black, marginTop: 2 },
-  notice: { borderWidth: 1, borderColor: Brand.yellow, borderRadius: 18, padding: 14, backgroundColor: '#2A2208' },
+  activeText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.black },
+  activeSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.black, marginTop: 2 },
+  notice: { borderWidth: 1, borderColor: Brand.yellow, borderRadius: 18, padding: 14, backgroundColor: '#2C251A' },
 });

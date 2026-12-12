@@ -1,6 +1,7 @@
 import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { useUygulamaSesleri } from '@/lib/use-ses-tercihi';
 
 /** Profil ayarı: "Uygulama sesleri" (varsayılan açık, sunucuda saklanır). Marka sesleri ve sistem bildirimleri bundan etkilenmez. */
@@ -31,7 +32,7 @@ export function SesAyari() {
 
 const styles = StyleSheet.create({
   satir: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  baslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: 16, color: Brand.text },
-  ipucu: { fontFamily: BrandFonts.body, fontSize: 13, lineHeight: 18, color: Brand.textMuted, marginTop: 2 },
-  hata: { fontFamily: BrandFonts.body, fontSize: 13, lineHeight: 18, color: Brand.danger, marginTop: 4 },
+  baslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
+  ipucu: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 18, color: Brand.textMuted, marginTop: 2 },
+  hata: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 18, color: Brand.danger, marginTop: 4 },
 });

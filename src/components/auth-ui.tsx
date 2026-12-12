@@ -15,17 +15,18 @@ import Svg, { Path } from 'react-native-svg';
 
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import type { SocialProvider } from '@/lib/auth-service';
+import { Yazi } from '@/constants/yazi';
 
 export const Brand = {
-  black: '#0B0B0B',
-  panel: '#1C1C1C',
-  border: '#3A3A3A',
-  yellow: '#F2B705',
-  yellowDark: '#D99A00',
-  cream: '#FFF8E6',
-  muted: '#BDB6A6',
-  error: '#FF6B5B',
-  display: 'Anton',
+  black: '#1A1816',
+  panel: '#24211E',
+  border: '#3B3631',
+  yellow: '#E8B64C',
+  yellowDark: '#C9963A',
+  cream: '#EDE6D6',
+  muted: '#B3AB9B',
+  error: '#F0907E',
+  display: 'BricolageGrotesque-Medium',
 } as const;
 
 export function AuthScreen({ title, subtitle, children }: PropsWithChildren<{ title: string; subtitle?: string }>) {
@@ -222,42 +223,42 @@ export function InfoText({ children }: PropsWithChildren) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.black },
   scroll: { flexGrow: 1, padding: 24, justifyContent: 'center', gap: 8 },
-  title: { fontFamily: Brand.display, fontSize: 44, color: Brand.yellow, letterSpacing: 1 },
-  subtitle: { fontSize: 16, color: Brand.muted, marginBottom: 8 },
+  title: { fontFamily: Brand.display, fontSize: Yazi.sayac, color: Brand.yellow },
+  subtitle: { fontSize: Yazi.kart, color: Brand.muted, marginBottom: 8 },
   body: { gap: 16, marginTop: 16 },
-  label: { color: Brand.cream, fontSize: 14, fontWeight: '600' },
+  label: { color: Brand.cream, fontSize: Yazi.metin, fontWeight: '600' },
   frame: {
     borderWidth: 2,
     borderColor: Brand.yellow,
     borderRadius: 18,
     padding: 16,
     gap: 16,
-    backgroundColor: 'rgba(242,183,5,0.05)',
+    backgroundColor: 'rgba(232,182,76,0.05)',
   },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Brand.panel,
-    borderColor: 'rgba(242,183,5,0.55)',
+    borderColor: 'rgba(232,182,76,0.55)',
     borderWidth: 2,
     borderRadius: 12,
   },
   inputBoxFocused: { borderColor: Brand.yellow },
   inputBoxError: { borderColor: Brand.error },
-  fieldError: { color: Brand.error, fontSize: 13 },
-  fieldHint: { color: Brand.muted, fontSize: 13 },
+  fieldError: { color: Brand.error, fontSize: Yazi.metin },
+  fieldHint: { color: Brand.muted, fontSize: Yazi.metin },
   input: {
     flex: 1,
     minWidth: 0,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    fontSize: 16,
+    fontSize: Yazi.kart,
     color: Brand.cream,
   },
   eye: { paddingHorizontal: 14, paddingVertical: 12 },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
   dividerLine: { flex: 1, height: 1, backgroundColor: Brand.border },
-  dividerText: { color: Brand.muted, fontSize: 14 },
+  dividerText: { color: Brand.muted, fontSize: Yazi.metin },
   social: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -269,7 +270,7 @@ const styles = StyleSheet.create({
     borderColor: Brand.border,
     backgroundColor: Brand.panel,
   },
-  socialLabel: { color: Brand.cream, fontSize: 16, fontWeight: '700' },
+  socialLabel: { color: Brand.cream, fontSize: Yazi.kart, fontWeight: '700' },
   button: {
     backgroundColor: Brand.yellow,
     borderRadius: 14,
@@ -280,7 +281,7 @@ const styles = StyleSheet.create({
   },
   buttonOutline: { backgroundColor: 'transparent', borderWidth: 2, borderColor: Brand.yellow },
   buttonText: { backgroundColor: 'transparent', minHeight: 40, paddingVertical: 8 },
-  buttonLabel: { color: Brand.black, fontSize: 17, fontWeight: '800', letterSpacing: 0.5 },
-  error: { color: Brand.error, fontSize: 14 },
-  info: { color: Brand.muted, fontSize: 14 },
+  buttonLabel: { color: Brand.black, fontSize: Yazi.kart, fontWeight: '800', letterSpacing: 0.5 },
+  error: { color: Brand.error, fontSize: Yazi.metin },
+  info: { color: Brand.muted, fontSize: Yazi.metin },
 });

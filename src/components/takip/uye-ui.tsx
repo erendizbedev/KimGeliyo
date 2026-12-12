@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { confirmAction } from '@/components/takip/onay';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { followActionFor, personSubtitle, type PersonSummary } from '@/lib/people-service';
@@ -105,10 +106,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Brand.line },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text },
-  sub: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, marginTop: 2 },
+  name: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
+  sub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 2 },
   small: { minHeight: 44, borderRadius: 12, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   smallOn: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
   smallOff: { backgroundColor: Brand.surfaceRaised, borderColor: Brand.line },
-  smallText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 13 },
+  smallText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin },
 });

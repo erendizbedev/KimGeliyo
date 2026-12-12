@@ -6,6 +6,7 @@ import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { mapsUrl, type EventLocation } from '@/lib/kimgeliyo-service';
+import { Yazi } from '@/constants/yazi';
 
 const QUICK = ['Benim evim', 'Kafe', 'Restoran', 'Halı saha', 'Park', 'Ofis'];
 
@@ -99,20 +100,20 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
-  chipText: { fontFamily: BrandFonts.bodyMedium, fontSize: 13, color: Brand.text },
-  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow, marginBottom: -4 },
+  chipText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
+  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow, marginBottom: -4 },
   input: {
     height: 46,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(242,183,5,0.45)',
+    borderColor: 'rgba(232,182,76,0.45)',
     backgroundColor: Brand.black,
     paddingHorizontal: 12,
     color: Brand.text,
     fontFamily: BrandFonts.body,
-    fontSize: 15,
+    fontSize: Yazi.metin,
   },
   inputMulti: { height: 76, textAlignVertical: 'top', paddingTop: 10 },
   map: { height: 46, borderRadius: 12, borderWidth: 1, borderColor: Brand.line, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
-  mapText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.yellow },
+  mapText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
 });

@@ -13,6 +13,7 @@ import { PremiumLockSheet, PremiumTag, type LockTopic } from '@/components/kimge
 import { ReasonPicker } from '@/components/kimgeliyo/reason-picker';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
 import { formatEventDate, formatTrDay } from '@/lib/date-utils';
 import { isPerkEnabled, isReasonLocked } from '@/lib/entitlements';
@@ -283,22 +284,22 @@ export default function NewEventScreen() {
 }
 
 const styles = StyleSheet.create({
-  sub: { fontFamily: BrandFonts.body, fontSize: 14, lineHeight: 20, color: Brand.textMuted, marginTop: 6, marginBottom: 16 },
+  sub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: 6, marginBottom: 16 },
   progress: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   bars: { flexDirection: 'row', gap: 4 },
   bar: { width: 18, height: 4, borderRadius: 2, backgroundColor: Brand.line },
   barOn: { backgroundColor: Brand.yellow },
-  progressText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 12, color: Brand.textMuted },
+  progressText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted },
   go: { width: 28, height: 28, borderRadius: 14, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center' },
   faces: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   face: { borderRadius: 16, borderWidth: 2, borderColor: Brand.surface },
-  more: { fontFamily: BrandFonts.bodySemiBold, fontSize: 13, color: Brand.yellow, marginLeft: 6 },
-  error: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.danger, marginTop: 14 },
+  more: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow, marginLeft: 6 },
+  error: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.danger, marginTop: 14 },
   hintBox: { gap: 8, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
-  hint: { fontFamily: BrandFonts.body, fontSize: 13, lineHeight: 19, color: Brand.textMuted },
+  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted },
   link: { fontFamily: BrandFonts.bodySemiBold, color: Brand.yellow },
   findBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: Brand.yellow },
-  findText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.black },
+  findText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.black },
   quota: {
     flexDirection: 'row',
     gap: 12,
@@ -311,6 +312,6 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   quotaFull: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
-  quotaTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
-  quotaText: { fontFamily: BrandFonts.body, fontSize: 13, lineHeight: 19, color: Brand.textMuted, marginTop: 2 },
+  quotaTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  quotaText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: 2 },
 });
