@@ -1,50 +1,25 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { countdownParts, formatEventDate, monthGrid } from '@/lib/date-utils';
-import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
-import { rsvpCounts, SCORE_RULES, socialScore } from '@/lib/social-score';
+import { countdownParts, formatEventDate, formatTrDay, monthGrid } from '@/lib/date-utils';
+import { parseEvent } from '@/lib/kimgeliyo-service';
+import { attendeeDelta, rsvpCounts, SCORE_RULES } from '@/lib/social-score';
+import { serverEvent } from './yardimci/sahte-sunucu';
 
-const ev = (startsAt: string, attendees: KimGeliyoEvent['attendees'], closed = true): KimGeliyoEvent => ({
-  id: startsAt,
-  ownerId: 'u1',
-  reason: 'konser',
-  title: 'x',
-  startsAt,
-  inviteeIds: Object.keys(attendees),
-  location: null,
-  details: '',
-  notes: '',
-  createdAt: startsAt,
-  attendees,
-  closedAt: closed ? startsAt : null,
-  comments: [],
-  reactions: [],
-  inviteCardId: null,
-  helperOrganizerId: null,
-  inviteCode: null,
-});
-
-describe('sosyal puan', () => {
-  it('sözünü tutan kazanır, tutmayan kaybeder', () => {
-    const events = [
-      ev('2026-12-10T10:00:00Z', { a: { rsvp: 'going', attended: true }, b: { rsvp: 'going', attended: false } }),
-      ev('2026-12-11T10:00:00Z', { a: { rsvp: 'going', attended: true }, b: { rsvp: 'notGoing', attended: null } }),
-      ev('2026-12-12T10:00:00Z', { b: { rsvp: 'notGoing', attended: null, excuse: 'iş' } }),
-    ];
-    expect(socialScore('a', events)).toEqual({ score: SCORE_RULES.start + 2 * SCORE_RULES.keptPromise, kept: 2, broke: 0 });
-    expect(socialScore('b', events)).toEqual({
-      score: SCORE_RULES.start + SCORE_RULES.brokePromise + SCORE_RULES.declinedNoExcuse + SCORE_RULES.declinedWithExcuse,
-      kept: 0,
-      broke: 1,
-    });
+describe('sosyal puan kuralları (hesap sunucuda, burada yalnızca gösterim)', () => {
+  it('kurallar sunucuyla aynı (api/API.md 6.4)', () => {
+    expect(SCORE_RULES).toMatchObject({ start: 100, keptPromise: 10, brokePromise: -25, declinedWithExcuse: 0, declinedNoExcuse: -2 });
   });
-  it('kapanmamış etkinlik puanı etkilemez', () => {
-    const events = [ev('2026-12-10T10:00:00Z', { a: { rsvp: 'going', attended: false }, b: { rsvp: 'notGoing', attended: null } }, false)];
-    expect(socialScore('a', events).score).toBe(SCORE_RULES.start);
-    expect(socialScore('b', events).score).toBe(SCORE_RULES.start);
+  it('kişi başına puan etkisi', () => {
+    expect(attendeeDelta({ rsvp: 'going', attended: true }, true)).toBe(SCORE_RULES.keptPromise);
+    expect(attendeeDelta({ rsvp: 'going', attended: false }, true)).toBe(SCORE_RULES.brokePromise);
+    expect(attendeeDelta({ rsvp: 'notGoing', attended: null, excuse: 'iş' }, true)).toBe(SCORE_RULES.declinedWithExcuse);
+    expect(attendeeDelta({ rsvp: 'notGoing', attended: null }, true)).toBe(SCORE_RULES.declinedNoExcuse);
+    expect(attendeeDelta({ rsvp: 'pending', attended: null }, true)).toBe(0);
+    expect(attendeeDelta({ rsvp: 'going', attended: true }, false)).toBe(0);
+    expect(attendeeDelta(undefined, true)).toBe(0);
   });
-  it('yanıt sayıları', () => {
-    const e = ev('2026-12-30T10:00:00Z', { a: { rsvp: 'going', attended: null }, b: { rsvp: 'notGoing', attended: null }, c: { rsvp: 'pending', attended: null } });
+  it('yanıt sayıları sunucunun counts alanından', () => {
+    const e = parseEvent(serverEvent({ invitees: [{ id: 'a', rsvp: 'going' }, { id: 'b', rsvp: 'notGoing' }, { id: 'c' }] }))!;
     expect(rsvpCounts(e)).toEqual({ going: 1, notGoing: 1, pending: 1 });
   });
 });
@@ -59,6 +34,10 @@ describe('tarih yardımcıları', () => {
   it('Türkçe tarih yazımı', () => {
     const d = new Date(2026, 11, 12, 20, 5);
     expect(formatEventDate(d.toISOString())).toBe('12 Aralık Cumartesi · 20:05');
+  });
+  it('gün yazımı Türkiye saatine göre', () => {
+    expect(formatTrDay(Date.parse('2026-12-31T21:00:00Z'))).toBe('1 Ocak');
+    expect(formatTrDay(Date.parse('2026-12-31T20:59:00Z'))).toBe('31 Aralık');
   });
   it('geri sayım', () => {
     expect(countdownParts(86400e3 + 3 * 3600e3 + 5 * 60e3, 0)).toEqual(['01', '03', '05']);

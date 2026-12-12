@@ -1,9 +1,7 @@
-import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
-import { attendeeDelta, SCORE_RULES } from '@/lib/social-score';
-
 /**
- * Sosyal puan rozetleri. Eşikler tek yerde; değiştirmek için yalnızca BADGES düzenlenir.
- * Rozet, kişinin TÜM koşulları sağladığında verilir; puan düşünce rozet de gider.
+ * Sosyal puan rozetleri. Puan ve kazanılan rozetler SUNUCUDA hesaplanır (GET /me/stats,
+ * GET /users/:id/stats); buradaki liste yalnızca "Tüm rozetler" ekranındaki katalogdur ve
+ * sunucudakiyle aynı eşikleri gösterir. Rozet, TÜM koşullar sağlanınca verilir; puan düşünce gider.
  */
 export type BadgeRule = {
   key: string;
@@ -82,48 +80,48 @@ export type PersonStats = {
   keepRate: number;
 };
 
-/** Kişinin puanı ve katılım sayıları (kapanmış etkinliklerden; `now` geriye uyumluluk için). */
-export function personStats(personId: string, events: readonly KimGeliyoEvent[], now = Date.now()): PersonStats {
-  let score: number = SCORE_RULES.start;
-  const s = { invited: 0, organized: 0, kept: 0, broke: 0, declinedWithExcuse: 0, declinedNoExcuse: 0 };
-  const owners = new Set<string>();
-  for (const e of events) {
-    if (e.ownerId === personId) s.organized++;
-    if (!e.inviteeIds.includes(personId)) continue;
-    s.invited++;
-    const a = e.attendees?.[personId];
-    // Puan ve rozetler yalnızca organizatörün kapattığı etkinliklerden işlenir.
-    const done = !!e.closedAt;
-    score += attendeeDelta(a, done);
-    if (!done || !a) continue;
-    if (a.rsvp === 'going' && a.attended === true) {
-      s.kept++;
-      owners.add(e.ownerId);
-    } else if (a.rsvp === 'going' && a.attended === false) s.broke++;
-    else if (a.rsvp === 'notGoing') {
-      if (a.excuse) s.declinedWithExcuse++;
-      else s.declinedNoExcuse++;
-    }
-  }
-  const promised = s.kept + s.broke;
-  return { score: Math.max(0, score), ...s, organizers: owners.size, keepRate: promised ? s.kept / promised : 0 };
+/** Bakılan kişinin istatistiği, kazandığı rozetler ve sıradaki rozet (sunucudan, api/API.md 6.4). */
+export type StatsView = { stats: PersonStats; badges: BadgeRule[]; nextBadge: BadgeRule | null };
+
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
+
+/** Sunucunun Badge nesnesi → BadgeRule; bozuksa null. */
+export function parseBadge(raw: unknown): BadgeRule | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.key !== 'string' || !r.key) return null;
+  const known = BADGES.find((b) => b.key === r.key);
+  return {
+    key: r.key,
+    name: typeof r.name === 'string' && r.name ? r.name : (known?.name ?? r.key),
+    condition: typeof r.condition === 'string' ? r.condition : (known?.condition ?? ''),
+    minScore: num(r.min_score),
+    minKept: num(r.min_kept),
+    minKeepRate: num(r.min_keep_rate),
+    minOrganizers: num(r.min_organizers),
+    minInvited: num(r.min_invited),
+  };
 }
 
-export function hasBadge(b: BadgeRule, s: PersonStats): boolean {
-  return (
-    s.score >= b.minScore &&
-    s.kept >= b.minKept &&
-    s.keepRate >= b.minKeepRate &&
-    s.organizers >= b.minOrganizers &&
-    s.invited >= b.minInvited
-  );
-}
-
-export function earnedBadges(s: PersonStats): BadgeRule[] {
-  return BADGES.filter((b) => hasBadge(b, s));
-}
-
-/** Henüz alınmamış ilk rozet (sırayla); hepsi alındıysa null. */
-export function nextBadge(s: PersonStats): BadgeRule | null {
-  return BADGES.find((b) => !hasBadge(b, s)) ?? null;
+/** Sunucunun { stats, badges, next_badge } cevabı → StatsView. */
+export function parseStatsView(raw: unknown): StatsView | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const s = r.stats && typeof r.stats === 'object' ? (r.stats as Record<string, unknown>) : null;
+  if (!s) return null;
+  return {
+    stats: {
+      score: num(s.score),
+      invited: num(s.invited),
+      organized: num(s.organized),
+      kept: num(s.kept),
+      broke: num(s.broke),
+      declinedWithExcuse: num(s.declined_with_excuse),
+      declinedNoExcuse: num(s.declined_no_excuse),
+      organizers: num(s.organizers),
+      keepRate: Math.min(1, num(s.keep_rate)),
+    },
+    badges: Array.isArray(r.badges) ? r.badges.map(parseBadge).filter((b): b is BadgeRule => !!b) : [],
+    nextBadge: parseBadge(r.next_badge),
+  };
 }

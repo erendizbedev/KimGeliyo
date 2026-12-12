@@ -24,6 +24,6 @@ Temel değer: sosyal bağlarda sadakat. "Geliyorum" deyip gelmeyenin sosyal puan
 
 ## Bugünkü aşama
 
-Tasarım ve geliştirme aşaması. Hesaplar ve veriler yalnızca telefonda durur, sunucu yok. Supabase denendi, 7 Aralık 2026'da Fambo'nun kararıyla iptal edildi ve depodan çıkarıldı.
+Tasarım ve geliştirme aşaması. Hesaplar ve bütün veriler kendi sunucumuzda (api.kimgeliyo.com, Cloudflare) durur; telefonda yalnızca oturum jetonu kalır. Supabase denendi, 7 Aralık 2026'da Fambo'nun kararıyla iptal edildi ve depodan çıkarıldı.
 
 Gelecek işler için: [YOL-HARITASI.md](YOL-HARITASI.md).

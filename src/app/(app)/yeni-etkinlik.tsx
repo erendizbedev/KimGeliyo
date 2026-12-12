@@ -1,26 +1,27 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, H1, PrimaryButton, Screen } from '@/components/drawer/brand-ui';
 import { CardPicker } from '@/components/kimgeliyo/card-picker';
 import { DateTimePicker } from '@/components/kimgeliyo/date-time-picker';
-import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
 import { FriendPicker } from '@/components/kimgeliyo/friend-picker';
 import { Icon, iconForReason } from '@/components/kimgeliyo/icon';
 import { FORM_YAZI_SINIRI, PickerRow, TextRow } from '@/components/kimgeliyo/form-row';
 import { LocationSheet } from '@/components/kimgeliyo/location-sheet';
 import { PremiumLockSheet, PremiumTag, type LockTopic } from '@/components/kimgeliyo/premium-lock';
 import { ReasonPicker } from '@/components/kimgeliyo/reason-picker';
+import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { useAuth } from '@/lib/auth';
-import { formatEventDate } from '@/lib/date-utils';
-import { MonthlyLimitError, PremiumRequiredError, isPerkEnabled } from '@/lib/entitlements';
+import { formatEventDate, formatTrDay } from '@/lib/date-utils';
+import { isPerkEnabled, isReasonLocked } from '@/lib/entitlements';
 import { findReason } from '@/lib/event-reasons';
 import { cardsForReason, findCard } from '@/lib/invite-cards';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { EVENT_ERROR_MESSAGES, MAX_TITLE, validateEvent, type EventFieldError, type EventLocation } from '@/lib/kimgeliyo-service';
 import { errorToMessage } from '@/lib/errors';
+import { useFollow } from '@/lib/follow-context';
 import { sesCal } from '@/lib/ses';
 
 /** bulusma_olustu (0,21 s) bitince davet_gitti başlasın. */
@@ -30,8 +31,16 @@ type SheetName = 'reason' | 'people' | 'when' | 'where' | 'card' | null;
 
 /** "Kim Geliyo?" — yeni buluşma oluşturma. */
 export default function NewEventScreen() {
-  const { friends, createEvent, friendById, premium, quota, refreshPremium } = useKimGeliyo();
+  const { createEvent, premium, quota, refreshPremium } = useKimGeliyo();
+  // Davet edilebilenler: takip ettiğin kişiler (isteğini kabul edenler), sunucudan.
+  const { followingPeople, refresh: refreshFollow, listStatus, listError } = useFollow();
   const { profile } = useAuth();
+  useFocusEffect(
+    useCallback(() => {
+      void refreshPremium();
+      void refreshFollow();
+    }, [refreshPremium, refreshFollow]),
+  );
   const [sheet, setSheet] = useState<SheetName>(null);
   const [lock, setLock] = useState<LockTopic | null>(null);
   const [reason, setReasonState] = useState<string | null>(null);
@@ -48,7 +57,7 @@ export default function NewEventScreen() {
 
   const r = findReason(reason);
   const close = () => setSheet(null);
-  const picked = inviteeIds.map(friendById).filter((f) => !!f);
+  const picked = inviteeIds.map((id) => followingPeople.find((p) => p.id === id)).filter((p) => !!p);
   // Premium davet kartları: yalnızca Premium'da ve kartı olan sebeplerde.
   const cardsOpen = premium.isPremium && isPerkEnabled('inviteCards');
   const cards = cardsOpen ? cardsForReason(reason) : [];
@@ -100,10 +109,10 @@ export default function NewEventScreen() {
     } catch (e) {
       setSaveError(errorToMessage(e, 'Kaydedilemedi.'));
       setSaving(false);
-      if (e instanceof MonthlyLimitError) setLock({ kind: 'limit' });
-      else if (e instanceof PremiumRequiredError) setLock({ kind: 'reason', reason: e.reason });
+      const code = (e as { code?: string }).code;
+      if (code === 'monthly_limit_reached') setLock({ kind: 'limit' });
+      else if (code === 'premium_required') setLock({ kind: isReasonLocked(reason, false) ? 'reason' : 'card', reason: reason ?? '' });
       else sesCal('hata');
-      refreshPremium();
     }
   }
 
@@ -152,7 +161,7 @@ export default function NewEventScreen() {
               {limitReached ? 'Bu ayki buluşma hakkın doldu' : `Bu ay ${quota.remaining} buluşma hakkın kaldı`}
             </Text>
             <Text style={[styles.quotaText, limitReached && { color: Brand.black }]}>
-              Ücretsiz planda ayda {quota.limit} buluşma. Yeni hakkın ayın 1&apos;inde gelir. Katılmak hep ücretsiz.
+              Ücretsiz planda ayda {quota.limit} buluşma. Yeni hakkın {quota.resetsAt ? `${formatTrDay(quota.resetsAt)} tarihinde` : 'ayın 1\'inde'} gelir. Katılmak hep ücretsiz.
             </Text>
           </View>
         </View>
@@ -190,20 +199,38 @@ export default function NewEventScreen() {
           icon="users"
           label="Kimler gelsin?"
           value={picked.length ? `${picked.length} kişi seçildi` : undefined}
-          placeholder="Arkadaşlarından seç"
+          placeholder="Takip ettiklerinden seç"
           onPress={() => setSheet('people')}
           error={error === 'invitees'}>
           {picked.length ? (
             <View style={styles.faces}>
               {picked.slice(0, 8).map((f, i) => (
                 <View key={f.id} style={[styles.face, { marginLeft: i ? -8 : 0 }]}>
-                  <FriendAvatar look={f.avatar} size={26} />
+                  <UyeAvatar person={f} size={26} />
                 </View>
               ))}
               {picked.length > 8 ? <Text style={styles.more}>+{picked.length - 8}</Text> : null}
             </View>
           ) : null}
         </PickerRow>
+        {listStatus === 'error' ? (
+          <Text style={styles.hint}>
+            {listError} Takip ettiklerin yüklenemedi.{' '}
+            <Text style={styles.link} onPress={() => void refreshFollow()} accessibilityRole="button">
+              Tekrar dene
+            </Text>
+          </Text>
+        ) : listStatus === 'ready' && !followingPeople.length ? (
+          <View style={styles.hintBox} testID="davet-bos">
+            <Text style={styles.hint}>
+              Henüz kimseyi takip etmiyorsun. Arkadaşlarını kullanıcı adıyla bul, takip isteği gönder; kabul edenleri davet edebilirsin.
+            </Text>
+            <Pressable onPress={() => router.push('/arkadaslar')} accessibilityRole="button" style={({ pressed }) => [styles.findBtn, pressed && { opacity: 0.75 }]}>
+              <Icon name="search" size={16} color={Brand.black} />
+              <Text style={styles.findText}>Kişi bul</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <PickerRow
           icon="calendar-days"
           label="Tarih ve saat"
@@ -248,7 +275,7 @@ export default function NewEventScreen() {
       />
       <CardPicker visible={sheet === 'card'} reason={reason} value={cardId} sample={cardSample} onSelect={setCardId} onClose={close} />
       <PremiumLockSheet topic={lock} onClose={() => setLock(null)} />
-      <FriendPicker visible={sheet === 'people'} friends={friends} value={inviteeIds} onDone={setInviteeIds} onClose={close} />
+      <FriendPicker visible={sheet === 'people'} friends={followingPeople} value={inviteeIds} onDone={setInviteeIds} onClose={close} />
       <DateTimePicker visible={sheet === 'when'} value={startsAt} onDone={setStartsAt} onClose={close} />
       <LocationSheet visible={sheet === 'where'} value={location} onDone={setLocation} onClose={close} />
     </Screen>
@@ -267,6 +294,11 @@ const styles = StyleSheet.create({
   face: { borderRadius: 16, borderWidth: 2, borderColor: Brand.surface },
   more: { fontFamily: BrandFonts.bodySemiBold, fontSize: 13, color: Brand.yellow, marginLeft: 6 },
   error: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.danger, marginTop: 14 },
+  hintBox: { gap: 8, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
+  hint: { fontFamily: BrandFonts.body, fontSize: 13, lineHeight: 19, color: Brand.textMuted },
+  link: { fontFamily: BrandFonts.bodySemiBold, color: Brand.yellow },
+  findBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: Brand.yellow },
+  findText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.black },
   quota: {
     flexDirection: 'row',
     gap: 12,

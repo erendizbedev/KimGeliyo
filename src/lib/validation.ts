@@ -1,4 +1,4 @@
-/** Kullanıcı adı kuralı (yerel hesap servisi de aynısını uygular). */
+/** Kullanıcı adı kuralı (sunucu da aynısını uygular: api/API.md 3). */
 export const USERNAME_RE = /^[a-z0-9_.]{3,20}$/;
 export const USERNAME_RULE_MESSAGE =
   'Kullanıcı adı 3-20 karakter olmalı; sadece küçük harf, rakam, _ ve . kullanılabilir.';

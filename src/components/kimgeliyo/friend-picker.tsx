@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
+import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
-import type { Friend } from '@/lib/demo-friends';
+import { personSubtitle, type PersonSummary } from '@/lib/people-service';
 
 const norm = (s: string) => s.toLocaleLowerCase('tr').trim();
 
-/** Arkadaş seçimi: arama + çoklu seçim. */
+/**
+ * Davet edilecek kişileri seçme: yalnızca takip ettiğin kişiler (sunucu yalnızca onların
+ * davet edilmesine izin verir). Listede ad ya da kullanıcı adıyla süzme + çoklu seçim.
+ */
 export function FriendPicker({
   visible,
   friends,
@@ -18,7 +21,7 @@ export function FriendPicker({
   onClose,
 }: {
   visible: boolean;
-  friends: Friend[];
+  friends: PersonSummary[];
   value: string[];
   onDone: (ids: string[]) => void;
   onClose: () => void;
@@ -36,7 +39,7 @@ export function FriendPicker({
 
   const list = useMemo(() => {
     const n = norm(q);
-    return n ? friends.filter((f) => norm(f.full_name).includes(n) || f.username.includes(n)) : friends;
+    return n ? friends.filter((f) => norm(f.full_name).includes(n) || (f.username ?? '').includes(n)) : friends;
   }, [friends, q]);
 
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -79,7 +82,7 @@ export function FriendPicker({
         </Pressable>
       </View>
       {friends.length === 0 ? (
-        <Text style={styles.empty}>Henüz arkadaşın yok.</Text>
+        <Text style={styles.empty}>Henüz kimseyi takip etmiyorsun. Kişileri kullanıcı adıyla bulup takip et; isteğini kabul edenleri davet edebilirsin.</Text>
       ) : (
         <FlatList
           data={list}
@@ -96,13 +99,13 @@ export function FriendPicker({
                 accessibilityState={{ checked: on }}
                 accessibilityLabel={item.full_name}
                 style={({ pressed }) => [styles.row, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-                <FriendAvatar look={item.avatar} size={38} />
+                <UyeAvatar person={item} size={38} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.name} maxFontSizeMultiplier={1.15} numberOfLines={1}>
                     {item.full_name}
                   </Text>
                   <Text style={styles.sub} maxFontSizeMultiplier={1.15} numberOfLines={1}>
-                    @{item.username} · {item.city}
+                    {personSubtitle(item)}
                   </Text>
                 </View>
                 <View style={[styles.box, on && styles.boxOn]}>{on ? <Icon name="check" size={14} strokeWidth={3} color={Brand.black} /> : null}</View>

@@ -6,6 +6,15 @@ Bu belge Fambo'nun isteğiyle ("Tüm detayları hem proje belleğine hem de derl
 
 > İmza anahtarı ve şifreleri bu belgede ve depoda yer almaz. Anahtar yalnızca proje dosyalarındaki `imza/` klasöründe durur.
 
+## Güncelleme: sürüm 0.14.0 (12 Aralık 2026)
+
+- Telefonda bellek bitti; her şey sunucuda. Telefonda yalnızca oturum jetonu kalır, açılışta eski yerel kayıtlar (yerel hesaplar, demo veriler, profil önbelleği, yerel profil fotoğrafları) silinir.
+- Etkinlikler, davetler, yanıtlar (mazeret dahil), yoklama, kapatma, yorumlar ve tepkiler sunucudan gelir. Davet edilecek kişiler: takip ettiklerin.
+- Aylık etkinlik hakkı ve Premium `GET /me/entitlement` ile sunucudan; sosyal puan ve rozetler `/me/stats` ve `/users/:id/stats` ile; ses ayarı `/me/settings` ile; profil fotoğrafı `PUT/DELETE /me/avatar` ile.
+- Bildirimler uygulama içinde: davet, yanıt, iptal, kapatma, yorum. Dokununca etkinlik açılır.
+- Bağlantı yokken eski veri gösterilmez; Türkçe hata ve "Tekrar dene" çıkar.
+- Demo hesap ve demo arkadaş/geçmiş kaldırıldı.
+
 ## 0. Güncelleme (11 Aralık 2026, 01:35 TR)
 
 - `main`: sürüm **0.7.0 (versionCode 7)**. PR 28 (ana ekran "Kapı zili" düğmesi, `docs/tasarim/buton-v2/` seçenek 2) ve PR 29 (demo "fambo" hesabı Premium, sınır yok; Premium kullanıcıya satın alma düğmesi gizli) PR 30 ile `main`'e birleşti.
@@ -105,7 +114,7 @@ Kayıt olarak tutuluyor; nasıl ele alınacağı belirlenmedi.
 | 2.6 | Premium: "Yakında" kutusu yıllık kartın üstüne biniyor; alt yazılar butonun arkasında kalıyor |
 | 2.7 | Kayıt ekranında "Apple ile üye ol" butonu yarım görünüyor |
 | 2.8 | Puan cezası (−25 / +10) ürkütücü bulundu |
-| 2.9 | Hesap yalnızca telefonda duruyor |
+| 2.9 | Hesap yalnızca telefonda duruyor (0.14.0 ile çözüldü: hesap ve veriler sunucuda) |
 
 ### 5.2 Cansu — web sitesi eleştirileri (PR 23), 8 madde
 
@@ -141,7 +150,7 @@ Fambo'nun mesajı (7 Aralık 2026 22:42, olduğu gibi):
 
 | # | Madde | Durum (10 Aralık) |
 |---|-------|-------------------|
-| 5.1 | Ücretsiz kullanıcı ayda en fazla 2 etkinlik oluşturabilir | PR 25'te yapıldı. Silmek hakkı geri vermez, ayın 1'inde yenilenir. Hesaplar telefonda durduğu için uygulama yeniden kurulursa sayaç sıfırlanır |
+| 5.1 | Ücretsiz kullanıcı ayda en fazla 2 etkinlik oluşturabilir | PR 25'te yapıldı. Silmek hakkı geri vermez, ayın 1'inde yenilenir. 0.14.0'dan beri sayaç sunucuda tutulur |
 | 5.2 | Katılım ücretsiz | PR 25'te korundu; yanıt ve yoklama hiçbir sınıra bağlı değil (testle güvence altında) |
 | 5.3 | Premium'da 1 yardımcı etkinlik sorumlusu | Konuşma bekliyor. Yalnızca veri modelinde boş alan (`helperOrganizerId`), özellik kapalı |
 | 5.4 | Premium özel tasarım kartları (3-4 kart, davetlinin adı yazılır) | PR 25'te altyapı ve 4 taslak kart (Yastık partisi). Son tasarımlar ve hangi sebeplerde olacağı belirlenmedi |

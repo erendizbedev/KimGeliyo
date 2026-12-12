@@ -80,7 +80,7 @@ Fambo'nun mesajı (7 Aralık 2026 22:42 TR, olduğu gibi):
 | # | Madde | Durum | Kaynak | Karar gerekli mi |
 |---|-------|-------|--------|------------------|
 | 6.1 | Ana ekrandaki sarı "+ Kim Geliyo?" butonu çok klasik; 4 yeni tasarım hazırlandı (tasarim/buton-v2/), Fambo 2. "Kapı zili"yi seçti | yapıldı (PR 28, main'e birleşti) | Fambo, 11 Aralık 2026 00:31 / 00:38 TR | Hayır. Fambo seçti |
-| 6.2 | Demo "Fambo" hesabı premium olsun, sınırsız kullanabilsin ("Düzeltmeleri yap" ifadesinin kapsamı net değil) | yapıldı (PR 29, main'e birleşti, v0.7): fambo Premium, sınır yok, kilitli sebep/kart açık; Premium sayfasında Premium kullanıcıya satın alma butonu gizlendi | Fambo, 11 Aralık 2026 00:40 TR | Hayır |
+| 6.2 | Demo "Fambo" hesabı premium olsun, sınırsız kullanabilsin ("Düzeltmeleri yap" ifadesinin kapsamı net değil) | yapıldı (PR 29, main'e birleşti, v0.7): fambo Premium, sınır yok, kilitli sebep/kart açık; Premium sayfasında Premium kullanıcıya satın alma butonu gizlendi. v0.13: proje sahibinin test hesabı "fatih" de aynı sınırsız Premium (liste: `PREMIUM_TEST_USERNAMES`); demo arkadaş ve demo geçmiş yalnızca fambo'da | Fambo, 11 Aralık 2026 00:40 TR | Hayır |
 | 6.3 | Web sitesi: animasyonlu kapı/zil girişi kaldırılsın, düz giriş olsun | yapıldı (PR 31, merge bekliyor) | Fambo, 11 Aralık 2026 01:30 TR | Hayır |
 | 6.4 | Web sitesi: indirme düğmesine tıklanınca son APK (v0.7) inilsin | yapıldı (PR 31, merge bekliyor): web/indir/KimGeliyo.apk; etiket "APK indir", Google Play'de değil notu | Fambo, 11 Aralık 2026 01:31 TR | Hayır |
 | 6.5 | Web sitesi: yazılar ve menüler güzelleşsin, uygulama tasarımına bağlı | yapıldı (PR 31, merge bekliyor) | Fambo, 11 Aralık 2026 01:31 TR | Hayır |

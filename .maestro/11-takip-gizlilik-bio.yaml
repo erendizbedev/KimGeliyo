@@ -1,6 +1,6 @@
 appId: com.kimgeliyo.app
 ---
-# Profil: burç rozeti (fambo = Aslan), bio yaz, gizli/herkese açık ayarı
+# Profil: bio yaz, gizli/herkese açık ayarı (demo kişiler 0.14.0 ile kalktı; takip akışı sunucudaki gerçek hesaplarla elle denenir)
 - tapOn:
     id: "menu-ac"
 - tapOn:
@@ -9,7 +9,6 @@ appId: com.kimgeliyo.app
     visible:
       id: "profil-duzenle"
     timeout: 10000
-- assertVisible: "Aslan"
 - tapOn:
     id: "profil-duzenle"
 - scrollUntilVisible:
@@ -61,60 +60,3 @@ appId: com.kimgeliyo.app
 - takeScreenshot: 72b-ayarlar
 - tapOn:
     id: "geri"
-# Açık profil: Ayşe -> burç, bio, puan, rozet, Takip et
-- tapOn:
-    id: "menu-ac"
-- tapOn:
-    id: "menu-arkadaslar"
-- waitForAnimationToEnd
-- tapOn: "Ayşe Yılmaz.*"
-- extendedWaitUntil:
-    visible:
-      id: "takip-butonu"
-    timeout: 5000
-- assertVisible:
-    id: "profil-puan"
-- assertVisible:
-    id: "kisi-burc"
-- assertVisible: "Rozetler"
-- takeScreenshot: 73-acik-profil-takip-oncesi
-- tapOn:
-    id: "takip-butonu"
-- extendedWaitUntil:
-    visible: "Takiptesin ✓"
-    timeout: 5000
-- takeScreenshot: 74-takip-edildi
-# Üst çubuk geri tuşu -> Arkadaşlar
-- tapOn:
-    id: "geri"
-- extendedWaitUntil:
-    visible: "Arkadaşların.*"
-    timeout: 5000
-- assertVisible: ".*Takiptesin.*"
-- takeScreenshot: 75-arkadaslar-takiptesin
-# Gizli profil: Elif -> yalnızca ad + foto + Takip et (onaysız)
-- tapOn: "Elif Şahin.*"
-- extendedWaitUntil:
-    visible:
-      id: "gizli-profil"
-    timeout: 5000
-- assertNotVisible:
-    id: "profil-puan"
-- assertNotVisible:
-    id: "kisi-burc"
-- assertNotVisible:
-    id: "kisi-bio"
-- takeScreenshot: 76-gizli-profil
-- tapOn:
-    id: "takip-butonu"
-- extendedWaitUntil:
-    visible: "Takiptesin ✓"
-    timeout: 5000
-- assertVisible:
-    id: "gizli-profil"
-- takeScreenshot: 77-gizli-profil-takip
-- tapOn:
-    id: "geri"
-- extendedWaitUntil:
-    visible: "Arkadaşların.*"
-    timeout: 5000

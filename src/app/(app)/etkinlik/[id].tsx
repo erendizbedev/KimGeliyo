@@ -1,64 +1,115 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppHeader, Body, brandStyles, H2, Label, Screen } from '@/components/drawer/brand-ui';
 import { Countdown } from '@/components/kimgeliyo/countdown';
 import { EventComments, Reactions } from '@/components/kimgeliyo/event-comments';
-import { FriendAvatar } from '@/components/kimgeliyo/friend-avatar';
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { InviteCard } from '@/components/kimgeliyo/invite-card';
+import { LoadError } from '@/components/kimgeliyo/load-error';
+import { openPerson } from '@/components/kimgeliyo/person';
 import { ShareBar } from '@/components/kimgeliyo/share-bar';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
+import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { useNow } from '@/hooks/use-now';
+import { useAuth } from '@/lib/auth';
 import { formatEventDate } from '@/lib/date-utils';
-import type { Friend } from '@/lib/demo-friends';
 import { findReason } from '@/lib/event-reasons';
 import { errorToMessage } from '@/lib/errors';
 import { cardShareText, findCard } from '@/lib/invite-cards';
-import { useAuth } from '@/lib/auth';
-import { sesCal, type SesAdi } from '@/lib/ses';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
-import { canSupport, inviteMessage, mapsUrl, REACTION_KINDS, type Attendee } from '@/lib/kimgeliyo-service';
-import { attendeeDelta, rsvpCounts, SCORE_RULES } from '@/lib/social-score';
+import {
+  eventToShow,
+  inviteMessage,
+  mapsUrl,
+  MAX_EXCUSE,
+  myInvite,
+  REACTION_KINDS,
+  type Attendee,
+  type Invitee,
+  type KimGeliyoEvent,
+} from '@/lib/kimgeliyo-service';
+import { sesCal, type SesAdi } from '@/lib/ses';
+import { attendeeDelta, SCORE_RULES } from '@/lib/social-score';
 
+/** event: ekranın sunucudan okuduğu hâli (liste okunamasa da etkinlik açık kalır). */
+type Load = { id: string; status: 'loading' | 'ready' | 'missing' | 'error'; error: string; event?: KimGeliyoEvent };
 
 export default function EventDetailScreen() {
   const { id, yeni } = useLocalSearchParams<{ id: string; yeni?: string }>();
   const { profile, session } = useAuth();
-  const { events, loading, friendById, setRsvp, setAttendance, deleteEvent, closeEvent, addComment, deleteComment, toggleReaction } = useKimGeliyo();
+  const { events, loadEvent, respond, setAttendance, deleteEvent, closeEvent, addComment, deleteComment, toggleReaction } = useKimGeliyo();
   const now = useNow();
-  const [excuseFor, setExcuseFor] = useState<Friend | null>(null);
+  const [excuseOpen, setExcuseOpen] = useState(false);
   const [excuse, setExcuse] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [err, setErr] = useState('');
   const [cardFor, setCardFor] = useState<string | null>(null);
   const [pickFor, setPickFor] = useState<string | null>(null);
-  const ev = events.find((e) => e.id === id);
+  const [load, setLoad] = useState<Load>({ id: '', status: 'loading', error: '' });
+
+  // Ekran her açıldığında etkinlik sunucudan okunur (yanıtlar, yoklama, yorumlar güncel gelsin).
+  const reload = useCallback(async () => {
+    if (!id) return;
+    setLoad((l) => ({ id, status: l.id === id && l.status === 'ready' ? 'ready' : 'loading', error: '', event: l.id === id ? l.event : undefined }));
+    try {
+      const event = await loadEvent(id);
+      setLoad({ id, status: 'ready', error: '', event });
+    } catch (e) {
+      const missing = (e as { code?: string }).code === 'event_not_found';
+      setLoad({ id, status: missing ? 'missing' : 'error', error: missing ? '' : errorToMessage(e, 'Etkinlik yüklenemedi.') });
+    }
+  }, [id, loadEvent]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
+
+  const current = load.id === id ? load : { id, status: 'loading' as const, error: '' };
+  const ev = current.status === 'ready' ? eventToShow(events, id, current.event) : undefined;
 
   if (!ev) {
     return (
       <Screen header={<AppHeader title="KimGeliyo" accent="?" />}>
-        <Body>{loading ? 'Yükleniyor…' : 'Bu etkinlik bulunamadı.'}</Body>
+        {current.status === 'error' ? (
+          <LoadError message={current.error} onRetry={reload} testID="etkinlik-hata" />
+        ) : (
+          <Body>{current.status === 'loading' ? 'Yükleniyor…' : 'Bu etkinlik bulunamadı. Silinmiş olabilir.'}</Body>
+        )}
       </Screen>
     );
   }
 
   const reason = findReason(ev.reason);
-  const organizer = profile?.full_name || profile?.username || '';
+  const isOwner = ev.myRole === 'owner';
+  const myName = profile?.full_name || profile?.username || '';
+  const organizer = isOwner ? myName : ev.owner.full_name;
   const started = Date.parse(ev.startsAt) <= now;
   const closed = !!ev.closedAt;
-  const me = session?.userId ?? ev.ownerId;
-  const counts = rsvpCounts(ev);
-  const people = ev.inviteeIds.map((fid) => ({ f: friendById(fid), a: ev.attendees[fid] ?? ({ rsvp: 'pending', attended: null } as Attendee) }));
-  const going = people.filter((p) => p.a.rsvp === 'going');
-  const pick = people.find((p) => p.f && p.f.id === pickFor);
-  const absent = going.filter((p) => p.a.attended === false).length;
+  const me = session?.userId ?? '';
+  const perms = ev.permissions;
+  const mine = myInvite(ev, me);
+  const people = ev.invitees;
+  const going = people.filter((p) => p.rsvp === 'going');
+  const pick = people.find((p) => p.id === pickFor);
+  const absent = going.filter((p) => p.attended === false).length;
   const card = findCard(ev.inviteCardId);
-  const cardGuest = friendById(cardFor ?? ev.inviteeIds[0] ?? '');
+  // Sahip her davetlinin kartına bakabilir; davetli kendi kartını görür.
+  const cardGuest: Pick<Invitee, 'full_name'> | undefined = isOwner ? (people.find((p) => p.id === cardFor) ?? people[0]) : { full_name: myName };
   const closeLabel = !going.length ? 'Etkinliği kapat' : absent ? `Etkinliği kapat · ${absent} kişi gelmedi` : 'Herkes geldi · Etkinliği kapat';
+  const supportCount = REACTION_KINDS.reduce((n, k) => n + ev.reactions[k].count, 0);
+  const cardText = {
+    guestName: cardGuest?.full_name.split(' ')[0] ?? 'Davetli',
+    hostName: organizer,
+    title: ev.title,
+    when: formatEventDate(ev.startsAt),
+    place: ev.location ? [ev.location.name, ev.location.address].filter(Boolean).join(', ') : '',
+  };
 
   /** İşlem başarılı olunca `ses` çalar; hata olursa hata sesi ve mesaj. */
   const fail = (e: unknown) => {
@@ -82,6 +133,14 @@ export default function EventDetailScreen() {
             <Text style={styles.title}>{ev.title}</Text>
           </View>
         </View>
+        {!isOwner ? (
+          <Pressable onPress={() => openPerson(ev.owner.id)} accessibilityRole="button" accessibilityLabel={`Düzenleyen: ${ev.owner.full_name}. Profili aç`}>
+            <View style={styles.info}>
+              <UyeAvatar person={ev.owner} size={22} />
+              <Text style={styles.infoText}>Düzenleyen: {ev.owner.full_name}</Text>
+            </View>
+          </Pressable>
+        ) : null}
         <InfoLine icon="calendar-days" text={formatEventDate(ev.startsAt)} />
         {ev.location ? (
           <Pressable onPress={() => Linking.openURL(mapsUrl(ev.location!))} accessibilityRole="link">
@@ -92,32 +151,62 @@ export default function EventDetailScreen() {
           <Countdown target={Date.parse(ev.startsAt)} now={now} />
         ) : closed ? (
           <Text style={styles.done}>Etkinlik kapandı. Puanlar işlendi.</Text>
-        ) : (
+        ) : isOwner ? (
           <Text style={styles.done}>Etkinlik başladı. Kim geldi? Gelmeyenleri işaretle, sonra kapat.</Text>
+        ) : (
+          <Text style={styles.done}>Etkinlik başladı. Yoklamayı düzenleyen alacak.</Text>
         )}
       </View>
 
-      {card ? (
+      {!isOwner && mine ? (
+        <View style={styles.myBox} testID="benim-yanitim">
+          <Text style={styles.closeTitle}>{myAnswerTitle(mine, closed)}</Text>
+          {mine.rsvp === 'notGoing' && mine.excuse ? <Text style={styles.closeText}>Mazeretin: {mine.excuse}</Text> : null}
+          {perms.canRsvp ? (
+            <>
+              <Text style={styles.closeText}>
+                {mine.rsvp === 'pending' ? 'Gelecek misin? Yanıtın düzenleyene bildirim olarak gider.' : 'Yanıtını etkinlik kapanana kadar değiştirebilirsin.'}
+              </Text>
+              <View style={styles.chips}>
+                <Chip
+                  label="Katılıyorum"
+                  on={mine.rsvp === 'going'}
+                  testID="yanit-katiliyorum"
+                  onPress={() => {
+                    if (mine.rsvp !== 'going') run(respond(ev.id, 'going'), 'isaret_geliyor');
+                  }}
+                />
+                <Chip
+                  label="Katılamıyorum"
+                  danger
+                  on={mine.rsvp === 'notGoing'}
+                  testID="yanit-katilamiyorum"
+                  onPress={() => {
+                    setExcuse(mine.excuse ?? '');
+                    setExcuseOpen(true);
+                  }}
+                />
+              </View>
+            </>
+          ) : null}
+        </View>
+      ) : null}
+      {!isOwner && err ? <Text style={styles.err}>{err}</Text> : null}
+
+      {card && cardGuest ? (
         <>
           <H2>Davet kartı</H2>
-          <Body style={{ fontSize: 14, lineHeight: 20, marginBottom: 10 }}>Her davetliye kendi adıyla gider. Kimin kartını görmek istersin?</Body>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
-            {people.map(({ f }) =>
-              f ? (
-                <Chip key={f.id} label={f.full_name.split(' ')[0]} on={f.id === cardGuest?.id} onPress={() => setCardFor(f.id)} />
-              ) : null,
-            )}
-          </ScrollView>
-          <InviteCard
-            template={card}
-            text={{
-              guestName: cardGuest?.full_name.split(' ')[0] ?? 'Davetli',
-              hostName: organizer,
-              title: ev.title,
-              when: formatEventDate(ev.startsAt),
-              place: ev.location ? [ev.location.name, ev.location.address].filter(Boolean).join(', ') : '',
-            }}
-          />
+          {isOwner ? (
+            <>
+              <Body style={{ fontSize: 14, lineHeight: 20, marginBottom: 10 }}>Her davetliye kendi adıyla gider. Kimin kartını görmek istersin?</Body>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+                {people.map((p) => (
+                  <Chip key={p.id} label={p.full_name.split(' ')[0]} on={p === cardGuest} onPress={() => setCardFor(p.id)} />
+                ))}
+              </ScrollView>
+            </>
+          ) : null}
+          <InviteCard template={card} text={cardText} />
         </>
       ) : null}
 
@@ -135,85 +224,66 @@ export default function EventDetailScreen() {
       ) : null}
 
       <H2>Destekle</H2>
-      <Body style={{ fontSize: 14, lineHeight: 20 }}>
-        {supportText(ev.reactions.filter((r) => (REACTION_KINDS as readonly string[]).includes(r.kind)).length, REACTION_KINDS.length)}
-      </Body>
+      <Body style={{ fontSize: 14, lineHeight: 20 }}>{supportText(supportCount, REACTION_KINDS.length)}</Body>
       <View style={{ marginTop: 10 }}>
-        <Reactions
-          list={ev.reactions}
-          me={me}
-          big
-          disabled={!canSupport(ev, me)}
-          onPress={(k) => run(toggleReaction(ev.id, k))}
-        />
+        <Reactions summary={ev.reactions} big disabled={!perms.canSupport} onPress={(k) => run(toggleReaction(ev.id, k))} />
       </View>
 
-      <View style={[styles.notice, yeni ? styles.noticeNew : null]} accessibilityLiveRegion="polite">
-        <View style={styles.noticeIcon}>
-          <Icon name="check" size={16} strokeWidth={3} color={Brand.black} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.noticeTitle} numberOfLines={1}>
-            {ev.inviteeIds.length} kişiye davet gitti
-          </Text>
-          <Text style={styles.noticeText} numberOfLines={1}>
-            {organizer ? `${organizer} adına · yanıtlar aşağıda` : 'Yanıtlar aşağıda'}
-          </Text>
-        </View>
-        <View style={styles.noticeAvatars}>
-          {people.slice(0, 3).map(({ f }, i) =>
-            f ? (
-              <View key={f.id} style={[styles.noticeAv, i > 0 && { marginLeft: -8 }]}>
-                <FriendAvatar look={f.avatar} size={26} />
-              </View>
-            ) : null,
-          )}
-        </View>
-      </View>
-      <ShareBar
-        message={[
-          card
-            ? cardShareText(card, {
-                guestName: cardGuest?.full_name.split(' ')[0] ?? 'Davetli',
-                hostName: organizer,
-                title: ev.title,
-                when: formatEventDate(ev.startsAt),
-                place: ev.location ? [ev.location.name, ev.location.address].filter(Boolean).join(', ') : '',
-              })
-            : '',
-          inviteMessage(ev, organizer, formatEventDate(ev.startsAt)),
-        ]
-          .filter(Boolean)
-          .join('\n\n')}
-      />
-      <Text style={styles.demo}>Demo: arkadaşların yanıtını sen işaretle.</Text>
-      {err ? <Text style={styles.err}>{err}</Text> : null}
-
-      <RsvpBar counts={counts} />
-      <View style={styles.grid}>
-        {people.map(({ f, a }) =>
-          f ? (
-            <Pressable
-              key={f.id}
-              onPress={() => setPickFor(f.id)}
-              disabled={closed}
-              accessibilityRole={closed ? 'text' : 'button'}
-              accessibilityLabel={`${f.full_name.split(' ')[0]}, ${rsvpLabel(a)}`}
-              style={styles.cell}>
-              <View style={styles.avWrap}>
-                <FriendAvatar look={f.avatar} size={64} />
-                <StatusDot rsvp={a.rsvp} />
-              </View>
-              <Text style={styles.cellName} numberOfLines={1}>
-                {f.full_name.split(' ')[0]}
+      {isOwner ? (
+        <>
+          <View style={[styles.notice, yeni ? styles.noticeNew : null]} accessibilityLiveRegion="polite">
+            <View style={styles.noticeIcon}>
+              <Icon name="check" size={16} strokeWidth={3} color={Brand.black} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.noticeTitle} numberOfLines={1}>
+                {people.length} kişiye davet gitti
               </Text>
-            </Pressable>
-          ) : null,
-        )}
-      </View>
-      {closed ? null : <Text style={styles.gridNote}>Kişiye dokun, yanıtını işaretle</Text>}
+              <Text style={styles.noticeText} numberOfLines={1}>
+                Yanıtlarını kendileri verir · aşağıda
+              </Text>
+            </View>
+            <View style={styles.noticeAvatars}>
+              {people.slice(0, 3).map((p, i) => (
+                <View key={p.id} style={[styles.noticeAv, i > 0 && { marginLeft: -8 }]}>
+                  <UyeAvatar person={p} size={26} />
+                </View>
+              ))}
+            </View>
+          </View>
+          <ShareBar
+            message={[card ? cardShareText(card, cardText) : '', inviteMessage(ev, organizer, formatEventDate(ev.startsAt))]
+              .filter(Boolean)
+              .join('\n\n')}
+          />
+          {err ? <Text style={styles.err}>{err}</Text> : null}
+        </>
+      ) : null}
 
-      {started && !closed ? (
+      <RsvpBar counts={ev.counts} />
+      <View style={styles.grid}>
+        {people.map((p) => (
+          <Pressable
+            key={p.id}
+            onPress={() => (isOwner ? setPickFor(p.id) : openPerson(p.id))}
+            accessibilityRole="button"
+            accessibilityLabel={`${p.full_name.split(' ')[0]}, ${rsvpLabel(p)}`}
+            style={styles.cell}>
+            <View style={styles.avWrap}>
+              <UyeAvatar person={p} size={64} />
+              <StatusDot rsvp={p.rsvp} />
+            </View>
+            <Text style={styles.cellName} numberOfLines={1}>
+              {p.id === me ? 'Sen' : p.full_name.split(' ')[0]}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={styles.gridNote}>
+        {isOwner ? (perms.canMarkAttendance ? 'Kişiye dokun: yanıtını gör, geldi/gelmedi işaretle' : 'Kişiye dokun, yanıtını gör') : 'Kişiye dokun, profilini aç'}
+      </Text>
+
+      {perms.canClose ? (
         <View style={styles.closeBox}>
           <Text style={styles.closeTitle}>Yoklamayı bitir</Text>
           <Text style={styles.closeText}>
@@ -233,8 +303,7 @@ export default function EventDetailScreen() {
         <EventComments
           ev={ev}
           me={me}
-          myName={organizer}
-          friendById={friendById}
+          myName={myName}
           onReact={(k, cid) => toggleReaction(ev.id, k, cid)}
           onComment={(t) => addComment(ev.id, t)}
           onDelete={(cid) => deleteComment(ev.id, cid)}
@@ -251,95 +320,79 @@ export default function EventDetailScreen() {
       </View>
       <Text style={styles.gridNote}>Puanlar organizatör etkinliği kapatınca işlenir.</Text>
 
-      <Pressable
-        onPress={() => setConfirmDelete(true)}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.delete, pressed && { opacity: 0.7 }]}>
-        <Icon name="trash-2" size={18} color={Brand.danger} />
-        <Text style={styles.deleteText}>Etkinliği sil</Text>
-      </Pressable>
+      {perms.canDelete ? (
+        <Pressable
+          onPress={() => setConfirmDelete(true)}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.delete, pressed && { opacity: 0.7 }]}>
+          <Icon name="trash-2" size={18} color={Brand.danger} />
+          <Text style={styles.deleteText}>Etkinliği sil</Text>
+        </Pressable>
+      ) : null}
 
-      <Sheet visible={!!pick && !closed} title={pick?.f?.full_name ?? ''} onClose={() => setPickFor(null)}>
-        {pick?.f ? (
+      <Sheet visible={!!pick && isOwner} title={pick?.full_name ?? ''} onClose={() => setPickFor(null)}>
+        {pick ? (
           <View style={{ paddingHorizontal: 20, gap: 8 }}>
-            {pick.a.rsvp === 'notGoing' && pick.a.excuse ? <Body style={{ fontSize: 14 }}>Mazeret: {pick.a.excuse}</Body> : null}
-            {started && pick.a.rsvp === 'going' ? <Body style={{ fontSize: 14 }}>{attendanceText(pick.a, closed)}</Body> : null}
-            <View style={styles.chips}>
-              <Chip
-                label="Geliyor"
-                on={pick.a.rsvp === 'going'}
-                onPress={() => {
-                  run(setRsvp(ev.id, pick.f!.id, 'going'), 'isaret_geliyor');
-                  setPickFor(null);
-                }}
-              />
-              <Chip
-                label="Gelmiyor"
-                danger
-                on={pick.a.rsvp === 'notGoing'}
-                onPress={() => {
-                  const f = pick.f!;
-                  setPickFor(null);
-                  setExcuse('');
-                  setExcuseFor(f);
-                }}
-              />
-              <Chip
-                label="Beklemede"
-                on={pick.a.rsvp === 'pending'}
-                onPress={() => {
-                  run(setRsvp(ev.id, pick.f!.id, 'pending'));
-                  setPickFor(null);
-                }}
-              />
-            </View>
-            {started && pick.a.rsvp === 'going' ? (
+            <Body style={{ fontSize: 15 }}>Yanıtı: {answerLabel(pick)}</Body>
+            {pick.rsvp === 'notGoing' && pick.excuse ? <Body style={{ fontSize: 14 }}>Mazeret: {pick.excuse}</Body> : null}
+            {started && pick.rsvp === 'going' ? <Body style={{ fontSize: 14 }}>{attendanceText(pick, closed)}</Body> : null}
+            {perms.canMarkAttendance && pick.rsvp === 'going' ? (
               <View style={styles.chips}>
                 <Chip
                   label="Geldi"
-                  on={pick.a.attended === true}
+                  on={pick.attended === true}
                   onPress={() => {
-                    run(setAttendance(ev.id, pick.f!.id, pick.a.attended === true ? null : true));
+                    run(setAttendance(ev.id, pick.id, pick.attended === true ? null : true));
                     setPickFor(null);
                   }}
                 />
                 <Chip
                   label="Gelmedi"
                   danger
-                  on={pick.a.attended === false}
+                  on={pick.attended === false}
                   onPress={() => {
-                    run(setAttendance(ev.id, pick.f!.id, pick.a.attended === false ? null : false));
+                    run(setAttendance(ev.id, pick.id, pick.attended === false ? null : false));
                     setPickFor(null);
                   }}
                 />
               </View>
             ) : null}
+            <View style={styles.chips}>
+              <Chip
+                label="Profili aç"
+                onPress={() => {
+                  setPickFor(null);
+                  openPerson(pick.id);
+                }}
+              />
+            </View>
           </View>
         ) : null}
       </Sheet>
 
       <Sheet
-        visible={!!excuseFor}
-        title="Mazereti ne?"
-        onClose={() => setExcuseFor(null)}
+        visible={excuseOpen}
+        title="Mazeretin ne?"
+        onClose={() => setExcuseOpen(false)}
         footer={
           <SheetButton
-            label="Katılmıyor olarak işaretle"
+            label="Katılamıyorum de"
             onPress={() => {
-              if (excuseFor) run(setRsvp(ev.id, excuseFor.id, 'notGoing', excuse), 'isaret_gelmiyor');
-              setExcuseFor(null);
+              run(respond(ev.id, 'notGoing', excuse), 'isaret_gelmiyor');
+              setExcuseOpen(false);
             }}
           />
         }>
         <View style={{ paddingHorizontal: 20, gap: 8 }}>
-          <Body style={{ fontSize: 15 }}>{excuseFor?.full_name} için mazeret (isteğe bağlı). Mazeretsiz ret {SCORE_RULES.declinedNoExcuse} puan.</Body>
+          <Body style={{ fontSize: 15 }}>Mazeret isteğe bağlı; yalnızca düzenleyen görür. Mazeretsiz ret {SCORE_RULES.declinedNoExcuse} puan.</Body>
           <TextInput
             value={excuse}
             onChangeText={setExcuse}
             placeholder="Örn. O gün şehir dışındayım"
             placeholderTextColor={Brand.textMuted}
             style={styles.input}
-            maxLength={140}
+            maxLength={MAX_EXCUSE}
+            accessibilityLabel="Mazeret"
           />
         </View>
       </Sheet>
@@ -385,10 +438,23 @@ export default function EventDetailScreen() {
             }}
           />
         }>
-        <Body style={{ paddingHorizontal: 20 }}>&quot;{ev.title}&quot; ve yanıtları bu telefondan silinecek.</Body>
+        <Body style={{ paddingHorizontal: 20 }}>
+          &quot;{ev.title}&quot;, yanıtları ve yorumlarıyla birlikte silinecek.{closed ? '' : ' Davetlilere iptal bildirimi gider.'}
+        </Body>
       </Sheet>
     </Screen>
   );
+}
+
+function myAnswerTitle(i: Invitee, closed: boolean) {
+  if (closed && i.rsvp === 'going') return i.attended === false ? 'Yoklamada gelmedin olarak işaretlendin' : 'Katıldın';
+  if (i.rsvp === 'going') return 'Yanıtın: Katılıyorum';
+  if (i.rsvp === 'notGoing') return 'Yanıtın: Katılamıyorum';
+  return closed ? 'Yanıt vermedin' : 'Davet edildin';
+}
+
+function answerLabel(a: Attendee) {
+  return a.rsvp === 'going' ? 'Katılıyorum' : a.rsvp === 'notGoing' ? 'Katılamıyorum' : 'Henüz yanıt vermedi';
 }
 
 function supportText(n: number, kinds: number) {
@@ -467,9 +533,10 @@ function ScoreCard({ n, label, good }: { n: string; label: string; good?: boolea
   );
 }
 
-function Chip({ label, on, danger, onPress }: { label: string; on?: boolean; danger?: boolean; onPress: () => void }) {
+function Chip({ label, on, danger, onPress, testID }: { label: string; on?: boolean; danger?: boolean; onPress: () => void; testID?: string }) {
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
@@ -493,7 +560,7 @@ const styles = StyleSheet.create({
   noticeAv: { borderRadius: 15, borderWidth: 2, borderColor: '#161616', overflow: 'hidden' },
   noticeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
   noticeText: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted, marginTop: 1 },
-  demo: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, marginTop: 10 },
+  myBox: { marginTop: 16, padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: Brand.yellow, gap: 8 },
   err: { fontFamily: BrandFonts.bodyMedium, fontSize: 14, color: Brand.danger, marginTop: 8 },
   bar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: '#232323' },
   barText: { fontFamily: BrandFonts.bodyMedium, fontSize: 13, color: Brand.textMuted, marginTop: 8 },

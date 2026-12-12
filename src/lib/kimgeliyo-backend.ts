@@ -1,37 +1,33 @@
-import { randomUUID } from 'expo-crypto';
-import Storage from 'expo-sqlite/kv-store';
-
-import { createEntitlementService } from '@/lib/entitlements';
-import { createFollowService } from '@/lib/follow-service';
+import { createAccountService } from '@/lib/account-service';
+import { API_BASE_URL, API_TIMEOUT_MS } from '@/lib/api-config';
+import { deviceStore, getToken } from '@/lib/auth-backend';
 import { createKimGeliyoService } from '@/lib/kimgeliyo-service';
-import type { KeyValueStore } from '@/lib/local-auth-service';
-
-const deviceStore: KeyValueStore = {
-  getItem: (k) => Storage.getItemAsync(k),
-  setItem: (k, v) => Storage.setItemAsync(k, v),
-  removeItem: async (k) => {
-    await Storage.removeItemAsync(k);
-  },
-};
+import { createPeopleService } from '@/lib/people-service';
+import { notifySessionExpired } from '@/lib/session-store';
 
 /**
- * Premium durumu ve aylık etkinlik sayacı: şimdilik cihazda. Uygulama silinip yeniden
- * kurulursa sayaç sıfırlanır; sunucu bağlanınca aynı arayüzle sunucuya taşınacak.
+ * Kim Geliyo? sunucusuna bağlı servisler (api/API.md). Hepsi oturum anahtarıyla çalışır;
+ * sunucu 401 dönerse uygulama oturumu kapatır. Telefonda veri saklanmaz.
  */
-export const entitlementService = createEntitlementService({ store: deviceStore });
+const common = {
+  baseUrl: API_BASE_URL,
+  timeoutMs: API_TIMEOUT_MS,
+  fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
+  getToken,
+  onUnauthorized: notifySessionExpired,
+};
 
-/** Etkinlik ve arkadaş verisi: şimdilik cihazda (expo-sqlite). Modül yüklenirken cihaza dokunulmaz. */
-export const kimGeliyoService = createKimGeliyoService({
+/** Etkinlikler, yanıtlar, yoklama, yorumlar ve tepkiler. */
+export const kimGeliyoService = createKimGeliyoService(common);
+
+/** Premium ve aylık hak, sosyal puan ve rozetler, ayarlar. */
+export const accountService = createAccountService(common);
+
+/** Kişi arama, takip istekleri ve bildirimler. */
+export const peopleService = createPeopleService({
+  baseUrl: API_BASE_URL,
+  timeoutMs: API_TIMEOUT_MS,
   store: deviceStore,
-  newId: () => randomUUID(),
-  entitlements: entitlementService,
-});
-
-/** Takip ve profil gizliliği: şimdilik cihazda. */
-export const followService = createFollowService({
-  getItem: (k) => Storage.getItemAsync(k),
-  setItem: (k, v) => Storage.setItemAsync(k, v),
-  removeItem: async (k) => {
-    await Storage.removeItemAsync(k);
-  },
+  fetch: (input, init) => fetch(input, init),
+  onUnauthorized: notifySessionExpired,
 });

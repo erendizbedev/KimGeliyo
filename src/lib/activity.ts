@@ -43,7 +43,7 @@ export const HISTORY_LABELS: Record<HistoryStatus, string> = {
   unmarked: 'Yoklama alınmadı',
 };
 
-export type HistoryItem = { event: KimGeliyoEvent; status: HistoryStatus; excuse?: string };
+export type HistoryItem = { event: KimGeliyoEvent; status: HistoryStatus; excuse?: string | null };
 
 /** Kişinin düzenlediği ve davet edildiği etkinlikler, yeniden eskiye. */
 export function personHistory(personId: string, events: readonly KimGeliyoEvent[], now = Date.now()): HistoryItem[] {

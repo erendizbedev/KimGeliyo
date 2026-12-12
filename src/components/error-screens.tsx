@@ -78,12 +78,12 @@ export function AppErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
-/** Oturum var ama profil sunucudan alınamadı ve cihazda kopyası yok. */
+/** Oturum var ama sunucuya ulaşılamadı (bilgiler telefonda saklanmaz). */
 export function ConnectionErrorScreen({ onRetry, onSignOut }: { onRetry: () => Promise<void>; onSignOut: () => Promise<void> }) {
   return (
     <MessageScreen
-      title="Profil yüklenemedi"
-      message="Profil bilgilerin okunamadı. Tekrar dene."
+      title="Sunucuya ulaşılamadı"
+      message="Bilgilerin Kim Geliyo? sunucusunda duruyor ve şu an okunamadı. İnternet bağlantını kontrol edip tekrar dene."
       actionLabel="Tekrar dene"
       onAction={onRetry}
       secondaryLabel="Çıkış yap"

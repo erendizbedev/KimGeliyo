@@ -1,11 +1,13 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Body, H2, Label, Screen } from '@/components/drawer/brand-ui';
 import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
+import { LoadError } from '@/components/kimgeliyo/load-error';
 import { BadgeList, RankRow, usePeople } from '@/components/kimgeliyo/person';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { topAttendees, topOrganizers, type Ranked } from '@/lib/activity';
-import { earnedBadges, nextBadge, personStats } from '@/lib/badges';
 import { useNow } from '@/hooks/use-now';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { SCORE_RULES } from '@/lib/social-score';
@@ -19,13 +21,29 @@ const RULES: [string, number][] = [
 
 const pts = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
 
+/** Sosyal puan, rozetler ve sıralamalar: puan ve rozetler sunucudan (GET /me/stats). */
 export default function SosyalPuanScreen() {
-  const { history, selfId } = useKimGeliyo();
+  const { events, myStats, myStatsError, refreshStats, refreshEvents } = useKimGeliyo();
   const person = usePeople();
   const now = useNow(60_000);
-  const stats = personStats(selfId ?? '', history, now);
-  const earned = earnedBadges(stats);
-  const next = nextBadge(stats);
+  useFocusEffect(
+    useCallback(() => {
+      void refreshStats();
+      void refreshEvents();
+    }, [refreshStats, refreshEvents]),
+  );
+
+  if (!myStats) {
+    return (
+      <Screen header={<AppHeader title="Sosyal Puan" />}>
+        {myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="sosyal-puan-hata" /> : <Body>Yükleniyor…</Body>}
+      </Screen>
+    );
+  }
+
+  const stats = myStats.stats;
+  const earned = myStats.badges;
+  const next = myStats.nextBadge;
   const level = earned.length ? earned[earned.length - 1].name : 'Rozet yok';
   const target = next ? Math.max(next.minScore, stats.score) : stats.score;
   const progress = next ? Math.min(1, stats.score / next.minScore) : 1;
@@ -77,13 +95,14 @@ export default function SosyalPuanScreen() {
       </View>
 
       <H2>Rozetler</H2>
-      <BadgeList stats={stats} showConditions />
+      <BadgeList earned={earned} showConditions />
 
       <H2>En çok düzenleyenler</H2>
-      {rankList(topOrganizers(history), 'etkinlik')}
+      <Body style={{ fontSize: 13, marginBottom: 4 }}>Birlikte olduğun etkinliklerden.</Body>
+      {rankList(topOrganizers(events), 'etkinlik')}
 
       <H2>En çok katılanlar</H2>
-      {rankList(topAttendees(history, 5, now), 'katılım')}
+      {rankList(topAttendees(events, 5, now), 'katılım')}
 
       <H2>Puan nasıl değişir?</H2>
       <Body style={{ marginBottom: 6 }}>Herkes {SCORE_RULES.start} puanla başlar.</Body>
