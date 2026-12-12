@@ -474,13 +474,13 @@ export function eventRoutes(now: () => number = Date.now) {
       if (a.role !== 'owner') return fail(c, 403, 'not_owner');
       if (a.event.closed_at !== null) return fail(c, 409, 'event_closed');
       if (a.event.starts_at > t) return fail(c, 409, 'not_started');
-      // Önce kapanış (aynı anda iki kapatma: yalnızca biri geçer), sonra işaretsizler "geldi".
-      const res = await db.prepare('UPDATE events SET closed_at = ? WHERE id = ? AND closed_at IS NULL').bind(t, a.event.id).run();
+      // Kapanış ve işaretsizlerin "geldi" sayılması tek işlemde (arada gelen yanıt ya da yarım kalan
+      // yazım kapalı etkinlikte işaretsiz "katılıyorum" bırakmasın). Aynı anda iki kapatma: yalnızca biri geçer.
+      const [res] = await db.batch([
+        db.prepare('UPDATE events SET closed_at = ? WHERE id = ? AND closed_at IS NULL').bind(t, a.event.id),
+        db.prepare("UPDATE event_invitees SET attended = 1 WHERE event_id = ? AND rsvp = 'going' AND attended IS NULL").bind(a.event.id),
+      ]);
       if (res.meta.changes === 0) return fail(c, 409, 'event_closed');
-      await db
-        .prepare("UPDATE event_invitees SET attended = 1 WHERE event_id = ? AND rsvp = 'going' AND attended IS NULL")
-        .bind(a.event.id)
-        .run();
       const came = (
         await db
           .prepare("SELECT user_id FROM event_invitees WHERE event_id = ? AND rsvp = 'going' AND attended = 1")

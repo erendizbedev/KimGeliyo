@@ -339,6 +339,27 @@ describe('yoklama ve kapanış', () => {
   });
 });
 
+describe('kapanış bütünlüğü', () => {
+  it('yoklama yazılamazsa etkinlik de kapanmaz (tek işlem)', async () => {
+    const { owner, ali } = await setup();
+    const e = await newEvent(owner, [ali]);
+    await rsvp(ali, e.id, { rsvp: 'going' });
+    h.state.clock += 2 * HOUR;
+    h.state.env.raw.exec(
+      "CREATE TRIGGER yoklama_hatasi BEFORE UPDATE OF attended ON event_invitees BEGIN SELECT RAISE(ABORT, 'yoklama yazılamadı'); END",
+    );
+    expect((await close(owner, e.id)).status).toBe(500);
+    h.state.env.raw.exec('DROP TRIGGER yoklama_hatasi');
+    const ev = (await get(owner, e.id)).json.event;
+    expect(ev.closed_at).toBeNull();
+    expect(invitee(ev, ali)).toMatchObject({ rsvp: 'going', attended: null });
+    // Tekrar denenince kapanır ve "katılıyorum" diyen geldi sayılır.
+    const r = await close(owner, e.id);
+    expect(r.status).toBe(200);
+    expect(invitee(r.json.event, ali).attended).toBe(true);
+  });
+});
+
 describe('yorumlar', () => {
   async function closedEvent() {
     const s = await setup();
