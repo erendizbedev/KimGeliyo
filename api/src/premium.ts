@@ -8,7 +8,7 @@
 export const FREE_MONTHLY_EVENT_LIMIT = 2;
 
 /** Ödeme olmadan sınırsız Premium sayılan test hesapları (kullanıcı adı, büyük/küçük harf fark etmez). */
-export const PREMIUM_TEST_USERNAMES: readonly string[] = ['fambo', 'fatih'];
+export const PREMIUM_TEST_USERNAMES: readonly string[] = ['fambo', 'fatih', 'kimgeliyo'];
 
 /** Buluşma sebepleri (event-reasons.ts EVENT_REASONS anahtarları, aynı sırayla). */
 export const EVENT_REASONS: readonly { key: string; label: string; premium?: true }[] = [

@@ -112,7 +112,7 @@ Gövde (hepsi isteğe bağlı, snake_case): `{ "full_name"?, "username"?, "birth
 → `200 { "user": Profile }`. Kurallar signup ile aynı; `birth_date`/`bio` null ya da "" ile silinir.
 - Hatalar: `400 missing_name`, `400 invalid_username`, `409 username_taken`, `400 invalid_birth_date`,
   `400 bio_too_long`, `400 invalid_privacy`.
-- Premium test kullanıcı adlarına (`fambo`, `fatih`; büyük/küçük harf fark etmez) sonradan geçilemez:
+- Premium test kullanıcı adlarına (`fambo`, `fatih`, `kimgeliyo`; büyük/küçük harf fark etmez) sonradan geçilemez:
   ad zaten sizin değilse `409 username_taken` (sebep belirtilmez). Bu adlarla kayıt olmak serbesttir.
 
 ### `POST /auth/signout` → `200 { "ok": true }` (anahtar geçersizleşir; anahtarsız da 200).
@@ -229,7 +229,7 @@ Gövde: değiştirilecek ayarlar, ör. `{ "app_sounds": false }` → `200 { "set
 }
 ```
 
-- Premium: kullanıcı adı `fambo` ya da `fatih` (büyük/küçük harf fark etmez) → `source: "test"`;
+- Premium: kullanıcı adı `fambo`, `fatih` ya da `kimgeliyo` (büyük/küçük harf fark etmez) → `source: "test"`;
   ya da süresi geçmemiş (`expires_at` null ya da gelecekte) `entitlements` satırı → `"store"`.
 - `monthly_limit`: ücretsizde 2, Premium'da null (sınırsız).
 - `used_this_month`: bu ay **oluşturulan** etkinlik sayısı (Premium'da da sayılır). Silmek hakkı geri vermez.
