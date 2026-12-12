@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: TOUCH_MIN + 8 },
   sesSatir: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   ic: { width: 36, height: 36, borderRadius: 11, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  icDanger: { backgroundColor: 'rgba(255,138,122,0.14)' },
+  icDanger: { backgroundColor: 'rgba(240,144,126,0.14)' },
   rowText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 16, color: Brand.text },
   chev: { fontFamily: BrandFonts.body, fontSize: 22, color: Brand.textMuted },
 });

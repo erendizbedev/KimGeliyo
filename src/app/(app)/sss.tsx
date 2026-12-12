@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: 14,
     borderWidth: 2,
-    borderColor: '#3A3A3A',
+    borderColor: Brand.line,
     justifyContent: 'center',
   },
   ghostText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },

@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(242,183,5,0.45)',
+    borderColor: 'rgba(232,182,76,0.45)',
     backgroundColor: Brand.black,
     paddingHorizontal: 12,
   },
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 8, borderRadius: 12 },
   name: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.text },
   sub: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted, marginTop: 1 },
-  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: '#4A4A4A', alignItems: 'center', justifyContent: 'center' },
+  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: '#5A544D', alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
   empty: { fontFamily: BrandFonts.body, fontSize: 14, color: Brand.textMuted, textAlign: 'center', padding: 24 },
 });

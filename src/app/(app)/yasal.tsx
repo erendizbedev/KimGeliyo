@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: Brand.yellow,
-    backgroundColor: '#2A2208',
+    backgroundColor: '#2C251A',
   },
   draftText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: 13, lineHeight: 18, color: Brand.text },
   summary: { marginTop: 16, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: 20, padding: 18, gap: 12 },

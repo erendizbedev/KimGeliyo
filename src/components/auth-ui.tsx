@@ -17,14 +17,14 @@ import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import type { SocialProvider } from '@/lib/auth-service';
 
 export const Brand = {
-  black: '#0B0B0B',
-  panel: '#1C1C1C',
-  border: '#3A3A3A',
-  yellow: '#F2B705',
-  yellowDark: '#D99A00',
-  cream: '#FFF8E6',
-  muted: '#BDB6A6',
-  error: '#FF6B5B',
+  black: '#1A1816',
+  panel: '#24211E',
+  border: '#3B3631',
+  yellow: '#E8B64C',
+  yellowDark: '#C9963A',
+  cream: '#EDE6D6',
+  muted: '#B3AB9B',
+  error: '#F0907E',
   display: 'Anton',
 } as const;
 
@@ -232,13 +232,13 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 16,
     gap: 16,
-    backgroundColor: 'rgba(242,183,5,0.05)',
+    backgroundColor: 'rgba(232,182,76,0.05)',
   },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Brand.panel,
-    borderColor: 'rgba(242,183,5,0.55)',
+    borderColor: 'rgba(232,182,76,0.55)',
     borderWidth: 2,
     borderRadius: 12,
   },

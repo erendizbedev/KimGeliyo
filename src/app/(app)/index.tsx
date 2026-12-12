@@ -252,5 +252,5 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   pillOk: { backgroundColor: Brand.yellowSoft, color: Brand.yellow },
-  pillWait: { backgroundColor: '#2A2A2A', color: Brand.textMuted },
+  pillWait: { backgroundColor: Brand.surfaceRaised, color: Brand.textMuted },
 });

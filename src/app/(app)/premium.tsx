@@ -192,5 +192,5 @@ const styles = StyleSheet.create({
   },
   activeText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.black },
   activeSub: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.black, marginTop: 2 },
-  notice: { borderWidth: 1, borderColor: Brand.yellow, borderRadius: 18, padding: 14, backgroundColor: '#2A2208' },
+  notice: { borderWidth: 1, borderColor: Brand.yellow, borderRadius: 18, padding: 14, backgroundColor: '#2C251A' },
 });

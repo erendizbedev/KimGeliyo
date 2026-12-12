@@ -29,7 +29,7 @@ function prepare(): Promise<boolean> {
           sound: p.sound,
           // eslint-disable-next-line import/namespace -- dışa aktarılıyor (export *), eslint çözemiyor; tsc denetliyor
           importance: Notifications.AndroidImportance.HIGH,
-          lightColor: '#F2B705',
+          lightColor: '#E8B64C',
         });
       }
     }

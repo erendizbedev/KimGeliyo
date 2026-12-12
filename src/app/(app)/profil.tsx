@@ -247,8 +247,8 @@ export default function ProfileScreen() {
               <Svg style={StyleSheet.absoluteFill} width="100%" height={70} preserveAspectRatio="none">
                 <Defs>
                   <LinearGradient id="kapak" x1="0" y1="0" x2="1" y2="0">
-                    <Stop offset="0" stopColor="#1a1606" />
-                    <Stop offset="0.6" stopColor="#3a2d05" />
+                    <Stop offset="0" stopColor="#242019" />
+                    <Stop offset="0.6" stopColor="#493C22" />
                     <Stop offset="1" stopColor={Brand.yellow} />
                   </LinearGradient>
                 </Defs>

@@ -485,7 +485,7 @@ function rsvpLabel(a: Attendee) {
 }
 
 const GRAY = '#6B665A';
-const CORAL = '#FF7A66';
+const CORAL = Brand.danger;
 
 function RsvpBar({ counts }: { counts: { going: number; notGoing: number; pending: number } }) {
   const total = counts.going + counts.notGoing + counts.pending;
@@ -553,16 +553,16 @@ const styles = StyleSheet.create({
   info: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 },
   infoText: { flex: 1, fontFamily: BrandFonts.body, fontSize: 15, color: Brand.textMuted },
   done: { fontFamily: BrandFonts.bodyMedium, fontSize: 15, color: Brand.yellow, marginTop: 10 },
-  notice: { flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 16, paddingVertical: 8, paddingLeft: 10, paddingRight: 14, borderRadius: 999, backgroundColor: '#161616', borderWidth: 1, borderColor: '#2E2E2E' },
+  notice: { flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 16, paddingVertical: 8, paddingLeft: 10, paddingRight: 14, borderRadius: 999, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line },
   noticeNew: { borderColor: Brand.yellow },
   noticeIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   noticeAvatars: { flexDirection: 'row', alignItems: 'center' },
-  noticeAv: { borderRadius: 15, borderWidth: 2, borderColor: '#161616', overflow: 'hidden' },
+  noticeAv: { borderRadius: 15, borderWidth: 2, borderColor: Brand.surface, overflow: 'hidden' },
   noticeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
   noticeText: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted, marginTop: 1 },
   myBox: { marginTop: 16, padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: Brand.yellow, gap: 8 },
   err: { fontFamily: BrandFonts.bodyMedium, fontSize: 14, color: Brand.danger, marginTop: 8 },
-  bar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: '#232323' },
+  bar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: Brand.surfaceRaised },
   barText: { fontFamily: BrandFonts.bodyMedium, fontSize: 13, color: Brand.textMuted, marginTop: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 16, rowGap: 14 },
   cell: { width: '33.333%', alignItems: 'center', minHeight: 44, gap: 6 },
@@ -572,9 +572,9 @@ const styles = StyleSheet.create({
   cellName: { fontFamily: BrandFonts.bodyMedium, fontSize: 13, color: Brand.text, maxWidth: '90%' },
   gridNote: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, marginTop: 12, opacity: 0.8 },
   scores: { flexDirection: 'row', gap: 10 },
-  scoreCard: { flex: 1, backgroundColor: '#161616', borderWidth: 1, borderColor: '#2E2E2E', borderRadius: 14, padding: 14, alignItems: 'center', gap: 6 },
+  scoreCard: { flex: 1, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: 14, padding: 14, alignItems: 'center', gap: 6 },
   scoreN: { fontFamily: BrandFonts.heading, fontSize: 44, letterSpacing: 1 },
-  scoreL: { fontFamily: BrandFonts.body, fontSize: 12, color: '#F5F0E6', textAlign: 'center' },
+  scoreL: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.text, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 12, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
