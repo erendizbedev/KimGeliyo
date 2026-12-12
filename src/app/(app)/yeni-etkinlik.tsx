@@ -10,6 +10,7 @@ import { Icon, iconForReason } from '@/components/kimgeliyo/icon';
 import { FORM_YAZI_SINIRI, PickerRow, TextRow } from '@/components/kimgeliyo/form-row';
 import { LocationSheet } from '@/components/kimgeliyo/location-sheet';
 import { PremiumLockSheet, PremiumTag, type LockTopic } from '@/components/kimgeliyo/premium-lock';
+import { EventPointsCard } from '@/components/kimgeliyo/event-extras';
 import { ReasonPicker } from '@/components/kimgeliyo/reason-picker';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
@@ -17,6 +18,7 @@ import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
 import { formatEventDate, formatTrDay } from '@/lib/date-utils';
 import { isPerkEnabled, isReasonLocked } from '@/lib/entitlements';
+import { reasonPoints } from '@/lib/event-points';
 import { findReason } from '@/lib/event-reasons';
 import { cardsForReason, findCard } from '@/lib/invite-cards';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
@@ -134,7 +136,7 @@ export default function NewEventScreen() {
           </View>
           <PrimaryButton
             compact
-            label={limitReached ? "Bu ayın hakkı doldu · Premium'a bak" : saving ? 'Kaydediliyor…' : 'Kimler geliyor, gönder'}
+            label={limitReached ? "Bu ayın hakkı doldu · Premium'a bak" : saving ? 'Kaydediliyor…' : reason ? `Kimler geliyor, gönder · +${reasonPoints(reason)} puan` : 'Kimler geliyor, gönder'}
             onPress={onSave}
             disabled={saving}
             trailing={
@@ -196,6 +198,7 @@ export default function NewEventScreen() {
             </View>
           </PickerRow>
         ) : null}
+        <EventPointsCard reason={reason} />
         <PickerRow
           icon="users"
           label="Kimler gelsin?"

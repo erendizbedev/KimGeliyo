@@ -7,10 +7,11 @@ import { serverEvent } from './yardimci/sahte-sunucu';
 
 describe('sosyal puan kuralları (hesap sunucuda, burada yalnızca gösterim)', () => {
   it('kurallar sunucuyla aynı (api/API.md 6.4)', () => {
-    expect(SCORE_RULES).toMatchObject({ start: 100, keptPromise: 10, brokePromise: -25, declinedWithExcuse: 0, declinedNoExcuse: -2 });
+    expect(SCORE_RULES).toMatchObject({ start: 100, brokePromise: -25, declinedWithExcuse: 0, declinedNoExcuse: -2 });
   });
   it('kişi başına puan etkisi', () => {
-    expect(attendeeDelta({ rsvp: 'going', attended: true }, true)).toBe(SCORE_RULES.keptPromise);
+    expect(attendeeDelta({ rsvp: 'going', attended: true }, true, 'hali-saha')).toBe(20);
+    expect(attendeeDelta({ rsvp: 'going', attended: true }, true, 'okey-partisi')).toBe(10);
     expect(attendeeDelta({ rsvp: 'going', attended: false }, true)).toBe(SCORE_RULES.brokePromise);
     expect(attendeeDelta({ rsvp: 'notGoing', attended: null, excuse: 'iş' }, true)).toBe(SCORE_RULES.declinedWithExcuse);
     expect(attendeeDelta({ rsvp: 'notGoing', attended: null }, true)).toBe(SCORE_RULES.declinedNoExcuse);

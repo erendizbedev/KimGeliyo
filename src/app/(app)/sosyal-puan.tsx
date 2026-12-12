@@ -13,14 +13,19 @@ import { useNow } from '@/hooks/use-now';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { SCORE_RULES } from '@/lib/social-score';
 
-const RULES: [string, number][] = [
-  ['"Katılıyorum" deyip gelmek', SCORE_RULES.keptPromise],
-  ['Mazeretini yazarak "Katılamıyorum" demek', SCORE_RULES.declinedWithExcuse],
-  ['Mazeretsiz "Katılamıyorum"', SCORE_RULES.declinedNoExcuse],
-  ['"Katılıyorum" deyip gelmemek', SCORE_RULES.brokePromise],
-];
-
 const pts = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
+
+const RULES: [string, string, number][] = [
+  ['"Katılıyorum" deyip gelmek (Evde · Dışarıda · Hareket · Büyük gün)', '+10…+25', 1],
+  ['Rozet çarpanı: Sözüne sadık · Kesin gelir · Gerçek dost · Ortamın arananı', 'x1,25…x2', 1],
+  ['Organizatör: etkinlik puanı + gelen kişi başı +2 + katılım bonusu (%70 +5, %90 +10)', '+', 1],
+  ['Organizatör yoğunluk çarpanı: 5–9 kişi geldi x2, 10 ve üstü x3', 'x2…x3', 1],
+  ...([
+    ['Mazeretini yazarak "Katılamıyorum" demek', SCORE_RULES.declinedWithExcuse],
+    ['Mazeretsiz "Katılamıyorum"', SCORE_RULES.declinedNoExcuse],
+    ['"Katılıyorum" deyip gelmemek (çarpılmaz)', SCORE_RULES.brokePromise],
+  ] as const).map(([t, n]): [string, string, number] => [t, pts(n), n]),
+];
 
 /** Sosyal puan, rozetler ve sıralamalar: puan ve rozetler sunucudan (GET /me/stats). */
 export default function SosyalPuanScreen() {
@@ -107,10 +112,10 @@ export default function SosyalPuanScreen() {
 
       <H2>Puan nasıl değişir?</H2>
       <Body style={{ marginBottom: 6 }}>Herkes {SCORE_RULES.start} puanla başlar.</Body>
-      {RULES.map(([text, n]) => (
+      {RULES.map(([text, label, n]) => (
         <View key={text} style={styles.rule}>
           <Text style={styles.ruleText}>{text}</Text>
-          <Text style={[styles.pts, { color: n > 0 ? Brand.yellow : n < 0 ? Brand.danger : Brand.textMuted }]}>{pts(n)}</Text>
+          <Text style={[styles.pts, { color: n > 0 ? Brand.yellow : n < 0 ? Brand.danger : Brand.textMuted }]}>{label}</Text>
         </View>
       ))}
     </Screen>
