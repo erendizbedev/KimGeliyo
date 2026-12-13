@@ -25,7 +25,7 @@ yoklama, yorumlar, tepkiler, bildirimler, Premium/aylık hak, profil fotoğrafı
 
 ### 1.2 Kimlik doğrulama
 
-`/auth/signup`, `/auth/signin`, `/auth/signout`, `/health` ve `GET /avatars/:userId` dışındaki her
+`/auth/signup`, `/auth/signin`, `/auth/reset-password`, `/auth/signout`, `/health` ve `GET /avatars/:userId` dışındaki her
 uç `Authorization: Bearer <token>` ister. Anahtar yoksa, bozuksa ya da süresi dolmuşsa:
 `401 { "error": "not_signed_in" }`.
 
@@ -96,7 +96,8 @@ Gövde (camelCase, eski biçim): `{ "fullName": string, "username": string, "pas
   `password`: 8–128 karakter. `birthDate`: 1900 ve sonrası, Türkiye saatine göre bugün ya da önce.
   `bio`: satır sonları sadeleştirilir, en çok 150 karakter, boşsa null. `legacyId`: telefondaki eski
   hesabın kimliği; boştaysa korunur.
-- `201 { "token": string, "user": Profile }`
+- `201 { "token": string, "user": Profile, "recovery_code": string }` — `recovery_code` (kurtarma kodu)
+  yalnızca bu yanıtta bir kez görünür; sunucuda sadece özeti tutulur (bkz. "Kurtarma kodu").
 - Hatalar: `400 missing_name`, `400 invalid_username`, `400 weak_password`, `400 invalid_birth_date`,
   `400 bio_too_long`, `409 username_taken`, `429 too_many_attempts` (bir IP'den saatte 10 hesap).
 
@@ -105,7 +106,25 @@ Gövde: `{ "username": string, "password": string }` → `200 { "token": string,
 - Hatalar: `401 invalid_credentials` (olmayan kullanıcı ve yanlış şifre aynı), `429 too_many_attempts`
   (kullanıcı adı başına 5, IP başına 30 serbest hata; sonra bekleme 30 sn'den ikiye katlanarak en çok 15 dk).
 
-### `GET /auth/me` → `200 { "user": Profile }`
+### `GET /auth/me` → `200 { "user": Profile, "has_recovery_code": boolean }`
+
+### Kurtarma kodu (şifremi unuttum)
+Hesapta e-posta/telefon yok; şifre yalnızca kurtarma koduyla sıfırlanır. Kod 20 karakterdir
+(`ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, 100 bit), `XXXXX-XXXXX-XXXXX-XXXXX` biçiminde gösterilir.
+Girişte büyük/küçük harf, tire ve boşluk fark etmez. Sunucuda yalnızca SHA-256 özeti tutulur;
+kod her yanıtta yalnızca bir kez döner, telefonda saklanmamalıdır.
+
+#### `POST /auth/recovery-code` (oturum gerekir) → `200 { "recovery_code": string }`
+Yeni kod üretir; eski kod hemen geçersiz olur.
+
+#### `POST /auth/reset-password`
+Gövde: `{ "username": string, "recovery_code": string, "new_password": string }`
+→ `200 { "token": string, "user": Profile, "recovery_code": string }`
+- Başarıda: şifre değişir, kod tek kullanımlık olduğu için yenisi üretilip bir kez döner, kişinin
+  **bütün oturumları kapanır** ve yeni bir oturum açılır.
+- Hatalar: `400 weak_password` (8–128 karakter), `400 invalid_recovery` (olmayan kullanıcı, kodu
+  olmayan hesap ve yanlış kod aynı), `429 too_many_attempts` (girişle aynı kural: kullanıcı adı başına
+  5, IP başına 30 serbest hata; sayaçlar girişten ayrıdır).
 
 ### `PATCH /auth/me`
 Gövde (hepsi isteğe bağlı, snake_case): `{ "full_name"?, "username"?, "birth_date"?, "bio"?, "privacy"? }`
