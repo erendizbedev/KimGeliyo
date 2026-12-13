@@ -69,14 +69,22 @@
     });
     isaretle();
     // Otomatik geçiş: her 4,2 sn'de bir sonraki ekran; üstüne gelince, dokununca veya odaklanınca durur
+    var EF = ['ef-zum', 'ef-don', 'ef-dus', 'ef-bul', 'ef-cev', 'ef-kay'], sonEf = '';
     var noktaKap = gal.querySelector('.galeri-nokta'), SURE = 4200, zm = null, durdu = false, onceki = -1;
     var parla = function () {
       if (cur === onceki) return; onceki = cur;
-      var el = sl[cur]; el.classList.remove('flas'); void el.offsetWidth; el.classList.add('flas');
+      var el = sl[cur]; sl.forEach(function (x) { x.classList.remove('flas'); EF.forEach(function (f) { x.classList.remove(f); }); }); void el.offsetWidth; el.classList.add('flas');
+      if (!azHareket && onceki !== -1 && sonEf !== null) { var ef; do { ef = EF[Math.floor(Math.random() * EF.length)]; } while (ef === sonEf); sonEf = ef; el.classList.add(ef); }
       if (noktaKap && !azHareket) { noktaKap.classList.remove('oto'); void noktaKap.offsetWidth; noktaKap.classList.add('oto'); }
     };
     ray.addEventListener('scroll', function () { requestAnimationFrame(parla); }, { passive: true });
-    var ileri = function () { if (!durdu && !document.hidden) git(cur >= sl.length - 1 ? 0 : cur + 1); };
+    var son = [];
+    var ileri = function () {
+      if (durdu || document.hidden) return;
+      var aday = []; for (var q = 0; q < sl.length; q++) if (q !== cur && son.indexOf(q) < 0) aday.push(q);
+      if (!aday.length) for (q = 0; q < sl.length; q++) if (q !== cur) aday.push(q);
+      var k = aday[Math.floor(Math.random() * aday.length)]; son.push(cur); if (son.length > 2) son.shift(); git(k);
+    };
     var basla = function () { clearInterval(zm); if (!azHareket) zm = setInterval(ileri, SURE); };
     var dur = function (v) { durdu = v; if (noktaKap) noktaKap.classList.toggle('dur', v); if (!v) basla(); };
     if (noktaKap) noktaKap.style.setProperty('--sure', SURE + 'ms');
