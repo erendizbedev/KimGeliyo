@@ -126,7 +126,7 @@ describe('sunucu etkinliğini okuma', () => {
     });
     expect(e.invitees[1]).toMatchObject({ id: 'b', full_name: 'B', excuse: 'iş', respondedAt: Date.parse('2026-12-03T10:00:00Z') });
     expect(e.comments[0]).toMatchObject({ id: 'c1', authorId: 'a', text: 'Süperdi', canDelete: true, createdAt: '2026-12-21T12:00:00.000Z' });
-    expect(e.comments[0].reactions).toEqual({ like: { count: 0, mine: false }, heart: { count: 1, mine: true } });
+    expect(e.comments[0].reactions).toEqual({ heart: { count: 1, mine: true, users: [] }, like: { count: 0, mine: false, users: [] }, eyes: { count: 0, mine: false, users: [] } });
     expect(e.permissions).toMatchObject({ canComment: true, canRsvp: true, canClose: false, canDelete: false });
   });
   it('başlık boşsa sebepten dolar; bozuk satırlar atılır', () => {

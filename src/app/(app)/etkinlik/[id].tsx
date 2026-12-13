@@ -232,7 +232,7 @@ export default function EventDetailScreen() {
       <H2>Destekle</H2>
       <Body style={{ fontSize: Yazi.metin, lineHeight: 20 }}>{supportText(supportCount, REACTION_KINDS.length)}</Body>
       <View style={{ marginTop: 10 }}>
-        <Reactions summary={ev.reactions} big disabled={!perms.canSupport} onPress={(k) => run(toggleReaction(ev.id, k))} />
+        <Reactions summary={ev.reactions} big showUsers={isOwner} disabled={!perms.canSupport} onPress={(k) => run(toggleReaction(ev.id, k))} />
       </View>
 
       {isOwner ? (
@@ -466,7 +466,7 @@ function answerLabel(a: Attendee) {
 }
 
 function supportText(n: number, kinds: number) {
-  return n ? `${n} destek tepkisi. Katılanlar beğeni ya da kalple destekleyebilir.` : `Katılanlar etkinliği ${kinds} tepkiyle destekleyebilir: beğeni, kalp.`;
+  return n ? `${n} destek tepkisi. Katılanlar ❤️ 👍 👀 ile destekleyebilir.` : `Katılanlar etkinliği ${kinds} tepkiyle destekleyebilir: ❤️ 👍 👀`;
 }
 
 function attendanceText(a: Attendee, closed: boolean, reason: string) {

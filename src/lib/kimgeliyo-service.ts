@@ -35,14 +35,17 @@ export type Invitee = PersonSummary & {
 };
 
 /**
- * Tepki türleri: beğeni, kalp. Yeni tür eklemek için listeye anahtar yazmak
- * (ve arayüzde ikonunu tanımlamak) yeter.
+ * Tepki türleri (sırayla): kalp ❤️, beğeni 👍, bakıyorum 👀. Yalnızca bu üçü.
+ * Yeni tür eklemek için listeye anahtar yazmak (ve arayüzde emojisini tanımlamak) yeter.
  */
-export const REACTION_KINDS = ['like', 'heart'] as const;
+export const REACTION_KINDS = ['heart', 'like', 'eyes'] as const;
 export type ReactionKind = (typeof REACTION_KINDS)[number];
 
-/** Her tepki türü için sayı ve "ben verdim mi". */
-export type ReactionSummary = Record<ReactionKind, { count: number; mine: boolean }>;
+/**
+ * Her tepki türü için sayı, "ben verdim mi" ve (sunucu gönderirse) tepki verenler.
+ * users yalnızca etkinlik sahibine gelir; gelmezse boş liste.
+ */
+export type ReactionSummary = Record<ReactionKind, { count: number; mine: boolean; users: PersonSummary[] }>;
 
 /** Etkinlik kapandıktan sonra katılanların yorumu. */
 export type EventComment = {
@@ -190,7 +193,8 @@ export function parseReactions(raw: unknown): ReactionSummary {
   const out = {} as ReactionSummary;
   for (const k of REACTION_KINDS) {
     const v = isObj(r[k]) ? (r[k] as Record<string, unknown>) : {};
-    out[k] = { count: num(v.count), mine: bool(v.mine) };
+    const users = Array.isArray(v.users) ? v.users.map(parsePerson).filter((p): p is PersonSummary => !!p) : [];
+    out[k] = { count: num(v.count), mine: bool(v.mine), users };
   }
   return out;
 }
