@@ -2,6 +2,7 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { sesCal } from '@/lib/ses';
 import { useUygulamaSesleri } from '@/lib/use-ses-tercihi';
 
 /** Profil ayarı: "Uygulama sesleri" (varsayılan açık, sunucuda saklanır). Marka sesleri ve sistem bildirimleri bundan etkilenmez. */
@@ -21,7 +22,10 @@ export function SesAyari() {
       <Switch
         testID="ayar-uygulama-sesleri"
         value={acik}
-        onValueChange={ayarla}
+        onValueChange={(v) => {
+          ayarla(v);
+          if (v) sesCal('ayar_anahtari');
+        }}
         trackColor={{ false: Brand.line, true: Brand.yellow }}
         thumbColor={Brand.text}
         accessibilityLabel="Uygulama sesleri"

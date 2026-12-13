@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { sesCal } from '@/lib/ses';
 
 export type SegmentOption<K extends string> = { key: K; label: string; testID?: string };
 
@@ -28,7 +29,10 @@ export function SegmentTabs<K extends string>({
           <Pressable
             key={o.key}
             testID={o.testID}
-            onPress={() => onChange(o.key)}
+            onPress={() => {
+              sesCal('sekme_gecis');
+              onChange(o.key);
+            }}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             style={[styles.segBtn, on && styles.segOn]}>

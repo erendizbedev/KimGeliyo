@@ -16,6 +16,12 @@ export const UYGULAMA_ICI_SESLER = {
   davet_gitti: require('../../assets/sounds/davet_gitti.wav'),
   /** Yeni buluşma düğmesi (onaylı, v2 öncesi). */
   tik_tik: require('../../assets/sounds/tik-tik.wav'),
+  /** Genel dokunma (earshot, 13 Ara 2026). */
+  dokunma_genel: require('../../assets/sounds/dokunma_genel.wav'),
+  /** Ayar anahtarı açılınca. */
+  ayar_anahtari: require('../../assets/sounds/ayar_anahtari.wav'),
+  /** Sekme geçişi. */
+  sekme_gecis: require('../../assets/sounds/sekme_gecis.wav'),
 } as const;
 
 export const MARKA_SESLERI = {
