@@ -3,8 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ErrorText } from '@/components/auth-ui';
-import { AppHeader, Body, H1, H2, Screen } from '@/components/drawer/brand-ui';
+import { AppHeader, Body, H1, Screen } from '@/components/drawer/brand-ui';
 import { LoadError } from '@/components/kimgeliyo/load-error';
+import { SegmentTabs, withCount } from '@/components/kimgeliyo/segment-tabs';
 import { confirmAction } from '@/components/takip/onay';
 import { FollowButton } from '@/components/takip/takip-ui';
 import { KucukButon, UyeSatiri, useFollowPress } from '@/components/takip/uye-ui';
@@ -18,6 +19,8 @@ import { isSearchableQuery, normalizeSearchQuery, SEARCH_MIN_LENGTH, type Person
 
 /** Aramada yazmayı bitirmesi beklenen süre (ms). */
 const SEARCH_DEBOUNCE_MS = 400;
+
+type FriendsTab = 'istekler' | 'takip' | 'takipci';
 
 type SearchState =
   | { kind: 'idle' }
@@ -50,6 +53,9 @@ export default function FriendsScreen() {
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState<SearchState>({ kind: 'idle' });
   const [actionError, setActionError] = useState('');
+  // Yerleşim 3: İstekler / Takip / Takipçi sekmeli, biri görünür. Seçilmemişse bekleyen istek varsa İstekler açılır.
+  const [picked, setPicked] = useState<FriendsTab | null>(null);
+  const tab: FriendsTab = picked ?? (requests.length || !followingPeople.length ? 'istekler' : 'takip');
   const seq = useRef(0);
   const pressFollow = useFollowPress(setActionError);
 
@@ -159,9 +165,18 @@ export default function FriendsScreen() {
         <LoadError message={listError} onRetry={refresh} testID="arkadaslar-hata" />
       ) : (
         <>
-      <H2>Gelen istekler{requests.length ? ` (${requests.length})` : ''}</H2>
-      {!requests.length ? listEmpty('Bekleyen istek yok.') : null}
-      {requests.map((r) => (
+      <SegmentTabs
+        testID="arkadas-sekmeler"
+        value={tab}
+        onChange={setPicked}
+        options={[
+          { key: 'istekler', label: withCount('İstekler', requests.length), testID: 'arkadas-sekme-istekler' },
+          { key: 'takip', label: withCount('Takip', followingPeople.length), testID: 'arkadas-sekme-takip' },
+          { key: 'takipci', label: withCount('Takipçi', followers.length), testID: 'arkadas-sekme-takipci' },
+        ]}
+      />
+      {tab === 'istekler' && !requests.length ? listEmpty('Bekleyen istek yok.') : null}
+      {tab !== 'istekler' ? null : requests.map((r) => (
         <UyeSatiri
           key={r.id}
           person={r}
@@ -175,15 +190,13 @@ export default function FriendsScreen() {
         />
       ))}
 
-      <H2>Takip ettiklerin{followingPeople.length ? ` (${followingPeople.length})` : ''}</H2>
-      {!followingPeople.length ? listEmpty('Henüz kimseyi takip etmiyorsun. Yukarıdan kullanıcı adıyla ara.') : null}
-      {followingPeople.map((p) => (
+      {tab === 'takip' && !followingPeople.length ? listEmpty('Henüz kimseyi takip etmiyorsun. Yukarıdan kullanıcı adıyla ara.') : null}
+      {tab !== 'takip' ? null : followingPeople.map((p) => (
         <UyeSatiri key={p.id} person={serverPerson(p.id) ?? p} right={followBtn(serverPerson(p.id) ?? p, `takip-${p.id}`)} />
       ))}
 
-      <H2>Takipçilerin{followers.length ? ` (${followers.length})` : ''}</H2>
-      {!followers.length ? listEmpty('Henüz takipçin yok.') : null}
-      {followers.map((f) => (
+      {tab === 'takipci' && !followers.length ? listEmpty('Henüz takipçin yok.') : null}
+      {tab !== 'takipci' ? null : followers.map((f) => (
         <UyeSatiri
           key={f.id}
           person={serverPerson(f.id) ?? f}

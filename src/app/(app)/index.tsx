@@ -1,12 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader, brandStyles, H2, IconButton, Label, Screen } from '@/components/drawer/brand-ui';
+import { AppHeader, brandStyles, IconButton, Label, Screen } from '@/components/drawer/brand-ui';
 import { ZilAltMenu } from '@/components/kimgeliyo/zil-alt-menu';
 import { Countdown } from '@/components/kimgeliyo/countdown';
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
+import { SegmentTabs, withCount } from '@/components/kimgeliyo/segment-tabs';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
@@ -16,6 +17,8 @@ import { useFollow } from '@/lib/follow-context';
 import { formatEventDate } from '@/lib/date-utils';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { myInvite, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
+
+type HomeTab = 'siradaki' | 'davetler' | 'gecmis';
 
 const open = (e: KimGeliyoEvent) => router.push({ pathname: '/etkinlik/[id]', params: { id: e.id } });
 
@@ -43,6 +46,9 @@ export default function HomeScreen() {
   const toClose = past.filter((e) => e.permissions.canClose);
   const next = upcoming[0];
   const rest = upcoming.slice(1);
+  // Yerleşim 3: listeler sekmeli, tek seferde biri görünür. Seçilmemişse bekleyen davet varsa Davetler açılır.
+  const [picked, setPicked] = useState<HomeTab | null>(null);
+  const tab: HomeTab = picked ?? (invites.length ? 'davetler' : 'siradaki');
 
   return (
     <Screen
@@ -123,41 +129,53 @@ export default function HomeScreen() {
         </Pressable>
       )}
 
-      {rest.length ? (
-        <>
-          <H2>Sıradaki buluşmalar</H2>
-          {rest.map((e) => (
-            <EventRow key={e.id} e={e} onPress={() => open(e)} sub={subline(e)} pill={`${e.counts.going} geliyor`} ok />
-          ))}
-        </>
+      <SegmentTabs
+        testID="ana-sekmeler"
+        value={tab}
+        onChange={setPicked}
+        options={[
+          { key: 'siradaki', label: withCount('Sıradaki', rest.length), testID: 'ana-sekme-siradaki' },
+          { key: 'davetler', label: withCount('Davetler', invites.length), testID: 'ana-sekme-davetler' },
+          { key: 'gecmis', label: withCount('Geçmiş', past.length), testID: 'ana-sekme-gecmis' },
+        ]}
+      />
+
+      {tab === 'siradaki' ? (
+        rest.length ? (
+          rest.map((e) => <EventRow key={e.id} e={e} onPress={() => open(e)} sub={subline(e)} pill={`${e.counts.going} geliyor`} ok />)
+        ) : (
+          <Text style={styles.rowSub}>Başka sıradaki buluşman yok.</Text>
+        )
       ) : null}
 
-      <H2>Davetlerin</H2>
-      {invites.length ? (
-        invites.map((e) => {
-          const answer = myInvite(e, me)?.rsvp;
-          return (
-            <EventRow
-              key={e.id}
-              e={e}
-              onPress={() => open(e)}
-              sub={subline(e)}
-              pill={answer === 'notGoing' ? 'Katılamıyorum dedin' : 'Yanıt bekliyor'}
-              ok={false}
-            />
-          );
-        })
-      ) : (
-        <Text style={styles.rowSub}>Şimdilik yeni davet yok. Seni takip edenler bir buluşmaya çağırınca burada görünür.</Text>
-      )}
+      {tab === 'davetler' ? (
+        invites.length ? (
+          invites.map((e) => {
+            const answer = myInvite(e, me)?.rsvp;
+            return (
+              <EventRow
+                key={e.id}
+                e={e}
+                onPress={() => open(e)}
+                sub={subline(e)}
+                pill={answer === 'notGoing' ? 'Katılamıyorum dedin' : 'Yanıt bekliyor'}
+                ok={false}
+              />
+            );
+          })
+        ) : (
+          <Text style={styles.rowSub}>Şimdilik yeni davet yok. Seni takip edenler bir buluşmaya çağırınca burada görünür.</Text>
+        )
+      ) : null}
 
-      {past.length ? (
-        <>
-          <H2>Geçmiş buluşmalar</H2>
-          {past.map((e) => (
+      {tab === 'gecmis' ? (
+        past.length ? (
+          past.map((e) => (
             <EventRow key={e.id} e={e} onPress={() => open(e)} sub={subline(e)} pill={e.closedAt ? `Kapandı · ${e.comments.length} yorum` : 'Yoklama bekliyor'} ok={!!e.closedAt} />
-          ))}
-        </>
+          ))
+        ) : (
+          <Text style={styles.rowSub}>Henüz geçmiş buluşman yok.</Text>
+        )
       ) : null}
         </>
       )}
@@ -227,7 +245,7 @@ function EventRow({
 
 const styles = StyleSheet.create({
   hello: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, lineHeight: 38, color: Brand.text },
-  nextCard: { marginTop: 18 },
+  nextCard: { marginTop: 14 },
   startBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: Brand.yellow },
   startTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.black },
   startSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.black, marginTop: 2 },
@@ -240,7 +258,7 @@ const styles = StyleSheet.create({
   empty: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   emptyIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   emptyText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text, marginTop: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Brand.line },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Brand.line },
   rowTitle: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
   rowSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 2 },
   pill: {

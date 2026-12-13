@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader, Body, H2, Screen } from '@/components/drawer/brand-ui';
+import { AppHeader, Body, Screen } from '@/components/drawer/brand-ui';
 import { ReasonBadge } from '@/components/kimgeliyo/icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
+import { SegmentTabs, withCount } from '@/components/kimgeliyo/segment-tabs';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
@@ -34,6 +35,8 @@ export default function EtkinliklerScreen() {
   const me = session?.userId;
   const upcoming = events.filter((e) => Date.parse(e.startsAt) > now);
   const past = events.filter((e) => Date.parse(e.startsAt) <= now).reverse();
+  // Yerleşim 3: Yaklaşan / Geçmiş sekmeli, biri görünür.
+  const [tab, setTab] = useState<'yaklasan' | 'gecmis'>('yaklasan');
 
   if (eventsStatus !== 'ready') {
     return (
@@ -45,10 +48,22 @@ export default function EtkinliklerScreen() {
 
   return (
     <Screen header={<AppHeader title="Etkinlikler" />}>
-      <H2>Yaklaşan</H2>
-      {upcoming.length ? upcoming.map((e) => <Row key={e.id} e={e} pill={pillFor(e, me, false)} />) : <Body>Yaklaşan buluşman yok.</Body>}
-      <H2>Geçmiş</H2>
-      {past.length ? past.map((e) => <Row key={e.id} e={e} pill={pillFor(e, me, true)} />) : <Body>Henüz geçmiş buluşman yok.</Body>}
+      <SegmentTabs
+        testID="etkinlik-sekmeler"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { key: 'yaklasan', label: withCount('Yaklaşan', upcoming.length), testID: 'etkinlik-sekme-yaklasan' },
+          { key: 'gecmis', label: withCount('Geçmiş', past.length), testID: 'etkinlik-sekme-gecmis' },
+        ]}
+      />
+      {tab === 'yaklasan'
+        ? upcoming.length
+          ? upcoming.map((e) => <Row key={e.id} e={e} pill={pillFor(e, me, false)} />)
+          : <Body>Yaklaşan buluşman yok.</Body>
+        : past.length
+          ? past.map((e) => <Row key={e.id} e={e} pill={pillFor(e, me, true)} />)
+          : <Body>Henüz geçmiş buluşman yok.</Body>}
     </Screen>
   );
 }
@@ -77,7 +92,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: Brand.line,
   },

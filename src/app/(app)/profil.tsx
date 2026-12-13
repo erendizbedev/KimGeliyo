@@ -9,6 +9,7 @@ import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader } from '@/components/drawer/brand-ui';
 import { BadgeRow } from '@/components/kimgeliyo/badge-row';
 import { LoadError } from '@/components/kimgeliyo/load-error';
+import { SegmentTabs } from '@/components/kimgeliyo/segment-tabs';
 import { PremiumTag } from '@/components/kimgeliyo/premium-lock';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { KlavyeGuvenliAlan } from '@/components/klavye-alani';
@@ -88,6 +89,8 @@ export default function ProfileScreen() {
   const [info, setInfo] = useState('');
   const [photoLoading, setPhotoLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Yerleşim 3: Sosyal puan / Rozetler / Geçmiş sekmeli, biri görünür.
+  const [tab, setTab] = useState<'puan' | 'rozet' | 'gecmis'>('puan');
 
   async function onChangePhoto() {
     if (!session || photoLoading) return;
@@ -283,8 +286,6 @@ export default function ProfileScreen() {
                     {profile.bio}
                   </Text>
                 ) : null}
-                {/* Rozetler: renkli madalyonlar, hakkında yazısının hemen altında */}
-                {myStats ? <BadgeRow earned={myStats.badges} testID="profil-rozetler" /> : null}
                 <View style={styles.counts} testID="takip-sayilari">
                   <Count n={myCounts.followers} label="takipçi" />
                   <Count n={myCounts.following} label="takip" />
@@ -293,10 +294,21 @@ export default function ProfileScreen() {
               </View>
             </View>
 
-            {myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="profil-puan-hata" /> : null}
+            <SegmentTabs
+              testID="profil-sekmeler"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { key: 'puan', label: 'Sosyal puan', testID: 'profil-sekme-puan' },
+                { key: 'rozet', label: 'Rozetler', testID: 'profil-sekme-rozet' },
+                { key: 'gecmis', label: 'Geçmiş', testID: 'profil-sekme-gecmis' },
+              ]}
+            />
+
+            {tab !== 'gecmis' && myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="profil-puan-hata" /> : null}
 
             {/* Sosyal puan: halka gelme oranını gösterir */}
-            {myStats ? (
+            {tab === 'puan' && myStats ? (
             <Pressable
               onPress={() => router.push('/sosyal-puan')}
               accessibilityRole="button"
@@ -335,7 +347,12 @@ export default function ProfileScreen() {
             </Pressable>
             ) : null}
 
+            {/* Rozetler: renkli madalyonlar */}
+            {tab === 'rozet' && myStats ? <BadgeRow earned={myStats.badges} testID="profil-rozetler" /> : null}
+
             {/* Etkinlik geçmişi: son 3, tümü kişi sayfasında */}
+            {tab === 'gecmis' ? (
+            <>
             <View style={styles.h3Row}>
               <Text style={[styles.h3, { marginTop: 0 }]} accessibilityRole="header">
                 Etkinlik geçmişi
@@ -362,6 +379,8 @@ export default function ProfileScreen() {
                 </View>
               ))}
             </View>
+            </>
+            ) : null}
 
             {/* Gizlilik özeti: değişiklik Ayarlar'da */}
             <Pressable
@@ -434,13 +453,13 @@ const styles = StyleSheet.create({
   scoreTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, marginTop: 4 },
   muted: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 2 },
   h3: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: 22, marginBottom: 10 },
-  h3Row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 22, marginBottom: 10 },
+  h3Row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, marginBottom: 10 },
   link: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.yellow },
   timeline: { borderLeftWidth: 2, borderLeftColor: Brand.line, marginLeft: 6, paddingLeft: 16, gap: 14 },
   tlItem: { flexDirection: 'row', gap: 10 },
   dot: { position: 'absolute', left: -23, top: 4, width: 12, height: 12, borderRadius: 6 },
   tlTitle: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
-  privacyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, minHeight: TOUCH_MIN + 4, marginTop: 20 },
+  privacyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, minHeight: TOUCH_MIN + 4, marginTop: 14 },
   privacyText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text },
   form: { gap: 16, marginTop: 20 },
   bioInput: { minHeight: 96, textAlignVertical: 'top' },
