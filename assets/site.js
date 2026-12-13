@@ -96,5 +96,24 @@
     [onc, snr].concat([].slice.call(nk)).forEach(function (b) { if (b) b.addEventListener('click', basla); });
     parla(); basla();
   }
+  // Yakında! sahneleri: karışık sırayla döner, aynısı üst üste gelmez
+  var yk = document.querySelectorAll('.yk-s');
+  if (yk.length && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    var ykSon = [0], ykCur = 0;
+    var ykYuzde = function (el) {
+      var b = el.querySelector('.yk-yuzde'); if (!b) return;
+      var t0 = performance.now(), ad = function (t) { var p = Math.min(1, (t - t0) / 2600); b.textContent = '%' + Math.round(100 * (1 - Math.pow(1 - p, 2))); if (p < 1 && el.classList.contains('on')) requestAnimationFrame(ad); };
+      requestAnimationFrame(ad);
+    };
+    var ykGec = function () {
+      if (document.hidden) return;
+      var aday = []; for (var q = 0; q < yk.length; q++) if (ykSon.indexOf(q) < 0) aday.push(q);
+      var k = aday[Math.floor(Math.random() * aday.length)];
+      yk.forEach(function (x) { x.classList.remove('on'); }); void yk[k].offsetWidth; yk[k].classList.add('on'); ykCur = k;
+      ykSon.push(k); if (ykSon.length > 3) ykSon.shift();
+      ykYuzde(yk[k]);
+    };
+    setInterval(ykGec, 3800);
+  }
   document.querySelectorAll('[data-yil]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();
