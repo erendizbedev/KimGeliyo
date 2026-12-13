@@ -7,7 +7,7 @@ Saf statik HTML/CSS (çerçeve yok, derleme yok). Tüm yollar göreli; klasör h
 - `assets/site.css` tek stil dosyası · `assets/site.js` mobil menü, menüde etkin bölüm ve kaydırınca beliriş (JS kapalıyken de site çalışır)
 - `indir/KimGeliyo.apk` sitedeki tüm indirme düğmelerinin bağlandığı Android APK (şu an v0.7)
 - İkonlar `index.html` başındaki tek SVG ikon setinde (`<symbol id="i-…">`); kullanım: `<svg class="i"><use href="#i-door"/></svg>`
-- `assets/fonts/` Anton ve Inter (Türkçe karakter alt kümesi, woff2) · `assets/img/` logo, ekran görüntüleri (webp), paylaşım görseli
+- `assets/fonts/` Bricolage Grotesque ve Inter (Türkçe karakter alt kümesi, woff2) · `assets/img/` logo, paylaşım görseli
 
 ## Yayına almadan önce
 1. **İndirme (APK):** Tüm "APK indir" / "Android için indir" düğmeleri `indir/KimGeliyo.apk` dosyasına bağlı. Yeni sürümde yalnızca bu dosyayı yenisiyle değiştir ve sayfalardaki `data-surum` alanlarındaki sürüm numarasını güncelle (`grep -rn data-surum web/`). Google Play'e çıkınca düğmelerin `href` değerini Play adresiyle değiştir.
