@@ -567,7 +567,7 @@ export function eventRoutes(now: () => number = Date.now) {
     }),
   );
 
-  // Tepki ver / geri al. comment_id yoksa etkinliğe (canSupport), varsa yoruma (kapanmış etkinlikte katılanlar).
+  // Tepki ver (tek seferlik: her şeye bir kez, sonra değiştirme/geri alma yok → 409 already_reacted). comment_id yoksa etkinliğe (canSupport), varsa yoruma (kapanmış etkinlikte katılanlar).
   r.post(
     '/:id/reactions',
     auth(async (c, me, t) => {
@@ -580,19 +580,18 @@ export function eventRoutes(now: () => number = Date.now) {
       const commentRaw = b.comment_id;
       if (commentRaw === undefined || commentRaw === null) {
         if (!canSupport(a.event.owner_id, me.id, a.invite)) return fail(c, 403, 'not_participant');
-        const del = await db
-          .prepare('DELETE FROM reactions WHERE event_id = ? AND comment_id IS NULL AND user_id = ? AND kind = ?')
-          .bind(a.event.id, me.id, kind)
+        const had = await db
+          .prepare('SELECT 1 FROM reactions WHERE event_id = ? AND comment_id IS NULL AND user_id = ?')
+          .bind(a.event.id, me.id)
+          .first();
+        if (had) return fail(c, 409, 'already_reacted');
+        const ins = await db
+          .prepare('INSERT OR IGNORE INTO reactions (id, event_id, comment_id, user_id, kind, created_at) VALUES (?, ?, NULL, ?, ?, ?)')
+          .bind(crypto.randomUUID(), a.event.id, me.id, kind, t)
           .run();
-        if (del.meta.changes === 0) {
-          const ins = await db
-            .prepare('INSERT OR IGNORE INTO reactions (id, event_id, comment_id, user_id, kind, created_at) VALUES (?, ?, NULL, ?, ?, ?)')
-            .bind(crypto.randomUUID(), a.event.id, me.id, kind, t)
-            .run();
-          // Sahibine bildirim: "<Ad> kalp bıraktı" / "beğendi" / "göz attı 👀".
-          if (ins.meta.changes > 0 && me.id !== a.event.owner_id) {
-            await notify(db, a.event.owner_id, 'event_reaction', { event: a.event.id, by: me.id, kind }, t);
-          }
+        // Sahibine bildirim: "<Ad> kalp bıraktı" / "beğendi" / "göz attı 👀".
+        if (ins.meta.changes > 0 && me.id !== a.event.owner_id) {
+          await notify(db, a.event.owner_id, 'event_reaction', { event: a.event.id, by: me.id, kind }, t);
         }
       } else {
         if (a.event.closed_at === null) return fail(c, 409, 'event_not_closed');
@@ -602,16 +601,12 @@ export function eventRoutes(now: () => number = Date.now) {
           ? await db.prepare('SELECT 1 FROM comments WHERE id = ? AND event_id = ?').bind(commentId, a.event.id).first()
           : null;
         if (!exists) return fail(c, 404, 'comment_not_found');
-        const del = await db
-          .prepare('DELETE FROM reactions WHERE comment_id = ? AND user_id = ? AND kind = ?')
-          .bind(commentId, me.id, kind)
+        const had = await db.prepare('SELECT 1 FROM reactions WHERE comment_id = ? AND user_id = ?').bind(commentId, me.id).first();
+        if (had) return fail(c, 409, 'already_reacted');
+        await db
+          .prepare('INSERT OR IGNORE INTO reactions (id, event_id, comment_id, user_id, kind, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+          .bind(crypto.randomUUID(), a.event.id, commentId, me.id, kind, t)
           .run();
-        if (del.meta.changes === 0) {
-          await db
-            .prepare('INSERT OR IGNORE INTO reactions (id, event_id, comment_id, user_id, kind, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-            .bind(crypto.randomUUID(), a.event.id, commentId, me.id, kind, t)
-            .run();
-        }
       }
       return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
     }),
