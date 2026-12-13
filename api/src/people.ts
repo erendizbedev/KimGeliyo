@@ -236,7 +236,21 @@ export function userRoutes(now: () => number = Date.now) {
 type NotificationRow = { id: string; type: string; payload: string | null; read_at: number | null; created_at: number };
 
 /** Etkinlik bildirim türleri (events.ts üretir). */
-export const EVENT_NOTIFICATION_TYPES = ['event_invite', 'event_rsvp', 'event_cancelled', 'event_closed', 'event_comment'] as const;
+export const EVENT_NOTIFICATION_TYPES = ['event_invite', 'event_rsvp', 'event_cancelled', 'event_closed', 'event_comment', 'event_reaction'] as const;
+
+/** Etkinliğe tepki bildiriminin fiili (tür başına). */
+export const REACTION_NOTIFICATION_VERBS: Record<string, string> = {
+  heart: 'kalp bıraktı ❤️',
+  like: 'beğendi 👍',
+  eyes: 'göz attı 👀',
+};
+
+/** "<Ad> kalp bıraktı ❤️" gibi bildirim metni; ad ya da tür bilinmiyorsa null. */
+export function reactionNotificationText(name: string | null | undefined, kind: unknown): string | null {
+  const n = name?.trim();
+  const verb = typeof kind === 'string' ? REACTION_NOTIFICATION_VERBS[kind] : undefined;
+  return n && verb ? `${n} ${verb}` : null;
+}
 
 function payloadOf(n: NotificationRow): Record<string, unknown> {
   if (!n.payload) return {};
@@ -410,14 +424,17 @@ export function meRoutes(now: () => number = Date.now) {
         if (eid && titles.has(eid)) event = { id: eid, title: titles.get(eid)! };
         else if (n.type === 'event_cancelled' && typeof p.title === 'string') event = { id: null, title: p.title };
         const rsvp = n.type === 'event_rsvp' && (p.rsvp === 'going' || p.rsvp === 'notGoing') ? p.rsvp : null;
+        const user = (pid && byId.get(pid)) || null;
+        const reaction = n.type === 'event_reaction' && typeof p.kind === 'string' && p.kind in REACTION_NOTIFICATION_VERBS ? p.kind : null;
         return {
           id: n.id,
           type: n.type,
           created_at: n.created_at,
           read: n.read_at !== null,
-          user: (pid && byId.get(pid)) || null,
+          user,
           event,
           rsvp,
+          ...(n.type === 'event_reaction' ? { reaction, text: reactionNotificationText(user?.full_name, reaction) } : {}),
         };
       });
       return c.json({ notifications, unread: unread?.n ?? 0 });

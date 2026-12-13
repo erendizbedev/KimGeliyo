@@ -146,6 +146,14 @@ const badgeJson = (b: BadgeRule) => ({
   min_invited: b.minInvited,
 });
 
+/** Tüm rozetleri açık görünen hesaplar (uygulamadaki badges.ts ALL_BADGES_USERNAMES ile aynı). */
+export const ALL_BADGES_USERNAMES: readonly string[] = ['kimgeliyo'];
+
+export function hasAllBadgesUsername(username: string | null | undefined): boolean {
+  if (!username) return false;
+  return ALL_BADGES_USERNAMES.includes(username.trim().replace(/^@+/, '').toLocaleLowerCase('en-US'));
+}
+
 export async function statsFor(db: D1Database, userId: string) {
   const invitations = (
     await db
@@ -169,6 +177,8 @@ export async function statsFor(db: D1Database, userId: string) {
       .all<OwnedClosedRow>()
   ).results;
   const stats = computeStats(invitations, organized, owned);
+  const user = await db.prepare('SELECT username FROM users WHERE id = ?').bind(userId).first<{ username: string | null }>();
+  if (hasAllBadgesUsername(user?.username)) return { stats, badges: BADGES.map(badgeJson), next_badge: null };
   const next = BADGES.find((b) => !hasBadge(b, stats)) ?? null;
   return { stats, badges: BADGES.filter((b) => hasBadge(b, stats)).map(badgeJson), next_badge: next ? badgeJson(next) : null };
 }
