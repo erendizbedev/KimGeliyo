@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { H2 } from '@/components/drawer/brand-ui';
@@ -168,7 +168,7 @@ function Bubble({
   disabled?: boolean;
   onPress: (k: ReactionKind) => void;
 }) {
-  const scale = useRef(new Animated.Value(1)).current;
+  const [scale] = useState(() => new Animated.Value(1));
   const ui = REACTION_UI[kind];
   const size = big ? 46 : 36;
   const press = () => {
