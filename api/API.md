@@ -337,14 +337,14 @@ Rozetler: `sozune-sadik` (≥130 puan, ≥3 gelme), `kesin-gelir` (≥180, ≥8 
     }
   ],
   "counts": { "going": 1, "not_going": 0, "pending": 1 },
-  "reactions": { "like": { "count": 2, "mine": true }, "heart": { "count": 0, "mine": false } },
+  "reactions": { "heart": { "count": 0, "mine": false, "users": [] }, "like": { "count": 2, "mine": true, "users": [Person, Person] }, "eyes": { "count": 0, "mine": false, "users": [] } },
   "comments": [
     {
       "id": "uuid",
       "author": PersonSummary,
       "text": "Harikaydı",
       "created_at": 1765465200000,
-      "reactions": { "like": { "count": 0, "mine": false }, "heart": { "count": 1, "mine": true } },
+      "reactions": { "heart": { "count": 1, "mine": true, "users": [] }, "like": { "count": 0, "mine": false, "users": [] }, "eyes": { "count": 0, "mine": false, "users": [] } },
       "can_delete": true
     }
   ],
@@ -462,8 +462,11 @@ Yorumu yazan ya da etkinlik sahibi. Yorumun tepkileri de silinir. → `200 { "ev
 - Hatalar: `404 event_not_found`, `404 comment_not_found`, `403 cannot_delete_comment`.
 
 #### `POST /events/:id/reactions`
-Gövde: `{ "kind": "like" | "heart", "comment_id"?: "uuid" | null }` — aynı kişi aynı türü tekrar
+Gövde: `{ "kind": "heart" | "like" | "eyes", "comment_id"?: "uuid" | null }` — aynı kişi aynı türü tekrar
 gönderirse tepki geri alınır (aç/kapa). → `200 { "event": Event }`
+- Etkinlik tepkilerinde `users` (tepki verenler) yalnızca etkinlik sahibine dolu gelir; yorum tepkilerinde hep boş.
+- Başkası etkinliğe tepki verince sahibine `event_reaction` bildirimi gider; `/me/notifications`
+  bunu `reaction` ve hazır `text` ile döner (ör. "Ayşe kalp bıraktı ❤️", "beğendi 👍", "göz attı 👀").
 - `comment_id` yok/null → etkinliğe: `403 not_participant` (destekçi değil).
 - `comment_id` var → yoruma: `409 event_not_closed`, `403 not_participant` (katılan değil),
   `404 comment_not_found`.

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { AVATAR_MAX_BYTES } from '../src/account';
 import { isPremiumTestUsername, nextPeriodStart, periodOf } from '../src/premium';
-import { computeStats, organizerPoints, reasonPoints } from '../src/stats';
+import { BADGES, computeStats, organizerPoints, reasonPoints } from '../src/stats';
 import { harness, HOUR, type Json, type User } from './helpers';
 
 const h = harness();
@@ -152,6 +152,14 @@ describe('sosyal puan ve rozetler', () => {
       expect((await call('POST', `/events/${e.id}/close`, owner.token)).status).toBe(200);
     }
   }
+
+  it('@kimgeliyo hesabında tüm rozetler açık', async () => {
+    const kg = await user('kimgeliyo');
+    const r = await call('GET', '/me/stats', kg.token);
+    expect(r.json.badges.map((b: Json) => b.key)).toEqual(BADGES.map((b) => b.key));
+    expect(r.json.next_badge).toBeNull();
+    expect(r.json.stats.score).toBe(100);
+  });
 
   it('kapanmış etkinliklerden hesaplanır; rozet ve sıradaki rozet', async () => {
     const owner = await user('fambo');

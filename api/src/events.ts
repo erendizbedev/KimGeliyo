@@ -28,7 +28,8 @@ export const COMMENTS_PER_HOUR = 60;
 /** Geçmiş saat denetiminde tanınan pay (uygulamadaki validateEvent ile aynı: 1 dk). */
 const PAST_GRACE_MS = 60_000;
 
-export const REACTION_KINDS = ['like', 'heart'] as const;
+/** Tepki türleri (uygulamadaki sırayla): kalp ❤️, beğeni 👍, bakıyorum 👀. */
+export const REACTION_KINDS = ['heart', 'like', 'eyes'] as const;
 export type ReactionKind = (typeof REACTION_KINDS)[number];
 const isReactionKind = (v: unknown): v is ReactionKind => typeof v === 'string' && (REACTION_KINDS as readonly string[]).includes(v);
 
@@ -57,8 +58,10 @@ const EVENT_COLS = `e.id, e.owner_id, e.reason, e.title, e.starts_at, e.location
 type InviteeRow = PersonRow & { event_id: string; rsvp: Rsvp; excuse: string | null; attended: number | null; responded_at: number | null };
 type CommentRow = PersonRow & { comment_id: string; event_id: string; text: string; comment_created_at: number };
 type ReactionRow = { event_id: string; comment_id: string | null; kind: ReactionKind; n: number; mine: number };
+type ReactorRow = PersonRow & { event_id: string; kind: ReactionKind };
 
-type ReactionSummary = Record<ReactionKind, { count: number; mine: boolean }>;
+/** users yalnızca etkinlik sahibine, etkinliğe verilen tepkilerde gelir (yorum tepkilerinde ve başkalarına boş). */
+type ReactionSummary = Record<ReactionKind, { count: number; mine: boolean; users: PersonSummary[] }>;
 
 export type EventInvitee = PersonSummary & { rsvp: Rsvp; excuse: string | null; attended: boolean | null; responded_at: number | null };
 
@@ -96,7 +99,11 @@ export type EventJson = {
 const toBool = (v: number | null): boolean | null => (v === null || v === undefined ? null : v === 1);
 
 function emptyReactions(): ReactionSummary {
-  return { like: { count: 0, mine: false }, heart: { count: 0, mine: false } };
+  return {
+    heart: { count: 0, mine: false, users: [] },
+    like: { count: 0, mine: false, users: [] },
+    eyes: { count: 0, mine: false, users: [] },
+  };
 }
 
 /** Etkinliğe dahil olan (yorum yazar, yoruma tepki verir): sahip ya da "katılıyorum" deyip gelen. */
@@ -154,8 +161,26 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
   for (const r of reactions) {
     const key = r.comment_id ? `c:${r.comment_id}` : `e:${r.event_id}`;
     const sum = reactionsOf.get(key) ?? emptyReactions();
-    if (isReactionKind(r.kind)) sum[r.kind] = { count: r.n, mine: !!r.mine };
+    if (isReactionKind(r.kind)) sum[r.kind] = { count: r.n, mine: !!r.mine, users: [] };
     reactionsOf.set(key, sum);
+  }
+
+  // Etkinliğe tepki verenler: yalnızca izleyenin sahibi olduğu etkinlikler için.
+  const ownedIds = rows.filter((e) => e.owner_id === viewer.id).map((e) => e.id);
+  if (ownedIds.length) {
+    const reactors = (await people(
+      db,
+      `SELECT ${PERSON_COLS}, x.event_id, x.kind
+       FROM reactions x JOIN users u ON u.id = x.user_id
+       WHERE x.comment_id IS NULL AND x.event_id IN (SELECT value FROM json_each(?2))
+       ORDER BY x.created_at, x.rowid`,
+      viewer.id,
+      JSON.stringify(ownedIds),
+    )) as ReactorRow[];
+    for (const r of reactors) {
+      const sum = reactionsOf.get(`e:${r.event_id}`);
+      if (sum && isReactionKind(r.kind)) sum[r.kind].users.push(toSummary(viewer, r));
+    }
   }
 
   return rows.map((e) => {
@@ -542,7 +567,7 @@ export function eventRoutes(now: () => number = Date.now) {
     }),
   );
 
-  // Tepki ver / geri al. comment_id yoksa etkinliğe (canSupport), varsa yoruma (kapanmış etkinlikte katılanlar).
+  // Tepki ver (tek seferlik: her şeye bir kez, sonra değiştirme/geri alma yok → 409 already_reacted). comment_id yoksa etkinliğe (canSupport), varsa yoruma (kapanmış etkinlikte katılanlar).
   r.post(
     '/:id/reactions',
     auth(async (c, me, t) => {
@@ -555,15 +580,18 @@ export function eventRoutes(now: () => number = Date.now) {
       const commentRaw = b.comment_id;
       if (commentRaw === undefined || commentRaw === null) {
         if (!canSupport(a.event.owner_id, me.id, a.invite)) return fail(c, 403, 'not_participant');
-        const del = await db
-          .prepare('DELETE FROM reactions WHERE event_id = ? AND comment_id IS NULL AND user_id = ? AND kind = ?')
-          .bind(a.event.id, me.id, kind)
+        const had = await db
+          .prepare('SELECT 1 FROM reactions WHERE event_id = ? AND comment_id IS NULL AND user_id = ?')
+          .bind(a.event.id, me.id)
+          .first();
+        if (had) return fail(c, 409, 'already_reacted');
+        const ins = await db
+          .prepare('INSERT OR IGNORE INTO reactions (id, event_id, comment_id, user_id, kind, created_at) VALUES (?, ?, NULL, ?, ?, ?)')
+          .bind(crypto.randomUUID(), a.event.id, me.id, kind, t)
           .run();
-        if (del.meta.changes === 0) {
-          await db
-            .prepare('INSERT OR IGNORE INTO reactions (id, event_id, comment_id, user_id, kind, created_at) VALUES (?, ?, NULL, ?, ?, ?)')
-            .bind(crypto.randomUUID(), a.event.id, me.id, kind, t)
-            .run();
+        // Sahibine bildirim: "<Ad> kalp bıraktı" / "beğendi" / "göz attı 👀".
+        if (ins.meta.changes > 0 && me.id !== a.event.owner_id) {
+          await notify(db, a.event.owner_id, 'event_reaction', { event: a.event.id, by: me.id, kind }, t);
         }
       } else {
         if (a.event.closed_at === null) return fail(c, 409, 'event_not_closed');
@@ -573,16 +601,12 @@ export function eventRoutes(now: () => number = Date.now) {
           ? await db.prepare('SELECT 1 FROM comments WHERE id = ? AND event_id = ?').bind(commentId, a.event.id).first()
           : null;
         if (!exists) return fail(c, 404, 'comment_not_found');
-        const del = await db
-          .prepare('DELETE FROM reactions WHERE comment_id = ? AND user_id = ? AND kind = ?')
-          .bind(commentId, me.id, kind)
+        const had = await db.prepare('SELECT 1 FROM reactions WHERE comment_id = ? AND user_id = ?').bind(commentId, me.id).first();
+        if (had) return fail(c, 409, 'already_reacted');
+        await db
+          .prepare('INSERT OR IGNORE INTO reactions (id, event_id, comment_id, user_id, kind, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+          .bind(crypto.randomUUID(), a.event.id, commentId, me.id, kind, t)
           .run();
-        if (del.meta.changes === 0) {
-          await db
-            .prepare('INSERT OR IGNORE INTO reactions (id, event_id, comment_id, user_id, kind, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-            .bind(crypto.randomUUID(), a.event.id, commentId, me.id, kind, t)
-            .run();
-        }
       }
       return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
     }),
