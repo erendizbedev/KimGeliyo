@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { body, fail, str, type Ctx, type Env } from './auth';
 import { authed, notify, PERSON_COLS, people, toSummary, validId, viewerOf, type PersonRow, type PersonSummary, type Viewer } from './people';
 import { findReason, FREE_MONTHLY_EVENT_LIMIT, isCardForReason, nextPeriodStart, periodOf, premiumStatus, reserveQuota } from './premium';
+import { pushLater } from './push';
 import { hitWindow } from './throttle';
 
 /**
@@ -592,6 +593,7 @@ export function eventRoutes(now: () => number = Date.now) {
           // Sahibine bildirim: "<Ad> kalp bıraktı" / "beğendi" / "göz attı 👀".
           if (ins.meta.changes > 0 && me.id !== a.event.owner_id) {
             await notify(db, a.event.owner_id, 'event_reaction', { event: a.event.id, by: me.id, kind }, t);
+            pushLater(c, a.event.owner_id, 'event_reaction', { event: a.event.id, by: me.id, kind });
           }
         }
       } else {

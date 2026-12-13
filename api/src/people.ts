@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 
 import { AVATAR_V_COL, avatarUrl, currentUser, fail, originOf, type Ctx, type Env, type Privacy, type UserRow } from './auth';
+import { pushLater } from './push';
 import { hitWindow } from './throttle';
 import { normalizeUsername, UUID_RE } from './validation';
 
@@ -204,7 +205,10 @@ export function userRoutes(now: () => number = Date.now) {
         .bind(me.id, id, t)
         .run();
       // Aynı anda iki istek: yalnızca gerçekten açılan istek bildirim üretir.
-      if (res.meta.changes > 0) await notify(db, id, 'follow_request', { from: me.id }, t);
+      if (res.meta.changes > 0) {
+        await notify(db, id, 'follow_request', { from: me.id }, t);
+        pushLater(c, id, 'follow_request', { from: me.id });
+      }
       return c.json({ follow_status: 'requested' as FollowStatus });
     }),
   );
@@ -323,6 +327,7 @@ export function meRoutes(now: () => number = Date.now) {
       ]);
       if (req.meta.changes === 0) return fail(c, 404, 'request_not_found');
       await notify(db, id, 'follow_accepted', { by: me.id }, t);
+      pushLater(c, id, 'follow_accepted', { by: me.id });
       return c.json({ ok: true });
     }),
   );
