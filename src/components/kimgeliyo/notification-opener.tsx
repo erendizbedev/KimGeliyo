@@ -1,10 +1,21 @@
-import { useLastNotificationResponse } from 'expo-notifications';
+import { useLastNotificationResponse, type Notification } from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
 import { eventIdFromData } from '@/lib/event-reminders';
 
-/** "Etkinlik başladı" bildirimine dokununca etkinlik sayfasını açar. */
+/** Bildirimin verisi: yerel hatırlatmada content.data, sunucudan (FCM) gelende remoteMessage.data. */
+function dataOf(n: Notification): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...(n.request.content.data ?? {}) };
+  const remote = (n.request.trigger as { remoteMessage?: { data?: Record<string, unknown> } } | null)?.remoteMessage?.data;
+  if (remote) Object.assign(out, remote);
+  return out;
+}
+
+/**
+ * Bildirime dokununca ilgili sayfayı açar: etkinlik bildirimi (hatırlatma, tepki) etkinliği,
+ * takip isteği / kabul bildirimi Bildirimler sayfasını.
+ */
 export function NotificationOpener() {
   const res = useLastNotificationResponse();
   const handled = useRef<string | null>(null);
@@ -13,8 +24,10 @@ export function NotificationOpener() {
     const key = res.notification.request.identifier + res.notification.date;
     if (handled.current === key) return;
     handled.current = key;
-    const id = eventIdFromData(res.notification.request.content.data);
+    const data = dataOf(res.notification);
+    const id = eventIdFromData(data);
     if (id) router.push({ pathname: '/etkinlik/[id]', params: { id } });
+    else if (data.open === 'bildirimler') router.push('/bildirimler');
   }, [res]);
   return null;
 }

@@ -29,6 +29,10 @@ export interface AccountService {
   getUserStats(userId: string): Promise<StatsView>;
   getSettings(): Promise<AppSettings>;
   updateSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
+  /** Telefon bildirimi (push) anahtarını bu hesaba kaydeder (PUT /me/push-token). */
+  savePushToken(token: string, platform: string): Promise<void>;
+  /** Çıkışta bu telefonun push anahtarını siler (DELETE /me/push-token). */
+  deletePushToken(token: string): Promise<void>;
 }
 
 export function createAccountService(deps: ApiClientDeps): AccountService {
@@ -61,6 +65,14 @@ export function createAccountService(deps: ApiClientDeps): AccountService {
 
     async updateSettings(patch) {
       return parseSettings(await api.request('PATCH', '/me/settings', patch));
+    },
+
+    async savePushToken(token, platform) {
+      await api.request('PUT', '/me/push-token', { token, platform });
+    },
+
+    async deletePushToken(token) {
+      await api.request('DELETE', '/me/push-token', { token });
     },
   };
 }
