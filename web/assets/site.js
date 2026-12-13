@@ -1,4 +1,4 @@
-// Kim Geliyo! — küçük etkileşimler: menü, etkin bölüm, kaydırınca beliriş, yıl
+// Kim Geliyo! — küçük etkileşimler: menü, etkin bölüm, kaydırınca beliriş, ekranlar slaytı, yıl
 (function () {
   // Mobil menüde bir bağlantıya basınca menüyü kapat
   document.querySelectorAll('.dock details').forEach(function (d) {
@@ -34,49 +34,40 @@
     }, { rootMargin: '0px 0px -8% 0px' });
     gz.forEach(function (el) { el.classList.add('gz'); io.observe(el); });
   }
-  // Ekranlar slider'ı: sekme, ok, kaydırma (swipe), kendiliğinden geçiş
+  // Ekranlar slaytı: yatay kaydırma (dokunma ve tekerlek yerel), oklar, nokta göstergesi, klavye
   var gal = document.querySelector('[data-galeri]');
   if (gal) {
-    var tel = gal.querySelectorAll('.gph'), sek = gal.querySelectorAll('[data-go]'), n = tel.length, cur = 0, zam = null;
-    var bas = gal.querySelector('.galeri-yazi b'), met = gal.querySelector('.galeri-yazi p');
+    var ray = gal.querySelector('.galeri-ray'), sl = gal.querySelectorAll('.slayt'), nk = gal.querySelectorAll('[data-go]');
+    var onc = gal.querySelector('[data-prev]'), snr = gal.querySelector('[data-next]'), cur = 0;
     var azHareket = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var git = function (k) {
-      cur = (k % n + n) % n;
-      tel.forEach(function (el, j) {
-        var o = ((j - cur) % n + n) % n; if (o > n / 2) o -= n;
-        el.style.setProperty('--o', o); el.style.setProperty('--a', Math.abs(o));
-        el.classList.toggle('on', o === 0);
-        if (o === 0) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', 'true');
-      });
-      sek.forEach(function (b, j) { b.classList.toggle('on', j === cur); b.setAttribute('aria-selected', j === cur ? 'true' : 'false'); });
-      bas.textContent = tel[cur].getAttribute('data-baslik'); met.textContent = tel[cur].getAttribute('data-metin');
+      k = Math.max(0, Math.min(sl.length - 1, k));
+      var x = sl[k].offsetLeft - sl[0].offsetLeft;
+      ray.scrollTo({ left: x, behavior: azHareket ? 'auto' : 'smooth' });
     };
-    var dur = function () { clearInterval(zam); zam = null; };
-    var oynat = function () { dur(); if (!azHareket && !document.hidden) zam = setInterval(function () { git(cur + 1); }, 3800); };
-    gal.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-go],[data-next],[data-prev],.gph');
-      if (!b) return;
-      if (b.hasAttribute('data-go')) git(+b.getAttribute('data-go'));
-      else if (b.hasAttribute('data-next')) git(cur + 1);
-      else if (b.hasAttribute('data-prev')) git(cur - 1);
-      else git(+b.getAttribute('data-i'));
-      oynat();
+    var isaretle = function () {
+      var x = ray.scrollLeft, best = 0, d = Infinity;
+      sl.forEach(function (el, j) { var dd = Math.abs(el.offsetLeft - sl[0].offsetLeft - x); if (dd < d) { d = dd; best = j; } });
+      if (x + ray.clientWidth >= ray.scrollWidth - 4) best = sl.length - 1;
+      cur = best;
+      sl.forEach(function (el, j) { el.classList.toggle('on', j === cur); });
+      nk.forEach(function (b, j) { if (j === cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+      if (onc) onc.disabled = x <= 2;
+      if (snr) snr.disabled = x + ray.clientWidth >= ray.scrollWidth - 2;
+    };
+    var bekle = null;
+    ray.addEventListener('scroll', function () { cancelAnimationFrame(bekle); bekle = requestAnimationFrame(isaretle); }, { passive: true });
+    window.addEventListener('resize', isaretle);
+    nk.forEach(function (b) { b.addEventListener('click', function () { git(+b.getAttribute('data-go')); }); });
+    if (onc) onc.addEventListener('click', function () { git(cur - 1); });
+    if (snr) snr.addEventListener('click', function () { git(cur + 1); });
+    ray.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); git(cur + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); git(cur - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); git(0); }
+      else if (e.key === 'End') { e.preventDefault(); git(sl.length - 1); }
     });
-    var x0 = null;
-    gal.addEventListener('pointerdown', function (e) { x0 = e.clientX; });
-    gal.addEventListener('pointerup', function (e) {
-      if (x0 === null) return; var dx = e.clientX - x0; x0 = null;
-      if (Math.abs(dx) > 40) { git(cur + (dx < 0 ? 1 : -1)); oynat(); }
-    });
-    gal.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight') { git(cur + 1); oynat(); } else if (e.key === 'ArrowLeft') { git(cur - 1); oynat(); }
-    });
-    gal.addEventListener('mouseenter', dur); gal.addEventListener('mouseleave', oynat);
-    gal.addEventListener('focusin', dur); gal.addEventListener('focusout', oynat);
-    document.addEventListener('visibilitychange', function () { if (document.hidden) dur(); else oynat(); });
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (g) { if (g[0].isIntersecting) oynat(); else dur(); }, { threshold: .3 }).observe(gal);
-    } else oynat();
+    isaretle();
   }
   document.querySelectorAll('[data-yil]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();
