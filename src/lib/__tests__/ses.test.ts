@@ -27,7 +27,10 @@ jest.mock('expo-sqlite/kv-store', () => ({
 const fs = require('fs') as { readdirSync(p: string): string[]; readFileSync(p: string, e: string): string; existsSync(p: string): boolean };
 const KOK = process.cwd();
 const SES_DIZINI = `${KOK}/assets/sounds`;
-const README = fs.readFileSync(`${KOK}/docs/ses/ses-sistemi-v2/README.md`, 'utf8');
+// Envanter: v2 belgesi ve earshot (v3) belgesi birlikte.
+const README =
+  fs.readFileSync(`${KOK}/docs/ses/ses-sistemi-v2/README.md`, 'utf8') +
+  fs.readFileSync(`${KOK}/docs/ses/earshot-v1/README.md`, 'utf8');
 
 describe('ses kataloğu (v2)', () => {
   const adlar = Object.keys(SESLER) as SesAdi[];
