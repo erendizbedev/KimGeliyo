@@ -15,7 +15,7 @@ import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { HISTORY_LABELS, personHistory, type HistoryStatus } from '@/lib/activity';
 import { useAuth } from '@/lib/auth';
-import type { StatsView } from '@/lib/badges';
+import { withAllBadges, type StatsView } from '@/lib/badges';
 import { formatEventDate } from '@/lib/date-utils';
 import { findReason } from '@/lib/event-reasons';
 import { useFollow } from '@/lib/follow-context';
@@ -229,7 +229,9 @@ function MemberProfile({ id }: { id: string }) {
 
   const canSee = p.canSeeDetails;
   const pending = requests.some((r) => r.id === id);
-  const view = stats.id === id ? stats : { id, view: null, error: null, hidden: false };
+  const raw = stats.id === id ? stats : { id, view: null, error: null, hidden: false };
+  // @kimgeliyo gibi vitrin hesaplarında tüm rozetler açık.
+  const view = { ...raw, view: withAllBadges(raw.view, member?.username) };
 
   async function answer(accept: boolean) {
     setActionError('');

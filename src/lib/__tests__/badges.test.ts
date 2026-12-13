@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { personHistory, topAttendees, topOrganizers } from '@/lib/activity';
-import { BADGES, parseBadge, parseStatsView } from '@/lib/badges';
+import { BADGES, parseBadge, parseStatsView, withAllBadges } from '@/lib/badges';
 import { parseEvent, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 import { person, serverEvent, type ServerInvitee } from './yardimci/sahte-sunucu';
 
@@ -86,5 +86,17 @@ describe('ortak etkinliklerden sıralama ve geçmiş', () => {
     const open = ev('o', '2026-12-01T10:00:00Z', [{ id: 'a', rsvp: 'going', attended: true }], false);
     expect(personHistory('a', [open], NOW)[0].status).toBe('unmarked');
     expect(topAttendees([open])).toEqual([]);
+  });
+});
+
+describe('withAllBadges', () => {
+  const view = { stats: { score: 100, invited: 0, organized: 0, kept: 0, broke: 0, declinedWithExcuse: 0, declinedNoExcuse: 0, organizers: 0, keepRate: 0 }, badges: [], nextBadge: BADGES[0] };
+  it('@kimgeliyo hesabında tüm rozetler açık', () => {
+    const v = withAllBadges(view, 'KimGeliyo');
+    expect(v?.badges.map((b) => b.key)).toEqual(BADGES.map((b) => b.key));
+    expect(v?.nextBadge).toBeNull();
+  });
+  it('başka hesapta değişmez', () => {
+    expect(withAllBadges(view, 'fatih')).toBe(view);
   });
 });

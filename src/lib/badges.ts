@@ -125,3 +125,20 @@ export function parseStatsView(raw: unknown): StatsView | null {
     nextBadge: parseBadge(r.next_badge),
   };
 }
+
+/**
+ * Resmî vitrin hesapları: sunucu ne derse desin TÜM rozetler açık görünür (kullanıcı adı,
+ * büyük/küçük harf fark etmez). Premium test hesapları (api/src/premium.ts) gibi kullanıcı adıyla.
+ */
+export const ALL_BADGES_USERNAMES: readonly string[] = ['kimgeliyo'];
+
+export function hasAllBadges(username: string | null | undefined): boolean {
+  return !!username && ALL_BADGES_USERNAMES.includes(username.trim().replace(/^@/, '').toLowerCase());
+}
+
+/** Vitrin hesabıysa rozetleri tüm katalogla değiştirir (sıradaki rozet yok); değilse olduğu gibi. */
+export function withAllBadges(view: StatsView | null, username: string | null | undefined): StatsView | null {
+  if (!view || !hasAllBadges(username)) return view;
+  const extra = view.badges.filter((b) => !BADGES.some((x) => x.key === b.key));
+  return { ...view, badges: [...BADGES, ...extra], nextBadge: null };
+}
