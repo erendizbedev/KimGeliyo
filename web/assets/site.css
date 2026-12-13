@@ -43,7 +43,7 @@ h2.d{font-size:clamp(40px,7vw,84px)}
 .top{position:sticky;top:0;z-index:40;background:rgba(26,24,22,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
 .brand{display:flex;align-items:center;text-decoration:none}
-.brand img{height:34px;width:auto}
+.brand img{height:46px;width:auto}
 .nav{display:none;gap:4px;align-items:center}
 .nav a{text-decoration:none;color:var(--mute);font-weight:600;font-size:15px;padding:10px 14px;border-radius:12px}
 .nav a:hover,.nav a[aria-current="page"]{color:var(--w);background:var(--k3)}
@@ -411,3 +411,28 @@ h2.d{font-size:clamp(34px,5vw,60px);line-height:1.04}
 .galeri-nokta button[aria-current="true"]::before{width:26px;background:var(--y)}
 @media (max-width:899px){.galeri-oklar{display:none}.galeri-head{display:block}}
 @media (prefers-reduced-motion:reduce){.slayt-tel,.galeri-nokta button::before{transition:none}.galeri-ray{scroll-behavior:auto}}
+
+/* Başlık logosu biraz daha büyük (telefonda sığması için 40px) */
+@media (max-width:599px){.brand img{height:40px}}
+
+/* "Yakında!" hareketli şerit: başlığın hemen altında */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.yakinda{position:relative;overflow:hidden;height:46px;display:flex;align-items:center;
+  background:linear-gradient(90deg,#EFA46B,#E8B64C,#F5C95E,#EFA46B,#E8B64C);background-size:300% 100%;
+  animation:yk-renk 6s ease-in-out infinite;border-bottom:1px solid rgba(0,0,0,.25);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.yakinda::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);background-size:250% 100%;
+  animation:yk-parilti 2.8s linear infinite}
+.yakinda-ray{display:flex;align-items:center;gap:22px;white-space:nowrap;width:max-content;animation:yk-kay 22s linear infinite}
+.yakinda-ray span{font-family:"Bricolage Grotesque",Inter,system-ui,sans-serif;font-weight:600;font-size:20px;letter-spacing:.06em;
+  text-transform:uppercase;color:#1A1816;display:inline-block;animation:yk-zipla 1.6s ease-in-out infinite}
+.yakinda-ray span:nth-of-type(even){animation-delay:.8s}
+.yakinda-ray i{font-style:normal;color:#1A1816;opacity:.7;font-size:14px;display:inline-block;animation:yk-don 3s linear infinite}
+@keyframes yk-kay{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes yk-renk{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes yk-parilti{from{background-position:150% 0}to{background-position:-100% 0}}
+@keyframes yk-zipla{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes yk-don{to{transform:rotate(360deg)}}
+@media (max-width:599px){.yakinda{height:40px}.yakinda-ray span{font-size:17px}}
+@media (prefers-reduced-motion:reduce){.yakinda,.yakinda::after,.yakinda-ray,.yakinda-ray span,.yakinda-ray i{animation:none}}
