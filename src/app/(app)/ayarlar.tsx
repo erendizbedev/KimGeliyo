@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorText, InfoText } from '@/components/auth-ui';
 import { AppHeader, Screen } from '@/components/drawer/brand-ui';
 import { ProfilIkon, type ProfilIkonAdi } from '@/components/profil/profil-ikon';
 import { SesAyari } from '@/components/ses-ayari';
+import { confirmAction } from '@/components/takip/onay';
 import { PrivacyPicker } from '@/components/takip/takip-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
@@ -16,10 +17,44 @@ import { PRIVACY_LABELS, type ProfilePrivacy } from '@/lib/follow-service';
 
 /** Ayarlar: hesap, gizlilik (3 seviye), ses, oturum. Profil ekranındaki ⚙ ile açılır. */
 export default function SettingsScreen() {
-  const { signOut } = useAuth();
+  const { signOut, newRecoveryCode, hasRecoveryCode, recoveryCode } = useAuth();
   const { myPrivacy, setMyPrivacy } = useFollow();
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const [hasCode, setHasCode] = useState<boolean | null>(null);
+  const [codeBusy, setCodeBusy] = useState(false);
+
+  // Kod ekranı kapanınca (ya da açılışta) kodun olup olmadığı sunucudan okunur.
+  useEffect(() => {
+    if (recoveryCode) return;
+    let active = true;
+    hasRecoveryCode()
+      .then((v) => active && setHasCode(v))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [hasRecoveryCode, recoveryCode]);
+
+  async function onNewCode() {
+    if (codeBusy) return;
+    const ok = await confirmAction(
+      'Yeni kurtarma kodu',
+      'Yeni kod oluşturulunca eski kod geçersiz olur. Devam edilsin mi?',
+      'Oluştur',
+    );
+    if (!ok) return;
+    setError('');
+    setInfo('');
+    setCodeBusy(true);
+    try {
+      await newRecoveryCode(); // Kod ekranı kendiliğinden açılır.
+    } catch (e) {
+      setError(errorToMessage(e, 'Kurtarma kodu oluşturulamadı.'));
+    } finally {
+      setCodeBusy(false);
+    }
+  }
 
   async function onPrivacy(p: ProfilePrivacy) {
     if (p === myPrivacy) return;
@@ -42,6 +77,11 @@ export default function SettingsScreen() {
           label="Profili düzenle"
           onPress={() => router.push({ pathname: '/profil', params: { duzenle: '1' } })}
         />
+      </Section>
+
+      <Section title="Kurtarma kodu">
+        {hasCode === false ? <Text style={styles.not}>Kurtarma kodun yok, şimdi oluştur.</Text> : null}
+        <Row testID="ayar-kurtarma-kodu" icon="kilit" label="Yeni kurtarma kodu oluştur" onPress={onNewCode} />
       </Section>
 
       <Section title="Gizlilik">
@@ -129,5 +169,6 @@ const styles = StyleSheet.create({
   ic: { width: 36, height: 36, borderRadius: 11, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   icDanger: { backgroundColor: 'rgba(240,144,126,0.14)' },
   rowText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
+  not: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.warning, paddingTop: 12 },
   chev: { fontFamily: BrandFonts.body, fontSize: Yazi.sayfa, color: Brand.textMuted },
 });

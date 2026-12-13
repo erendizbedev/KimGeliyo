@@ -186,3 +186,40 @@ describe('profil ve fotoğraf', () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe('kurtarma kodu ve şifre sıfırlama', () => {
+  it('üye olunca gelen kod hesaba eklenir, telefona yazılmaz', async () => {
+    const { svc, store } = make([{ status: 201, body: { token: 't', user: user(), recovery_code: 'KOD-1' } }], null);
+    const acc = await svc.signUp({ fullName: 'Ali', username: 'ali', password: 'gizlisifre1' });
+    expect(acc.recoveryCode).toBe('KOD-1');
+    expect([...store.data.entries()]).toEqual([[TOKEN_KEY, 't']]);
+  });
+  it('şifre sıfırlama: doğru gövde, yeni anahtar ve yeni kod', async () => {
+    const { svc, calls, store } = make([{ status: 200, body: { token: 'yeni', user: user(), recovery_code: 'KOD-2' } }], null);
+    const acc = await svc.resetPassword({ username: ' Ali ', recoveryCode: ' abcde-fghjk ', newPassword: 'yenisifre12' });
+    expect(calls[0]).toMatchObject({
+      method: 'POST',
+      path: '/auth/reset-password',
+      auth: undefined,
+      body: { username: 'ali', recovery_code: 'abcde-fghjk', new_password: 'yenisifre12' },
+    });
+    expect(acc.recoveryCode).toBe('KOD-2');
+    expect(store.data.get(TOKEN_KEY)).toBe('yeni');
+  });
+  it('yanlış kod: invalid_recovery, Türkçe metin; anahtar yazılmaz', async () => {
+    const { svc, store } = make([{ status: 400, body: { error: 'invalid_recovery' } }], null);
+    const p = svc.resetPassword({ username: 'ali', recoveryCode: 'x', newPassword: 'yenisifre12' });
+    expect(await codeOf(p)).toBe('invalid_recovery');
+    expect(authErrorMessage(new AuthError('invalid_recovery'))).toBe('Kullanıcı adı veya kurtarma kodu hatalı.');
+    expect(store.data.size).toBe(0);
+  });
+  it('yeni kod ve kodun varlığı oturumla sorulur', async () => {
+    const { svc, calls } = make([
+      { status: 200, body: { recovery_code: 'KOD-3' } },
+      { status: 200, body: { user: user(), has_recovery_code: false } },
+    ]);
+    expect(await svc.newRecoveryCode()).toBe('KOD-3');
+    expect(calls[0]).toMatchObject({ method: 'POST', path: '/auth/recovery-code', auth: `Bearer ${TOKEN}` });
+    expect(await svc.hasRecoveryCode()).toBe(false);
+  });
+});

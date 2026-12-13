@@ -64,6 +64,7 @@ export default function SignInScreen() {
       </FormFrame>
       <ErrorText>{error}</ErrorText>
       <PrimaryButton testID="giris-gonder" title="Giriş yap" onPress={onSubmit} loading={loading} />
+      <PrimaryButton testID="giris-sifremi-unuttum" title="Şifremi unuttum" variant="text" onPress={() => router.push('/sifremi-unuttum')} />
       <SocialButtons action="giriş yap" onPress={social.start} busy={social.busy} />
       <InfoText>{social.info}</InfoText>
       <ErrorText>{social.error}</ErrorText>

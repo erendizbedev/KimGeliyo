@@ -20,8 +20,11 @@ export type Session = {
   username: string;
 };
 
-/** Oturum ve sunucudan gelen profil birlikte. */
-export type Account = { session: Session; profile: Profile };
+/**
+ * Oturum ve sunucudan gelen profil birlikte. recoveryCode: üye olma ve şifre sıfırlamada sunucunun
+ * bir kez gönderdiği kurtarma kodu; yalnızca ekranda gösterilir, telefonda saklanmaz.
+ */
+export type Account = { session: Session; profile: Profile; recoveryCode?: string };
 
 export type AuthErrorCode =
   | 'invalid_credentials'
@@ -36,6 +39,7 @@ export type AuthErrorCode =
   | 'bio_too_long'
   | 'invalid_privacy'
   | 'invalid_image'
+  | 'invalid_recovery'
   | 'too_many_requests'
   | 'network_error'
   | 'timeout'
@@ -63,6 +67,9 @@ export type SignUpInput = {
   /** "YYYY-AA-GG", isteğe bağlı. Gelecek ya da takvimde olmayan tarih reddedilir. */
   birthDate?: string | null;
 };
+/** Şifremi unuttum: kullanıcı adı, kurtarma kodu ve yeni şifre. */
+export type ResetPasswordInput = { username: string; recoveryCode: string; newPassword: string };
+
 /** birth_date: null gönderilirse doğum tarihi silinir. */
 export type ProfilePatch = { full_name?: string; username?: string; bio?: string; birth_date?: string | null; privacy?: ProfilePrivacy };
 
@@ -81,6 +88,12 @@ export interface AuthService {
   /** Google ile giriş; henüz yok ('not_supported'). */
   signInWithProvider(provider: SocialProvider): Promise<Account>;
   signOut(): Promise<void>;
+  /** Kurtarma koduyla yeni şifre: POST /auth/reset-password. Diğer oturumlar kapanır, yeni kod gelir. */
+  resetPassword(input: ResetPasswordInput): Promise<Account>;
+  /** Yeni kurtarma kodu (eskisi geçersiz olur): POST /auth/recovery-code. */
+  newRecoveryCode(): Promise<string>;
+  /** Hesabın kurtarma kodu var mı (GET /auth/me has_recovery_code). */
+  hasRecoveryCode(): Promise<boolean>;
   getProfile(): Promise<Profile>;
   updateProfile(patch: ProfilePatch): Promise<Profile>;
   /** Küçültülmüş JPEG'i (base64) sunucuya yükler: PUT /me/avatar. */
