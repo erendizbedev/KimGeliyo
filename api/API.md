@@ -286,6 +286,21 @@ sözünü tuttuğu farklı sahip sayısı, `keep_rate = kept / (kept + broke)` (
 Rozetler: `sozune-sadik` (≥130 puan, ≥3 gelme), `kesin-gelir` (≥180, ≥8 gelme, oran ≥0.9),
 `gercek-dost` (≥250, ≥5 farklı sahip), `ortamin-aranani` (≥300, ≥20 davet).
 
+### 6.5 Telefon bildirimi (push)
+
+#### `PUT /me/push-token`
+Gövde: `{ "token": "<FCM cihaz anahtarı>", "platform": "android" }` → `200 { "ok": true }`.
+Aynı anahtar başka hesaptaysa bu hesaba geçer; hesap başına en çok 10 anahtar (eskiler silinir).
+Hata: `400 invalid_push_token`.
+
+#### `DELETE /me/push-token`
+Gövde: `{ "token": "..." }` → `200 { "ok": true }` (uygulama çıkıştan önce çağırır).
+
+`follow_request`, `follow_accepted` ve `event_reaction` bildirimleri uygulama içine yazıldıktan sonra
+FCM HTTP v1 ile telefona da gönderilir (`ctx.waitUntil`, hata isteği bozmaz). Android kanalı
+`sosyal-v1`; `data`: tepkide `eventId`, takipte `open: "bildirimler"`. Geçersiz anahtar silinir.
+Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push gönderilmez.
+
 ## 7. Etkinlikler (`/events`)
 
 ### 7.1 Kurallar

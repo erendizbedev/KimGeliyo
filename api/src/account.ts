@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 
+import { MAX_TOKENS_PER_USER } from './push';
 import { AVATAR_V_COL, body, fail, originOf, toProfile, type Env, type UserRow } from './auth';
 import { authed, canSee, paramId, validId } from './people';
 import { FREE_MONTHLY_EVENT_LIMIT, nextPeriodStart, periodOf, premiumStatus, usedThisPeriod } from './premium';
@@ -102,6 +103,44 @@ export function accountRoutes(now: () => number = Date.now) {
     auth(async (c, me) => {
       await c.env.DB.prepare('DELETE FROM avatars WHERE user_id = ?').bind(me.id).run();
       return c.json({ user: toProfile(await freshUser(c.env.DB, me.id), originOf(c)) });
+    }),
+  );
+
+  // Telefon bildirimi (push) anahtarı: girişten sonra kaydedilir, çıkışta silinir (API.md 6.5).
+  r.put(
+    '/push-token',
+    auth(async (c, me, t) => {
+      const b = await body(c);
+      const token = typeof b.token === 'string' ? b.token.trim() : '';
+      const platform = b.platform === undefined ? 'android' : b.platform;
+      if (!token || token.length > 4096 || (platform !== 'android' && platform !== 'ios')) return fail(c, 400, 'invalid_push_token');
+      const db = c.env.DB;
+      await db.batch([
+        // Aynı telefona başka hesap girdiyse anahtar yeni hesaba geçer.
+        db
+          .prepare(
+            `INSERT INTO push_tokens (token, user_id, platform, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)
+             ON CONFLICT(token) DO UPDATE SET user_id = ?2, platform = ?3, updated_at = ?4`,
+          )
+          .bind(token, me.id, platform, t),
+        db
+          .prepare(
+            `DELETE FROM push_tokens WHERE user_id = ?1 AND token NOT IN
+             (SELECT token FROM push_tokens WHERE user_id = ?1 ORDER BY updated_at DESC LIMIT ?2)`,
+          )
+          .bind(me.id, MAX_TOKENS_PER_USER),
+      ]);
+      return c.json({ ok: true });
+    }),
+  );
+
+  r.delete(
+    '/push-token',
+    auth(async (c, me) => {
+      const b = await body(c);
+      if (typeof b.token !== 'string' || !b.token) return fail(c, 400, 'invalid_push_token');
+      await c.env.DB.prepare('DELETE FROM push_tokens WHERE token = ? AND user_id = ?').bind(b.token.trim(), me.id).run();
+      return c.json({ ok: true });
     }),
   );
 

@@ -20,6 +20,8 @@ export type Env = {
   DB: D1Database;
   /** İsteğe bağlı: şifre karması tur sayısı (10.000–100.000). */
   PBKDF2_ITERATIONS?: string;
+  /** İsteğe bağlı gizli değer: Firebase servis hesabı JSON'u (telefon bildirimi, src/push.ts). Yoksa push gönderilmez. */
+  FCM_SERVICE_ACCOUNT?: string;
 };
 
 /** Oturum süresi: 90 gün; kalan süre 30 günün altına inince kullanımda uzatılır. */

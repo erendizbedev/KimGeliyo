@@ -449,7 +449,7 @@ describe('yorumlar', () => {
 });
 
 describe('tepkiler', () => {
-  it('etkinliğe destek: sahip ve "katılıyorum" diyenler, kapanmadan önce de; aç/kapa', async () => {
+  it('etkinliğe destek: sahip ve "katılıyorum" diyenler, kapanmadan önce de; tek seferlik', async () => {
     const { owner, ali, ayse } = await setup();
     const e = await newEvent(owner, [ali, ayse]);
     let r = await react(ali, e.id, { kind: 'like' });
@@ -469,17 +469,21 @@ describe('tepkiler', () => {
     expect(r.json.event.reactions.like.users.map((u: Json) => u.id)).toEqual([ali.id, owner.id]);
     expect(r.json.event.reactions.like.users[0]).toMatchObject({ id: ali.id, full_name: 'Kişi ali' });
     expect((await get(ali, e.id)).json.event.reactions.like.users).toEqual([]);
+    // Tepki tek seferlik: ikinci tepki ya da değiştirme 409 already_reacted, sayılar değişmez.
     r = await react(owner, e.id, { kind: 'heart' });
-    expect(r.json.event.reactions.heart).toMatchObject({ count: 1, mine: true });
+    expect(r.status).toBe(409);
+    expect(r.json.error).toBe('already_reacted');
     r = await react(owner, e.id, { kind: 'like' });
-    expect(r.json.event.reactions.like).toMatchObject({ count: 1, mine: false });
-    r = await react(ali, e.id, { kind: 'eyes' });
+    expect(r.json.error).toBe('already_reacted');
+    expect((await get(owner, e.id)).json.event.reactions.like).toMatchObject({ count: 2, mine: true });
+    await rsvp(ayse, e.id, { rsvp: 'going' });
+    r = await react(ayse, e.id, { kind: 'eyes' });
     expect(r.status).toBe(200);
     expect(r.json.event.reactions.eyes).toEqual({ count: 1, mine: true, users: [] });
     // Sahibine bildirim: kalp / beğeni / göz attı; kendi tepkisi bildirim üretmez.
     const notes = (await call('GET', '/me/notifications', owner.token)).json.notifications;
-    expect(notes.filter((n: Json) => n.type === 'event_reaction').map((n: Json) => n.text)).toEqual(['Kişi ali göz attı 👀', 'Kişi ali beğendi 👍']);
-    expect(notes[0]).toMatchObject({ type: 'event_reaction', reaction: 'eyes', user: { id: ali.id }, event: { id: e.id } });
+    expect(notes.filter((n: Json) => n.type === 'event_reaction').map((n: Json) => n.text)).toEqual(['Kişi ayse göz attı 👀', 'Kişi ali beğendi 👍']);
+    expect(notes[0]).toMatchObject({ type: 'event_reaction', reaction: 'eyes', user: { id: ayse.id }, event: { id: e.id } });
     expect((await react(ali, e.id, { kind: 'clap' })).json.error).toBe('invalid_reaction');
     expect((await react(ali, e.id, {})).json.error).toBe('invalid_reaction');
     // Gelmedi işaretlenen destek veremez.
@@ -512,8 +516,9 @@ describe('tepkiler', () => {
     expect(r.json.event.reactions.heart.count).toBe(0);
     r = await react(owner, e.id, { kind: 'heart', comment_id: cid });
     expect(r.json.event.comments[0].reactions.heart).toEqual({ count: 2, mine: true, users: [] });
-    r = await react(ali, e.id, { kind: 'heart', comment_id: cid });
-    expect(r.json.event.comments[0].reactions.heart).toEqual({ count: 1, mine: false, users: [] });
+    r = await react(ali, e.id, { kind: 'like', comment_id: cid });
+    expect(r.status).toBe(409);
+    expect(r.json.error).toBe('already_reacted');
     // Yorum silinince tepkileri de gider.
     await call('DELETE', `/events/${e.id}/comments/${cid}`, owner.token);
     expect(h.state.env.raw.prepare('SELECT COUNT(*) AS n FROM reactions WHERE comment_id IS NOT NULL').get()).toEqual({ n: 0 });
