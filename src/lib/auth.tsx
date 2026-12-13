@@ -3,6 +3,7 @@ import { createContext, use, useCallback, useEffect, useRef, useState, type Prop
 import { accountService } from '@/lib/kimgeliyo-backend';
 import { authService, cleanupLegacyData } from '@/lib/auth-backend';
 import { nativeReminders } from '@/lib/event-reminders-native';
+import { registerPush, unregisterPush } from '@/lib/push-native';
 import type { Account, Profile, ProfilePatch, Session, SignUpInput, SocialProvider } from '@/lib/auth-service';
 import { sesTercihKaynaginiAyarla, sesTercihiniYukle } from '@/lib/ses-tercih';
 import { onSessionExpired } from '@/lib/session-store';
@@ -57,6 +58,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setProfileStatus(account ? 'ready' : 'idle');
     sesTercihKaynaginiAyarla(account ? soundSource : null);
     if (account) void sesTercihiniYukle();
+    // Telefon bildirimi (push) anahtarı sunucuya kaydedilir.
+    if (account) void registerPush();
   }, []);
 
   /** Oturum anahtarıyla profili sunucudan okur; ulaşılamazsa 'offline'. */
@@ -90,6 +93,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [restore]);
 
   const signOut = useCallback(async () => {
+    // Oturum kapanmadan bu telefonun push anahtarı sunucudan silinir (artık bildirim gelmez).
+    await unregisterPush().catch(() => {});
     try {
       await authService.signOut();
     } catch {

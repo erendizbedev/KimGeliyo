@@ -1,0 +1,65 @@
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+
+import { accountService } from '@/lib/kimgeliyo-backend';
+
+/**
+ * Telefon bildirimi (push): takip isteği, kabul ve etkinlik tepkisi sunucudan FCM ile gelir
+ * (api/API.md "Telefon bildirimi"). Anahtar girişten sonra sunucuya kaydedilir, çıkışta silinir.
+ * google-services.json yoksa (Firebase kurulmamış) anahtar alınamaz; uygulama sessizce devam eder.
+ */
+
+/** Sunucunun gönderdiği bildirimlerin Android kanalı (api/src: PUSH_CHANNEL ile aynı olmalı). "kim, kim" kanalına dokunulmaz. */
+export const PUSH_CHANNEL = 'sosyal-v1';
+const PUSH_SOUND = 'davet_geldi.wav';
+
+let current: string | null = null;
+let listener: { remove(): void } | null = null;
+
+async function ensureReady(): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  await Notifications.setNotificationChannelAsync(PUSH_CHANNEL, {
+    name: 'Arkadaşlık ve tepkiler',
+    sound: PUSH_SOUND,
+    // eslint-disable-next-line import/namespace -- dışa aktarılıyor (export *), eslint çözemiyor; tsc denetliyor
+    importance: Notifications.AndroidImportance.HIGH,
+    lightColor: '#E8B64C',
+  });
+  const cur = await Notifications.getPermissionsAsync();
+  if (cur.granted) return true;
+  if (!cur.canAskAgain) return false;
+  return (await Notifications.requestPermissionsAsync()).granted;
+}
+
+async function send(token: string) {
+  current = token;
+  await accountService.savePushToken(token, Platform.OS);
+}
+
+/** Girişten sonra çağrılır; hata olursa (izin yok, Firebase yok, bağlantı yok) sessizce geçer. */
+export async function registerPush(): Promise<void> {
+  try {
+    if (!(await ensureReady())) return;
+    const { data } = await Notifications.getDevicePushTokenAsync();
+    if (typeof data !== 'string' || !data) return;
+    await send(data);
+    listener ??= Notifications.addPushTokenListener((t) => {
+      if (typeof t.data === 'string' && t.data) void send(t.data).catch(() => {});
+    });
+  } catch {
+    // Push olmadan da uygulama içi bildirimler çalışır.
+  }
+}
+
+/** Çıkıştan önce (oturum hâlâ açıkken) çağrılır; en fazla 3 sn bekler. */
+export async function unregisterPush(): Promise<void> {
+  listener?.remove();
+  listener = null;
+  const token = current;
+  current = null;
+  if (!token) return;
+  await Promise.race([
+    accountService.deletePushToken(token).catch(() => {}),
+    new Promise<void>((r) => setTimeout(r, 3000)),
+  ]);
+}
