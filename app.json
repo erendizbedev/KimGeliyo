@@ -40,6 +40,7 @@
         "expo-font",
         {
           "fonts": [
+            "./assets/fonts/Anton.ttf",
             "./assets/fonts/BricolageGrotesque-Medium.ttf",
             "./assets/fonts/BricolageGrotesque-SemiBold.ttf",
             "./assets/fonts/Inter-Regular.ttf",
