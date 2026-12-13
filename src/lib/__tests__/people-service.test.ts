@@ -401,6 +401,8 @@ describe('bildirimler', () => {
     expect(notificationText(n('event_cancelled'))).toBe('Ayşe Yılmaz "Kahve" etkinliğini iptal etti');
     expect(notificationText(n('event_closed'))).toBe('Ayşe Yılmaz "Kahve" etkinliğini kapattı; yorumlar açıldı');
     expect(notificationText(n('event_comment'))).toBe('Ayşe Yılmaz "Kahve" etkinliğine yorum yazdı');
+    expect(notificationText({ ...n('event_reaction'), text: 'Ali kalp bıraktı ❤️' })).toBe('Ali kalp bıraktı ❤️');
+    expect(notificationText({ ...n('event_reaction'), reaction: 'like' })).toBe('Ayşe Yılmaz beğendi 👍');
     expect(notificationText(n('event_invite', null, ''))).toBe('Ayşe Yılmaz seni bir etkinliğe davet etti');
     expect(notificationText(n('event_cancelled', null, ' '))).toBe('Ayşe Yılmaz bir etkinliği iptal etti');
   });

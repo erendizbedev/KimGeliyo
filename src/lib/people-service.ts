@@ -42,7 +42,8 @@ export type NotificationType =
   | 'event_rsvp'
   | 'event_cancelled'
   | 'event_closed'
-  | 'event_comment';
+  | 'event_comment'
+  | 'event_reaction';
 
 /** Bildirimin etkinliği; etkinlik silindiyse id null (başlık yine gelir). */
 export type NotificationEvent = { id: string | null; title: string };
@@ -57,6 +58,16 @@ export type AppNotification = {
   event: NotificationEvent | null;
   /** event_rsvp için verilen yanıt. */
   rsvp: 'going' | 'notGoing' | null;
+  /** event_reaction için tepki türü (heart | like | eyes). */
+  reaction?: string | null;
+  /** Sunucunun hazırladığı metin (event_reaction). */
+  text?: string | null;
+};
+
+const REACTION_VERBS: Record<string, string> = {
+  heart: 'kalp bıraktı ❤️',
+  like: 'beğendi 👍',
+  eyes: 'göz attı 👀',
 };
 
 export type NotificationList = { notifications: AppNotification[]; unread: number };
@@ -155,6 +166,12 @@ export function notificationText(n: AppNotification): string | null {
       return `${name} ${ofEv} kapattı; yorumlar açıldı`;
     case 'event_comment':
       return `${name} ${toEv} yorum yazdı`;
+    case 'event_reaction': {
+      const text = n.text?.trim();
+      if (text) return text;
+      const verb = n.reaction ? REACTION_VERBS[n.reaction] : undefined;
+      return verb ? `${name} ${verb}` : `${name} ${toEv} tepki bıraktı`;
+    }
     default:
       return null;
   }
