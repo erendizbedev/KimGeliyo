@@ -19,7 +19,6 @@ a{color:inherit}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 var(--pad)}
 .skip{position:absolute;left:-999px;top:8px;background:var(--y);color:var(--k);padding:10px 14px;border-radius:10px;font-weight:700;z-index:100}
 .skip:focus{left:8px}
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* Tipografi */
 .d{font-family:var(--fd);font-weight:400;line-height:.92;letter-spacing:.005em;text-transform:none}
@@ -36,7 +35,6 @@ h2.d{font-size:clamp(40px,7vw,84px)}
 .btn-s{border-color:var(--line);color:var(--w);background:transparent}
 .btn-s:hover{border-color:var(--y)}
 .btn small{font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
-.btn[aria-disabled="true"]{cursor:default}
 
 /* Üst çubuk */
 .top{position:sticky;top:0;z-index:40;background:rgba(26,24,22,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -70,7 +68,6 @@ body{padding-bottom:84px}
 .hero h1 span{display:block}
 .hero .lead{margin:18px 0 28px}
 .hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
-.hero .note{margin-top:16px;font-size:14px;color:var(--dim)}
 @media (min-width:900px){
   .hero .wrap{grid-template-columns:1.15fr .85fr;gap:40px}
 }
@@ -232,13 +229,9 @@ body{padding-bottom:84px}
 .kicker .i{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
 .choices .i{width:20px;height:20px;stroke-width:2.6}
 
-/* Hero: slogan ve kısa bilgiler */
+/* Hero: slogan */
 .motto{font-family:var(--fd);font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin-top:20px;color:var(--w)}
 .motto b{font-weight:400;color:var(--y)}
-.facts{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
-.facts li{display:flex;align-items:center;gap:10px;padding:9px 14px 9px 12px;border:1px solid var(--line);border-radius:999px;background:var(--k2);font-size:14px;line-height:1.2;color:var(--mute)}
-.facts .i{width:20px;height:20px;color:var(--y)}
-.facts b{color:var(--w);font-weight:700}
 
 /* Kimler için */
 .tiles{list-style:none;display:grid;gap:14px}
@@ -263,9 +256,7 @@ body{padding-bottom:84px}
 .mis-2{font-family:var(--fd);font-size:clamp(26px,3.8vw,46px);line-height:1;margin-top:14px;color:var(--k);opacity:.8}
 @supports (-webkit-text-stroke:1px black){.mis-2{color:transparent;-webkit-text-stroke:1.5px var(--k);opacity:1}}
 
-/* İndir: henüz bağlantı yok, düğme gibi görünmez */
-.btn-soon{border:2px dashed var(--y);color:var(--y);background:transparent;cursor:default}
-.btn-soon small{margin-left:2px;padding:5px 9px;border-radius:999px;background:var(--y);color:var(--k);opacity:1;font-size:11px}
+/* İndir */
 .get .kicker{display:block}
 .get .small{margin-top:18px}
 
@@ -302,8 +293,6 @@ p,li{text-wrap:pretty}
 .hero h1 .y{display:inline}
 .hero .motto{margin-top:22px}
 .hero .lead{margin:16px 0 32px;max-width:48ch}
-.hero .note{display:flex;align-items:center;gap:8px;margin-top:18px;font-size:14px;color:var(--dim)}
-.hero .note::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--y);flex:0 0 auto}
 
 /* Üst menü: sarı alt çizgi, etkin bölüm vurgusu */
 .top .wrap{height:72px}
@@ -330,14 +319,11 @@ h2.d{line-height:.95}
 .step p,.feat span,.checks li{line-height:1.6}
 .foot nav a{font-weight:600}
 @media (prefers-reduced-motion:reduce){.nav a:not(.btn)::after{transition:none}}
-.hero .note{display:block}
-.hero .note::before{display:inline-block;margin-right:8px;vertical-align:1px}
 @media (max-width:599px){.kicker{font-size:12px;letter-spacing:.12em}.hero .ctas .btn{flex:1 1 100%}}
 
 /* ===== Yumuşak gece (Aralık 2026, uygulama 0.15 tasarımı) ===== */
-.galeri-yazi b{font-family:var(--fd)}
 /* Yüzeyler: uygulamadaki kart dili */
-.card,.tiles li,.faq details,.plan,.facts li{border-color:#2F2B27}
+.card,.tiles li,.faq details,.plan{border-color:#2F2B27}
 .card,.tiles li{border-radius:22px}
 .btn{border-radius:14px;font-weight:600}
 .btn-s{border-color:var(--line)}
@@ -364,7 +350,6 @@ h2.d{line-height:.95}
 /* ===== Ekranlar slaytı: yatay kaydırma, oklar, nokta göstergesi ===== */
 .galeri{padding:clamp(56px,8vw,104px) 0 clamp(48px,6vw,88px);background:radial-gradient(ellipse 70% 60% at 50% 0%,rgba(232,182,76,.10),rgba(232,182,76,0) 70%),var(--k);border-block:1px solid #2F2B27;overflow:hidden}
 .galeri-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:clamp(24px,4vw,40px)}
-.galeri-head .lead{margin-top:14px;max-width:44ch}
 .galeri-oklar{display:flex;gap:10px;flex:0 0 auto}
 .galeri-ok{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--line);background:var(--k2);color:var(--w);cursor:pointer;display:grid;place-items:center;transition:border-color .2s,background .2s,opacity .2s}
 .galeri-ok svg{width:22px;height:22px}
@@ -381,8 +366,8 @@ h2.d{line-height:.95}
 .slayt figcaption{padding:18px 4px 0}
 .slayt figcaption b{display:block;font:400 22px/1.15 var(--fd);letter-spacing:.01em}
 .slayt figcaption span{display:block;color:var(--mute);font-size:15px;line-height:1.5;margin-top:4px}
-.galeri-nokta{display:flex;justify-content:center;gap:4px;margin-top:6px}
-.galeri-nokta button{width:44px;height:32px;border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0}
+.galeri-nokta{display:flex;justify-content:center;gap:4px;margin-top:0}
+.galeri-nokta button{width:44px;height:44px;border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0}
 .galeri-nokta button::before{content:"";width:8px;height:8px;border-radius:99px;background:var(--line);transition:width .25s,background .25s}
 .galeri-nokta button[aria-current="true"]::before{width:26px;background:var(--y)}
 @media (max-width:899px){.galeri-oklar{display:none}.galeri-head{display:block}}
@@ -393,12 +378,6 @@ h2.d{line-height:.95}
 
 /* "Yakında!" hareketli şerit: başlığın hemen altında */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  background:linear-gradient(90deg,#EFA46B,#E8B64C,#F5C95E,#EFA46B,#E8B64C);background-size:300% 100%;
-  animation:yk-renk 6s ease-in-out infinite;border-bottom:1px solid rgba(0,0,0,.25);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
-  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);background-size:250% 100%;
-  animation:yk-parilti 2.8s linear infinite}
-  text-transform:uppercase;color:#1A1816;display:inline-block;animation:yk-zipla 1.6s ease-in-out infinite}
 
 /* ===== Slayt: Yakında! şeridinin hemen altında, kendiliğinden geçen, parlamalı geçiş ===== */
 .galeri{padding-top:clamp(32px,5vw,64px)}
@@ -522,3 +501,7 @@ html{font-synthesis:none}
 @media (prefers-reduced-motion:reduce){.slayt[class*="ef-"] .slayt-tel{animation:none}}
 
 .galeri-head{margin-bottom:clamp(14px,2vw,22px)}
+
+/* Erişilebilirlik: koyu kartlarda küçük metin kontrastı, hareket azaltma */
+.score .small,.sheet .sheet-foot{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.btn,.faq summary::after,.choices label,.galeri-ok{transition:none}.btn:active{transform:none}}
