@@ -8,7 +8,6 @@ import { Brand, BrandFonts } from '@/constants/brand';
 import { Marka, MarkaFont } from '@/constants/marka';
 import { Yazi } from '@/constants/yazi';
 import { formatEventDate } from '@/lib/date-utils';
-import { sesCal } from '@/lib/ses';
 import { MAX_COMMENT, REACTION_KINDS, type KimGeliyoEvent, type ReactionKind, type ReactionSummary } from '@/lib/kimgeliyo-service';
 
 /**
@@ -104,7 +103,7 @@ export function EventComments({ ev, me, myName, onReact, onComment, onDelete, on
 
 /**
  * Tepki baloncukları (❤️ 👍 👀): yalnızca emoji, köşede sayı rozeti. Dokununca baloncuk
- * büyüyüp sarı halkayla geri oturur ve tepki açılır/kapanır; seçili olan sarı halkayla kalır.
+ * büyüyüp sarı halkayla geri oturur ve tepki verilir; her şeye bir kez, sessiz, sonra değişmez. Seçili olan sarı halkayla kalır.
  * big: etkinlik altında büyük; değilse yorum altında küçük. showUsers: etkinlik sahibi
  * her emojinin altında tepki verenleri görür (sunucu users gönderirse).
  */
@@ -121,12 +120,14 @@ export function Reactions({
   disabled?: boolean;
   showUsers?: boolean;
 }) {
+  // Her şeye yalnızca bir kez tepki: biri seçildiyse değiştirme ve geri alma yok.
+  const locked = REACTION_KINDS.some((k) => summary[k].mine);
   const owners = showUsers ? REACTION_KINDS.filter((k) => summary[k].users.length > 0) : [];
   return (
     <View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: big ? 12 : 10, paddingTop: 6, paddingRight: 6 }}>
         {REACTION_KINDS.map((k) => (
-          <Bubble key={k} kind={k} count={summary[k].count} mine={summary[k].mine} big={big} disabled={disabled} onPress={onPress} />
+          <Bubble key={k} kind={k} count={summary[k].count} mine={summary[k].mine} big={big} disabled={disabled} locked={locked} onPress={onPress} />
         ))}
       </View>
       {owners.length ? (
@@ -159,6 +160,7 @@ function Bubble({
   mine,
   big,
   disabled,
+  locked,
   onPress,
 }: {
   kind: ReactionKind;
@@ -166,21 +168,20 @@ function Bubble({
   mine: boolean;
   big?: boolean;
   disabled?: boolean;
+  locked?: boolean;
   onPress: (k: ReactionKind) => void;
 }) {
   const [scale] = useState(() => new Animated.Value(1));
   const ui = REACTION_UI[kind];
   const size = big ? 46 : 36;
   const press = () => {
-    // Tepki eklenirken çalar ve baloncuk patlar; geri alınırken çalmaz.
-    if (!mine) {
-      sesCal('tepki');
-      scale.setValue(0.86);
-      Animated.sequence([
-        Animated.timing(scale, { toValue: 1.28, duration: 150, useNativeDriver: true }),
-        Animated.spring(scale, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }),
-      ]).start();
-    }
+    // Tek seferlik tepki, sessiz: yalnızca baloncuk patlar. Seçimden sonra dokunuş bir şey yapmaz.
+    if (locked) return;
+    scale.setValue(0.86);
+    Animated.sequence([
+      Animated.timing(scale, { toValue: 1.28, duration: 150, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }),
+    ]).start();
     onPress(kind);
   };
   return (
@@ -190,12 +191,12 @@ function Bubble({
       onPressOut={() => {
         if (mine) Animated.spring(scale, { toValue: 1, friction: 5, useNativeDriver: true }).start();
       }}
-      disabled={disabled}
+      disabled={disabled || locked}
       hitSlop={4}
       accessibilityRole="button"
-      accessibilityState={{ selected: mine, disabled }}
+      accessibilityState={{ selected: mine, disabled: disabled || locked }}
       accessibilityLabel={`${ui.label}${count ? `, ${count}` : ''}`}
-      style={disabled ? { opacity: 0.5 } : undefined}>
+      style={disabled || (locked && !mine) ? { opacity: 0.5 } : undefined}>
       <Animated.View
         style={[
           styles.bubble,
