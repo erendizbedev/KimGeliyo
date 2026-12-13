@@ -244,7 +244,7 @@ function EventRow({
 }
 
 const styles = StyleSheet.create({
-  hello: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, lineHeight: 38, color: Brand.text },
+  hello: { fontFamily: 'Anton', fontSize: 32, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
   nextCard: { marginTop: 14 },
   startBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: Brand.yellow },
   startTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.black },
