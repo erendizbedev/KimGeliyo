@@ -106,7 +106,7 @@ export function serverEvent(over: Record<string, unknown> & { invitees?: ServerI
       not_going: inv.filter((i) => i.rsvp === 'notGoing').length,
       pending: inv.filter((i) => i.rsvp === 'pending').length,
     },
-    reactions: { like: { count: 0, mine: false }, heart: { count: 0, mine: false } },
+    reactions: { heart: { count: 0, mine: false }, like: { count: 0, mine: false }, eyes: { count: 0, mine: false } },
     comments: [],
     permissions: { ...NO_PERMS, ...(permissions as object | undefined) },
     ...rest,

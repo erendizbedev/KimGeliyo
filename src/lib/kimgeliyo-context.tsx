@@ -2,7 +2,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, 
 import { AppState } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
-import type { StatsView } from '@/lib/badges';
+import { withAllBadges, type StatsView } from '@/lib/badges';
 import { FREE_STATUS, type Entitlement, type EventQuota, type PremiumStatus } from '@/lib/entitlements';
 import { errorToMessage } from '@/lib/errors';
 import { nativeReminders } from '@/lib/event-reminders-native';
@@ -60,7 +60,7 @@ const Ctx = createContext<State | null>(null);
 
 /** Giriş yapan kullanıcının etkinlikleri, Premium durumu ve puanı: hepsi sunucudan. */
 export function KimGeliyoProvider({ children }: PropsWithChildren) {
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const userId = session?.userId ?? null;
 
   const [data, setData] = useState<{ userId: string | null; events: KimGeliyoEvent[]; status: LoadStatus; error: string | null }>({
@@ -245,6 +245,9 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
   const premium = entCurrent ? ent.premium : FREE_STATUS;
   const quota = entCurrent ? ent.quota : EMPTY_QUOTA;
   const statsCurrent = !!stats && stats.userId === userId;
+  const myUsername = profile?.username ?? session?.username ?? null;
+  // @kimgeliyo gibi vitrin hesaplarında tüm rozetler açık (badges.ts ALL_BADGES_USERNAMES).
+  const myStats = useMemo(() => (statsCurrent ? withAllBadges(stats.view, myUsername) : null), [statsCurrent, stats, myUsername]);
 
   const value = useMemo<State>(
     () => ({
@@ -267,7 +270,7 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
       quota,
       entitlementLoaded: entCurrent,
       refreshPremium,
-      myStats: statsCurrent ? stats.view : null,
+      myStats,
       myStatsError: statsCurrent ? stats.error : null,
       refreshStats,
     }),
@@ -292,6 +295,7 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
       refreshPremium,
       statsCurrent,
       stats,
+      myStats,
       refreshStats,
     ],
   );

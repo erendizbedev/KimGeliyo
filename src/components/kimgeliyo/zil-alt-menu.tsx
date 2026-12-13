@@ -7,12 +7,12 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { useTikTik } from '@/components/giris/use-tik-tik';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Marka } from '@/constants/marka';
 import { Yazi } from '@/constants/yazi';
 
 const BAR = 76; // alt menü yüksekliği (güvenli alan hariç)
-const BELL = 78; // sarı zil
+const BELL = 72; // sarı zil (koyu halka dahil)
 const RING = 100; // zilin etrafındaki halka
-const NOTCH = 106; // menüdeki oyuk
 const RISE = RING / 2; // zilin menünün üstüne taşan kısmı
 const CENTER = 112; // ortadaki zil yuvasının genişliği
 
@@ -104,8 +104,7 @@ export function ZilAltMenu() {
           {RIGHT.map(tab)}
         </View>
 
-        {/* Oyuk + halka + zil */}
-        <View style={[styles.abs, styles.notch, { top: RISE - NOTCH / 2 }]} pointerEvents="none" />
+        {/* Dalga + zil */}
         <Animated.View
           pointerEvents="none"
           style={[
@@ -128,16 +127,16 @@ export function ZilAltMenu() {
             },
           ]}
         />
-        <View style={[styles.abs, styles.ring, { top: RISE - RING / 2, opacity: 0.4 }]} pointerEvents="none" />
         <Pressable
           onPress={bas}
           accessibilityRole="button"
           accessibilityLabel="Kim Geliyo? Yeni buluşma oluştur"
           hitSlop={6}
           style={({ pressed }) => [styles.abs, styles.bell, { top: RISE - BELL / 2 }, pressed && { transform: [{ scale: 0.94 }] }]}>
-          <View style={styles.bellIn}>
-            <Icon name="plus" size={26} color={Brand.yellow} strokeWidth={3} />
-          </View>
+          <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={Marka.siyah} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M6 9a6 6 0 0 1 12 0c0 6 2 8 2 8H4s2-2 2-8" />
+            <Path d="M10 21a2 2 0 0 0 4 0" />
+          </Svg>
         </Pressable>
         <Text style={[styles.label, { top: RISE + BELL / 2 + 6 }]} maxFontSizeMultiplier={1.1} numberOfLines={1}>
           Kim Geliyo?
@@ -187,12 +186,6 @@ const styles = StyleSheet.create({
   },
   tabText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk },
   abs: { position: 'absolute', alignSelf: 'center' },
-  notch: {
-    width: NOTCH,
-    height: NOTCH,
-    borderRadius: NOTCH / 2,
-    backgroundColor: Brand.black,
-  },
   ring: {
     width: RING,
     height: RING,
@@ -204,26 +197,11 @@ const styles = StyleSheet.create({
     width: BELL,
     height: BELL,
     borderRadius: BELL / 2,
-    backgroundColor: Brand.yellow,
+    backgroundColor: Marka.sari,
+    borderWidth: 5,
+    borderColor: Marka.siyah,
     alignItems: 'center',
     justifyContent: 'center',
-    borderBottomWidth: 4,
-    borderBottomColor: '#C9963A',
-    shadowColor: Brand.yellow,
-    shadowOpacity: 0.4,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 10,
-  },
-  bellIn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: Brand.black,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 3,
-    borderColor: 'rgba(0,0,0,0.15)',
   },
   label: {
     position: 'absolute',

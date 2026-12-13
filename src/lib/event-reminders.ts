@@ -23,11 +23,11 @@ export const REMINDER_SOUND = 'kim_kim_2.wav';
  * bu yüzden ses değişince kanal kimliği de değişir, eski kanal silinir.
  */
 export const REMINDER_CHANNEL = 'etkinlik-kimkim-2';
-export const OLD_REMINDER_CHANNELS = ['etkinlik', 'etkinlik-kimkim', 'hatirlatma-v2-1-gun', 'hatirlatma-v2-1-saat', 'hatirlatma-v2-yaklasti'] as const;
+export const OLD_REMINDER_CHANNELS = ['etkinlik', 'etkinlik-kimkim', 'hatirlatma-v2-1-gun', 'hatirlatma-v2-1-saat', 'hatirlatma-v2-yaklasti', 'hatirlatma-v3-1-gun', 'hatirlatma-v3-1-saat', 'hatirlatma-v3-yaklasti'] as const;
 
 /**
  * Zamanlanmış hatırlatma türleri ve sesleri (docs/ses/ses-sistemi-v2/README.md).
- * Android kanal sesi sonradan değişmediği için her sesin kendi, sürüm ekli kanalı var ('-v3-'); ses değişirse sürüm artar.
+ * Android kanal sesi sonradan değişmediği için her sesin kendi, sürüm ekli kanalı var ('-v4-'); ses değişirse sürüm artar.
  * Dosyalar assets/sounds/ altında, app.json'da expo-notifications "sounds" listesinde.
  */
 export type ReminderKind = 'start' | 'day' | 'hour' | 'soon';
@@ -43,9 +43,9 @@ export type ReminderProfile = {
 
 export const REMINDER_PROFILES: Readonly<Record<ReminderKind, ReminderProfile>> = {
   start: { idPrefix: 'etkinlik-basladi-', channel: REMINDER_CHANNEL, sound: REMINDER_SOUND, offsetMs: 0 },
-  day: { idPrefix: 'etkinlik-1-gun-', channel: 'hatirlatma-v3-1-gun', sound: 'hatirlat_1_gun.wav', offsetMs: 24 * 3_600_000 },
-  hour: { idPrefix: 'etkinlik-1-saat-', channel: 'hatirlatma-v3-1-saat', sound: 'hatirlat_1_saat.wav', offsetMs: 3_600_000 },
-  soon: { idPrefix: 'etkinlik-yaklasti-', channel: 'hatirlatma-v3-yaklasti', sound: 'hatirlat_yaklasti.wav', offsetMs: 10 * 60_000 },
+  day: { idPrefix: 'etkinlik-1-gun-', channel: 'hatirlatma-v4-1-gun', sound: 'hatirlat_1_gun.wav', offsetMs: 24 * 3_600_000 },
+  hour: { idPrefix: 'etkinlik-1-saat-', channel: 'hatirlatma-v4-1-saat', sound: 'hatirlat_1_saat.wav', offsetMs: 3_600_000 },
+  soon: { idPrefix: 'etkinlik-yaklasti-', channel: 'hatirlatma-v4-yaklasti', sound: 'hatirlat_yaklasti.wav', offsetMs: 10 * 60_000 },
 };
 
 export const REMINDER_KINDS = Object.keys(REMINDER_PROFILES) as ReminderKind[];

@@ -1,20 +1,23 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { H2 } from '@/components/drawer/brand-ui';
 import { Icon } from '@/components/kimgeliyo/icon';
-import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Marka, MarkaFont } from '@/constants/marka';
 import { Yazi } from '@/constants/yazi';
 import { formatEventDate } from '@/lib/date-utils';
-import { sesCal } from '@/lib/ses';
 import { MAX_COMMENT, REACTION_KINDS, type KimGeliyoEvent, type ReactionKind, type ReactionSummary } from '@/lib/kimgeliyo-service';
 
-/** Her tepki türünün ikonu ve etiketi. Yeni tür eklenince buraya bir satır yazılır. */
-export const REACTION_UI: Record<ReactionKind, { icon: IconName; label: string }> = {
-  like: { icon: 'thumbs-up', label: 'Beğen' },
-  heart: { icon: 'heart', label: 'Kalp' },
+/**
+ * Her tepki türünün emojisi; label yalnızca ekran okuyucu için (ekranda yazı yok).
+ * Yeni tür eklenince buraya bir satır yazılır.
+ */
+export const REACTION_UI: Record<ReactionKind, { emoji: string; label: string }> = {
+  heart: { emoji: '❤️', label: 'Kalp' },
+  like: { emoji: '👍', label: 'Beğen' },
+  eyes: { emoji: '👀', label: 'Bakıyorum' },
 };
 
 type Props = {
@@ -98,32 +101,116 @@ export function EventComments({ ev, me, myName, onReact, onComment, onDelete, on
   );
 }
 
-/** Tepki düğmeleri (beğeni, kalp). big: etkinlik altında etiketli; değilse yorum altında küçük. */
-export function Reactions({ summary, onPress, big, disabled }: { summary: ReactionSummary; onPress: (k: ReactionKind) => void; big?: boolean; disabled?: boolean }) {
+/**
+ * Tepki baloncukları (❤️ 👍 👀): yalnızca emoji, köşede sayı rozeti. Dokununca baloncuk
+ * büyüyüp sarı halkayla geri oturur ve tepki verilir; her şeye bir kez, sessiz, sonra değişmez. Seçili olan sarı halkayla kalır.
+ * big: etkinlik altında büyük; değilse yorum altında küçük. showUsers: etkinlik sahibi
+ * her emojinin altında tepki verenleri görür (sunucu users gönderirse).
+ */
+export function Reactions({
+  summary,
+  onPress,
+  big,
+  disabled,
+  showUsers,
+}: {
+  summary: ReactionSummary;
+  onPress: (k: ReactionKind) => void;
+  big?: boolean;
+  disabled?: boolean;
+  showUsers?: boolean;
+}) {
+  // Her şeye yalnızca bir kez tepki: biri seçildiyse değiştirme ve geri alma yok.
+  const locked = REACTION_KINDS.some((k) => summary[k].mine);
+  const owners = showUsers ? REACTION_KINDS.filter((k) => summary[k].users.length > 0) : [];
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {REACTION_KINDS.map((k) => {
-        const { count, mine } = summary[k];
-        const ui = REACTION_UI[k];
-        return (
-          <Pressable
-            key={k}
-            onPress={() => {
-              // Tepki eklenirken çalar, geri alınırken çalmaz.
-              if (!mine) sesCal('tepki');
-              onPress(k);
-            }}
-            disabled={disabled}
-            accessibilityRole="button"
-            accessibilityState={{ selected: mine, disabled }}
-            accessibilityLabel={`${ui.label}${count ? `, ${count}` : ''}`}
-            style={[styles.react, big && styles.reactBig, mine && styles.reactOn, disabled && { opacity: 0.5 }]}>
-            <Icon name={ui.icon} size={big ? 20 : 16} color={mine ? Brand.black : Brand.yellow} />
-            <Text style={[styles.reactText, mine && { color: Brand.black }]}>{big ? `${ui.label}${count ? ` · ${count}` : ''}` : count || ''}</Text>
-          </Pressable>
-        );
-      })}
+    <View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: big ? 12 : 10, paddingTop: 6, paddingRight: 6 }}>
+        {REACTION_KINDS.map((k) => (
+          <Bubble key={k} kind={k} count={summary[k].count} mine={summary[k].mine} big={big} disabled={disabled} locked={locked} onPress={onPress} />
+        ))}
+      </View>
+      {owners.length ? (
+        <View style={{ marginTop: 10 }}>
+          {owners.map((k, i) => {
+            const { users, count } = summary[k];
+            return (
+              <View key={k} style={[styles.ownRow, i > 0 && styles.ownRowLine]} accessibilityLabel={`${REACTION_UI[k].label}: ${users.map((u) => u.full_name).join(', ')}`}>
+                <Text style={styles.ownEmoji}>{REACTION_UI[k].emoji}</Text>
+                <View style={{ flexDirection: 'row' }}>
+                  {users.slice(0, 5).map((u, j) => (
+                    <View key={u.id} style={[styles.ownAv, j > 0 && { marginLeft: -8 }]}>
+                      <UyeAvatar person={u} size={24} />
+                    </View>
+                  ))}
+                </View>
+                <Text style={styles.ownCount}>{count}</Text>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
     </View>
+  );
+}
+
+function Bubble({
+  kind,
+  count,
+  mine,
+  big,
+  disabled,
+  locked,
+  onPress,
+}: {
+  kind: ReactionKind;
+  count: number;
+  mine: boolean;
+  big?: boolean;
+  disabled?: boolean;
+  locked?: boolean;
+  onPress: (k: ReactionKind) => void;
+}) {
+  const [scale] = useState(() => new Animated.Value(1));
+  const ui = REACTION_UI[kind];
+  const size = big ? 46 : 36;
+  const press = () => {
+    // Tek seferlik tepki, sessiz: yalnızca baloncuk patlar. Seçimden sonra dokunuş bir şey yapmaz.
+    if (locked) return;
+    scale.setValue(0.86);
+    Animated.sequence([
+      Animated.timing(scale, { toValue: 1.28, duration: 150, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }),
+    ]).start();
+    onPress(kind);
+  };
+  return (
+    <Pressable
+      onPress={press}
+      onPressIn={() => Animated.timing(scale, { toValue: 0.86, duration: 80, useNativeDriver: true }).start()}
+      onPressOut={() => {
+        if (mine) Animated.spring(scale, { toValue: 1, friction: 5, useNativeDriver: true }).start();
+      }}
+      disabled={disabled || locked}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityState={{ selected: mine, disabled: disabled || locked }}
+      accessibilityLabel={`${ui.label}${count ? `, ${count}` : ''}`}
+      style={disabled || (locked && !mine) ? { opacity: 0.5 } : undefined}>
+      <Animated.View
+        style={[
+          styles.bubble,
+          { width: size, height: size, borderRadius: size / 2, transform: [{ scale }] },
+          mine && styles.bubbleOn,
+        ]}>
+        <Text style={{ fontSize: big ? 22 : 17 }}>{ui.emoji}</Text>
+        {count ? (
+          <View style={[styles.badge, mine && styles.badgeOn]}>
+            <Text style={[styles.badgeText, mine && { color: Marka.siyah }]}>{count}</Text>
+          </View>
+        ) : null}
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -143,10 +230,38 @@ const styles = StyleSheet.create({
   text: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text },
   commentActions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   del: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted },
-  react: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 10, borderRadius: 10, backgroundColor: Brand.surfaceRaised },
-  reactBig: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12 },
-  reactOn: { backgroundColor: Brand.yellow },
-  reactText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  bubble: { alignItems: 'center', justifyContent: 'center', backgroundColor: Marka.cerceve, borderWidth: 1, borderColor: Marka.ayrac },
+  bubbleOn: {
+    borderWidth: 2,
+    borderColor: Marka.sari,
+    backgroundColor: '#2B2620',
+    shadowColor: Marka.sari,
+    shadowOpacity: 0.5,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 4,
+  },
+  badge: {
+    position: 'absolute',
+    top: -5,
+    right: -6,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 5,
+    borderRadius: 9,
+    backgroundColor: Marka.ayrac,
+    borderWidth: 2,
+    borderColor: Marka.kanat,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeOn: { backgroundColor: Marka.sari },
+  badgeText: { fontFamily: MarkaFont.kalin, fontSize: 10, color: Marka.krem },
+  ownRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  ownRowLine: { borderTopWidth: 1, borderTopColor: Marka.ayrac },
+  ownEmoji: { fontSize: 18, width: 24, textAlign: 'center' },
+  ownAv: { borderRadius: 14, borderWidth: 2, borderColor: Marka.kanat },
+  ownCount: { fontFamily: MarkaFont.orta, fontSize: Yazi.kucuk, color: Marka.gri },
   me: { width: 36, height: 36, borderRadius: 18, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   meText: { fontFamily: BrandFonts.heading, fontSize: Yazi.bolum, color: Brand.black },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 14 },
