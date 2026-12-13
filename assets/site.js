@@ -68,6 +68,25 @@
       else if (e.key === 'End') { e.preventDefault(); git(sl.length - 1); }
     });
     isaretle();
+    // Otomatik geçiş: her 4,2 sn'de bir sonraki ekran; üstüne gelince, dokununca veya odaklanınca durur
+    var noktaKap = gal.querySelector('.galeri-nokta'), SURE = 4200, zm = null, durdu = false, onceki = -1;
+    var parla = function () {
+      if (cur === onceki) return; onceki = cur;
+      var el = sl[cur]; el.classList.remove('flas'); void el.offsetWidth; el.classList.add('flas');
+      if (noktaKap && !azHareket) { noktaKap.classList.remove('oto'); void noktaKap.offsetWidth; noktaKap.classList.add('oto'); }
+    };
+    ray.addEventListener('scroll', function () { requestAnimationFrame(parla); }, { passive: true });
+    var ileri = function () { if (!durdu && !document.hidden) git(cur >= sl.length - 1 ? 0 : cur + 1); };
+    var basla = function () { clearInterval(zm); if (!azHareket) zm = setInterval(ileri, SURE); };
+    var dur = function (v) { durdu = v; if (noktaKap) noktaKap.classList.toggle('dur', v); if (!v) basla(); };
+    if (noktaKap) noktaKap.style.setProperty('--sure', SURE + 'ms');
+    gal.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') dur(true); });
+    gal.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') dur(false); });
+    gal.addEventListener('touchstart', function () { dur(true); clearTimeout(gal._t); gal._t = setTimeout(function () { dur(false); }, 6000); }, { passive: true });
+    gal.addEventListener('focusin', function () { dur(true); });
+    gal.addEventListener('focusout', function () { dur(false); });
+    [onc, snr].concat([].slice.call(nk)).forEach(function (b) { if (b) b.addEventListener('click', basla); });
+    parla(); basla();
   }
   document.querySelectorAll('[data-yil]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();

@@ -436,3 +436,19 @@ h2.d{font-size:clamp(34px,5vw,60px);line-height:1.04}
 @keyframes yk-don{to{transform:rotate(360deg)}}
 @media (max-width:599px){.yakinda{height:40px}.yakinda-ray span{font-size:17px}}
 @media (prefers-reduced-motion:reduce){.yakinda,.yakinda::after,.yakinda-ray,.yakinda-ray span,.yakinda-ray i{animation:none}}
+
+/* ===== Slayt: Yakında! şeridinin hemen altında, kendiliğinden geçen, parlamalı geçiş ===== */
+.galeri{padding-top:clamp(32px,5vw,64px)}
+.slayt{opacity:.5;transform:scale(.92);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.slayt.on{opacity:1;transform:scale(1)}
+.slayt-tel{position:relative;overflow:hidden}
+.slayt-tel::after{content:"";position:absolute;inset:0;border-radius:36px;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,0) 35%,rgba(255,236,190,.55) 50%,rgba(255,255,255,0) 65%);transform:translateX(-120%)}
+.slayt.flas .slayt-tel::after{animation:sl-flas .9s ease-out}
+@keyframes sl-flas{to{transform:translateX(120%)}}
+.slayt figcaption{transition:opacity .6s ease .15s,transform .6s ease .15s}
+.slayt:not(.on) figcaption{opacity:.4;transform:translateY(6px)}
+.galeri-nokta button{position:relative}
+.galeri-nokta.oto button[aria-current="true"]::after{content:"";position:absolute;left:9px;top:50%;height:8px;margin-top:-4px;width:0;border-radius:99px;background:#FFF3D6;opacity:.75;animation:sl-ilerle var(--sure,4.2s) linear forwards}
+.galeri-nokta.dur button::after{animation-play-state:paused!important}
+@keyframes sl-ilerle{to{width:26px}}
+@media (prefers-reduced-motion:reduce){.slayt,.slayt figcaption{transition:none;transform:none;opacity:1}.slayt.flas .slayt-tel::after,.galeri-nokta.oto button::after{animation:none}}
