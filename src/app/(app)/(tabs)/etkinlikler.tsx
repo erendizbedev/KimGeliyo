@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Body, Screen } from '@/components/drawer/brand-ui';
+import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
 import { ReasonBadge } from '@/components/kimgeliyo/icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { SegmentTabs, withCount } from '@/components/kimgeliyo/segment-tabs';
@@ -40,14 +41,14 @@ export default function EtkinliklerScreen() {
 
   if (eventsStatus !== 'ready') {
     return (
-      <Screen header={<AppHeader title="Etkinlikler" />}>
+      <Screen header={<AppHeader title="Etkinlikler" back={false} right={<ZilDugmesi />} />}>
         {eventsStatus === 'error' ? <LoadError message={eventsError ?? ''} onRetry={refreshEvents} /> : <Body>Yükleniyor…</Body>}
       </Screen>
     );
   }
 
   return (
-    <Screen header={<AppHeader title="Etkinlikler" />}>
+    <Screen header={<AppHeader title="Etkinlikler" back={false} right={<ZilDugmesi />} />}>
       <SegmentTabs
         testID="etkinlik-sekmeler"
         value={tab}

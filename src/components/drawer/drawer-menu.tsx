@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Animated, BackHandler, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Dugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
@@ -140,17 +141,17 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
         </View>
 
         <View style={styles.foot}>
-          <Pressable
-            style={styles.footBtn}
+          <Dugme
             testID="menu-cikis"
-            accessibilityRole="button"
+            etiket="Çıkış yap"
+            tur="tehlike"
+            yukseklik={44}
             onPress={() => {
               onClose();
               signOut();
-            }}>
-            <Image source={require('@/assets/images/menu-icons/logout.png')} style={styles.footIcon} tintColor={Brand.textMuted} />
-            <Text style={styles.footText}>Çıkış yap</Text>
-          </Pressable>
+            }}
+            ikon={<Image source={require('@/assets/images/menu-icons/logout.png')} style={styles.footIcon} tintColor={Brand.black} />}
+          />
           <Text style={styles.footText}>v{APP_VERSION}</Text>
         </View>
       </Animated.View>
@@ -204,7 +205,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  footBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: TOUCH_MIN },
   footIcon: { width: 20, height: 20 },
   footText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
 });

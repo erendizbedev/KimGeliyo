@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ErrorText } from '@/components/auth-ui';
 import { AppHeader, Body, H1, Screen } from '@/components/drawer/brand-ui';
+import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { SegmentTabs, withCount } from '@/components/kimgeliyo/segment-tabs';
 import { confirmAction } from '@/components/takip/onay';
@@ -33,8 +34,9 @@ type SearchState =
  * Arkadaşlar: kullanıcı adıyla arama, gelen takip istekleri, takip ettiklerin ve takipçilerin.
  * Kişi yalnızca kullanıcı adıyla bulunur. Takip bir istektir; karşı taraf kabul edince başlar.
  * Uygulamada kişisel mesaj yoktur.
+ * `back`: sekme dışından (ör. yeni etkinlik formu) açıldığında geri oku gösterir.
  */
-export default function FriendsScreen() {
+export function FriendsScreen({ back = false }: { back?: boolean }) {
   const { selfId } = useKimGeliyo();
   const {
     person,
@@ -120,7 +122,7 @@ export default function FriendsScreen() {
   const listEmpty = (text: string) => (listLoading ? <Body>Yükleniyor…</Body> : listStatus === 'error' ? null : <Body>{text}</Body>);
 
   return (
-    <Screen header={<AppHeader title="KimGeliyo" accent="?" />}>
+    <Screen header={<AppHeader title="KimGeliyo" accent="?" back={back} right={<ZilDugmesi />} />}>
       <H1 accent="ve takip">Arkadaşların</H1>
 
       <View style={styles.searchBox}>
