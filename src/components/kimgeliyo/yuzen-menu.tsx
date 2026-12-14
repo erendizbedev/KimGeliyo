@@ -7,6 +7,7 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useKlavyeAcik } from '@/hooks/use-klavye';
+import { sesCal } from '@/lib/ses';
 
 /**
  * Yüzen alt menü (tasarım 3, /mnt/project-files/tasarim/alt-menu/3-yuzen-menu.png):
@@ -46,7 +47,10 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
           const secili = i === state.index;
           const bas = () => {
             const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!secili && !e.defaultPrevented) navigateToTab(route.key);
+            if (!secili && !e.defaultPrevented) {
+              sesCal('alt_menu_gecis');
+              navigateToTab(route.key);
+            }
           };
           return (
             <Pressable

@@ -8,6 +8,7 @@ import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { SegmentTabs, withCount } from '@/components/kimgeliyo/segment-tabs';
 import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
+import { sesCal } from '@/lib/ses';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
@@ -105,7 +106,10 @@ export default function HomeScreen() {
         </Pressable>
       ) : (
         <Pressable
-          onPress={() => router.push('/yeni-etkinlik')}
+          onPress={() => {
+            sesCal('etkinlik_olustur');
+            router.push('/yeni-etkinlik');
+          }}
           accessibilityRole="button"
           testID="ana-yeni-etkinlik"
           style={({ pressed }) => [brandStyles.card, styles.nextCard, styles.empty, pressed && { opacity: 0.85 }]}>
