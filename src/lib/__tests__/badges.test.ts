@@ -15,7 +15,7 @@ const ev = (ownerId: string, startsAt: string, invitees: ServerInvitee[], closed
 
 describe('rozet kataloğu', () => {
   it('dört rozet, adları ve koşul açıklamaları var (sunucuyla aynı anahtarlar)', () => {
-    expect(BADGES.map((b) => b.name)).toEqual(['Sözüne sadık', 'Kesin gelir', 'Gerçek dost', 'Ortamın arananı']);
+    expect(BADGES.map((b) => b.name)).toEqual(['Sözüne Sadık', 'Kesin Gelir', 'Gerçek Dost', 'Ortamın Arananı']);
     expect(BADGES.map((b) => b.key)).toEqual(['sozune-sadik', 'kesin-gelir', 'gercek-dost', 'ortamin-aranani']);
     for (const b of BADGES) expect(b.condition.length).toBeGreaterThan(10);
   });
@@ -24,7 +24,7 @@ describe('rozet kataloğu', () => {
 describe('puan ve rozetler sunucudan (GET /me/stats, /users/:id/stats)', () => {
   const badge = {
     key: 'sozune-sadik',
-    name: 'Sözüne sadık',
+    name: 'Sözüne Sadık',
     condition: 'En az 130 puan ve 3 kez söz verip gelme',
     min_score: 130,
     min_kept: 3,
@@ -36,10 +36,10 @@ describe('puan ve rozetler sunucudan (GET /me/stats, /users/:id/stats)', () => {
     const v = parseStatsView({
       stats: { score: 130, invited: 4, organized: 1, kept: 3, broke: 0, declined_with_excuse: 1, declined_no_excuse: 2, organizers: 1, keep_rate: 1 },
       badges: [badge],
-      next_badge: { ...badge, key: 'kesin-gelir', name: 'Kesin gelir', min_score: 180, min_kept: 8, min_keep_rate: 0.9 },
+      next_badge: { ...badge, key: 'kesin-gelir', name: 'Kesin Gelir', min_score: 180, min_kept: 8, min_keep_rate: 0.9 },
     })!;
     expect(v.stats).toEqual({ score: 130, invited: 4, organized: 1, kept: 3, broke: 0, declinedWithExcuse: 1, declinedNoExcuse: 2, organizers: 1, keepRate: 1 });
-    expect(v.badges).toEqual([{ key: 'sozune-sadik', name: 'Sözüne sadık', condition: badge.condition, minScore: 130, minKept: 3, minKeepRate: 0, minOrganizers: 0, minInvited: 0 }]);
+    expect(v.badges).toEqual([{ key: 'sozune-sadik', name: 'Sözüne Sadık', condition: badge.condition, minScore: 130, minKept: 3, minKeepRate: 0, minOrganizers: 0, minInvited: 0 }]);
     expect(v.nextBadge).toMatchObject({ key: 'kesin-gelir', minScore: 180, minKeepRate: 0.9 });
   });
   it('eksik ya da bozuk değerler 0; oran en fazla 1; rozet yoksa boş', () => {
@@ -49,7 +49,7 @@ describe('puan ve rozetler sunucudan (GET /me/stats, /users/:id/stats)', () => {
     expect(v.nextBadge).toBeNull();
   });
   it('bilinen rozetin adı ve koşulu gelmezse katalogdan tamamlanır; anahtarsız rozet atılır', () => {
-    expect(parseBadge({ key: 'gercek-dost' })).toMatchObject({ name: 'Gerçek dost', condition: BADGES[2].condition });
+    expect(parseBadge({ key: 'gercek-dost' })).toMatchObject({ name: 'Gerçek Dost', condition: BADGES[2].condition });
     expect(parseBadge({ name: 'Anahtarsız' })).toBeNull();
     expect(parseBadge(null)).toBeNull();
   });
