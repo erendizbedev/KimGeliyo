@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/kimgeliyo/icon';
+import { Dugme } from '@/components/ui/dugme';
 import { Yazi } from '@/constants/yazi';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { useKlavyeAcik } from '@/hooks/use-klavye';
@@ -51,19 +52,19 @@ export function Sheet({
   );
 }
 
-export function SheetButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      style={({ pressed }) => [styles.btn, disabled && { opacity: 0.4 }, pressed && { opacity: 0.85 }]}>
-      <Text style={styles.btnText} maxFontSizeMultiplier={1.15} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
-  );
+export function SheetButton({
+  label,
+  onPress,
+  disabled,
+  danger,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  /** Geri alınamaz işlem (ör. silme): tehlike düğmesi. */
+  danger?: boolean;
+}) {
+  return <Dugme etiket={label} tur={danger ? 'tehlike' : 'ana'} onPress={onPress} kapali={disabled} yukseklik={50} maxFontSizeMultiplier={1.15} />;
 }
 
 const styles = StyleSheet.create({
@@ -81,6 +82,4 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, lineHeight: 31, color: Brand.text },
   close: { width: TOUCH_MIN, height: TOUCH_MIN, alignItems: 'center', justifyContent: 'center' },
   closeDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  btn: { height: 50, borderRadius: 14, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.black },
 });

@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { Dugme } from '@/components/ui/dugme';
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import type { SocialProvider } from '@/lib/auth-service';
 import { Yazi } from '@/constants/yazi';
@@ -190,23 +191,14 @@ export function PrimaryButton({
   variant?: 'solid' | 'outline' | 'text';
 }) {
   return (
-    <Pressable
+    <Dugme
       testID={testID}
-      accessibilityRole="button"
-      disabled={loading}
+      etiket={title}
+      tur={variant === 'solid' ? 'ana' : variant === 'outline' ? 'ikinci' : 'metin'}
+      yukleniyor={loading}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        variant === 'outline' && styles.buttonOutline,
-        variant === 'text' && styles.buttonText,
-        pressed && { opacity: 0.8 },
-      ]}>
-      {loading ? (
-        <ActivityIndicator color={variant === 'solid' ? Brand.black : Brand.yellow} />
-      ) : (
-        <Text style={[styles.buttonLabel, variant !== 'solid' && { color: Brand.yellow }]}>{title}</Text>
-      )}
-    </Pressable>
+      yukseklik={variant === 'text' ? 44 : 54}
+    />
   );
 }
 
@@ -271,17 +263,6 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.panel,
   },
   socialLabel: { color: Brand.cream, fontSize: Yazi.kart, fontWeight: '700' },
-  button: {
-    backgroundColor: Brand.yellow,
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 54,
-  },
-  buttonOutline: { backgroundColor: 'transparent', borderWidth: 2, borderColor: Brand.yellow },
-  buttonText: { backgroundColor: 'transparent', minHeight: 40, paddingVertical: 8 },
-  buttonLabel: { color: Brand.black, fontSize: Yazi.kart, fontWeight: '800', letterSpacing: 0.5 },
   error: { color: Brand.error, fontSize: Yazi.metin },
   info: { color: Brand.muted, fontSize: Yazi.metin },
 });

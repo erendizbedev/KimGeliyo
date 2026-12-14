@@ -102,8 +102,8 @@ export function EventComments({ ev, me, myName, onReact, onComment, onDelete, on
 }
 
 /**
- * Tepki baloncukları (❤️ 👍 👀): yalnızca emoji, köşede sayı rozeti. Dokununca baloncuk
- * büyüyüp sarı halkayla geri oturur ve tepki verilir; her şeye bir kez, sessiz, sonra değişmez. Seçili olan sarı halkayla kalır.
+ * Tepki düğmeleri (tasarım 6, ❤️ 👍 👀): emoji + sayı yan yana, hap biçiminde. Dokununca düğme
+ * büyüyüp geri oturur ve tepki verilir; her şeye bir kez, sessiz, sonra değişmez. Seçili olan sarı çerçeveyle kalır, diğerleri solar.
  * big: etkinlik altında büyük; değilse yorum altında küçük. showUsers: etkinlik sahibi
  * her emojinin altında tepki verenleri görür (sunucu users gönderirse).
  */
@@ -125,7 +125,7 @@ export function Reactions({
   const owners = showUsers ? REACTION_KINDS.filter((k) => summary[k].users.length > 0) : [];
   return (
     <View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: big ? 12 : 10, paddingTop: 6, paddingRight: 6 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: big ? 12 : 8, paddingTop: 6 }}>
         {REACTION_KINDS.map((k) => (
           <Bubble key={k} kind={k} count={summary[k].count} mine={summary[k].mine} big={big} disabled={disabled} locked={locked} onPress={onPress} />
         ))}
@@ -173,7 +173,7 @@ function Bubble({
 }) {
   const [scale] = useState(() => new Animated.Value(1));
   const ui = REACTION_UI[kind];
-  const size = big ? 46 : 36;
+  const size = big ? 44 : 36;
   const press = () => {
     // Tek seferlik tepki, sessiz: yalnızca baloncuk patlar. Seçimden sonra dokunuş bir şey yapmaz.
     if (locked) return;
@@ -196,19 +196,17 @@ function Bubble({
       accessibilityRole="button"
       accessibilityState={{ selected: mine, disabled: disabled || locked }}
       accessibilityLabel={`${ui.label}${count ? `, ${count}` : ''}`}
-      style={disabled || (locked && !mine) ? { opacity: 0.5 } : undefined}>
+      style={locked && !mine ? { opacity: 0.35 } : disabled ? { opacity: 0.5 } : undefined}>
       <Animated.View
         style={[
           styles.bubble,
-          { width: size, height: size, borderRadius: size / 2, transform: [{ scale }] },
+          { height: size, borderRadius: size / 2, paddingHorizontal: big ? 16 : 12, gap: big ? 10 : 7, transform: [{ scale }] },
           mine && styles.bubbleOn,
         ]}>
-        <Text style={{ fontSize: big ? 22 : 17 }}>{ui.emoji}</Text>
-        {count ? (
-          <View style={[styles.badge, mine && styles.badgeOn]}>
-            <Text style={[styles.badgeText, mine && { color: Marka.siyah }]}>{count}</Text>
-          </View>
-        ) : null}
+        <Text style={{ fontSize: big ? 19 : 15 }}>{ui.emoji}</Text>
+        <Text style={[styles.count, big && { fontSize: Yazi.kart }, mine && { color: Marka.sari }]} maxFontSizeMultiplier={1.2}>
+          {count}
+        </Text>
       </Animated.View>
     </Pressable>
   );
@@ -230,33 +228,9 @@ const styles = StyleSheet.create({
   text: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text },
   commentActions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   del: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted },
-  bubble: { alignItems: 'center', justifyContent: 'center', backgroundColor: Marka.cerceve, borderWidth: 1, borderColor: Marka.ayrac },
-  bubbleOn: {
-    borderWidth: 2,
-    borderColor: Marka.sari,
-    backgroundColor: '#2B2620',
-    shadowColor: Marka.sari,
-    shadowOpacity: 0.5,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 4,
-  },
-  badge: {
-    position: 'absolute',
-    top: -5,
-    right: -6,
-    minWidth: 18,
-    height: 18,
-    paddingHorizontal: 5,
-    borderRadius: 9,
-    backgroundColor: Marka.ayrac,
-    borderWidth: 2,
-    borderColor: Marka.kanat,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeOn: { backgroundColor: Marka.sari },
-  badgeText: { fontFamily: MarkaFont.kalin, fontSize: 10, color: Marka.krem },
+  bubble: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.surfaceRaised, borderWidth: 1, borderColor: Marka.ayrac },
+  bubbleOn: { borderWidth: 2, borderColor: Marka.sari, backgroundColor: 'rgba(232,182,76,0.2)' },
+  count: { fontFamily: MarkaFont.kalin, fontSize: Yazi.metin, color: Marka.krem },
   ownRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   ownRowLine: { borderTopWidth: 1, borderTopColor: Marka.ayrac },
   ownEmoji: { fontSize: 18, width: 24, textAlign: 'center' },

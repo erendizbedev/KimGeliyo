@@ -13,6 +13,7 @@ import { openPerson } from '@/components/kimgeliyo/person';
 import { ShareBar } from '@/components/kimgeliyo/share-bar';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { UyeAvatar } from '@/components/takip/uye-ui';
+import { Dugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
@@ -295,13 +296,12 @@ export default function EventDetailScreen() {
           <Text style={styles.closeText}>
             Gelmeyenleri &quot;Gelmedi&quot; diye işaretle. İşaretlemediğin herkes geldi sayılır. Kapatınca sosyal puanlar işlenir.
           </Text>
-          <Pressable
+          <Dugme
+            etiket={closeLabel}
             onPress={() => setConfirmClose(true)}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.8 }]}>
-            <Icon name="circle-check" size={20} color={Brand.black} />
-            <Text style={styles.closeBtnText}>{closeLabel}</Text>
-          </Pressable>
+            ikon={<Icon name="circle-check" size={20} color={Brand.black} />}
+            style={{ marginTop: 4 }}
+          />
         </View>
       ) : null}
 
@@ -327,13 +327,13 @@ export default function EventDetailScreen() {
       <Text style={styles.gridNote}>Puanlar organizatör etkinliği kapatınca işlenir.</Text>
 
       {perms.canDelete ? (
-        <Pressable
+        <Dugme
+          etiket="Etkinliği sil"
+          tur="tehlike"
           onPress={() => setConfirmDelete(true)}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.delete, pressed && { opacity: 0.7 }]}>
-          <Icon name="trash-2" size={18} color={Brand.danger} />
-          <Text style={styles.deleteText}>Etkinliği sil</Text>
-        </Pressable>
+          ikon={<Icon name="trash-2" size={18} color={Brand.black} />}
+          style={{ marginTop: 28 }}
+        />
       ) : null}
 
       <Sheet visible={!!pick && isOwner} title={pick?.full_name ?? ''} onClose={() => setPickFor(null)}>
@@ -435,6 +435,7 @@ export default function EventDetailScreen() {
         onClose={() => setConfirmDelete(false)}
         footer={
           <SheetButton
+            danger
             label="Evet, sil"
             onPress={() => {
               setConfirmDelete(false);
@@ -591,10 +592,6 @@ const styles = StyleSheet.create({
   closeBox: { marginTop: 22, padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: Brand.yellow, gap: 8 },
   closeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
   closeText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
-  closeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 14, backgroundColor: Brand.yellow, marginTop: 4 },
-  closeBtnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.black },
-  delete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, marginTop: 28 },
-  deleteText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.danger },
   input: {
     height: 52,
     borderRadius: 14,
