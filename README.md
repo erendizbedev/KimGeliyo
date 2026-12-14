@@ -5,7 +5,7 @@
 <h3 align="center">Herkesi tek tek arama. Davet et, kim geliyor gör.</h3>
 
 <p align="center">
-  <a href="https://github.com/erendizbedev/kimgeliyo/raw/main/web/indir/KimGeliyo.apk"><b>📱 Android APK indir (v0.17)</b></a>
+  <a href="https://github.com/erendizbedev/kimgeliyo/raw/main/web/indir/KimGeliyo.apk"><b>📱 Android APK indir (v0.18)</b></a>
   &nbsp;·&nbsp;
   <a href="https://kimgeliyo.com"><b>🌐 kimgeliyo.com</b></a>
 </p>
@@ -87,9 +87,9 @@ Misyonumuz, proje sahibinin kendi sözleriyle:
 
 ## Durum
 
-- Geliştirme aşaması, sürüm **0.17.0**.
+- Geliştirme aşaması, sürüm **0.18.0**.
 - Google Play'de henüz yayında değil; uygulama APK dosyası olarak dağıtılıyor (Android 7 ve üstü).
-- Yukarıdaki indirme bağlantısı **0.17** sürümünü indirir.
+- Yukarıdaki indirme bağlantısı **0.18** sürümünü indirir.
 - Web sitesi: [kimgeliyo.com](https://kimgeliyo.com)
 
 ---
@@ -122,7 +122,7 @@ Misyonumuz, proje sahibinin kendi sözleriyle:
 Her push'ta **Actions → Android APK** iş akışı çalışır ve APK'yı derler.
 
 - Her derleme [Releases](https://github.com/erendizbedev/kimgeliyo/releases) sayfasına eklenir. Telefondan bu sayfayı açıp `.apk` dosyasına dokunarak indirilir.
-- Proje anahtarıyla imzalı son sürüm: [web/indir/KimGeliyo.apk](https://github.com/erendizbedev/kimgeliyo/blob/main/web/indir/KimGeliyo.apk).
+- Proje anahtarıyla imzalı son sürüm: [web/indir/KimGeliyo.apk](web/indir/KimGeliyo.apk).
 - İş akışını elle başlatmak için Actions sekmesinde **Run workflow** düğmesi var.
 
 APK yalnızca `arm64-v8a` (günümüz Android telefonları) için derlenir.
