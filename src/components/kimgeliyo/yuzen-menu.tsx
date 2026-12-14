@@ -74,7 +74,6 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
           const bas = () => {
             const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
             if (!secili && !e.defaultPrevented) {
-              sesCal('alt_menu_gecis');
               navigateToTab(route.key);
             }
           };
