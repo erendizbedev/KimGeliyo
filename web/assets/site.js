@@ -96,24 +96,27 @@
     [onc, snr].concat([].slice.call(nk)).forEach(function (b) { if (b) b.addEventListener('click', basla); });
     parla(); basla();
   }
-  // Yakında! sahneleri: karışık sırayla döner, aynısı üst üste gelmez
-  var yk = document.querySelectorAll('.yk-s');
-  if (yk.length && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-    var ykSon = [0], ykCur = 0;
-    var ykYuzde = function (el) {
-      var b = el.querySelector('.yk-yuzde'); if (!b) return;
-      var t0 = performance.now(), ad = function (t) { var p = Math.min(1, (t - t0) / 2600); b.textContent = '%' + Math.round(100 * (1 - Math.pow(1 - p, 2))); if (p < 1 && el.classList.contains('on')) requestAnimationFrame(ad); };
-      requestAnimationFrame(ad);
-    };
-    var ykGec = function () {
-      if (document.hidden) return;
-      var aday = []; for (var q = 0; q < yk.length; q++) if (ykSon.indexOf(q) < 0) aday.push(q);
-      var k = aday[Math.floor(Math.random() * aday.length)];
-      yk.forEach(function (x) { x.classList.remove('on'); }); void yk[k].offsetWidth; yk[k].classList.add('on'); ykCur = k;
-      ykSon.push(k); if (ykSon.length > 3) ykSon.shift();
-      ykYuzde(yk[k]);
-    };
-    setInterval(ykGec, 3800);
+  // Üst şerit: telefon çalar, davet herkese gider, gelenler düşer (10 sn döngü)
+  var an = document.querySelector('.an1');
+  if (an) {
+    var P = [['Ayşe','A','#E8B64C',1,'🎂'],['Mehmet','M','#93C99E',1,'⚽'],['Zeynep','Z','#C9A3E0',1,'🎸'],['Can','C','#8FB8E8',0,'💻'],['Elif','E','#F2B705',1,'❤️'],
+             ['Burak','B','#E8A07A',1,'🎮'],['Deniz','D','#7FD0C4',1,'🎤'],['Selin','S','#E89BB5',0,'📱'],['Emre','E','#B8D07F',1,'👏'],['Ece','E','#F3D58A',1,'🎉']];
+    var ag = an.querySelector('.an1-grid'), num = an.querySelector('.an1-num'), AT = [];
+    P.forEach(function (p, i) {
+      var c = document.createElement('div'); c.className = 'an1-c ' + (p[3] ? 'an1-y' : 'an1-x');
+      c.style.setProperty('--d', (3 + i * .34).toFixed(2) + 's'); c.style.setProperty('--r', (i % 2 ? -12 : 12) + 'deg');
+      c.innerHTML = '<span class="an1-av" style="background:' + p[2] + '">' + p[1] + '<i>' + (p[3] ? '✓' : '✗') + '</i></span><span class="an1-t"><span class="an1-n" style="display:block">' + p[0] + '</span><span class="an1-tag">' + (p[3] ? '✓ Geliyorum' : '✗ Gelmiyorum') + '</span></span><b>' + p[4] + '</b>';
+      ag.appendChild(c);
+    });
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { an.classList.add('an1-static'); num.textContent = '8'; }
+    else {
+      var oyna = function () {
+        if (document.hidden) return;
+        AT.forEach(clearTimeout); AT = []; an.classList.remove('an1-play'); num.textContent = '0'; void an.offsetWidth; an.classList.add('an1-play');
+        var n = 0; P.forEach(function (p, i) { if (p[3]) AT.push(setTimeout(function () { num.textContent = ++n; num.classList.remove('an1-pop'); void num.offsetWidth; num.classList.add('an1-pop'); }, (3.5 + i * .34) * 1000)); });
+      };
+      oyna(); setInterval(oyna, 10000);
+    }
   }
   document.querySelectorAll('[data-yil]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();
