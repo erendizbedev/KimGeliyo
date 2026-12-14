@@ -18,12 +18,13 @@ type DrawerCtx = { open: () => void; close: () => void; isOpen: boolean };
 const DrawerContext = createContext<DrawerCtx>({ open: () => {}, close: () => {}, isOpen: false });
 export const useDrawer = () => useContext(DrawerContext);
 
+export const PREMIUM_HREF: Href = '/premium';
+
 export const MENU_ITEMS: { label: string; href: Href; icon: number; badge?: string }[] = [
   { label: 'KimGeliyo?', href: '/kimgeliyo', icon: require('@/assets/images/menu-icons/door.png') },
   { label: 'Arkadaşlar', href: '/arkadaslar', icon: require('@/assets/images/menu-icons/users.png') },
   { label: 'Sosyal Puan', href: '/sosyal-puan', icon: require('@/assets/images/menu-icons/star.png'), badge: '780' },
-  { label: 'Kim Geliyo Premium', href: '/premium', icon: require('@/assets/images/menu-icons/crown.png') },
-  { label: 'S.s.s', href: '/sss', icon: require('@/assets/images/menu-icons/help.png') },
+  { label: 'S.S.S.', href: '/sss', icon: require('@/assets/images/menu-icons/help.png') },
   { label: 'Sorumluluk Reddi', href: '/yasal', icon: require('@/assets/images/menu-icons/scale.png') },
   { label: 'Bize ulaşın', href: '/iletisim', icon: require('@/assets/images/menu-icons/chat.png') },
 ];
@@ -111,15 +112,36 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
               </View>
             )}
             <View style={{ flex: 1 }}>
-              <Text style={styles.meName} numberOfLines={1}>
+              <Text style={styles.meName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                 {name}
               </Text>
-              <Text style={styles.meSub} numberOfLines={1}>
-                {profile?.username ? `@${profile.username} · ` : ''}Profilini gör
+              <Text style={styles.meSub} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {profile?.username ? `@${profile.username} · ` : ''}Profili gör
               </Text>
             </View>
           </Pressable>
         </View>
+
+        <Pressable
+          testID="menu-premium"
+          onPress={() => go(PREMIUM_HREF)}
+          accessibilityRole="menuitem"
+          accessibilityLabel="Kim Geliyo Premium, ayrıcalıkları keşfet"
+          accessibilityState={{ selected: pathname === PREMIUM_HREF }}
+          style={({ pressed }) => [styles.premium, pressed && { opacity: 0.85 }]}>
+          <View style={styles.premiumIconWrap}>
+            <Image source={require('@/assets/images/menu-icons/crown.png')} style={styles.premiumIcon} tintColor={Brand.yellow} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.premiumTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              Kim Geliyo Premium
+            </Text>
+            <Text style={styles.premiumSub} numberOfLines={1}>
+              Ayrıcalıkları keşfet
+            </Text>
+          </View>
+          <Text style={styles.premiumArrow}>›</Text>
+        </Pressable>
 
         <View style={styles.nav}>
           {MENU_ITEMS.map((item) => {
@@ -133,7 +155,13 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
                 accessibilityState={{ selected: active }}
                 style={({ pressed }) => [styles.item, active && styles.itemOn, pressed && !active && styles.itemPressed]}>
                 <Image source={item.icon} style={styles.icon} tintColor={active ? Brand.black : Brand.yellow} />
-                <Text style={[styles.itemText, active && { color: Brand.black }]}>{item.label}</Text>
+                <Text
+                  style={[styles.itemText, active && { color: Brand.black }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}>
+                  {item.label}
+                </Text>
                 {item.badge && !active && <Text style={styles.badge}>{item.badge}</Text>}
               </Pressable>
             );
@@ -177,13 +205,37 @@ const styles = StyleSheet.create({
   avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.black },
   meName: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  meSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 2 },
-  nav: { padding: 12, gap: 6 },
-  item: { height: 60, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16 },
+  meSub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: 2 },
+  premium: {
+    marginHorizontal: 14,
+    marginTop: 14,
+    minHeight: 68,
+    borderRadius: 16,
+    backgroundColor: Brand.yellow,
+    borderWidth: 1,
+    borderColor: 'rgba(255,236,190,0.7)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingLeft: 12,
+    paddingRight: 14,
+    shadowColor: Brand.yellow,
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 4,
+  },
+  premiumIconWrap: { width: 40, height: 40, borderRadius: 20, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center' },
+  premiumIcon: { width: 22, height: 22 },
+  premiumTitle: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.kart, color: Brand.black },
+  premiumSub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: '#46341A', marginTop: 1 },
+  premiumArrow: { fontFamily: BrandFonts.bodySemiBold, fontSize: 28, lineHeight: 30, color: Brand.black },
+  nav: { padding: 12, gap: 4 },
+  item: { height: 48, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14 },
   itemOn: { backgroundColor: Brand.yellow },
   itemPressed: { backgroundColor: Brand.surfaceRaised },
-  icon: { width: 24, height: 24 },
-  itemText: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text },
+  icon: { width: 22, height: 22 },
+  itemText: { flexShrink: 1, fontFamily: BrandFonts.heading, fontSize: Yazi.bolum, color: Brand.text },
   badge: {
     marginLeft: 'auto',
     fontFamily: BrandFonts.bodySemiBold,

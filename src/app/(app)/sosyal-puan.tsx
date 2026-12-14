@@ -17,7 +17,7 @@ const pts = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0')
 
 const RULES: [string, string, number][] = [
   ['"Katılıyorum" deyip gelmek (Evde · Dışarıda · Hareket · Büyük gün)', '+10…+25', 1],
-  ['Rozet çarpanı: Sözüne sadık · Kesin gelir · Gerçek dost · Ortamın arananı', 'x1,25…x2', 1],
+  ['Rozet çarpanı: Sözüne Sadık · Kesin Gelir · Gerçek Dost · Ortamın Arananı', 'x1,25…x2', 1],
   ['Organizatör: etkinlik puanı + gelen kişi başı +2 + katılım bonusu (%70 +5, %90 +10)', '+', 1],
   ['Organizatör yoğunluk çarpanı: 5–9 kişi geldi x2, 10 ve üstü x3', 'x2…x3', 1],
   ...([
