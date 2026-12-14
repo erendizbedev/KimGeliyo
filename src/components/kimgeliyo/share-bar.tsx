@@ -7,7 +7,7 @@ import { ShareSheet, useNotice, WHATSAPP_PATH } from '@/components/kimgeliyo/sha
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 
-const WHATSAPP_GREEN = '#25D366';
+const WHATSAPP_SOFT = '#6FCF8E';
 
 /** Paylaşım: WhatsApp (aile grupları için) + Paylaş sayfası (sosyal medya, bağlantı kopyala, diğer). */
 export function ShareBar({ message }: { message: string }) {
@@ -25,9 +25,9 @@ export function ShareBar({ message }: { message: string }) {
     <View style={styles.bar}>
       <Pressable onPress={whatsapp} accessibilityRole="button" accessibilityLabel="WhatsApp ile paylaş" style={({ pressed }) => [styles.btn, styles.wa, pressed && { opacity: 0.8 }]}>
         <Svg width={22} height={22} viewBox="0 0 24 24">
-          <Path d={WHATSAPP_PATH} fill="#FFFFFF" />
+          <Path d={WHATSAPP_PATH} fill={WHATSAPP_SOFT} />
         </Svg>
-        <Text style={[styles.text, { color: '#FFFFFF' }]}>WhatsApp</Text>
+        <Text style={styles.text}>WhatsApp</Text>
       </Pressable>
       <Pressable
         onPress={() => setOpen(true)}
@@ -46,7 +46,7 @@ export function ShareBar({ message }: { message: string }) {
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', gap: 10, marginTop: 14, position: 'relative' },
   btn: { flex: 1, minHeight: 52, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  wa: { backgroundColor: WHATSAPP_GREEN },
+  wa: { backgroundColor: Brand.surfaceRaised, borderWidth: 1, borderColor: Brand.line },
   other: { backgroundColor: Brand.surfaceRaised, borderWidth: 1, borderColor: Brand.line },
   text: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
 });
