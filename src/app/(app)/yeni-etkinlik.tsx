@@ -229,7 +229,7 @@ export default function NewEventScreen() {
             <Text style={styles.hint}>
               Henüz kimseyi takip etmiyorsun. Arkadaşlarını kullanıcı adıyla bul, takip isteği gönder; kabul edenleri davet edebilirsin.
             </Text>
-            <Pressable onPress={() => router.push('/arkadaslar')} accessibilityRole="button" style={({ pressed }) => [styles.findBtn, pressed && { opacity: 0.75 }]}>
+            <Pressable onPress={() => router.push('/kisi-bul')} accessibilityRole="button" style={({ pressed }) => [styles.findBtn, pressed && { opacity: 0.75 }]}>
               <Icon name="search" size={16} color={Brand.black} />
               <Text style={styles.findText}>Kişi bul</Text>
             </Pressable>
