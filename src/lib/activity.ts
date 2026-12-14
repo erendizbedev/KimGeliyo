@@ -1,4 +1,5 @@
 import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
+import { MONTHS_TR } from '@/lib/date-utils';
 
 export type Ranked = { id: string; count: number };
 
@@ -66,4 +67,21 @@ export function personHistory(personId: string, events: readonly KimGeliyoEvent[
     out.push({ event: e, status, excuse: a?.excuse });
   }
   return out.sort((x, y) => Date.parse(y.event.startsAt) - Date.parse(x.event.startsAt));
+}
+
+/** Geçmişi ay ay gruplar (sıra korunur): "ARALIK 2026" başlığı ve o aydaki satırlar. */
+export function historyByMonth(items: readonly HistoryItem[]): { key: string; label: string; items: HistoryItem[] }[] {
+  const out: { key: string; label: string; items: HistoryItem[] }[] = [];
+  for (const it of items) {
+    const d = new Date(it.event.startsAt);
+    const ok = !Number.isNaN(d.getTime());
+    const key = ok ? `${d.getFullYear()}-${d.getMonth()}` : '?';
+    let g = out[out.length - 1];
+    if (!g || g.key !== key) {
+      g = { key, label: ok ? `${MONTHS_TR[d.getMonth()].toLocaleUpperCase('tr')} ${d.getFullYear()}` : '', items: [] };
+      out.push(g);
+    }
+    g.items.push(it);
+  }
+  return out;
 }

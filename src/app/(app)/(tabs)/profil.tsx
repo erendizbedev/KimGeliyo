@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { BirthDateField } from '@/components/burc/birth-date-picker';
 import { ZodiacBadge } from '@/components/burc/zodiac-badge';
@@ -16,16 +16,16 @@ import { PremiumTag } from '@/components/kimgeliyo/premium-lock';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { KlavyeGuvenliAlan } from '@/components/klavye-alani';
 import { ProfilIkon } from '@/components/profil/profil-ikon';
+import { PuanCubugu, ZamanCizelgesi } from '@/components/profil/zaman-cizelgesi';
 
 import { ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { useNow } from '@/hooks/use-now';
-import { HISTORY_LABELS, personHistory, type HistoryStatus } from '@/lib/activity';
+import { personHistory } from '@/lib/activity';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
 import type { PersonStats } from '@/lib/badges';
-import { formatEventDate } from '@/lib/date-utils';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import type { ProfilePrivacy } from '@/lib/follow-service';
@@ -38,17 +38,6 @@ const PRIVACY_SUMMARY: Record<ProfilePrivacy, string> = {
   public: 'Herkese açık',
   followers: 'Takipçilere açık',
   private: 'Gizli',
-};
-
-const STATUS_COLOR: Record<HistoryStatus, string> = {
-  organized: Brand.yellow,
-  came: Brand.yellow,
-  noShow: Brand.danger,
-  excused: Brand.textMuted,
-  declined: Brand.danger,
-  going: Brand.text,
-  pending: Brand.textMuted,
-  unmarked: Brand.textMuted,
 };
 
 const EMPTY_STATS: PersonStats = {
@@ -92,8 +81,8 @@ export default function ProfileScreen() {
   const [info, setInfo] = useState('');
   const [photoLoading, setPhotoLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  // Yerleşim 3: Sosyal puan / Rozetler / Geçmiş sekmeli, biri görünür.
-  const [tab, setTab] = useState<'puan' | 'rozet' | 'gecmis'>('puan');
+  // Tasarım 5 · Zaman çizelgesi: puan üstte ince çubuk; altta Sosyal puan / Rozetler / Geçmiş sekmeleri.
+  const [tab, setTab] = useState<'puan' | 'rozet' | 'gecmis'>('gecmis');
 
   async function onChangePhoto() {
     if (!session || photoLoading) return;
@@ -162,9 +151,7 @@ export default function ProfileScreen() {
 
   const initial = (profile?.full_name ?? profile?.username ?? '?').charAt(0).toLocaleUpperCase('tr');
   const stats = myStats?.stats ?? EMPTY_STATS;
-  const recent = personHistory(selfId, events, now).slice(0, 3);
-  const promised = stats.kept + stats.broke;
-  const rate = Math.round(stats.keepRate * 100);
+  const recent = personHistory(selfId, events, now).slice(0, 8);
 
   const avatar = (
     <Pressable
@@ -297,6 +284,10 @@ export default function ProfileScreen() {
               </View>
             </View>
 
+            {myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="profil-puan-hata" /> : null}
+            {/* Sosyal puan: ince çubuk, dokununca ayrıntılar */}
+            {myStats ? <PuanCubugu stats={stats} /> : null}
+
             <SegmentTabs
               testID="profil-sekmeler"
               value={tab}
@@ -308,81 +299,35 @@ export default function ProfileScreen() {
               ]}
             />
 
-            {tab !== 'gecmis' && myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="profil-puan-hata" /> : null}
-
-            {/* Sosyal puan: halka gelme oranını gösterir */}
-            {tab === 'puan' && myStats ? (
-            <Pressable
-              onPress={() => router.push('/sosyal-puan')}
-              accessibilityRole="button"
-              accessibilityLabel={`Sosyal puan ${stats.score}, gelme oranı yüzde ${rate}`}
-              style={({ pressed }) => [styles.card, styles.scoreCard, pressed && { opacity: 0.8 }]}>
-              <View>
-                <Svg width={76} height={76} viewBox="0 0 76 76">
-                  <Circle cx={38} cy={38} r={32} stroke={Brand.line} strokeWidth={8} fill="none" />
-                  {promised ? (
-                    <Circle
-                      cx={38}
-                      cy={38}
-                      r={32}
-                      stroke={Brand.yellow}
-                      strokeWidth={8}
-                      fill="none"
-                      strokeLinecap="round"
-                      strokeDasharray={`${2 * Math.PI * 32 * stats.keepRate} ${2 * Math.PI * 32}`}
-                      transform="rotate(-90 38 38)"
-                    />
-                  ) : null}
-                </Svg>
-                <View style={styles.ringCenter}>
-                  <Text testID="profil-puan" style={styles.ringN} maxFontSizeMultiplier={1.1}>
-                    {stats.score}
-                  </Text>
-                </View>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.kicker}>SOSYAL PUAN</Text>
-                <Text style={styles.scoreTitle}>{promised ? `Gelme oranı %${rate}` : 'Henüz kapanmış etkinlik yok'}</Text>
-                <Text style={styles.muted}>
-                  {stats.kept} geldi · {stats.broke} gelmedi · {stats.organized} düzenledi
-                </Text>
-              </View>
-            </Pressable>
+            {/* Sosyal puan sekmesi: kurallar ve ayrıntılar ayrı sayfada */}
+            {tab === 'puan' ? (
+              <Pressable
+                testID="profil-puan-ayrinti"
+                onPress={() => router.push('/sosyal-puan')}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.card, styles.privacyRow, pressed && { opacity: 0.8 }]}>
+                <Text style={styles.privacyText}>Puan nasıl hesaplanır, ayrıntılar</Text>
+                <Text style={styles.muted}>Aç ›</Text>
+              </Pressable>
             ) : null}
 
             {/* Rozetler: renkli madalyonlar */}
             {tab === 'rozet' && myStats ? <BadgeRow earned={myStats.badges} testID="profil-rozetler" /> : null}
 
-            {/* Etkinlik geçmişi: son 3, tümü kişi sayfasında */}
+            {/* Geçmiş: dikey zaman çizelgesi, son 8; tümü kişi sayfasında */}
             {tab === 'gecmis' ? (
-            <>
-            <View style={styles.h3Row}>
-              <Text style={[styles.h3, { marginTop: 0 }]} accessibilityRole="header">
-                Etkinlik geçmişi
-              </Text>
-              {recent.length ? (
-                <Pressable testID="profil-gecmis-tumu" onPress={() => openPerson(selfId)} hitSlop={10} accessibilityRole="button">
-                  <Text style={styles.link}>Tümü</Text>
-                </Pressable>
-              ) : null}
-            </View>
-            {!recent.length ? <Text style={styles.muted}>Henüz etkinlik yok.</Text> : null}
-            <View style={styles.timeline}>
-              {recent.map(({ event: e, status }) => (
-                <View key={e.id} style={styles.tlItem}>
-                  <View style={[styles.dot, { backgroundColor: STATUS_COLOR[status] }]} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.tlTitle} numberOfLines={1}>
-                      {e.title}
-                    </Text>
-                    <Text style={styles.muted} numberOfLines={1}>
-                      {formatEventDate(e.startsAt)} · <Text style={{ color: STATUS_COLOR[status] }}>{HISTORY_LABELS[status]}</Text>
-                    </Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-            </>
+              <>
+                {!recent.length ? <Text style={[styles.muted, { marginTop: 16 }]}>Henüz etkinlik yok.</Text> : null}
+                <ZamanCizelgesi
+                  items={recent}
+                  onOpen={(id) => router.push({ pathname: '/etkinlik/[id]', params: { id } })}
+                />
+                {recent.length ? (
+                  <Pressable testID="profil-gecmis-tumu" onPress={() => openPerson(selfId)} hitSlop={10} accessibilityRole="button" style={{ alignSelf: 'flex-end' }}>
+                    <Text style={styles.link}>Tümü ›</Text>
+                  </Pressable>
+                ) : null}
+              </>
             ) : null}
 
             {/* Gizlilik özeti: değişiklik Ayarlar'da */}
@@ -449,19 +394,8 @@ const styles = StyleSheet.create({
   counts: { flexDirection: 'row', gap: 18, marginTop: 10 },
   count: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
   countN: { fontFamily: BrandFonts.bodySemiBold, color: Brand.text },
-  scoreCard: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 },
-  ringCenter: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  ringN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayfa, color: Brand.text },
-  kicker: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.6, color: Brand.yellow },
-  scoreTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, marginTop: 4 },
   muted: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 2 },
-  h3: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: 22, marginBottom: 10 },
-  h3Row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, marginBottom: 10 },
   link: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.yellow },
-  timeline: { borderLeftWidth: 2, borderLeftColor: Brand.line, marginLeft: 6, paddingLeft: 16, gap: 14 },
-  tlItem: { flexDirection: 'row', gap: 10 },
-  dot: { position: 'absolute', left: -23, top: 4, width: 12, height: 12, borderRadius: 6 },
-  tlTitle: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
   privacyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, minHeight: TOUCH_MIN + 4, marginTop: 14 },
   privacyText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text },
   form: { gap: 16, marginTop: 20 },
