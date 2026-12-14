@@ -7,6 +7,8 @@ import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { BirthDateField } from '@/components/burc/birth-date-picker';
 import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader } from '@/components/drawer/brand-ui';
+import { useAltMenuBoslugu } from '@/components/kimgeliyo/yuzen-menu';
+import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
 import { BadgeRow } from '@/components/kimgeliyo/badge-row';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { SegmentTabs } from '@/components/kimgeliyo/segment-tabs';
@@ -69,6 +71,7 @@ export default function ProfileScreen() {
   const { session, profile, updateProfile, setAvatar, removeAvatar } = useAuth();
   // Klavye açılınca odaktaki kutu klavyenin üstüne kayar.
   const { ref: kaydirmaRef, onScroll, scrollEventThrottle } = useKlavyeKaydirma();
+  const altMenu = useAltMenuBoslugu();
   const { myCounts, myPrivacy } = useFollow();
   const { events, selfId: rawSelfId, myStats, myStatsError, refreshStats, premium } = useKimGeliyo();
   useFocusEffect(
@@ -198,12 +201,12 @@ export default function ProfileScreen() {
 
   return (
     <KlavyeGuvenliAlan style={styles.safe}>
-      <AppHeader title="Profil" right={gear} />
+      <AppHeader title="Profil" back={false} right={<><ZilDugmesi />{gear}</>} />
       <ScrollView
         ref={kaydirmaRef}
         onScroll={onScroll}
         scrollEventThrottle={scrollEventThrottle}
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, altMenu ? { paddingBottom: altMenu + 24 } : null]}
         keyboardShouldPersistTaps="handled">
         {editing ? (
           <>

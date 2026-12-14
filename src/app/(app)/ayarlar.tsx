@@ -75,7 +75,7 @@ export default function SettingsScreen() {
           testID="ayar-profil-duzenle"
           icon="kisi"
           label="Profili düzenle"
-          onPress={() => router.push({ pathname: '/profil', params: { duzenle: '1' } })}
+          onPress={() => router.navigate({ pathname: '/profil', params: { duzenle: '1' } })}
         />
       </Section>
 

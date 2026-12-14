@@ -5,6 +5,7 @@ import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, T
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
+import { useAltMenuBoslugu } from '@/components/kimgeliyo/yuzen-menu';
 import { Dugme, DugmeRenk, IkonDugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
@@ -126,6 +127,7 @@ export function Screen({
   bareFooter?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const altMenu = useAltMenuBoslugu();
   const klavyeAcik = useKlavyeAcik();
   const { ref, onScroll, scrollEventThrottle } = useKlavyeKaydirma();
   // Klavye açılınca alan daralır (alt şerit de klavyenin üstüne çıkar), odaktaki kutu görünür alana kayar.
@@ -137,7 +139,7 @@ export function Screen({
         onScroll={onScroll}
         scrollEventThrottle={scrollEventThrottle}
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: footer ? 20 : insets.bottom + 32 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: footer ? 20 : altMenu ? altMenu + 24 : insets.bottom + 32 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
         {children}

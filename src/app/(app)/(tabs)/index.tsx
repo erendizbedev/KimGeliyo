@@ -2,12 +2,12 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader, brandStyles, IconButton, Label, Screen } from '@/components/drawer/brand-ui';
-import { ZilAltMenu } from '@/components/kimgeliyo/zil-alt-menu';
+import { AppHeader, brandStyles, Label, Screen } from '@/components/drawer/brand-ui';
 import { Countdown } from '@/components/kimgeliyo/countdown';
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { SegmentTabs, withCount } from '@/components/kimgeliyo/segment-tabs';
+import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
@@ -26,7 +26,7 @@ export default function HomeScreen() {
   const now = useNow();
   const { profile, session } = useAuth();
   const { events, eventsStatus, eventsError, refreshEvents } = useKimGeliyo();
-  const { unread, refreshNotifications } = useFollow();
+  const { refreshNotifications } = useFollow();
   // Ana ekran her açıldığında etkinlikler ve zil rozeti sunucudan tazelenir (arka planda sorgu yok).
   useFocusEffect(
     useCallback(() => {
@@ -56,19 +56,9 @@ export default function HomeScreen() {
         <AppHeader
           title="KimGeliyo"
           accent="?"
-          right={
-            <IconButton
-              testID="bildirimler-ac"
-              icon={require('@/assets/images/menu-icons/bell.png')}
-              label="Bildirimler"
-              badge={unread}
-              onPress={() => router.push('/bildirimler')}
-            />
-          }
+          right={<ZilDugmesi />}
         />
-      }
-      bareFooter
-      footer={<ZilAltMenu />}>
+      }>
       <Text style={styles.hello} maxFontSizeMultiplier={1.15} accessibilityRole="header">
         {firstName ? `Merhaba ${firstName},` : 'Merhaba,'} <Text style={{ color: Brand.yellow }}>kim geliyor bakalım.</Text>
       </Text>
