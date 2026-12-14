@@ -34,6 +34,7 @@ Siyah `#0B0B0B`, koyu sarı `#F2B705`. Başlık: Anton, metin: Inter.
 - Yeni sürümde `app.json` içinde `version` ve `android.versionCode` artırılır.
 - APK: GitHub Actions "Android APK" iş akışı (yalnızca arm64-v8a). Teslim edilen APK: `/mnt/project-files/apk/`.
 - Arayüz metinleri Türkçe.
+- Alt menünün ortasındaki sarı "etkinlik oluştur" zili ASLA kaldırılmaz (Doktor, 14 Ara 2026); menü tasarımı değişse de ortada durur ve resepsiyon zili sesi (`etkinlik_olustur`) çalar.
 
 ## Jeton tasarrufu
 - Bütün depoyu tarama; önce ilgili dosyayı hedefle, gerekeni oku.
