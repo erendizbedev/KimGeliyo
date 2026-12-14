@@ -26,7 +26,7 @@ export default function SssScreen() {
   };
 
   return (
-    <Screen header={<AppHeader title="S.s.s" />}>
+    <Screen header={<AppHeader title="S.S.S." />}>
       <H1 accent="sorular">Sık sorulan</H1>
       <View style={{ marginTop: 14 }}>
         {FAQ.map(([q, a], i) => {
