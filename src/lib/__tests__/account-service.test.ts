@@ -34,8 +34,8 @@ describe('sosyal puan ve rozetler', () => {
     const { svc, calls } = make([{ status: 200, body: { stats: STATS, badges: [{ key: 'sozune-sadik' }], next_badge: { key: 'kesin-gelir' } } }]);
     const v = await svc.getMyStats();
     expect(v.stats.score).toBe(140);
-    expect(v.badges.map((b) => b.name)).toEqual(['Sözüne sadık']);
-    expect(v.nextBadge?.name).toBe('Kesin gelir');
+    expect(v.badges.map((b) => b.name)).toEqual(['Sözüne Sadık']);
+    expect(v.nextBadge?.name).toBe('Kesin Gelir');
     expect(calls[0].path).toBe('/me/stats');
   });
   it('GET /users/:id/stats; gizli profilde profile_hidden', async () => {

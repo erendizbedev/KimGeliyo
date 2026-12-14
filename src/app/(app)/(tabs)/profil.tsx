@@ -81,7 +81,7 @@ export default function ProfileScreen() {
   const [info, setInfo] = useState('');
   const [photoLoading, setPhotoLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  // Tasarım 5 · Zaman çizelgesi: puan üstte ince çubuk; altta Sosyal puan / Rozetler / Geçmiş sekmeleri.
+  // Tasarım 5 · Zaman çizelgesi; sekmeler (Tasarım 2 · Alt çizgi) kullanıcı adının altında.
   const [tab, setTab] = useState<'puan' | 'rozet' | 'gecmis'>('gecmis');
 
   async function onChangePhoto() {
@@ -270,6 +270,18 @@ export default function ProfileScreen() {
                     </Pressable>
                   ) : null}
                 </View>
+                {/* Tasarım 2 · Alt çizgi: sekmeler kullanıcı adının altında, bio'nun üstünde */}
+                <SegmentTabs
+                  testID="profil-sekmeler"
+                  variant="cizgi"
+                  value={tab}
+                  onChange={setTab}
+                  options={[
+                    { key: 'puan', label: 'Sosyal puan', testID: 'profil-sekme-puan' },
+                    { key: 'rozet', label: 'Rozetler', testID: 'profil-sekme-rozet' },
+                    { key: 'gecmis', label: 'Geçmiş', testID: 'profil-sekme-gecmis' },
+                  ]}
+                />
                 <ZodiacBadge birthDate={profile?.birth_date} align="flex-start" />
                 {profile?.bio ? (
                   <Text style={styles.bio} testID="profil-bio-metin">
@@ -287,17 +299,6 @@ export default function ProfileScreen() {
             {myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="profil-puan-hata" /> : null}
             {/* Sosyal puan: ince çubuk, dokununca ayrıntılar */}
             {myStats ? <PuanCubugu stats={stats} /> : null}
-
-            <SegmentTabs
-              testID="profil-sekmeler"
-              value={tab}
-              onChange={setTab}
-              options={[
-                { key: 'puan', label: 'Sosyal puan', testID: 'profil-sekme-puan' },
-                { key: 'rozet', label: 'Rozetler', testID: 'profil-sekme-rozet' },
-                { key: 'gecmis', label: 'Geçmiş', testID: 'profil-sekme-gecmis' },
-              ]}
-            />
 
             {/* Sosyal puan sekmesi: kurallar ve ayrıntılar ayrı sayfada */}
             {tab === 'puan' ? (

@@ -23,7 +23,6 @@ export const UYGULAMA_ICI_SESLER = {
   /** Sekme geçişi. */
   sekme_gecis: require('../../assets/sounds/sekme_gecis.wav'),
   /** Alt menüdeki dört ana sekme arası geçiş: mekanik tuş (earshot, 14 Ara 2026). */
-  alt_menu_gecis: require('../../assets/sounds/alt_menu_gecis.wav'),
   /** Etkinlik oluştur girişi: resepsiyon zili (earshot bell/desk, 14 Ara 2026). */
   etkinlik_olustur: require('../../assets/sounds/etkinlik_olustur.wav'),
 } as const;

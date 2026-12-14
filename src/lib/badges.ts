@@ -22,7 +22,7 @@ export type BadgeRule = {
 export const BADGES: readonly BadgeRule[] = [
   {
     key: 'sozune-sadik',
-    name: 'Sözüne sadık',
+    name: 'Sözüne Sadık',
     condition: 'En az 130 puan ve 3 kez "katılıyorum" deyip gelmiş olmak.',
     minScore: 130,
     minKept: 3,
@@ -32,7 +32,7 @@ export const BADGES: readonly BadgeRule[] = [
   },
   {
     key: 'kesin-gelir',
-    name: 'Kesin gelir',
+    name: 'Kesin Gelir',
     condition: 'En az 180 puan, 8 kez gelmiş olmak ve sözlerinin %90’ını tutmak.',
     minScore: 180,
     minKept: 8,
@@ -42,7 +42,7 @@ export const BADGES: readonly BadgeRule[] = [
   },
   {
     key: 'gercek-dost',
-    name: 'Gerçek dost',
+    name: 'Gerçek Dost',
     condition: 'En az 250 puan ve 5 farklı kişinin davetine gelip sözünü tutmak.',
     minScore: 250,
     minKept: 0,
@@ -52,7 +52,7 @@ export const BADGES: readonly BadgeRule[] = [
   },
   {
     key: 'ortamin-aranani',
-    name: 'Ortamın arananı',
+    name: 'Ortamın Arananı',
     condition: 'En az 300 puan ve 20 davet almış olmak.',
     minScore: 300,
     minKept: 0,
@@ -85,6 +85,11 @@ export type StatsView = { stats: PersonStats; badges: BadgeRule[]; nextBadge: Ba
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
 
+/** Her kelimenin baş harfini Türkçe kurala göre büyütür ("sözüne sadık" → "Sözüne Sadık", i→İ). */
+export function basHarfBuyuk(ad: string): string {
+  return ad.replace(/(^|\s)(\S)/gu, (_, b: string, h: string) => b + h.toLocaleUpperCase('tr-TR'));
+}
+
 /** Sunucunun Badge nesnesi → BadgeRule; bozuksa null. */
 export function parseBadge(raw: unknown): BadgeRule | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -93,7 +98,7 @@ export function parseBadge(raw: unknown): BadgeRule | null {
   const known = BADGES.find((b) => b.key === r.key);
   return {
     key: r.key,
-    name: typeof r.name === 'string' && r.name ? r.name : (known?.name ?? r.key),
+    name: known?.name ?? (typeof r.name === 'string' && r.name ? basHarfBuyuk(r.name) : r.key),
     condition: typeof r.condition === 'string' ? r.condition : (known?.condition ?? ''),
     minScore: num(r.min_score),
     minKept: num(r.min_kept),
