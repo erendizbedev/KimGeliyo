@@ -1,27 +1,36 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import Svg, { Circle } from 'react-native-svg';
+
 import { AppHeader, brandStyles, Label, Screen } from '@/components/drawer/brand-ui';
-import { Countdown } from '@/components/kimgeliyo/countdown';
-import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
+import { Icon, ReasonBadge, REASON_TONES } from '@/components/kimgeliyo/icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
-import { SegmentTabs, withCount } from '@/components/kimgeliyo/segment-tabs';
+import { SegmentTabs } from '@/components/kimgeliyo/segment-tabs';
 import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
 import { sesCal } from '@/lib/ses';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
+import { ARAYUZ_OLCEGI } from '@/constants/olcek';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
 import { useFollow } from '@/lib/follow-context';
-import { formatEventDate } from '@/lib/date-utils';
+import { errorToMessage } from '@/lib/errors';
+import { formatEventDate, formatShortDate, halkaSayaci, WEEKDAYS_TR } from '@/lib/date-utils';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { myInvite, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
+import { haftaBasi, haftaGunleri } from '@/lib/zaman-secici';
 
 /** "Başladı" kartındaki zil kutusu (sıcak mercan tonu). */
 const CANLI_ZEMIN = '#3B2420';
 const CANLI_IKON = '#FF8A6B';
+/** Davet satırındaki hızlı yanıt düğmelerinin zeminleri (tasarım 15). */
+const GELIYOR_ZEMIN = '#1F3324';
+const GELMIYOR_ZEMIN = '#3B2420';
+/** Halka sayacın çapı: StyleSheet ölçeğiyle aynı küçülür. */
+const HALKA = 64 * ARAYUZ_OLCEGI;
 
 type HomeTab = 'siradaki' | 'davetler' | 'gecmis';
 
@@ -30,7 +39,8 @@ const open = (e: KimGeliyoEvent) => router.push({ pathname: '/etkinlik/[id]', pa
 export default function HomeScreen() {
   const now = useNow();
   const { profile, session } = useAuth();
-  const { events, eventsStatus, eventsError, refreshEvents } = useKimGeliyo();
+  const { events, eventsStatus, eventsError, refreshEvents, respond } = useKimGeliyo();
+  const [rsvpErr, setRsvpErr] = useState('');
   const { refreshNotifications } = useFollow();
   // Ana ekran her açıldığında etkinlikler ve zil rozeti sunucudan tazelenir (arka planda sorgu yok).
   useFocusEffect(
@@ -54,6 +64,20 @@ export default function HomeScreen() {
   // Yerleşim 3: listeler sekmeli, tek seferde biri görünür. Seçilmemişse bekleyen davet varsa Davetler açılır.
   const [picked, setPicked] = useState<HomeTab | null>(null);
   const tab: HomeTab = picked ?? (invites.length ? 'davetler' : 'siradaki');
+
+  /** Davete hızlı yanıt: etkinlik ekranındaki aynı istek ve aynı sesler. */
+  const yanitla = (e: KimGeliyoEvent, rsvp: 'going' | 'notGoing') => {
+    setRsvpErr('');
+    respond(e.id, rsvp)
+      .then(() => {
+        sesCal(rsvp === 'going' ? 'isaret_geliyor' : 'isaret_gelmiyor');
+        void refreshEvents();
+      })
+      .catch((err: unknown) => {
+        setRsvpErr(errorToMessage(err, 'Kaydedilemedi.'));
+        sesCal('hata');
+      });
+  };
 
   return (
     <Screen
@@ -108,20 +132,20 @@ export default function HomeScreen() {
       {next ? (
         <Pressable onPress={() => open(next)} accessibilityRole="button" style={({ pressed }) => [brandStyles.card, styles.nextCard, pressed && { opacity: 0.85 }]}>
           <View style={styles.nextHead}>
-            <ReasonBadge reason={next.reason} size={48} />
+            <Halka target={Date.parse(next.startsAt)} now={now} />
             <View style={{ flex: 1 }}>
               <Label>Yaklaşan buluşma</Label>
               <Text style={styles.cardTitle} numberOfLines={2}>
                 {next.title}
               </Text>
+              <Text style={styles.meta} numberOfLines={1}>
+                {formatShortDate(next.startsAt)}
+                {next.location?.name ? ` · ${next.location.name}` : ''}
+              </Text>
             </View>
+            <ReasonBadge reason={next.reason} size={48} />
           </View>
-          <Text style={styles.meta} numberOfLines={2}>
-            {formatEventDate(next.startsAt)}
-            {next.location?.name ? ` · ${next.location.name}` : ''}
-          </Text>
-          <Countdown target={Date.parse(next.startsAt)} now={now} />
-          {next.myRole === 'invitee' ? <Text style={styles.meta}>Düzenleyen: {next.owner.full_name}</Text> : null}
+          <View style={styles.divider} />
           <Going event={next} />
         </Pressable>
       ) : (
@@ -143,14 +167,17 @@ export default function HomeScreen() {
         </Pressable>
       )}
 
+      <HaftaSeridi events={events} now={now} />
+
       <SegmentTabs
         testID="ana-sekmeler"
+        variant="kutu"
         value={tab}
         onChange={setPicked}
         options={[
-          { key: 'siradaki', label: withCount('Sıradaki', rest.length), testID: 'ana-sekme-siradaki' },
-          { key: 'davetler', label: withCount('Davetler', invites.length), testID: 'ana-sekme-davetler' },
-          { key: 'gecmis', label: withCount('Geçmiş', past.length), testID: 'ana-sekme-gecmis' },
+          { key: 'siradaki', label: 'Sıradaki', count: rest.length, testID: 'ana-sekme-siradaki' },
+          { key: 'davetler', label: 'Davetler', count: invites.length, testID: 'ana-sekme-davetler' },
+          { key: 'gecmis', label: 'Geçmiş', count: past.length, testID: 'ana-sekme-gecmis' },
         ]}
       />
 
@@ -164,19 +191,45 @@ export default function HomeScreen() {
 
       {tab === 'davetler' ? (
         invites.length ? (
-          invites.map((e) => {
-            const answer = myInvite(e, me)?.rsvp;
-            return (
-              <EventRow
-                key={e.id}
-                e={e}
-                onPress={() => open(e)}
-                sub={subline(e)}
-                pill={answer === 'notGoing' ? 'Katılamıyorum dedin' : 'Yanıt bekliyor'}
-                ok={false}
-              />
-            );
-          })
+          <>
+            {rsvpErr ? <Text style={styles.err}>{rsvpErr}</Text> : null}
+            {invites.map((e) => {
+              const hayir = myInvite(e, me)?.rsvp === 'notGoing';
+              return (
+                <EventRow key={e.id} e={e} onPress={() => open(e)} sub={subline(e)}>
+                  <View style={styles.answers}>
+                    <Pressable
+                      onPress={() => yanitla(e, 'going')}
+                      hitSlop={4}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${e.title}: Geliyorum`}
+                      testID={`ana-geliyorum-${e.id}`}
+                      style={({ pressed }) => [styles.answer, styles.answerYes, pressed && { opacity: 0.8 }]}>
+                      <Icon name="check" size={18} color={Brand.success} strokeWidth={2.4} />
+                      <Text style={[styles.answerText, { color: Brand.success }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                        Geliyorum
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        if (!hayir) yanitla(e, 'notGoing');
+                      }}
+                      hitSlop={4}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: hayir }}
+                      accessibilityLabel={`${e.title}: Gelmiyorum`}
+                      testID={`ana-gelmiyorum-${e.id}`}
+                      style={({ pressed }) => [styles.answer, hayir ? styles.answerNoOn : styles.answerNo, pressed && { opacity: 0.8 }]}>
+                      <Icon name="x" size={18} color={hayir ? Brand.black : Brand.danger} strokeWidth={2.4} />
+                      <Text style={[styles.answerText, { color: hayir ? Brand.black : Brand.danger }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                        Gelmiyorum
+                      </Text>
+                    </Pressable>
+                  </View>
+                </EventRow>
+              );
+            })}
+          </>
         ) : (
           <Text style={styles.rowSub}>Şimdilik yeni davet yok. Seni takip edenler bir buluşmaya çağırınca burada görünür.</Text>
         )
@@ -211,21 +264,111 @@ function subline(e: KimGeliyoEvent) {
   return e.myRole === 'owner' ? formatEventDate(e.startsAt) : `${e.owner.full_name} · ${formatEventDate(e.startsAt)}`;
 }
 
+/** Geri sayım halkası (tasarım 15): 1 günden az kala "20:54 / sa : dk", fazlasında "3g / 4sa 12dk". */
+function Halka({ target, now }: { target: number; now: number }) {
+  const { ust, alt, oran } = halkaSayaci(target, now);
+  const kalinlik = 4 * ARAYUZ_OLCEGI;
+  const r = (HALKA - kalinlik) / 2 - 1;
+  const c = HALKA / 2;
+  const cevre = 2 * Math.PI * r;
+  return (
+    <View style={styles.ring} accessibilityLabel={`Kalan süre ${ust} ${alt}`}>
+      <Svg width={HALKA} height={HALKA} style={StyleSheet.absoluteFill}>
+        <Circle cx={c} cy={c} r={r} stroke={Brand.line} strokeWidth={kalinlik} fill={Brand.black} />
+        {oran > 0 ? (
+          <Circle
+            cx={c}
+            cy={c}
+            r={r}
+            stroke={Brand.yellow}
+            strokeWidth={kalinlik}
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={`${cevre} ${cevre}`}
+            strokeDashoffset={cevre * (1 - oran)}
+            transform={`rotate(-90 ${c} ${c})`}
+          />
+        ) : null}
+      </Svg>
+      <Text style={styles.ringNum} maxFontSizeMultiplier={1}>
+        {ust}
+      </Text>
+      <Text style={styles.ringSub} maxFontSizeMultiplier={1}>
+        {alt}
+      </Text>
+    </View>
+  );
+}
+
+/** "Mert", "Mert ve Zeynep", "Mert, Zeynep ve Ali", "Mert, Zeynep ve 2 kişi". */
+function gelenAdlari(adlar: string[]) {
+  if (adlar.length <= 2) return adlar.join(' ve ');
+  if (adlar.length === 3) return `${adlar[0]}, ${adlar[1]} ve ${adlar[2]}`;
+  return `${adlar[0]}, ${adlar[1]} ve ${adlar.length - 2} kişi`;
+}
+
 function Going({ event }: { event: KimGeliyoEvent }) {
   const c = event.counts;
   const going = event.invitees.filter((p) => p.rsvp === 'going');
+  const adlar = going.map((p) => p.full_name.split(' ')[0]).filter(Boolean);
   return (
     <View style={styles.going}>
-      <View style={{ flexDirection: 'row' }}>
-        {going.slice(0, 5).map((f, i) => (
-          <View key={f.id} style={[styles.face, { marginLeft: i ? -10 : 0 }]}>
-            <UyeAvatar person={f} size={30} />
-          </View>
-        ))}
+      {going.length ? (
+        <View style={{ flexDirection: 'row' }}>
+          {going.slice(0, 4).map((f, i) => (
+            <View key={f.id} style={[styles.face, { marginLeft: i ? -10 : 0 }]}>
+              <UyeAvatar person={f} size={34} />
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <View style={{ flex: 1 }}>
+        <Text style={styles.goingNames} numberOfLines={1}>
+          {adlar.length ? gelenAdlari(adlar) : 'Henüz gelen yok'}
+        </Text>
+        <View style={styles.goingLine}>
+          <View style={styles.goingDot} />
+          <Text style={styles.goingText} numberOfLines={1}>
+            <Text style={{ color: Brand.success, fontFamily: BrandFonts.bodyMedium }}>{c.going} geliyor</Text> · {c.notGoing} gelmiyor · {c.pending} bekliyor
+          </Text>
+        </View>
       </View>
-      <Text style={styles.goingText} numberOfLines={1}>
-        {c.going} geliyor · {c.notGoing} gelmiyor · {c.pending} bekleniyor
-      </Text>
+    </View>
+  );
+}
+
+const gunAnahtari = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+/** Bu haftanın şeridi (Pzt→Paz): bugün sarı; etkinlik olan günde sebep renginde nokta. */
+function HaftaSeridi({ events, now }: { events: KimGeliyoEvent[]; now: number }) {
+  const bugun = new Date(now);
+  const gunler = haftaGunleri(haftaBasi(bugun));
+  const renk = new Map<string, string>();
+  for (const e of events) {
+    const d = new Date(e.startsAt);
+    if (Number.isNaN(d.getTime())) continue;
+    const k = gunAnahtari(d);
+    if (!renk.has(k)) renk.set(k, (e.reason ? REASON_TONES[e.reason]?.fg : undefined) ?? Brand.yellow);
+  }
+  const bugunK = gunAnahtari(bugun);
+  return (
+    <View style={styles.week} accessibilityLabel="Bu hafta">
+      {gunler.map((g, i) => {
+        const k = gunAnahtari(g);
+        const on = k === bugunK;
+        const nokta = renk.get(k);
+        return (
+          <View key={k} style={[styles.day, on && styles.dayOn]}>
+            <Text style={[styles.dayName, on && { color: Brand.black }]} maxFontSizeMultiplier={1.1}>
+              {WEEKDAYS_TR[i]}
+            </Text>
+            <Text style={[styles.dayNum, on && { color: Brand.black }]} maxFontSizeMultiplier={1.1}>
+              {g.getDate()}
+            </Text>
+            <View style={[styles.dayDot, { backgroundColor: nokta ? (on ? Brand.black : nokta) : 'transparent' }]} />
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -238,14 +381,16 @@ function EventRow({
   pill,
   ok,
   onPress,
+  children,
 }: {
   e?: KimGeliyoEvent;
   reason?: string;
   title?: string;
   sub: string;
-  pill: string;
-  ok: boolean;
+  pill?: string;
+  ok?: boolean;
   onPress?: () => void;
+  children?: ReactNode;
 }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
@@ -257,9 +402,12 @@ function EventRow({
         <Text style={styles.rowSub} numberOfLines={1}>
           {sub}
         </Text>
-        <Text style={[styles.pill, ok ? styles.pillOk : styles.pillWait]} maxFontSizeMultiplier={1.2}>
-          {pill}
-        </Text>
+        {pill ? (
+          <Text style={[styles.pill, ok ? styles.pillOk : styles.pillWait]} maxFontSizeMultiplier={1.2}>
+            {pill}
+          </Text>
+        ) : null}
+        {children}
       </View>
     </Pressable>
   );
@@ -296,17 +444,48 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.yellow,
   },
   liveBtnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.black },
+  // Yaklaşan kart, hafta şeridi, sekmeler ve hızlı yanıt (Doktor seçti, 15 Ara 2026: tasarim/ana-sayfa/15-secim-13-son.png).
   nextHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  cardTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text, marginTop: 4 },
-  meta: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 10 },
-  going: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 },
-  face: { borderRadius: 16, borderWidth: 2, borderColor: Brand.surface },
-  goingText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
+  ring: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
+  ringNum: { fontFamily: BrandFonts.headingBold, fontSize: 15, lineHeight: 18, color: Brand.yellow },
+  ringSub: { fontFamily: BrandFonts.bodyMedium, fontSize: 9, lineHeight: 11, color: Brand.textMuted },
+  cardTitle: { fontFamily: BrandFonts.headingBold, fontSize: 18, lineHeight: 23, color: Brand.yellow, marginTop: 4 },
+  meta: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, marginTop: 4 },
+  divider: { height: 1, backgroundColor: Brand.line, marginTop: 12 },
+  going: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
+  face: { borderRadius: 19, borderWidth: 2, borderColor: Brand.surface },
+  goingNames: { fontFamily: BrandFonts.bodySemiBold, fontSize: 13, color: Brand.text },
+  goingLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  goingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Brand.success },
+  goingText: { flex: 1, fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
+  week: { flexDirection: 'row', gap: 6, marginTop: 12 },
+  day: {
+    flex: 1,
+    height: 62,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  dayOn: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
+  dayName: { fontFamily: BrandFonts.bodyMedium, fontSize: 11, color: Brand.textMuted },
+  dayNum: { fontFamily: BrandFonts.headingBold, fontSize: 17, color: Brand.text },
+  dayDot: { width: 6, height: 6, borderRadius: 3, marginTop: 2 },
+  answers: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  answer: { flex: 1, minHeight: 40, borderRadius: 12, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 6 },
+  answerYes: { backgroundColor: GELIYOR_ZEMIN, borderColor: Brand.success },
+  answerNo: { backgroundColor: GELMIYOR_ZEMIN, borderColor: Brand.danger },
+  answerNoOn: { backgroundColor: Brand.danger, borderColor: Brand.danger },
+  answerText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: 13 },
+  err: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.danger, marginTop: 6 },
   empty: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   emptyIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   emptyText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text, marginTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Brand.line },
-  rowTitle: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
+  rowTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.yellow },
   rowSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 2 },
   pill: {
     alignSelf: 'flex-start',
