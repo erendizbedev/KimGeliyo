@@ -318,7 +318,7 @@ function CanliKart({ e, now }: { e: KimGeliyoEvent; now: number }) {
   );
 }
 
-function Hap({ text, color, bg, icon }: { text: string; color: string; bg: string; icon?: 'check' }) {
+export function Hap({ text, color, bg, icon }: { text: string; color: string; bg: string; icon?: 'check' }) {
   return (
     <View style={[styles.hap, { borderColor: color, backgroundColor: bg }]}>
       {icon ? <Icon name={icon} size={14} color={color} strokeWidth={2.6} /> : null}
