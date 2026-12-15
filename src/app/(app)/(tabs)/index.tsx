@@ -57,11 +57,12 @@ export default function HomeScreen() {
         <AppHeader
           title="KimGeliyo"
           accent="?"
+          logo
           right={<ZilDugmesi />}
         />
       }>
       <Text style={styles.hello} maxFontSizeMultiplier={1.15} accessibilityRole="header">
-        {firstName ? `Merhaba ${firstName},` : 'Merhaba,'} <Text style={{ color: Brand.yellow }}>kim geliyor bakalım.</Text>
+        {firstName ? `Merhaba ${firstName},` : 'Merhaba,'}
       </Text>
 
       {eventsStatus === 'error' ? <LoadError message={eventsError ?? ''} onRetry={refreshEvents} testID="ana-sayfa-hata" /> : null}

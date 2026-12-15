@@ -3,8 +3,10 @@ import { router, useFocusEffect, useRoute } from 'expo-router';
 import { useCallback, type ReactNode } from 'react';
 import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SvgXml } from 'react-native-svg';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
+import { LOGO_YAZI_ORAN, logoYaziSvg } from '@/components/kimgeliyo/logo-yazi';
 import { useAltMenuBoslugu } from '@/components/kimgeliyo/yuzen-menu';
 import { Dugme, DugmeRenk, IkonDugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
@@ -24,11 +26,14 @@ export function AppHeader({
   accent,
   right,
   back,
+  logo,
 }: {
   title: string;
   accent?: string;
   right?: ReactNode;
   back?: boolean;
+  /** Başlık yerine resmi logo yazısı (Anton hatları; Kim krem, Geliyo sarı, ? krem). */
+  logo?: boolean;
 }) {
   const { open } = useDrawer();
   // Ekranın kendi rotası: arkada bekleyen ana ekran da doğru çizilir.
@@ -75,10 +80,16 @@ export function AppHeader({
       ) : (
         menuBtn
       )}
-      <Text style={[styles.title, styles.titleFlex]} numberOfLines={1}>
-        {title}
-        {accent ? <Text style={{ color: Brand.yellow }}>{accent}</Text> : null}
-      </Text>
+      {logo ? (
+        <View style={[styles.titleFlex, styles.logoBox]} accessibilityRole="header" accessibilityLabel={`${title}${accent ?? ''}`}>
+          <SvgXml xml={logoYaziSvg()} height={LOGO_YUKSEKLIK} width={LOGO_YUKSEKLIK * LOGO_YAZI_ORAN} />
+        </View>
+      ) : (
+        <Text style={[styles.title, styles.titleFlex]} numberOfLines={1}>
+          {title}
+          {accent ? <Text style={{ color: Brand.yellow }}>{accent}</Text> : null}
+        </Text>
+      )}
       {right}
       {showBack ? menuBtn : null}
     </View>
@@ -86,6 +97,9 @@ export function AppHeader({
 }
 
 /** Üst çubuk zil düğmesi (tasarım 5): sarı yuvarlak; `badge` > 0 ise sağ üstte yeni bildirim noktası (sayıyla). */
+/** Üst çubuktaki logo yazısının yüksekliği (dp). */
+const LOGO_YUKSEKLIK = 28;
+
 export function IconButton({
   icon,
   label,
@@ -220,6 +234,7 @@ const styles = StyleSheet.create({
   iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginLeft: 6 },
   titleFlex: { flex: 1 },
+  logoBox: { marginLeft: 6, justifyContent: 'center' },
   h1: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, lineHeight: 40, color: Brand.text },
   h1Compact: { fontSize: Yazi.sayac, lineHeight: 39 },
   h2: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: 26, marginBottom: 10 },
