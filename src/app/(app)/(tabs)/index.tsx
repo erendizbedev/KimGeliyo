@@ -1,13 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import Svg, { Circle } from 'react-native-svg';
 
 import { AppHeader, brandStyles, Label, Screen } from '@/components/drawer/brand-ui';
 import { Icon, ReasonBadge, REASON_TONES } from '@/components/kimgeliyo/icon';
+import { etkinligiAc as open, etkinlikKumeleri } from '@/components/kimgeliyo/etkinlik-listesi';
 import { LoadError } from '@/components/kimgeliyo/load-error';
-import { SegmentTabs } from '@/components/kimgeliyo/segment-tabs';
 import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
 import { sesCal } from '@/lib/ses';
 import { UyeAvatar } from '@/components/takip/uye-ui';
@@ -17,30 +17,22 @@ import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
 import { useFollow } from '@/lib/follow-context';
-import { errorToMessage } from '@/lib/errors';
-import { formatEventDate, formatShortDate, halkaSayaci, WEEKDAYS_TR } from '@/lib/date-utils';
+import { tumEtkinlikOzeti } from '@/lib/etkinlik-gruplari';
+import { formatShortDate, halkaSayaci, WEEKDAYS_TR } from '@/lib/date-utils';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
-import { myInvite, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
+import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 import { haftaBasi, haftaGunleri } from '@/lib/zaman-secici';
 
 /** "Başladı" kartındaki zil kutusu (sıcak mercan tonu). */
 const CANLI_ZEMIN = '#3B2420';
 const CANLI_IKON = '#FF8A6B';
-/** Davet satırındaki hızlı yanıt düğmelerinin zeminleri (tasarım 15). */
-const GELIYOR_ZEMIN = '#1F3324';
-const GELMIYOR_ZEMIN = '#3B2420';
 /** Halka sayacın çapı: StyleSheet ölçeğiyle aynı küçülür. */
 const HALKA = 64 * ARAYUZ_OLCEGI;
-
-type HomeTab = 'siradaki' | 'davetler' | 'gecmis';
-
-const open = (e: KimGeliyoEvent) => router.push({ pathname: '/etkinlik/[id]', params: { id: e.id } });
 
 export default function HomeScreen() {
   const now = useNow();
   const { profile, session } = useAuth();
-  const { events, eventsStatus, eventsError, refreshEvents, respond } = useKimGeliyo();
-  const [rsvpErr, setRsvpErr] = useState('');
+  const { events, eventsStatus, eventsError, refreshEvents } = useKimGeliyo();
   const { refreshNotifications } = useFollow();
   // Ana ekran her açıldığında etkinlikler ve zil rozeti sunucudan tazelenir (arka planda sorgu yok).
   useFocusEffect(
@@ -50,34 +42,9 @@ export default function HomeScreen() {
     }, [refreshNotifications, refreshEvents]),
   );
   const firstName = (profile?.full_name || profile?.username || '').split(' ')[0];
-  const me = session?.userId;
-
-  // Gelecekteki buluşmalarım: düzenlediklerim ve "Katılıyorum" dediklerim.
-  const future = events.filter((e) => Date.parse(e.startsAt) > now);
-  const upcoming = future.filter((e) => e.myRole === 'owner' || myInvite(e, me)?.rsvp === 'going');
-  // Davetlerin: başkalarının çağırdığı, henüz "Katılıyorum" demediğin buluşmalar.
-  const invites = future.filter((e) => e.myRole === 'invitee' && myInvite(e, me)?.rsvp !== 'going');
-  const past = events.filter((e) => Date.parse(e.startsAt) <= now).reverse();
-  const toClose = past.filter((e) => e.permissions.canClose);
+  // Tasarım 16: listeler Etkinlikler sekmesinde; burada CANLI kart, yaklaşan kart, hafta şeridi ve özet satırı.
+  const { upcoming, invites, live: toClose, siradaki } = etkinlikKumeleri(events, session?.userId, now);
   const next = upcoming[0];
-  const rest = upcoming.slice(1);
-  // Yerleşim 3: listeler sekmeli, tek seferde biri görünür. Seçilmemişse bekleyen davet varsa Davetler açılır.
-  const [picked, setPicked] = useState<HomeTab | null>(null);
-  const tab: HomeTab = picked ?? (invites.length ? 'davetler' : 'siradaki');
-
-  /** Davete hızlı yanıt: etkinlik ekranındaki aynı istek ve aynı sesler. */
-  const yanitla = (e: KimGeliyoEvent, rsvp: 'going' | 'notGoing') => {
-    setRsvpErr('');
-    respond(e.id, rsvp)
-      .then(() => {
-        sesCal(rsvp === 'going' ? 'isaret_geliyor' : 'isaret_gelmiyor');
-        void refreshEvents();
-      })
-      .catch((err: unknown) => {
-        setRsvpErr(errorToMessage(err, 'Kaydedilemedi.'));
-        sesCal('hata');
-      });
-  };
 
   return (
     <Screen
@@ -167,86 +134,15 @@ export default function HomeScreen() {
         </Pressable>
       )}
 
+      <Text style={styles.weekLabel} maxFontSizeMultiplier={1.15}>
+        Bu hafta
+      </Text>
       <HaftaSeridi events={events} now={now} />
 
-      <SegmentTabs
-        testID="ana-sekmeler"
-        variant="kutu"
-        value={tab}
-        onChange={setPicked}
-        options={[
-          { key: 'siradaki', label: 'Sıradaki', count: rest.length, testID: 'ana-sekme-siradaki' },
-          { key: 'davetler', label: 'Davetler', count: invites.length, testID: 'ana-sekme-davetler' },
-          { key: 'gecmis', label: 'Geçmiş', count: past.length, testID: 'ana-sekme-gecmis' },
-        ]}
-      />
-
-      {tab === 'siradaki' ? (
-        rest.length ? (
-          rest.map((e) => <EventRow key={e.id} e={e} onPress={() => open(e)} sub={subline(e)} pill={`${e.counts.going} geliyor`} ok />)
-        ) : (
-          <Text style={styles.rowSub}>Başka sıradaki buluşman yok.</Text>
-        )
-      ) : null}
-
-      {tab === 'davetler' ? (
-        invites.length ? (
-          <>
-            {rsvpErr ? <Text style={styles.err}>{rsvpErr}</Text> : null}
-            {invites.map((e) => {
-              const hayir = myInvite(e, me)?.rsvp === 'notGoing';
-              return (
-                <EventRow key={e.id} e={e} onPress={() => open(e)} sub={subline(e)}>
-                  <View style={styles.answers}>
-                    <Pressable
-                      onPress={() => yanitla(e, 'going')}
-                      hitSlop={4}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${e.title}: Geliyorum`}
-                      testID={`ana-geliyorum-${e.id}`}
-                      style={({ pressed }) => [styles.answer, styles.answerYes, pressed && { opacity: 0.8 }]}>
-                      <Icon name="check" size={18} color={Brand.success} strokeWidth={2.4} />
-                      <Text style={[styles.answerText, { color: Brand.success }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-                        Geliyorum
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => {
-                        if (!hayir) yanitla(e, 'notGoing');
-                      }}
-                      hitSlop={4}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: hayir }}
-                      accessibilityLabel={`${e.title}: Gelmiyorum`}
-                      testID={`ana-gelmiyorum-${e.id}`}
-                      style={({ pressed }) => [styles.answer, hayir ? styles.answerNoOn : styles.answerNo, pressed && { opacity: 0.8 }]}>
-                      <Icon name="x" size={18} color={hayir ? Brand.black : Brand.danger} strokeWidth={2.4} />
-                      <Text style={[styles.answerText, { color: hayir ? Brand.black : Brand.danger }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-                        Gelmiyorum
-                      </Text>
-                    </Pressable>
-                  </View>
-                </EventRow>
-              );
-            })}
-          </>
-        ) : (
-          <Text style={styles.rowSub}>Şimdilik yeni davet yok. Seni takip edenler bir buluşmaya çağırınca burada görünür.</Text>
-        )
-      ) : null}
-
-      {tab === 'gecmis' ? (
-        past.length ? (
-          past.map((e) => (
-            <EventRow key={e.id} e={e} onPress={() => open(e)} sub={subline(e)} pill={e.closedAt ? `Kapandı · ${e.comments.length} yorum` : 'Yoklama bekliyor'} ok={!!e.closedAt} />
-          ))
-        ) : (
-          <Text style={styles.rowSub}>Henüz geçmiş buluşman yok.</Text>
-        )
-      ) : null}
+      <TumEtkinlikler davet={invites.length} siradaki={siradaki.length} />
         </>
       )}
-      {eventsStatus === 'loading' ? <Text style={[styles.rowSub, { marginTop: 18 }]}>Buluşmalar yükleniyor…</Text> : null}
+      {eventsStatus === 'loading' ? <Text style={styles.loading}>Buluşmalar yükleniyor…</Text> : null}
     </Screen>
   );
 }
@@ -257,11 +153,6 @@ function gecenSure(startsAt: string, now: number) {
   if (dk < 60) return `${dk} dk`;
   const saat = Math.floor(dk / 60);
   return saat < 24 ? `${saat} saat` : `${Math.floor(saat / 24)} gün`;
-}
-
-/** Tarih; başkasının etkinliğinde düzenleyenin adıyla. */
-function subline(e: KimGeliyoEvent) {
-  return e.myRole === 'owner' ? formatEventDate(e.startsAt) : `${e.owner.full_name} · ${formatEventDate(e.startsAt)}`;
 }
 
 /** Geri sayım halkası (tasarım 15): 1 günden az kala "20:54 / sa : dk", fazlasında "3g / 4sa 12dk". */
@@ -373,52 +264,43 @@ function HaftaSeridi({ events, now }: { events: KimGeliyoEvent[]; now: number })
   );
 }
 
-function EventRow({
-  e,
-  reason,
-  title,
-  sub,
-  pill,
-  ok,
-  onPress,
-  children,
-}: {
-  e?: KimGeliyoEvent;
-  reason?: string;
-  title?: string;
-  sub: string;
-  pill?: string;
-  ok?: boolean;
-  onPress?: () => void;
-  children?: ReactNode;
-}) {
+/** "Tüm etkinlikler" satırı (tasarım 16): Etkinlikler sekmesine geçer. */
+function TumEtkinlikler({ davet, siradaki }: { davet: number; siradaki: number }) {
+  const o = tumEtkinlikOzeti(davet, siradaki);
   return (
-    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
-      <ReasonBadge reason={e?.reason ?? reason} size={44} />
-      <View style={{ flex: 1 }}>
-        <Text style={styles.rowTitle} numberOfLines={1}>
-          {e?.title ?? title}
-        </Text>
-        <Text style={styles.rowSub} numberOfLines={1}>
-          {sub}
-        </Text>
-        {pill ? (
-          <Text style={[styles.pill, ok ? styles.pillOk : styles.pillWait]} maxFontSizeMultiplier={1.2}>
-            {pill}
-          </Text>
-        ) : null}
-        {children}
+    <Pressable
+      onPress={() => router.navigate('/etkinlikler')}
+      accessibilityRole="button"
+      testID="ana-tum-etkinlikler"
+      style={({ pressed }) => [styles.all, pressed && { opacity: 0.85 }]}>
+      <View style={styles.allIcon}>
+        <Icon name="calendar-days" size={22} color={Brand.yellow} />
       </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.allTitle} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+          Tüm etkinlikler
+        </Text>
+        <View style={styles.allLine}>
+          {o.davet ? <View style={styles.allDot} /> : null}
+          <Text style={styles.allSub} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+            {o.bos ? 'Tüm buluşmaların burada' : null}
+            {o.davet ? <Text style={styles.allSubOn}>{o.davet}</Text> : null}
+            {o.davet && o.siradaki ? ' · ' : null}
+            {o.siradaki}
+          </Text>
+        </View>
+      </View>
+      <Icon name="chevron-right" size={20} color={Brand.textMuted} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   hello: { fontFamily: 'Anton', fontSize: 32, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
-  nextCard: { marginTop: 14 },
+  nextCard: { marginTop: 18 },
   // "Başladı" kartı (Doktor seçti, 15 Ara 2026, tasarım 4 "Parlayan kart": tasarim/ana-sayfa/4-baslandi-parlayan-kart.png).
   live: {
-    marginTop: 14,
+    marginTop: 18,
     padding: 18,
     borderRadius: 22,
     borderWidth: 2,
@@ -458,7 +340,8 @@ const styles = StyleSheet.create({
   goingLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   goingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Brand.success },
   goingText: { flex: 1, fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
-  week: { flexDirection: 'row', gap: 6, marginTop: 12 },
+  weekLabel: { fontFamily: BrandFonts.bodySemiBold, fontSize: 13, color: Brand.textMuted, marginTop: 24, marginLeft: 2 },
+  week: { flexDirection: 'row', gap: 6, marginTop: 8 },
   day: {
     flex: 1,
     height: 62,
@@ -474,29 +357,27 @@ const styles = StyleSheet.create({
   dayName: { fontFamily: BrandFonts.bodyMedium, fontSize: 11, color: Brand.textMuted },
   dayNum: { fontFamily: BrandFonts.headingBold, fontSize: 17, color: Brand.text },
   dayDot: { width: 6, height: 6, borderRadius: 3, marginTop: 2 },
-  answers: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  answer: { flex: 1, minHeight: 40, borderRadius: 12, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 6 },
-  answerYes: { backgroundColor: GELIYOR_ZEMIN, borderColor: Brand.success },
-  answerNo: { backgroundColor: GELMIYOR_ZEMIN, borderColor: Brand.danger },
-  answerNoOn: { backgroundColor: Brand.danger, borderColor: Brand.danger },
-  answerText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: 13 },
-  err: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.danger, marginTop: 6 },
   empty: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   emptyIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   emptyText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text, marginTop: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Brand.line },
-  rowTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: Brand.yellow },
-  rowSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 2 },
-  pill: {
-    alignSelf: 'flex-start',
-    fontFamily: BrandFonts.bodySemiBold,
-    fontSize: Yazi.kucuk,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    overflow: 'hidden',
-    marginTop: 6,
+  // "Tüm etkinlikler" satırı (Doktor seçti, 15 Ara 2026: tasarim/ana-sayfa/16-ana-sayfa-sekmesiz.png).
+  all: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    marginTop: 22,
+    padding: 12,
+    paddingRight: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.surface,
   },
-  pillOk: { backgroundColor: Brand.yellowSoft, color: Brand.yellow },
-  pillWait: { backgroundColor: Brand.surfaceRaised, color: Brand.textMuted },
+  allIcon: { width: 44, height: 44, borderRadius: 13, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  allTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
+  allLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
+  allDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Brand.yellow },
+  allSub: { flexShrink: 1, fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
+  allSubOn: { fontFamily: BrandFonts.bodyMedium, color: Brand.yellow },
+  loading: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 18 },
 });
