@@ -6,10 +6,10 @@ export type EtkinlikGrubu = 'bugun' | 'buHafta' | 'gelecekHafta' | 'sonra';
 export const GRUP_SIRASI: readonly EtkinlikGrubu[] = ['bugun', 'buHafta', 'gelecekHafta', 'sonra'];
 
 export const GRUP_ETIKETI: Record<EtkinlikGrubu, string> = {
-  bugun: 'BUGÜN',
-  buHafta: 'BU HAFTA',
-  gelecekHafta: 'GELECEK HAFTA',
-  sonra: 'SONRA',
+  bugun: 'Bugün',
+  buHafta: 'Bu hafta',
+  gelecekHafta: 'Gelecek hafta',
+  sonra: 'Sonra',
 };
 
 /**
@@ -46,4 +46,19 @@ export function tumEtkinlikOzeti(davet: number, siradaki: number): { davet: stri
     siradaki: siradaki > 0 ? `${siradaki} sıradaki` : null,
     bos: davet <= 0 && siradaki <= 0,
   };
+}
+
+/** Başlayalı ne kadar oldu: "20 dk", "2 saat", "3 gün" (CANLI kartları). */
+export function gecenSure(startsAt: string, now: number) {
+  const dk = Math.max(1, Math.floor((now - Date.parse(startsAt)) / 60e3));
+  if (dk < 60) return `${dk} dk`;
+  const saat = Math.floor(dk / 60);
+  return saat < 24 ? `${saat} saat` : `${Math.floor(saat / 24)} gün`;
+}
+
+/** "Mert", "Mert ve Zeynep", "Mert, Zeynep ve Ali", "Mert, Zeynep ve 2 kişi". */
+export function gelenAdlari(adlar: string[]) {
+  if (adlar.length <= 2) return adlar.join(' ve ');
+  if (adlar.length === 3) return `${adlar[0]}, ${adlar[1]} ve ${adlar[2]}`;
+  return `${adlar[0]}, ${adlar[1]} ve ${adlar.length - 2} kişi`;
 }

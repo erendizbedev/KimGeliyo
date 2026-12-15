@@ -17,7 +17,7 @@ import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
 import { useFollow } from '@/lib/follow-context';
-import { tumEtkinlikOzeti } from '@/lib/etkinlik-gruplari';
+import { gecenSure, gelenAdlari, tumEtkinlikOzeti } from '@/lib/etkinlik-gruplari';
 import { formatShortDate, halkaSayaci, WEEKDAYS_TR } from '@/lib/date-utils';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { needsParola, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
@@ -181,14 +181,6 @@ export default function HomeScreen() {
   );
 }
 
-/** Başlayalı ne kadar oldu: "20 dk", "2 saat", "3 gün". */
-function gecenSure(startsAt: string, now: number) {
-  const dk = Math.max(1, Math.floor((now - Date.parse(startsAt)) / 60e3));
-  if (dk < 60) return `${dk} dk`;
-  const saat = Math.floor(dk / 60);
-  return saat < 24 ? `${saat} saat` : `${Math.floor(saat / 24)} gün`;
-}
-
 /** Geri sayım halkası (tasarım 15): 1 günden az kala "20:54 / sa : dk", fazlasında "3g / 4sa 12dk". */
 function Halka({ target, now }: { target: number; now: number }) {
   const { ust, alt, oran } = halkaSayaci(target, now);
@@ -223,13 +215,6 @@ function Halka({ target, now }: { target: number; now: number }) {
       </Text>
     </View>
   );
-}
-
-/** "Mert", "Mert ve Zeynep", "Mert, Zeynep ve Ali", "Mert, Zeynep ve 2 kişi". */
-function gelenAdlari(adlar: string[]) {
-  if (adlar.length <= 2) return adlar.join(' ve ');
-  if (adlar.length === 3) return `${adlar[0]}, ${adlar[1]} ve ${adlar[2]}`;
-  return `${adlar[0]}, ${adlar[1]} ve ${adlar.length - 2} kişi`;
 }
 
 function Going({ event }: { event: KimGeliyoEvent }) {

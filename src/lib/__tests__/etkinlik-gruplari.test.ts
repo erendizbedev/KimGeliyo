@@ -40,7 +40,7 @@ describe('grupla', () => {
       { id: 'd', at: new Date(t(31)).toISOString() },
     ];
     const g = grupla(items, (i) => i.at, NOW);
-    expect(g.map((x) => x.label)).toEqual(['BUGÜN', 'BU HAFTA', 'SONRA']);
+    expect(g.map((x) => x.label)).toEqual(['Bugün', 'Bu hafta', 'Sonra']);
     expect(g[1].items.map((i) => i.id)).toEqual(['b', 'c']);
   });
 

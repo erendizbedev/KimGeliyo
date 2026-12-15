@@ -23,7 +23,7 @@ export function SegmentTabs<K extends string>({
   testID?: string;
   /**
    * 'cizgi': düz yazı sekmeler, seçili olan sarı ve altı çizgili (profil, Tasarım 2).
-   * 'kutu': ayrı kutular, seçili olan dolu sarı ve altında koyu çizgi; sayı yuvarlakta (ana sayfa, tasarım 15).
+   * 'kutu': ayrı kutular, seçili olan dolu sarı; sayı yuvarlakta (Etkinlikler, tasarım 21).
    */
   variant?: 'hap' | 'cizgi' | 'kutu';
 }) {
@@ -53,11 +53,6 @@ export function SegmentTabs<K extends string>({
                   <Text style={[styles.sayiText, { color: on ? Brand.yellow : Brand.textMuted }]} maxFontSizeMultiplier={1.1}>
                     {o.count}
                   </Text>
-                </View>
-              ) : null}
-              {on ? (
-                <View style={styles.kutuCizgiKap} pointerEvents="none">
-                  <View style={styles.kutuCizgi} />
                 </View>
               ) : null}
             </Pressable>
@@ -120,7 +115,5 @@ const styles = StyleSheet.create({
   kutuText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: 13 },
   sayi: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   sayiText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11 },
-  kutuCizgiKap: { position: 'absolute', left: 0, right: 0, bottom: 6, alignItems: 'center' },
-  kutuCizgi: { width: 18, height: 3, borderRadius: 1.5, backgroundColor: Brand.black },
   segText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin },
 });
