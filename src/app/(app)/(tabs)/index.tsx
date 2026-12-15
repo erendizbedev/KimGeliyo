@@ -19,6 +19,10 @@ import { formatEventDate } from '@/lib/date-utils';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { myInvite, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 
+/** "Başladı" kartındaki zil kutusu (sıcak mercan tonu). */
+const CANLI_ZEMIN = '#3B2420';
+const CANLI_IKON = '#FF8A6B';
+
 type HomeTab = 'siradaki' | 'davetler' | 'gecmis';
 
 const open = (e: KimGeliyoEvent) => router.push({ pathname: '/etkinlik/[id]', params: { id: e.id } });
@@ -70,20 +74,35 @@ export default function HomeScreen() {
       {eventsStatus !== 'ready' ? null : (
         <>
       {toClose.map((e) => (
-        <Pressable
-          key={e.id}
-          onPress={() => open(e)}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.startBanner, pressed && { opacity: 0.85 }]}>
-          <Icon name="bell-ring" size={22} color={Brand.black} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.startTitle} numberOfLines={1}>
-              &quot;{e.title}&quot; başladı
-            </Text>
-            <Text style={styles.startSub}>Kim geldi? Katılımı işaretle, etkinliği kapat.</Text>
+        <View key={e.id} style={styles.live}>
+          <View style={styles.liveHead}>
+            <View style={styles.liveIcon}>
+              <Icon name="bell-ring" size={27} color={CANLI_IKON} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <View style={styles.liveTagRow}>
+                <View style={styles.liveDot} />
+                <Text style={styles.liveTag} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                  CANLI · {gecenSure(e.startsAt, now)} önce başladı
+                </Text>
+              </View>
+              <Text style={styles.liveTitle} numberOfLines={2}>
+                {e.title} başladı
+              </Text>
+            </View>
           </View>
-          <Icon name="chevron-right" size={20} color={Brand.black} />
-        </Pressable>
+          <Text style={styles.liveSub}>Kim geldi? Katılımı işaretle, etkinliği kapat.</Text>
+          <Pressable
+            onPress={() => open(e)}
+            accessibilityRole="button"
+            accessibilityLabel={`${e.title}: yoklamayı başlat`}
+            style={({ pressed }) => [styles.liveBtn, pressed && { opacity: 0.85 }]}>
+            <Text style={styles.liveBtnText} maxFontSizeMultiplier={1.2}>
+              Yoklamayı başlat
+            </Text>
+            <Icon name="chevron-right" size={20} color={Brand.black} />
+          </Pressable>
+        </View>
       ))}
 
       {next ? (
@@ -179,6 +198,14 @@ export default function HomeScreen() {
   );
 }
 
+/** Başlayalı ne kadar oldu: "20 dk", "2 saat", "3 gün". */
+function gecenSure(startsAt: string, now: number) {
+  const dk = Math.max(1, Math.floor((now - Date.parse(startsAt)) / 60e3));
+  if (dk < 60) return `${dk} dk`;
+  const saat = Math.floor(dk / 60);
+  return saat < 24 ? `${saat} saat` : `${Math.floor(saat / 24)} gün`;
+}
+
 /** Tarih; başkasının etkinliğinde düzenleyenin adıyla. */
 function subline(e: KimGeliyoEvent) {
   return e.myRole === 'owner' ? formatEventDate(e.startsAt) : `${e.owner.full_name} · ${formatEventDate(e.startsAt)}`;
@@ -241,9 +268,34 @@ function EventRow({
 const styles = StyleSheet.create({
   hello: { fontFamily: 'Anton', fontSize: 32, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
   nextCard: { marginTop: 14 },
-  startBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: Brand.yellow },
-  startTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.black },
-  startSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.black, marginTop: 2 },
+  // "Başladı" kartı (Doktor seçti, 15 Ara 2026, tasarım 4 "Parlayan kart": tasarim/ana-sayfa/4-baslandi-parlayan-kart.png).
+  live: {
+    marginTop: 14,
+    padding: 18,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: Brand.yellow,
+    backgroundColor: Brand.surface,
+    boxShadow: '0 0 18px 2px rgba(232,182,76,0.35)',
+  },
+  liveHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  liveIcon: { width: 48, height: 48, borderRadius: 19, backgroundColor: CANLI_ZEMIN, alignItems: 'center', justifyContent: 'center' },
+  liveTagRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Brand.danger },
+  liveTag: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.8, color: Brand.danger },
+  liveTitle: { fontFamily: BrandFonts.headingBold, fontSize: 19, color: Brand.text, marginTop: 2 },
+  liveSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 12 },
+  liveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 46,
+    marginTop: 14,
+    borderRadius: 14,
+    backgroundColor: Brand.yellow,
+  },
+  liveBtnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.black },
   nextHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cardTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text, marginTop: 4 },
   meta: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 10 },
