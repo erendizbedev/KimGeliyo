@@ -124,7 +124,7 @@ export default function NewEventScreen() {
 
   return (
     <Screen
-      header={<AppHeader title="KimGeliyo" accent="?" />}
+      header={<AppHeader />}
       footer={
         <View style={{ gap: 10 }}>
           <View style={styles.progress} accessibilityLabel={`Zorunlu adımlar: 3 adımdan ${doneCount} tanesi tamam`}>

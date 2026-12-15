@@ -82,7 +82,7 @@ export default function EventDetailScreen() {
 
   if (!ev) {
     return (
-      <Screen header={<AppHeader title="KimGeliyo" accent="?" />}>
+      <Screen header={<AppHeader />}>
         {current.status === 'error' ? (
           <LoadError message={current.error} onRetry={reload} testID="etkinlik-hata" />
         ) : (
@@ -131,7 +131,7 @@ export default function EventDetailScreen() {
   };
 
   return (
-    <Screen header={<AppHeader title="KimGeliyo" accent="?" />}>
+    <Screen header={<AppHeader />}>
       <View style={[brandStyles.card, { gap: 4 }]}>
         <View style={styles.headRow}>
           <ReasonBadge reason={ev.reason} size={52} />

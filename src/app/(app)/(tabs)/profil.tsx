@@ -201,7 +201,7 @@ export default function ProfileScreen() {
 
   return (
     <KlavyeGuvenliAlan style={styles.safe}>
-      <AppHeader title="" back={false} right={<>{gear}<ZilDugmesi /></>} />
+      <AppHeader back={false} right={<>{gear}<ZilDugmesi /></>} />
       <ScrollView
         ref={kaydirmaRef}
         onScroll={onScroll}

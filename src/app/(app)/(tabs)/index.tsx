@@ -50,14 +50,7 @@ export default function HomeScreen() {
 
   return (
     <Screen
-      header={
-        <AppHeader
-          title="KimGeliyo"
-          accent="?"
-          logo
-          right={<ZilDugmesi />}
-        />
-      }>
+      header={<AppHeader right={<ZilDugmesi />} />}>
       <Text style={styles.hello} maxFontSizeMultiplier={1.15} accessibilityRole="header">
         {firstName ? `Merhaba ${firstName},` : 'Merhaba,'}
       </Text>

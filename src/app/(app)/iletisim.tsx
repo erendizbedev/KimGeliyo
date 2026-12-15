@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/drawer/brand-ui';
 import { Icon } from '@/components/kimgeliyo/icon';
+import { SayfaBasligi } from '@/components/kimgeliyo/sayfa-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { useAuth } from '@/lib/auth';
@@ -91,7 +92,7 @@ export default function IletisimScreen() {
     // Android'de de "padding": pencere kenardan kenara olduğu için klavye pencereyi küçültmez.
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: Brand.black }} behavior="padding">
       <View style={{ flex: 1, paddingTop: insets.top }}>
-        <AppHeader title="Bize ulaşın" />
+        <AppHeader />
         <ScrollView
           ref={scroll}
           onScroll={onScroll}
@@ -100,6 +101,7 @@ export default function IletisimScreen() {
           contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 6, paddingBottom: insets.bottom + 32 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
+          <SayfaBasligi>Bize ulaşın</SayfaBasligi>
           <Ilerleme adim={adim} />
 
           <Bot>{`Selam${ad ? ` ${ad}` : ''}! Kapımız sana hep açık.`}</Bot>

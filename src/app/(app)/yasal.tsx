@@ -20,7 +20,7 @@ export default function YasalScreen() {
   };
 
   return (
-    <Screen header={<AppHeader title="Sorumluluk Reddi" />}>
+    <Screen header={<AppHeader />}>
       <H1 accent="sıkıcı değil.">Yasal ama</H1>
       <Body style={{ marginTop: 6 }}>Önce kısası, merak edersen uzunu. Başlığa dokun, açılsın.</Body>
 

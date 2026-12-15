@@ -8,6 +8,7 @@ import { ProfilIkon, type ProfilIkonAdi } from '@/components/profil/profil-ikon'
 import { SesAyari } from '@/components/ses-ayari';
 import { confirmAction } from '@/components/takip/onay';
 import { PrivacyPicker } from '@/components/takip/takip-ui';
+import { SayfaBasligi } from '@/components/kimgeliyo/sayfa-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
@@ -69,7 +70,8 @@ export default function SettingsScreen() {
   }
 
   return (
-    <Screen header={<AppHeader title="Ayarlar" />}>
+    <Screen header={<AppHeader />}>
+      <SayfaBasligi>Ayarlar</SayfaBasligi>
       <Section title="Hesap">
         <Row
           testID="ayar-profil-duzenle"

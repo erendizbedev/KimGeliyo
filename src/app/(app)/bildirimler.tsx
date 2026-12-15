@@ -7,6 +7,7 @@ import { AppHeader, Body, Screen } from '@/components/drawer/brand-ui';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { KucukButon, UyeAvatar } from '@/components/takip/uye-ui';
+import { SayfaBasligi } from '@/components/kimgeliyo/sayfa-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
@@ -75,7 +76,8 @@ export default function NotificationsScreen() {
   const visible = notifications.filter((n) => notificationText(n));
 
   return (
-    <Screen header={<AppHeader title="Bildirimler" />}>
+    <Screen header={<AppHeader />}>
+      <SayfaBasligi>Bildirimler</SayfaBasligi>
       {status.error ? <LoadError message={status.error} onRetry={load} testID="bildirim-hata" /> : null}
       <ErrorText>{actionError}</ErrorText>
       {!visible.length && !status.error ? (
