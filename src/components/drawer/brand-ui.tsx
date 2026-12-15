@@ -5,6 +5,7 @@ import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, T
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
+import { LogoYazi } from '@/components/kimgeliyo/logo';
 import { useAltMenuBoslugu } from '@/components/kimgeliyo/yuzen-menu';
 import { Dugme, DugmeRenk, IkonDugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
@@ -14,22 +15,13 @@ import { goBackOrHome, handleHardwareBack, isHomeRoute } from '@/lib/navigation'
 
 /**
  * Sabit üst çubuk. Her sayfada aynı yerde durur (kaydırılan içeriğin dışında).
- * - Ana ekran: solda menü, başlık, sağda `right` (ör. bildirim).
- * - İç sayfalar: solda geri tuşu, başlık, sağda `right` + menü.
+ * Ortada her ekranda aynı resmi logo yazısı "KimGeliyo?"; sayfanın kendi başlığı çubuğun altında durur.
+ * - Ana ekran: solda menü, logo, sağda `right` (ör. bildirim).
+ * - İç sayfalar: solda geri tuşu, logo, sağda `right` + menü.
  * Geri tuşu: geçmiş varsa bir önceki sayfa, yoksa ana ekran. Android geri tuşu da aynı kurala uyar.
  * `back` verilmezse ana ekran olup olmadığına bakılarak kendiliğinden seçilir.
  */
-export function AppHeader({
-  title,
-  accent,
-  right,
-  back,
-}: {
-  title: string;
-  accent?: string;
-  right?: ReactNode;
-  back?: boolean;
-}) {
+export function AppHeader({ right, back }: { right?: ReactNode; back?: boolean }) {
   const { open } = useDrawer();
   // Ekranın kendi rotası: arkada bekleyen ana ekran da doğru çizilir.
   const route = useRoute();
@@ -75,15 +67,17 @@ export function AppHeader({
       ) : (
         menuBtn
       )}
-      <Text style={[styles.title, styles.titleFlex]} numberOfLines={1}>
-        {title}
-        {accent ? <Text style={{ color: Brand.yellow }}>{accent}</Text> : null}
-      </Text>
+      <View style={styles.logoBox} accessibilityRole="header" accessibilityLabel="KimGeliyo?">
+        <LogoYazi yukseklik={LOGO_YUKSEKLIK} />
+      </View>
       {right}
       {showBack ? menuBtn : null}
     </View>
   );
 }
+
+/** Üst çubuktaki logo yazısının yüksekliği (dp). */
+const LOGO_YUKSEKLIK = 28;
 
 /** Üst çubuk zil düğmesi (tasarım 5): sarı yuvarlak; `badge` > 0 ise sağ üstte yeni bildirim noktası (sayıyla). */
 export function IconButton({
@@ -218,8 +212,7 @@ export const brandStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   bar: { height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 4 },
   iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  title: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginLeft: 6 },
-  titleFlex: { flex: 1 },
+  logoBox: { flex: 1, marginLeft: 6, justifyContent: 'center' },
   h1: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, lineHeight: 40, color: Brand.text },
   h1Compact: { fontSize: Yazi.sayac, lineHeight: 39 },
   h2: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: 26, marginBottom: 10 },

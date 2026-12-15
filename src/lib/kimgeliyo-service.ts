@@ -32,6 +32,8 @@ export type Invitee = PersonSummary & {
   attended: boolean | null;
   /** Yanıt verdiği an (ms); yanıtsızsa null. */
   respondedAt: number | null;
+  /** Etkinlik parolasını girdi mi (yalnızca sahibe ve kişinin kendisine; diğerlerine null). */
+  parolaOk: boolean | null;
 };
 
 /**
@@ -98,6 +100,10 @@ export type KimGeliyoEvent = {
   helperOrganizerId: string | null;
   /** YER TUTUCU (madde 5.5): özel davet kodu. Şimdilik hep null. */
   inviteCode: string | null;
+  /** Etkinliğin parolası var mı (parolanın kendisi sunucudan hiç gelmez). */
+  hasParola: boolean;
+  /** Bakan davetli parolayı girdi mi (sahipte hep false). */
+  myParolaOk: boolean;
   /** Davetliler, davet sırasıyla. */
   invitees: Invitee[];
   inviteeIds: string[];
@@ -121,9 +127,11 @@ export type NewEventInput = {
   notes: string;
   /** Premium davet kartı; yoksa null. */
   inviteCardId?: string | null;
+  /** İsteğe bağlı etkinlik parolası (en az 4 karakter); yoksa null. */
+  parola?: string | null;
 };
 
-export type EventFieldError = 'reason' | 'startsAt' | 'past' | 'invitees' | 'title';
+export type EventFieldError = 'reason' | 'startsAt' | 'past' | 'invitees' | 'title' | 'parola';
 
 export const EVENT_ERROR_MESSAGES: Record<EventFieldError, string> = {
   reason: 'Bir buluşma sebebi seç.',
@@ -131,9 +139,31 @@ export const EVENT_ERROR_MESSAGES: Record<EventFieldError, string> = {
   past: 'Geçmiş bir saat seçilemez.',
   invitees: 'En az bir kişi seç.',
   title: 'Başlık en fazla 80 karakter olabilir.',
+  parola: 'Parola en az 4 karakter olmalı.',
 };
 
 export const MAX_TITLE = 80;
+/** Etkinlik parolası (kırpılmış): en az 4, en çok 64 karakter (sunucuyla aynı). */
+export const MIN_PAROLA = 4;
+export const MAX_PAROLA = 64;
+
+/** Parola alanı geçerli mi? Parola istenmiyorsa (null/boş açık değil) her zaman geçerli sayılır. */
+export function isParolaValid(parola: string | null | undefined): boolean {
+  if (parola == null) return true;
+  const n = parola.trim().length;
+  return n >= MIN_PAROLA && n <= MAX_PAROLA;
+}
+
+/**
+ * Davetli parolayı girmeli mi? Davetli, etkinlik başlamış ve kapanmamış, parola var ve henüz
+ * girmemiş. Ana sayfadaki kart ve etkinlik ekranındaki "Parolayı gir" kartı buna bakar.
+ */
+export function needsParola(
+  e: Pick<KimGeliyoEvent, 'myRole' | 'hasParola' | 'myParolaOk' | 'startsAt' | 'closedAt'>,
+  now = Date.now(),
+): boolean {
+  return e.myRole === 'invitee' && e.hasParola && !e.myParolaOk && !e.closedAt && Date.parse(e.startsAt) <= now;
+}
 
 /** Formu göndermeden önce denetler (sunucu da aynı kuralları uygular); ilk hatayı döner. */
 export function validateEvent(input: Partial<NewEventInput>, now = Date.now()): EventFieldError | null {
@@ -143,6 +173,7 @@ export function validateEvent(input: Partial<NewEventInput>, now = Date.now()): 
   if (t < now - 60_000) return 'past';
   if (!input.inviteeIds?.length) return 'invitees';
   if ((input.title ?? '').trim().length > MAX_TITLE) return 'title';
+  if (!isParolaValid(input.parola)) return 'parola';
   return null;
 }
 
@@ -209,6 +240,7 @@ function parseInvitee(raw: unknown): Invitee | null {
     excuse: typeof raw.excuse === 'string' && raw.excuse ? raw.excuse : null,
     attended: att === true || att === false ? att : null,
     respondedAt: raw.responded_at == null ? null : toTime(raw.responded_at) || null,
+    parolaOk: raw.parola_ok === true || raw.parola_ok === false ? raw.parola_ok : null,
   };
 }
 
@@ -266,6 +298,8 @@ export function parseEvent(raw: unknown): KimGeliyoEvent | null {
     inviteCardId: typeof raw.invite_card_id === 'string' && raw.invite_card_id ? raw.invite_card_id : null,
     helperOrganizerId: typeof raw.helper_organizer_id === 'string' ? raw.helper_organizer_id : null,
     inviteCode: typeof raw.invite_code === 'string' ? raw.invite_code : null,
+    hasParola: bool(raw.has_parola),
+    myParolaOk: bool(raw.my_parola_ok),
     invitees,
     inviteeIds: invitees.map((i) => i.id),
     attendees: Object.fromEntries(
@@ -305,6 +339,8 @@ export interface KimGeliyoService {
   deleteComment(id: string, commentId: string): Promise<KimGeliyoEvent>;
   /** Tepki aç/kapa: commentId yoksa etkinliğe, varsa yoruma. */
   toggleReaction(id: string, kind: ReactionKind, commentId?: string): Promise<KimGeliyoEvent>;
+  /** Davetli, etkinlik başlayınca parolayı girer; yanlışsa ApiError('wrong_parola'). */
+  submitParola(id: string, parola: string): Promise<KimGeliyoEvent>;
 }
 
 export function createKimGeliyoService(deps: ApiClientDeps & { now?: () => number }): KimGeliyoService {
@@ -343,6 +379,7 @@ export function createKimGeliyoService(deps: ApiClientDeps & { now?: () => numbe
           details: input.details.trim(),
           notes: input.notes.trim(),
           invite_card_id: input.inviteCardId || null,
+          parola: input.parola?.trim() || null,
         }),
       );
     },
@@ -378,6 +415,12 @@ export function createKimGeliyoService(deps: ApiClientDeps & { now?: () => numbe
     async toggleReaction(id, kind, commentId) {
       if (!(REACTION_KINDS as readonly string[]).includes(kind)) throw new ApiError('invalid_reaction');
       return eventOf(await api.request('POST', `/events/${enc(id)}/reactions`, { kind, comment_id: commentId ?? null }));
+    },
+
+    async submitParola(id, parola) {
+      const body = parola.trim();
+      if (!body) throw new ApiError('invalid_parola');
+      return eventOf(await api.request('POST', `/events/${enc(id)}/parola`, { parola: body }));
     },
   };
 }

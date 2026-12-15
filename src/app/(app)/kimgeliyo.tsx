@@ -13,7 +13,7 @@ const STEPS = [
 
 export default function KimGeliyoScreen() {
   return (
-    <Screen header={<AppHeader title="KimGeliyo" accent="?" />}>
+    <Screen header={<AppHeader />}>
       <H1 accent="kim geliyor gör.">Kapıyı aç,</H1>
       <Body lead>
         Buluşma, davet ve ev misafirliklerini tek yerden kur. Kimin geleceğini, kimin gelemeyeceğini anında gör.

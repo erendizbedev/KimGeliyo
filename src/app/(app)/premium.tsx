@@ -55,7 +55,7 @@ export default function PremiumScreen() {
 
   return (
     <Screen
-      header={<AppHeader title="Kim Geliyo " accent="Premium" />}
+      header={<AppHeader />}
       footer={
         premium.isPremium ? undefined : (
           <View style={{ gap: 10 }}>

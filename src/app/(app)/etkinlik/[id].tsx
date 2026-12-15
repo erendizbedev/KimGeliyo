@@ -9,6 +9,7 @@ import { OrganizerSummarySheet, StoryCard } from '@/components/kimgeliyo/event-e
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { InviteCard } from '@/components/kimgeliyo/invite-card';
 import { LoadError } from '@/components/kimgeliyo/load-error';
+import { ParolaGirKarti } from '@/components/kimgeliyo/parola';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { ShareBar } from '@/components/kimgeliyo/share-bar';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
@@ -30,6 +31,7 @@ import {
   mapsUrl,
   MAX_EXCUSE,
   myInvite,
+  needsParola,
   REACTION_KINDS,
   type Attendee,
   type Invitee,
@@ -44,7 +46,7 @@ type Load = { id: string; status: 'loading' | 'ready' | 'missing' | 'error'; err
 export default function EventDetailScreen() {
   const { id, yeni } = useLocalSearchParams<{ id: string; yeni?: string }>();
   const { profile, session } = useAuth();
-  const { events, loadEvent, respond, setAttendance, deleteEvent, closeEvent, addComment, deleteComment, toggleReaction } = useKimGeliyo();
+  const { events, loadEvent, respond, setAttendance, deleteEvent, closeEvent, addComment, deleteComment, toggleReaction, submitParola } = useKimGeliyo();
   const now = useNow();
   const [excuseOpen, setExcuseOpen] = useState(false);
   const [excuse, setExcuse] = useState('');
@@ -80,7 +82,7 @@ export default function EventDetailScreen() {
 
   if (!ev) {
     return (
-      <Screen header={<AppHeader title="KimGeliyo" accent="?" />}>
+      <Screen header={<AppHeader />}>
         {current.status === 'error' ? (
           <LoadError message={current.error} onRetry={reload} testID="etkinlik-hata" />
         ) : (
@@ -129,7 +131,7 @@ export default function EventDetailScreen() {
   };
 
   return (
-    <Screen header={<AppHeader title="KimGeliyo" accent="?" />}>
+    <Screen header={<AppHeader />}>
       <View style={[brandStyles.card, { gap: 4 }]}>
         <View style={styles.headRow}>
           <ReasonBadge reason={ev.reason} size={52} />
@@ -152,6 +154,7 @@ export default function EventDetailScreen() {
             <InfoLine icon="map-pin" text={[ev.location.name, ev.location.address].filter(Boolean).join(' · ')} link />
           </Pressable>
         ) : null}
+        {isOwner && ev.hasParola ? <InfoLine icon="lock" text="Parola açık" /> : null}
         {!started ? (
           <Countdown target={Date.parse(ev.startsAt)} now={now} />
         ) : closed ? (
@@ -199,6 +202,15 @@ export default function EventDetailScreen() {
         </View>
       ) : null}
       {!isOwner && err ? <Text style={styles.err}>{err}</Text> : null}
+      {!isOwner && mine && (needsParola(ev, now) || (ev.hasParola && ev.myParolaOk && !closed)) ? (
+        <ParolaGirKarti
+          tamam={ev.myParolaOk}
+          onGonder={async (p) => {
+            await submitParola(ev.id, p);
+            sesCal('isaret_geliyor');
+          }}
+        />
+      ) : null}
 
       {card && cardGuest ? (
         <>
@@ -476,7 +488,7 @@ function attendanceText(a: Attendee, closed: boolean, reason: string) {
   return closed ? 'Geldi' : 'İşaretlenmezse geldi sayılır';
 }
 
-function InfoLine({ icon, text, link }: { icon: 'calendar-days' | 'map-pin'; text: string; link?: boolean }) {
+function InfoLine({ icon, text, link }: { icon: 'calendar-days' | 'map-pin' | 'lock'; text: string; link?: boolean }) {
   return (
     <View style={styles.info}>
       <Icon name={icon} size={18} color={Brand.textMuted} />

@@ -10,7 +10,9 @@ import {
   inviteMessage,
   mapsUrl,
   myInvite,
+  isParolaValid,
   needsClosing,
+  needsParola,
   parseEvent,
   validateEvent,
   type NewEventInput,
@@ -196,6 +198,7 @@ describe('uçlar', () => {
       details: 'top getir',
       notes: '',
       invite_card_id: 'yastik-pamuk',
+      parola: null,
     });
   });
   it('POST /events: boş konum ve kart null gider', async () => {
@@ -329,5 +332,47 @@ describe('davet metni', () => {
     expect(m).toContain('Fambo seni çağırıyor: "Halı saha"');
     expect(m).toContain('📅 12 Aralık');
     expect(m).toContain('📍 Moda, Kadıköy');
+  });
+});
+
+describe('etkinlik parolası', () => {
+  it('isParolaValid: yoksa geçerli, kırpılmış 4-64 karakter', () => {
+    expect(isParolaValid(null)).toBe(true);
+    expect(isParolaValid(undefined)).toBe(true);
+    expect(isParolaValid(' abc ')).toBe(false);
+    expect(isParolaValid('abcd')).toBe(true);
+    expect(isParolaValid('x'.repeat(65))).toBe(false);
+  });
+  it('validateEvent kısa parolada parola hatası verir', () => {
+    expect(validateEvent(input({ parola: 'ab' }), NOW)).toBe('parola');
+    expect(validateEvent(input({ parola: 'kahve42' }), NOW)).toBeNull();
+  });
+  it('POST /events parolayı kırpıp gönderir', async () => {
+    const { svc, calls } = make([ok()]);
+    await svc.createEvent(input({ parola: ' kahve42 ' }));
+    expect(calls[0].body).toMatchObject({ parola: 'kahve42' });
+  });
+  it('has_parola ve my_parola_ok okunur', () => {
+    const e = parseEvent({ ...serverEvent(), has_parola: true, my_parola_ok: false })!;
+    expect(e.hasParola).toBe(true);
+    expect(e.myParolaOk).toBe(false);
+    expect(parseEvent(serverEvent())!.hasParola).toBe(false);
+  });
+  it('needsParola: başlamış, kapanmamış, davetli, girmemiş', () => {
+    const base = { myRole: 'invitee' as const, hasParola: true, myParolaOk: false, startsAt: '2026-12-07T11:00:00Z', closedAt: null };
+    expect(needsParola(base, NOW)).toBe(true);
+    expect(needsParola({ ...base, startsAt: '2026-12-07T13:00:00Z' }, NOW)).toBe(false);
+    expect(needsParola({ ...base, myParolaOk: true }, NOW)).toBe(false);
+    expect(needsParola({ ...base, hasParola: false }, NOW)).toBe(false);
+    expect(needsParola({ ...base, myRole: 'owner' }, NOW)).toBe(false);
+    expect(needsParola({ ...base, closedAt: '2026-12-07T11:30:00Z' }, NOW)).toBe(false);
+  });
+  it('submitParola: POST /events/:id/parola; yanlışsa wrong_parola', async () => {
+    const { svc, calls } = make([ok(), fail(403, 'wrong_parola')]);
+    await svc.submitParola('ev1', ' kahve42 ');
+    expect(calls[0]).toMatchObject({ method: 'POST', path: '/events/ev1/parola', body: { parola: 'kahve42' } });
+    const err = await svc.submitParola('ev1', 'yanlis').catch((e) => e);
+    expect(err.code).toBe('wrong_parola');
+    expect(await codeOf(svc.submitParola('ev1', '  '))).toBe('invalid_parola');
   });
 });

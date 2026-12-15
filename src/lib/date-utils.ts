@@ -40,3 +40,26 @@ export function formatTrDay(ms: number): string {
   const d = new Date(ms + TR_OFFSET_MS);
   return `${d.getUTCDate()} ${MONTHS_TR[d.getUTCMonth()]}`;
 }
+
+const MONTHS_SHORT_TR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+
+/** Kısa tarih: "Çar 16 Ara · 20:00" (ana sayfa kartı). */
+export function formatShortDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${WEEKDAYS_TR[(d.getDay() + 6) % 7]} ${d.getDate()} ${MONTHS_SHORT_TR[d.getMonth()]} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+const GUN_MS = 86400e3;
+
+/**
+ * Yaklaşan buluşma halkası (Doktor, 15 Ara 2026): 1 günden az kala ortada "20:54" ve altında "sa : dk",
+ * doluluk kalan/24 saat; 1 gün ve fazlasında "3g" ve altında "4sa 12dk", doluluk min(1, kalan/7 gün).
+ */
+export function halkaSayaci(targetMs: number, nowMs: number): { ust: string; alt: string; oran: number } {
+  const ms = Math.max(0, targetMs - nowMs);
+  const h = Math.floor((ms % GUN_MS) / 3600e3);
+  const m = Math.floor((ms % 3600e3) / 60e3);
+  if (ms < GUN_MS) return { ust: `${pad(h)}:${pad(m)}`, alt: 'sa : dk', oran: ms / GUN_MS };
+  return { ust: `${Math.floor(ms / GUN_MS)}g`, alt: `${h}sa ${m}dk`, oran: Math.min(1, ms / (7 * GUN_MS)) };
+}

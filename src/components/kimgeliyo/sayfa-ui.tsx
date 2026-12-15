@@ -1,0 +1,58 @@
+import { Children, Fragment, type ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Brand, BrandFonts } from '@/constants/brand';
+
+/**
+ * Alt menülü sekmelerin ortak sayfa parçaları (tasarım 21 / 25, ana sayfa dili):
+ * büyük Anton başlık, gri bölüm etiketi ve satırları çizgiyle ayrılan yuvarlak kart.
+ */
+export function SayfaBasligi({ children }: { children: string }) {
+  // Ana sayfadaki "Merhaba …," selamıyla aynı yazı.
+  return (
+    <Text style={styles.title} maxFontSizeMultiplier={1.15} accessibilityRole="header">
+      {children}
+    </Text>
+  );
+}
+
+/** Bölüm etiketi; `right` sağda küçük bilgi ("2 bekliyor"). */
+export function BolumBasligi({ children, right }: { children: string; right?: string }) {
+  return (
+    <View style={styles.group}>
+      <Text style={styles.groupText} maxFontSizeMultiplier={1.15} numberOfLines={1}>
+        {children}
+      </Text>
+      {right ? (
+        <Text style={styles.groupRight} maxFontSizeMultiplier={1.15} numberOfLines={1}>
+          {right}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** Yuvarlak yüzey kart; içindeki satırların arasına ince çizgi koyar. */
+export function ListeKarti({ children, testID }: { children: ReactNode; testID?: string }) {
+  const rows = Children.toArray(children);
+  if (!rows.length) return null;
+  return (
+    <View style={styles.card} testID={testID}>
+      {rows.map((row, i) => (
+        <Fragment key={i}>
+          {i ? <View style={styles.divider} /> : null}
+          {row}
+        </Fragment>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { fontFamily: 'Anton', fontSize: 32, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
+  group: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 24, marginBottom: 10, marginHorizontal: 2 },
+  groupText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: 13, color: Brand.textMuted },
+  groupRight: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
+  card: { borderRadius: 20, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface, overflow: 'hidden' },
+  divider: { height: 1, backgroundColor: Brand.line, marginHorizontal: 14 },
+});

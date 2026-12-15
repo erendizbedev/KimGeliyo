@@ -6,6 +6,7 @@ import { AppHeader, Body, H2, Label, Screen } from '@/components/drawer/brand-ui
 import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { BadgeList, RankRow, usePeople } from '@/components/kimgeliyo/person';
+import { SayfaBasligi } from '@/components/kimgeliyo/sayfa-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { topAttendees, topOrganizers, type Ranked } from '@/lib/activity';
@@ -41,7 +42,8 @@ export default function SosyalPuanScreen() {
 
   if (!myStats) {
     return (
-      <Screen header={<AppHeader title="Sosyal Puan" />}>
+      <Screen header={<AppHeader />}>
+        <SayfaBasligi>Sosyal Puan</SayfaBasligi>
         {myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="sosyal-puan-hata" /> : <Body>Yükleniyor…</Body>}
       </Screen>
     );
@@ -65,7 +67,8 @@ export default function SosyalPuanScreen() {
     );
 
   return (
-    <Screen header={<AppHeader title="Sosyal Puan" />}>
+    <Screen header={<AppHeader />}>
+      <SayfaBasligi>Sosyal Puan</SayfaBasligi>
       <View style={styles.top}>
         <View style={styles.ring} accessibilityLabel={`Sosyal puanın ${stats.score}`}>
           <Text testID="sosyal-puan-deger" style={styles.score} maxFontSizeMultiplier={1.2}>

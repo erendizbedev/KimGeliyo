@@ -46,7 +46,7 @@ export default function PersonScreen() {
   const pid = String(id ?? '');
   if (!pid) {
     return (
-      <Screen header={<AppHeader title="Profil" />}>
+      <Screen header={<AppHeader />}>
         <Body>Kişi bulunamadı.</Body>
       </Screen>
     );
@@ -66,7 +66,7 @@ function SelfProfile() {
   );
   const name = profile?.full_name || session?.username || 'Sen';
   return (
-    <Screen header={<AppHeader title="Profil" />}>
+    <Screen header={<AppHeader />}>
       <View style={styles.head}>
         <UyeAvatar person={{ full_name: name, avatar_url: profile?.avatar_url ?? null }} size={84} />
         <View style={{ flex: 1 }}>
@@ -219,7 +219,7 @@ function MemberProfile({ id }: { id: string }) {
   // Yükleme hatasında eski profil yerine "Tekrar dene" gösterilir.
   if (!member || !p || state.notFound || (state.error && !state.loading)) {
     return (
-      <Screen header={<AppHeader title="Profil" />}>
+      <Screen header={<AppHeader />}>
         {state.loading && !state.notFound ? <Body>Yükleniyor…</Body> : null}
         {state.notFound ? <ErrorText>{state.error || 'Kişi bulunamadı.'}</ErrorText> : null}
         {!state.loading && !state.notFound ? <LoadError message={state.error} onRetry={load} testID="kisi-hata" /> : null}
@@ -245,7 +245,7 @@ function MemberProfile({ id }: { id: string }) {
   }
 
   return (
-    <Screen header={<AppHeader title="Profil" />}>
+    <Screen header={<AppHeader />}>
       <View style={styles.head}>
         <UyeAvatar person={member} size={84} />
         <View style={{ flex: 1 }}>

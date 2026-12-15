@@ -93,6 +93,11 @@ const MESSAGES: Record<string, string> = {
   comment_not_found: 'Bu yorum artık yok.',
   cannot_delete_comment: 'Bu yorumu yalnızca yazan ya da etkinliği kuran silebilir.',
   invalid_reaction: 'Bilinmeyen tepki.',
+  invalid_parola: 'Parolayı yaz.',
+  parola_too_short: 'Parola en az 4 karakter olmalı.',
+  parola_too_long: 'Parola en fazla 64 karakter olabilir.',
+  wrong_parola: 'Parola yanlış. Düzenleyene sor, tekrar dene.',
+  no_parola: 'Bu etkinliğin parolası yok.',
   // Hesap verileri (api/API.md 6)
   invalid_image: 'Fotoğraf yüklenemedi. Başka bir fotoğraf dene.',
   invalid_settings: 'Ayar kaydedilemedi.',
