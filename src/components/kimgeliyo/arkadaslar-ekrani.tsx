@@ -3,10 +3,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ErrorText } from '@/components/auth-ui';
-import { AppHeader, Body, H1, Screen } from '@/components/drawer/brand-ui';
-import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
+import { AppHeader, Body, Screen } from '@/components/drawer/brand-ui';
+import { Icon } from '@/components/kimgeliyo/icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
-import { SegmentTabs, withCount } from '@/components/kimgeliyo/segment-tabs';
+import { BolumBasligi, ListeKarti, SayfaBasligi } from '@/components/kimgeliyo/sayfa-ui';
+import { SegmentTabs } from '@/components/kimgeliyo/segment-tabs';
+import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
 import { confirmAction } from '@/components/takip/onay';
 import { FollowButton } from '@/components/takip/takip-ui';
 import { KucukButon, UyeSatiri, useFollowPress } from '@/components/takip/uye-ui';
@@ -21,7 +23,7 @@ import { isSearchableQuery, normalizeSearchQuery, SEARCH_MIN_LENGTH, type Person
 /** Aramada yazmayı bitirmesi beklenen süre (ms). */
 const SEARCH_DEBOUNCE_MS = 400;
 
-type FriendsTab = 'istekler' | 'takip' | 'takipci';
+type FriendsTab = 'takip' | 'takipci';
 
 type SearchState =
   | { kind: 'idle' }
@@ -31,7 +33,8 @@ type SearchState =
   | { kind: 'done'; query: string; ids: string[] };
 
 /**
- * Arkadaşlar: kullanıcı adıyla arama, gelen takip istekleri, takip ettiklerin ve takipçilerin.
+ * Arkadaşlar (tasarım 25, Etkinlikler ile aynı dil): kullanıcı adıyla arama, "Takip istekleri" kartı,
+ * Takip / Takipçi sekmeleri; kişiler tek yuvarlak kartta çizgiyle ayrılmış satırlar.
  * Kişi yalnızca kullanıcı adıyla bulunur. Takip bir istektir; karşı taraf kabul edince başlar.
  * Uygulamada kişisel mesaj yoktur.
  * `back`: sekme dışından (ör. yeni etkinlik formu) açıldığında geri oku gösterir.
@@ -55,9 +58,8 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState<SearchState>({ kind: 'idle' });
   const [actionError, setActionError] = useState('');
-  // Yerleşim 3: İstekler / Takip / Takipçi sekmeli, biri görünür. Seçilmemişse bekleyen istek varsa İstekler açılır.
-  const [picked, setPicked] = useState<FriendsTab | null>(null);
-  const tab: FriendsTab = picked ?? (requests.length || !followingPeople.length ? 'istekler' : 'takip');
+  // Gelen istekler her zaman üstteki kartta; altta Takip / Takipçi sekmelerinden biri görünür.
+  const [tab, setTab] = useState<FriendsTab>('takip');
   const seq = useRef(0);
   const pressFollow = useFollowPress(setActionError);
 
@@ -122,8 +124,9 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
   const listEmpty = (text: string) => (listLoading ? <Body>Yükleniyor…</Body> : listStatus === 'error' ? null : <Body>{text}</Body>);
 
   return (
-    <Screen header={<AppHeader title="KimGeliyo" accent="?" back={back} right={<ZilDugmesi />} />}>
-      <H1 accent="ve takip">Arkadaşların</H1>
+    // Üst çubuk Etkinlikler'deki gibi (logosuz): solda menü, sağda zil; başlık sayfanın içinde büyük yazı.
+    <Screen header={<AppHeader title="" back={back} right={<ZilDugmesi />} />}>
+      <SayfaBasligi>Arkadaşlar</SayfaBasligi>
 
       <View style={styles.searchBox}>
         <Text style={styles.at}>@</Text>
@@ -131,10 +134,10 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
           testID="kisi-ara"
           value={query}
           onChangeText={setQuery}
-          placeholder="Kullanıcı adıyla ara (@kullaniciadi)"
+          placeholder="Kullanıcı adıyla ara"
           placeholderTextColor={Brand.textMuted}
           accessibilityLabel="Kullanıcı adıyla ara"
-          accessibilityHint="Kişiler yalnızca kullanıcı adıyla bulunur."
+          accessibilityHint="Kişiler yalnızca kullanıcı adıyla bulunur. Takip et dediğinde ona istek gider."
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="off"
@@ -147,64 +150,91 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
           <Pressable onPress={() => setQuery('')} hitSlop={6} accessibilityRole="button" accessibilityLabel="Aramayı temizle" style={styles.clear}>
             <Text style={styles.clearText}>✕</Text>
           </Pressable>
-        ) : null}
+        ) : (
+          <View style={styles.clear} importantForAccessibility="no-hide-descendants">
+            <Icon name="search" size={20} color={Brand.textMuted} strokeWidth={2.2} />
+          </View>
+        )}
       </View>
-      <Text style={styles.hint}>Kişileri yalnızca kullanıcı adıyla bulabilirsin. Takip et dediğinde ona istek gider; kabul ederse takip başlar.</Text>
+      <Text style={styles.hint}>Kişiler yalnızca kullanıcı adıyla bulunur.</Text>
 
       {search.kind === 'short' ? <Body>En az {SEARCH_MIN_LENGTH} harf yaz.</Body> : null}
       {search.kind === 'loading' ? <Body>Aranıyor…</Body> : null}
       {search.kind === 'error' ? <ErrorText>{search.message}</ErrorText> : null}
       {search.kind === 'done' && !search.ids.length ? <Body>@{search.query} kullanıcı adıyla kimse bulunamadı.</Body> : null}
-      {search.kind === 'done'
-        ? search.ids.map((id) => {
-            const p = serverPerson(id);
-            return p ? <UyeSatiri key={id} person={p} testID={`arama-${id}`} right={followBtn(p, `arama-takip-${id}`)} /> : null;
-          })
-        : null}
+      {search.kind === 'done' && search.ids.length ? (
+        <View style={styles.results}>
+          <ListeKarti testID="arama-sonuclari">
+            {search.ids.map((id) => {
+              const p = serverPerson(id);
+              return p ? <UyeSatiri key={id} person={p} testID={`arama-${id}`} right={followBtn(p, `arama-takip-${id}`)} /> : null;
+            })}
+          </ListeKarti>
+        </View>
+      ) : null}
 
       <ErrorText>{actionError}</ErrorText>
       {listStatus === 'error' ? (
         <LoadError message={listError} onRetry={refresh} testID="arkadaslar-hata" />
       ) : (
         <>
-      <SegmentTabs
-        testID="arkadas-sekmeler"
-        value={tab}
-        onChange={setPicked}
-        options={[
-          { key: 'istekler', label: withCount('İstekler', requests.length), testID: 'arkadas-sekme-istekler' },
-          { key: 'takip', label: withCount('Takip', followingPeople.length), testID: 'arkadas-sekme-takip' },
-          { key: 'takipci', label: withCount('Takipçi', followers.length), testID: 'arkadas-sekme-takipci' },
-        ]}
-      />
-      {tab === 'istekler' && !requests.length ? listEmpty('Bekleyen istek yok.') : null}
-      {tab !== 'istekler' ? null : requests.map((r) => (
-        <UyeSatiri
-          key={r.id}
-          person={r}
-          testID={`istek-${r.id}`}
-          right={
+          {requests.length ? (
             <>
-              <KucukButon primary label="Kabul et" onPress={() => answer(r, true)} testID={`istek-kabul-${r.id}`} a11y={`${r.full_name}: kabul et`} />
-              <KucukButon label="Reddet" onPress={() => answer(r, false)} testID={`istek-reddet-${r.id}`} a11y={`${r.full_name}: reddet`} />
+              <BolumBasligi right={`${requests.length} bekliyor`}>Takip istekleri</BolumBasligi>
+              <ListeKarti testID="takip-istekleri">
+                {requests.map((r) => (
+                  <UyeSatiri
+                    key={r.id}
+                    person={r}
+                    testID={`istek-${r.id}`}
+                    right={
+                      <>
+                        <KucukButon hap primary label="Kabul et" onPress={() => answer(r, true)} testID={`istek-kabul-${r.id}`} a11y={`${r.full_name}: kabul et`} />
+                        <KucukButon hap label="Reddet" onPress={() => answer(r, false)} testID={`istek-reddet-${r.id}`} a11y={`${r.full_name}: reddet`} />
+                      </>
+                    }
+                  />
+                ))}
+              </ListeKarti>
             </>
-          }
-        />
-      ))}
+          ) : null}
 
-      {tab === 'takip' && !followingPeople.length ? listEmpty('Henüz kimseyi takip etmiyorsun. Yukarıdan kullanıcı adıyla ara.') : null}
-      {tab !== 'takip' ? null : followingPeople.map((p) => (
-        <UyeSatiri key={p.id} person={serverPerson(p.id) ?? p} right={followBtn(serverPerson(p.id) ?? p, `takip-${p.id}`)} />
-      ))}
+          <View style={styles.tabs}>
+            <SegmentTabs
+              testID="arkadas-sekmeler"
+              variant="kutu"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { key: 'takip', label: 'Takip', count: followingPeople.length, testID: 'arkadas-sekme-takip' },
+                { key: 'takipci', label: 'Takipçi', count: followers.length, testID: 'arkadas-sekme-takipci' },
+              ]}
+            />
+          </View>
 
-      {tab === 'takipci' && !followers.length ? listEmpty('Henüz takipçin yok.') : null}
-      {tab !== 'takipci' ? null : followers.map((f) => (
-        <UyeSatiri
-          key={f.id}
-          person={serverPerson(f.id) ?? f}
-          right={<KucukButon label="Çıkar" onPress={() => remove(f)} testID={`takipci-cikar-${f.id}`} a11y={`${f.full_name} takipçilerinden çıkar`} />}
-        />
-      ))}
+          {tab === 'takip' ? (
+            followingPeople.length ? (
+              <ListeKarti testID="takip-listesi">
+                {followingPeople.map((p) => (
+                  <UyeSatiri key={p.id} person={serverPerson(p.id) ?? p} right={followBtn(serverPerson(p.id) ?? p, `takip-${p.id}`)} />
+                ))}
+              </ListeKarti>
+            ) : (
+              listEmpty('Henüz kimseyi takip etmiyorsun. Yukarıdan kullanıcı adıyla ara.')
+            )
+          ) : followers.length ? (
+            <ListeKarti testID="takipci-listesi">
+              {followers.map((f) => (
+                <UyeSatiri
+                  key={f.id}
+                  person={serverPerson(f.id) ?? f}
+                  right={<KucukButon hap label="Çıkar" onPress={() => remove(f)} testID={`takipci-cikar-${f.id}`} a11y={`${f.full_name} takipçilerinden çıkar`} />}
+                />
+              ))}
+            </ListeKarti>
+          ) : (
+            listEmpty('Henüz takipçin yok.')
+          )}
         </>
       )}
     </Screen>
@@ -212,13 +242,14 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  // Doktor seçti, 15 Ara 2026: tasarim/arkadaslar/25-arkadaslar-liste.png
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: TOUCH_MIN + 4,
-    marginTop: 12,
-    paddingLeft: 14,
+    minHeight: 50,
+    marginTop: 14,
+    paddingLeft: 16,
     paddingRight: 6,
     borderRadius: 16,
     borderWidth: 1.5,
@@ -226,35 +257,11 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.surface,
   },
   at: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.yellow },
-  input: { flex: 1, minHeight: TOUCH_MIN, fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.text },
+  input: { flex: 1, minHeight: TOUCH_MIN - 2, fontFamily: BrandFonts.body, fontSize: 15, color: Brand.text },
   clear: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   clearText: { fontSize: Yazi.kart, color: Brand.textMuted },
-  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: 8, marginBottom: 6 },
+  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, lineHeight: 15, color: Brand.textMuted, marginTop: 8, marginLeft: 2 },
+  results: { marginTop: 12 },
+  tabs: { marginTop: 8, marginBottom: 8 },
   self: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.textMuted, paddingHorizontal: 8 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 72,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: Brand.line,
-  },
-  name: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
-  sub: {
-    fontFamily: BrandFonts.body,
-    fontSize: Yazi.metin,
-    color: Brand.textMuted,
-    marginTop: 2,
-  },
-  score: {
-    minWidth: 56,
-    alignItems: 'center',
-    backgroundColor: Brand.yellowSoft,
-    borderRadius: 12,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-  },
-  scoreN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.bolum, color: Brand.yellow },
-  scoreL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
 });

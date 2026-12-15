@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Icon } from '@/components/kimgeliyo/icon';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { confirmAction } from '@/components/takip/onay';
 import { Brand, BrandFonts } from '@/constants/brand';
@@ -23,10 +24,13 @@ export function UyeAvatar({ person, size }: { person: Pick<PersonSummary, 'full_
   );
 }
 
-/** Üye satırı: resim, ad, alt yazı; sağda düğme(ler). Satıra dokununca profil açılır. */
+/**
+ * Üye satırı (tasarım 25): resim, ad, @kullanıcı adı ya da kilitli "Gizli profil", "Seni takip ediyor";
+ * sağda düğme(ler). `ListeKarti` içinde durur (çizgileri kart koyar). Satıra dokununca profil açılır.
+ */
 export function UyeSatiri({ person, right, testID }: { person: PersonSummary; right?: ReactNode; testID?: string }) {
-  const sub = personSubtitle(person);
   const hidden = !person.can_see_details;
+  const sub = hidden ? '' : personSubtitle(person);
   return (
     <View style={styles.row} testID={testID}>
       <Pressable
@@ -34,15 +38,27 @@ export function UyeSatiri({ person, right, testID }: { person: PersonSummary; ri
         accessibilityRole="button"
         accessibilityLabel={`${person.full_name}${hidden ? ', gizli profil' : ''}. Profili aç`}
         style={({ pressed }) => [styles.main, pressed && { opacity: 0.7 }]}>
-        <UyeAvatar person={person} size={44} />
+        <UyeAvatar person={person} size={40} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.name} numberOfLines={1}>
+          <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={1.3}>
             {person.full_name}
           </Text>
-          {sub ? (
-            <Text style={styles.sub} numberOfLines={1}>
+          {hidden ? (
+            <View style={styles.lockLine}>
+              <Icon name="lock" size={13} color={Brand.textMuted} strokeWidth={2.2} />
+              <Text style={styles.sub} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+                Gizli profil
+              </Text>
+            </View>
+          ) : sub ? (
+            <Text style={[styles.sub, styles.subLine]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
               {sub}
-              {person.follows_me && !hidden ? ' · Seni takip ediyor' : ''}
+              {person.follows_me ? (
+                <>
+                  {' · '}
+                  <Text style={styles.followsMe}>Seni takip ediyor</Text>
+                </>
+              ) : null}
             </Text>
           ) : null}
         </View>
@@ -71,17 +87,19 @@ export function useFollowPress(onError: (message: string) => void) {
   };
 }
 
-/** Küçük metin düğmesi (Kabul et, Reddet, Çıkar). */
+/** Küçük metin düğmesi (Kabul et, Reddet, Çıkar). `hap`: liste kartındaki yuvarlak, çerçeveli küçük hal (tasarım 25). */
 export function KucukButon({
   label,
   onPress,
   primary,
+  hap,
   testID,
   a11y,
 }: {
   label: string;
   onPress: () => void;
   primary?: boolean;
+  hap?: boolean;
   testID?: string;
   a11y?: string;
 }) {
@@ -92,8 +110,8 @@ export function KucukButon({
       hitSlop={4}
       accessibilityRole="button"
       accessibilityLabel={a11y ?? label}
-      style={({ pressed }) => [styles.small, primary ? styles.smallOn : styles.smallOff, pressed && { opacity: 0.75 }]}>
-      <Text style={[styles.smallText, { color: primary ? Brand.black : Brand.text }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      style={({ pressed }) => [styles.small, primary ? styles.smallOn : styles.smallOff, hap && (primary ? styles.hap : styles.hapOff), pressed && { opacity: 0.75 }]}>
+      <Text style={[styles.smallText, hap && styles.hapText, { color: primary ? Brand.black : Brand.text }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
         {label}
       </Text>
     </Pressable>
@@ -103,13 +121,19 @@ export function KucukButon({
 const styles = StyleSheet.create({
   initial: { backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   initialText: { fontFamily: BrandFonts.bodySemiBold, color: Brand.black },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Brand.line },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 62, paddingVertical: 10, paddingHorizontal: 14 },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
-  sub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 2 },
+  name: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
+  sub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
+  subLine: { marginTop: 2 },
+  lockLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  followsMe: { fontFamily: BrandFonts.bodyMedium, color: Brand.success },
   small: { minHeight: 44, borderRadius: 12, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   smallOn: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
   smallOff: { backgroundColor: Brand.surfaceRaised, borderColor: Brand.line },
   smallText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin },
+  hap: { minHeight: 36, borderRadius: 18, paddingHorizontal: 13, borderWidth: 1 },
+  hapOff: { minHeight: 36, borderRadius: 18, paddingHorizontal: 13, borderWidth: 1, backgroundColor: 'transparent' },
+  hapText: { fontSize: 13 },
 });

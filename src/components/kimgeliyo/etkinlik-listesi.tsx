@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
+import { BolumBasligi } from '@/components/kimgeliyo/sayfa-ui';
 import { SegmentTabs } from '@/components/kimgeliyo/segment-tabs';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
@@ -119,9 +120,7 @@ export function EtkinlikSekmeleri({
           {siradaki.length ? (
             grupla(siradaki, (e) => e.startsAt, now).map((g) => (
               <View key={g.key} testID={`etkinlik-grup-${g.key}`}>
-                <Text style={styles.group} maxFontSizeMultiplier={1.15}>
-                  {g.label}
-                </Text>
+                <BolumBasligi>{g.label}</BolumBasligi>
                 <View style={styles.cards}>
                   {g.items.map((e) =>
                     canli.has(e.id) ? (
@@ -338,7 +337,6 @@ function DurumHapi({ e, me }: { e: KimGeliyoEvent; me: string | undefined }) {
 
 const styles = StyleSheet.create({
   // Doktor seçti, 15 Ara 2026: tasarim/etkinlikler/21-etkinlikler-ana-sayfa-dili.png (ana sayfanın dili).
-  group: { fontFamily: BrandFonts.bodySemiBold, fontSize: 13, color: Brand.textMuted, marginTop: 24, marginBottom: 10, marginLeft: 2 },
   cards: { gap: 10 },
   card: {
     flexDirection: 'row',

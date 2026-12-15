@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Icon } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { PRIVACY_HINTS, PRIVACY_LABELS, PRIVACY_LEVELS, type FollowCounts, type ProfilePrivacy } from '@/lib/follow-service';
@@ -8,7 +9,7 @@ import { FOLLOW_BUTTON_LABELS, type FollowStatus } from '@/lib/people-service';
 
 /**
  * Takip butonu: "Takip et" (sarı dolu) → "İstek gönderildi" (çerçeveli; dokununca istek geri alınır)
- * → "Takiptesin ✓" (siyah, sarı çerçeve; dokununca takip bırakılır). `compact`: liste satırı için küçük.
+ * → "Takiptesin ✓" (siyah, sarı çerçeve; dokununca takip bırakılır). `compact`: liste satırı için küçük hap (tasarım 25).
  */
 export function FollowButton({
   status,
@@ -51,14 +52,16 @@ export function FollowButton({
         styles.btn,
         compact && styles.btnCompact,
         filled ? styles.btnOff : status === 'requested' ? styles.btnReq : styles.btnOn,
+        compact && status === 'following' && styles.btnOnCompact,
         (pressed || busy) && { opacity: 0.75 },
       ]}>
       <Text
         style={[styles.btnText, compact && styles.btnTextCompact, { color: filled ? Brand.black : status === 'requested' ? Brand.text : Brand.yellow }]}
         numberOfLines={1}
         maxFontSizeMultiplier={1.3}>
-        {FOLLOW_BUTTON_LABELS[status]}
+        {compact && status === 'following' ? 'Takiptesin' : FOLLOW_BUTTON_LABELS[status]}
       </Text>
+      {compact && status === 'following' ? <Icon name="check" size={14} color={Brand.yellow} strokeWidth={2.6} /> : null}
     </Pressable>
   );
 }
@@ -145,8 +148,9 @@ const styles = StyleSheet.create({
   btnOff: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
   btnOn: { backgroundColor: Brand.black, borderColor: Brand.yellow },
   btnReq: { backgroundColor: Brand.surfaceRaised, borderColor: Brand.line },
-  btnCompact: { minWidth: 0, minHeight: 44, borderRadius: 12, paddingHorizontal: 12 },
-  btnTextCompact: { fontSize: Yazi.metin },
+  btnCompact: { minWidth: 0, minHeight: 36, borderRadius: 18, paddingHorizontal: 13, borderWidth: 1, flexDirection: 'row', gap: 5 },
+  btnOnCompact: { backgroundColor: Brand.yellowSoft },
+  btnTextCompact: { fontSize: 13 },
   btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart },
   stats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4 },
   stat: { alignItems: 'center', minWidth: 72 },
