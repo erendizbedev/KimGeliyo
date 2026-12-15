@@ -20,7 +20,7 @@ import { useFollow } from '@/lib/follow-context';
 import { tumEtkinlikOzeti } from '@/lib/etkinlik-gruplari';
 import { formatShortDate, halkaSayaci, WEEKDAYS_TR } from '@/lib/date-utils';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
-import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
+import { needsParola, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 import { haftaBasi, haftaGunleri } from '@/lib/zaman-secici';
 
 /** "Başladı" kartındaki zil kutusu (sıcak mercan tonu). */
@@ -45,6 +45,8 @@ export default function HomeScreen() {
   // Tasarım 16: listeler Etkinlikler sekmesinde; burada CANLI kart, yaklaşan kart, hafta şeridi ve özet satırı.
   const { upcoming, invites, live: toClose, siradaki } = etkinlikKumeleri(events, session?.userId, now);
   const next = upcoming[0];
+  // Davetli olduğum, başlamış ve parolası olan etkinlik: parolayı girmem bekleniyor.
+  const parolaBekleyen = events.filter((e) => needsParola(e, now));
 
   return (
     <Screen
@@ -90,6 +92,38 @@ export default function HomeScreen() {
             style={({ pressed }) => [styles.liveBtn, pressed && { opacity: 0.85 }]}>
             <Text style={styles.liveBtnText} maxFontSizeMultiplier={1.2}>
               Yoklamayı başlat
+            </Text>
+            <Icon name="chevron-right" size={20} color={Brand.black} />
+          </Pressable>
+        </View>
+      ))}
+
+      {parolaBekleyen.map((e) => (
+        <View key={`parola-${e.id}`} style={styles.live} testID="parola-gir-karti">
+          <View style={styles.liveHead}>
+            <View style={styles.liveIcon}>
+              <Icon name="lock" size={25} color={CANLI_IKON} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <View style={styles.liveTagRow}>
+                <View style={styles.liveDot} />
+                <Text style={styles.liveTag} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                  CANLI · {gecenSure(e.startsAt, now)} önce başladı
+                </Text>
+              </View>
+              <Text style={styles.liveTitle} numberOfLines={2}>
+                {e.title} başladı
+              </Text>
+            </View>
+          </View>
+          <Text style={styles.liveSub}>Etkinlik başladı. Düzenleyenin verdiği parolayı gir.</Text>
+          <Pressable
+            onPress={() => open(e)}
+            accessibilityRole="button"
+            accessibilityLabel={`${e.title}: parolayı gir`}
+            style={({ pressed }) => [styles.liveBtn, pressed && { opacity: 0.85 }]}>
+            <Text style={styles.liveBtnText} maxFontSizeMultiplier={1.2}>
+              Parolayı gir
             </Text>
             <Icon name="chevron-right" size={20} color={Brand.black} />
           </Pressable>

@@ -11,6 +11,7 @@ import { FORM_YAZI_SINIRI, PickerRow, TextRow } from '@/components/kimgeliyo/for
 import { LocationSheet } from '@/components/kimgeliyo/location-sheet';
 import { PremiumLockSheet, PremiumTag, type LockTopic } from '@/components/kimgeliyo/premium-lock';
 import { EventPointsCard } from '@/components/kimgeliyo/event-extras';
+import { EtkinlikParolaSecimi } from '@/components/kimgeliyo/parola';
 import { ReasonPicker } from '@/components/kimgeliyo/reason-picker';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
@@ -54,6 +55,8 @@ export default function NewEventScreen() {
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
   const [notes, setNotes] = useState('');
+  const [parolaAcik, setParolaAcik] = useState(false);
+  const [parola, setParola] = useState('');
   const [error, setError] = useState<EventFieldError | null>(null);
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -94,7 +97,7 @@ export default function NewEventScreen() {
       setLock({ kind: 'limit' });
       return;
     }
-    const input = { reason: reason ?? '', title, startsAt: startsAt ?? '', inviteeIds, location, details, notes, inviteCardId: cardId };
+    const input = { reason: reason ?? '', title, startsAt: startsAt ?? '', inviteeIds, location, details, notes, inviteCardId: cardId, parola: parolaAcik ? parola : null };
     const err = validateEvent(input);
     setError(err);
     setSaveError('');
@@ -263,7 +266,21 @@ export default function NewEventScreen() {
         <TextRow icon="notebook-pen" label="Notlar" value={notes} onChangeText={setNotes} placeholder="Kendine ya da davetlilere not" multiline maxLength={500} />
       </View>
 
-      {error || saveError ? (
+      <EtkinlikParolaSecimi
+        acik={parolaAcik}
+        onToggle={() => {
+          setParolaAcik((a) => !a);
+          if (error === 'parola') setError(null);
+        }}
+        parola={parola}
+        onParola={(v) => {
+          setParola(v);
+          if (error === 'parola') setError(null);
+        }}
+        hata={error === 'parola' ? EVENT_ERROR_MESSAGES.parola : undefined}
+      />
+
+      {(error && error !== 'parola') || saveError ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
           {saveError || EVENT_ERROR_MESSAGES[error!]}
         </Text>

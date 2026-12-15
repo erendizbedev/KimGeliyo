@@ -37,6 +37,8 @@ type State = {
   addComment: (eventId: string, text: string) => Promise<void>;
   deleteComment: (eventId: string, commentId: string) => Promise<void>;
   toggleReaction: (eventId: string, kind: ReactionKind, commentId?: string) => Promise<void>;
+  /** Davetli: etkinlik başlayınca parolayı girer (yanlışsa hata atar). */
+  submitParola: (eventId: string, parola: string) => Promise<void>;
   /** Premium durumu (sunucudan, GET /me/entitlement). */
   premium: PremiumStatus;
   /** Bu ayki etkinlik hakkı (ücretsizde ayda 2). */
@@ -237,6 +239,13 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
     [replace],
   );
 
+  const submitParola = useCallback(
+    async (eventId: string, parola: string) => {
+      replace(await kimGeliyoService.submitParola(eventId, parola));
+    },
+    [replace],
+  );
+
   const current = data.userId === userId;
   const events = useMemo(() => (current ? data.events : []), [current, data.events]);
   const eventsStatus: LoadStatus = current ? data.status : 'loading';
@@ -266,6 +275,7 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
       addComment,
       deleteComment,
       toggleReaction,
+      submitParola,
       premium,
       quota,
       entitlementLoaded: entCurrent,
@@ -289,6 +299,7 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
       addComment,
       deleteComment,
       toggleReaction,
+      submitParola,
       premium,
       quota,
       entCurrent,
