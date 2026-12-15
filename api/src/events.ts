@@ -1,10 +1,11 @@
 import { Hono } from 'hono';
 
 import { body, fail, str, type Ctx, type Env } from './auth';
+import { hashPassword, iterationsFrom, verifyPassword } from './password';
 import { authed, notify, PERSON_COLS, people, toSummary, validId, viewerOf, type PersonRow, type PersonSummary, type Viewer } from './people';
 import { findReason, FREE_MONTHLY_EVENT_LIMIT, isCardForReason, nextPeriodStart, periodOf, premiumStatus, reserveQuota } from './premium';
 import { pushLater } from './push';
-import { hitWindow } from './throttle';
+import { clearAttempts, hitWindow, recordFailure, remainingLock } from './throttle';
 
 /**
  * Etkinlikler (uygulamadaki kimgeliyo-service.ts kurallarıyla aynı; sunucu yetkilidir).
@@ -22,6 +23,11 @@ export const MAX_DETAILS = 2000;
 export const MAX_NOTES = 2000;
 export const MAX_LOCATION = 200;
 export const MAX_INVITEES = 200;
+/** Etkinlik parolası (kırpılmış): en az 4, en çok 64 karakter. */
+export const MIN_PAROLA = 4;
+export const MAX_PAROLA = 64;
+/** Davetli başına serbest hatalı parola denemesi; sonra bekleme ikiye katlanır (throttle.ts). */
+export const PAROLA_FREE_FAILS = 5;
 export const EVENT_LIST_LIMIT = 500;
 /** Saatlik sınırlar (kişi başına). */
 export const EVENTS_PER_HOUR = 30;
@@ -51,12 +57,14 @@ type EventRow = {
   invite_card_id: string | null;
   helper_organizer_id: string | null;
   invite_code: string | null;
+  /** Yalnızca sunucuda kalır; dışarıya hiçbir zaman gönderilmez (has_parola döner). */
+  parola_hash: string | null;
 };
 
 const EVENT_COLS = `e.id, e.owner_id, e.reason, e.title, e.starts_at, e.location_name, e.location_address, e.details, e.notes,
-  e.created_at, e.closed_at, e.invite_card_id, e.helper_organizer_id, e.invite_code`;
+  e.created_at, e.closed_at, e.invite_card_id, e.helper_organizer_id, e.invite_code, e.parola_hash`;
 
-type InviteeRow = PersonRow & { event_id: string; rsvp: Rsvp; excuse: string | null; attended: number | null; responded_at: number | null };
+type InviteeRow = PersonRow & { event_id: string; rsvp: Rsvp; excuse: string | null; attended: number | null; responded_at: number | null; parola_at: number | null };
 type CommentRow = PersonRow & { comment_id: string; event_id: string; text: string; comment_created_at: number };
 type ReactionRow = { event_id: string; comment_id: string | null; kind: ReactionKind; n: number; mine: number };
 type ReactorRow = PersonRow & { event_id: string; kind: ReactionKind };
@@ -64,7 +72,14 @@ type ReactorRow = PersonRow & { event_id: string; kind: ReactionKind };
 /** users yalnızca etkinlik sahibine, etkinliğe verilen tepkilerde gelir (yorum tepkilerinde ve başkalarına boş). */
 type ReactionSummary = Record<ReactionKind, { count: number; mine: boolean; users: PersonSummary[] }>;
 
-export type EventInvitee = PersonSummary & { rsvp: Rsvp; excuse: string | null; attended: boolean | null; responded_at: number | null };
+export type EventInvitee = PersonSummary & {
+  rsvp: Rsvp;
+  excuse: string | null;
+  attended: boolean | null;
+  responded_at: number | null;
+  /** Parolayı girdi mi: yalnızca sahibe ve kişinin kendisine; diğerlerine null. */
+  parola_ok: boolean | null;
+};
 
 export type EventJson = {
   id: string;
@@ -82,6 +97,10 @@ export type EventJson = {
   invite_card_id: string | null;
   helper_organizer_id: string | null;
   invite_code: string | null;
+  /** Etkinliğin parolası var mı (parolanın kendisi ya da karması asla dönmez). */
+  has_parola: boolean;
+  /** Bakan davetli parolayı girdi mi (sahip için hep false). */
+  my_parola_ok: boolean;
   invitees: EventInvitee[];
   counts: { going: number; not_going: number; pending: number };
   reactions: ReactionSummary;
@@ -132,7 +151,7 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
   const ownerById = new Map(owners.map((o) => [o.id, toSummary(viewer, o)]));
   const invitees = (await people(
     db,
-    `SELECT ${PERSON_COLS}, i.event_id, i.rsvp, i.excuse, i.attended, i.responded_at
+    `SELECT ${PERSON_COLS}, i.event_id, i.rsvp, i.excuse, i.attended, i.responded_at, i.parola_at
      FROM event_invitees i JOIN users u ON u.id = i.user_id
      WHERE i.event_id IN (SELECT value FROM json_each(?2))
      ORDER BY i.created_at, i.rowid`,
@@ -213,6 +232,8 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
       invite_card_id: e.invite_card_id,
       helper_organizer_id: e.helper_organizer_id,
       invite_code: e.invite_code,
+      has_parola: e.parola_hash !== null,
+      my_parola_ok: !isOwner && (mine?.parola_at ?? null) !== null,
       invitees: list.map((i) => ({
         ...toSummary(viewer, i),
         rsvp: i.rsvp,
@@ -220,6 +241,7 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
         excuse: isOwner || i.id === viewer.id ? i.excuse : null,
         attended: toBool(i.attended),
         responded_at: i.responded_at,
+        parola_ok: isOwner || i.id === viewer.id ? i.parola_at !== null : null,
       })),
       counts,
       reactions: reactionsOf.get(`e:${e.id}`) ?? emptyReactions(),
@@ -246,24 +268,28 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
   });
 }
 
-type Access = { event: EventRow; role: 'owner' | 'invitee'; invite: { rsvp: Rsvp; attended: number | null; excuse: string | null } | null };
+type Access = {
+  event: EventRow;
+  role: 'owner' | 'invitee';
+  invite: { rsvp: Rsvp; attended: number | null; excuse: string | null; parola_at: number | null } | null;
+};
 
 /** Etkinlik ve bakan kişinin rolü. Sahibi ya da davetlisi değilse null (dışarıya 404). */
 async function access(db: D1Database, eventId: string, userId: string): Promise<Access | null> {
   if (!validId(eventId)) return null;
   const row = await db
     .prepare(
-      `SELECT ${EVENT_COLS}, i.user_id AS inv_user, i.rsvp AS inv_rsvp, i.attended AS inv_attended, i.excuse AS inv_excuse
+      `SELECT ${EVENT_COLS}, i.user_id AS inv_user, i.rsvp AS inv_rsvp, i.attended AS inv_attended, i.excuse AS inv_excuse, i.parola_at AS inv_parola_at
        FROM events e LEFT JOIN event_invitees i ON i.event_id = e.id AND i.user_id = ?2
        WHERE e.id = ?1`,
     )
     .bind(eventId, userId)
-    .first<EventRow & { inv_user: string | null; inv_rsvp: Rsvp | null; inv_attended: number | null; inv_excuse: string | null }>();
+    .first<EventRow & { inv_user: string | null; inv_rsvp: Rsvp | null; inv_attended: number | null; inv_excuse: string | null; inv_parola_at: number | null }>();
   if (!row) return null;
-  const { inv_user, inv_rsvp, inv_attended, inv_excuse, ...event } = row;
+  const { inv_user, inv_rsvp, inv_attended, inv_excuse, inv_parola_at, ...event } = row;
   if (event.owner_id === userId) return { event, role: 'owner', invite: null };
   if (!inv_user) return null;
-  return { event, role: 'invitee', invite: { rsvp: inv_rsvp ?? 'pending', attended: inv_attended, excuse: inv_excuse } };
+  return { event, role: 'invitee', invite: { rsvp: inv_rsvp ?? 'pending', attended: inv_attended, excuse: inv_excuse, parola_at: inv_parola_at } };
 }
 
 async function loadOne(db: D1Database, viewer: Viewer, id: string, t: number): Promise<EventJson> {
@@ -344,6 +370,15 @@ export function eventRoutes(now: () => number = Date.now) {
         if (name.length > MAX_LOCATION || address.length > MAX_LOCATION) return fail(c, 400, 'location_too_long');
         if (name || address) location = { name, address };
       }
+      // İsteğe bağlı etkinlik parolası (null, "" ya da yok → parolasız).
+      const parolaRaw = b.parola;
+      let parola: string | null = null;
+      if (parolaRaw !== undefined && parolaRaw !== null && parolaRaw !== '') {
+        if (typeof parolaRaw !== 'string') return fail(c, 400, 'invalid_parola');
+        parola = parolaRaw.trim();
+        if (parola.length < MIN_PAROLA) return fail(c, 400, 'parola_too_short');
+        if (parola.length > MAX_PAROLA) return fail(c, 400, 'parola_too_long');
+      }
 
       // Davetliler: geçerli kimlik, kendisi değil ve sahibin takip ettiği kişi.
       if (!rawInvitees.every((v) => typeof v === 'string' && validId(v))) return fail(c, 400, 'invalid_invitees');
@@ -374,13 +409,14 @@ export function eventRoutes(now: () => number = Date.now) {
       }
 
       const id = crypto.randomUUID();
+      const parolaHash = parola === null ? null : await hashPassword(parola, iterationsFrom(c.env.PBKDF2_ITERATIONS));
       const stmts = [
         db
           .prepare(
-            `INSERT INTO events (id, owner_id, reason, title, starts_at, location_name, location_address, details, notes, created_at, closed_at, invite_card_id, helper_organizer_id, invite_code)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, NULL)`,
+            `INSERT INTO events (id, owner_id, reason, title, starts_at, location_name, location_address, details, notes, created_at, closed_at, invite_card_id, helper_organizer_id, invite_code, parola_hash)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, NULL, ?)`,
           )
-          .bind(id, me.id, reason.key, title || reason.label, startsAt, location?.name ?? null, location?.address ?? null, details, notes, t, cardId),
+          .bind(id, me.id, reason.key, title || reason.label, startsAt, location?.name ?? null, location?.address ?? null, details, notes, t, cardId, parolaHash),
       ];
       for (const uid of inviteeIds) {
         stmts.push(
@@ -486,6 +522,45 @@ export function eventRoutes(now: () => number = Date.now) {
         .bind(attended === null ? null : attended ? 1 : 0, a.event.id, userId)
         .run();
       if (res.meta.changes === 0) return fail(c, 409, 'event_closed');
+      return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
+    }),
+  );
+
+  // Davetli, etkinlik başladıktan sonra sahibin verdiği parolayı girer. Doğruysa girdiği an kaydedilir ve
+  // "geldi" işaretlenir (katılıyorum dememişse yanıtı da "katılıyorum" olur). Zaten girdiyse yine 200.
+  r.post(
+    '/:id/parola',
+    auth(async (c, me, t) => {
+      const db = c.env.DB;
+      const a = await access(db, eventId(c), me.id);
+      if (!a) return fail(c, 404, 'event_not_found');
+      if (a.role !== 'invitee' || !a.invite) return fail(c, 403, 'not_invited');
+      if (a.event.parola_hash === null) return fail(c, 409, 'no_parola');
+      if (a.event.closed_at !== null) return fail(c, 409, 'event_closed');
+      if (a.event.starts_at > t) return fail(c, 409, 'not_started');
+      if (a.invite.parola_at !== null) return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
+      const b = await body(c);
+      if (typeof b.parola !== 'string' || !b.parola.trim()) return fail(c, 400, 'invalid_parola');
+      const key = `event:parola:${a.event.id}:${me.id}`;
+      const wait = await remainingLock(db, key, t);
+      if (wait > 0) return fail(c, 429, 'too_many_attempts', wait);
+      const ok = await verifyPassword(b.parola.trim().slice(0, MAX_PAROLA), a.event.parola_hash);
+      if (!ok) {
+        await recordFailure(db, key, t, PAROLA_FREE_FAILS);
+        return fail(c, 403, 'wrong_parola');
+      }
+      await clearAttempts(db, key);
+      const res = await db
+        .prepare(
+          `UPDATE event_invitees SET parola_at = ?1, attended = 1, rsvp = 'going', excuse = NULL,
+             responded_at = CASE WHEN rsvp = 'going' THEN responded_at ELSE ?1 END
+           WHERE event_id = ?2 AND user_id = ?3 AND parola_at IS NULL AND (SELECT closed_at FROM events WHERE id = ?2) IS NULL`,
+        )
+        .bind(t, a.event.id, me.id)
+        .run();
+      if (res.meta.changes > 0 && a.invite.rsvp !== 'going') {
+        await notify(db, a.event.owner_id, 'event_rsvp', { event: a.event.id, by: me.id, rsvp: 'going' }, t);
+      }
       return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
     }),
   );

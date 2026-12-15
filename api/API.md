@@ -322,6 +322,9 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
   Kişisel mesajlaşma yoktur; yorumlar dışında yazı alanı yoktur.
 - **Tepkiler** (`like`, `heart`, aç/kapa): etkinliğe — destekçiler, kapanmadan önce de;
   yoruma — yalnızca kapanmış etkinlikte, katılanlar.
+- **Parola** (isteğe bağlı): sahip kurarken `parola` verir; sunucu yalnızca tuzlu PBKDF2 karmasını
+  saklar, hiçbir uçta parola ya da karma dönmez (`has_parola`). Etkinlik başlayınca davetli parolayı
+  `POST /events/:id/parola` ile girer; doğruysa girdiği an kaydedilir ve geldi işaretlenir.
 - **Premium**: kilitli sebep (`yastik-partisi`) ve davet kartı Premium ister; ücretsizde ayda 2 etkinlik.
 
 ### 7.2 Event nesnesi
@@ -343,12 +346,15 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
   "invite_card_id": null,
   "helper_organizer_id": null,
   "invite_code": null,
+  "has_parola": false,
+  "my_parola_ok": false,
   "invitees": [
     PersonSummary & {
       "rsvp": "pending" | "going" | "notGoing",
       "excuse": "Hastayım" | null,
       "attended": true | false | null,
-      "responded_at": 1765455000000 | null
+      "responded_at": 1765455000000 | null,
+      "parola_ok": true | false | null
     }
   ],
   "counts": { "going": 1, "not_going": 0, "pending": 1 },
@@ -378,6 +384,8 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
 - `needs_closing`: kapanmamış ve `starts_at <= şimdi` (yoklama bekliyor).
 - `invitees`: davet sırasıyla. `excuse` yalnızca **sahibe ve mazereti yazan kişiye** görünür;
   diğer davetlilere null gelir.
+- `has_parola`: etkinliğin parolası var mı. `my_parola_ok`: bakan davetli parolayı girdi mi (sahipte hep false).
+  `invitees[].parola_ok`: yalnızca **sahibe ve kişinin kendisine**; diğerlerine null.
 - `comments`: eskiden yeniye.
 - `helper_organizer_id`, `invite_code`: yer tutucu, şimdilik hep null.
 - `permissions` (bakan kişiye göre, kolaylık için): `can_rsvp` = davetli ve kapanmamış;
@@ -410,7 +418,8 @@ Gövde:
   "location": { "name": "Kafe", "address": "Moda" },
   "details": "",
   "notes": "",
-  "invite_card_id": null
+  "invite_card_id": null,
+  "parola": "kahve42"
 }
 ```
 
@@ -425,6 +434,8 @@ Gövde:
   5. `400 title_too_long` — başlık 80 karakterden uzun
   6. `400 details_too_long` / `400 notes_too_long` — 2000 karakterden uzun
   7. `400 location_too_long` — ad ya da adres 200 karakterden uzun
+  7a. `parola` (isteğe bağlı; null, `""` ya da yok → parolasız; kırpılır): `400 invalid_parola` (metin değil),
+     `400 parola_too_short` (4 karakterden kısa), `400 parola_too_long` (64 karakterden uzun)
   8. `400 invalid_invitees` — dizide UUID olmayan öğe var
   9. `400 too_many_invitees` — tekrarlar atıldıktan sonra 200'den fazla kişi
   10. `400 invalid_invitees` — listede kendisi ya da sahibin takip etmediği (kabul edilmemiş istek dahil) kişi var
@@ -460,6 +471,16 @@ Gövde: `{ "user_id": "uuid", "attended": true | false | null }` (null = işaret
 - Hatalar (bu sırayla): `404 event_not_found`, `403 not_owner`, `409 event_closed`,
   `409 not_started` (`starts_at > şimdi`), `400 invalid_attended`, `400 invalid_invitee`
   (`user_id` bu etkinliğin davetlisi değil), `409 not_going` (davetli `going` dememiş).
+
+#### `POST /events/:id/parola`
+Davetli, etkinlik başladıktan sonra parolayı girer. Gövde: `{ "parola": string }` (kırpılır).
+- Doğruysa davet satırına giriş anı yazılır (`parola_ok: true`), `attended: true` olur; davetli
+  `going` dememişse yanıtı `going` olur (mazeret silinir) ve sahibe `event_rsvp` bildirimi gider.
+  Zaten girdiyse yine `200`. → `200 { "event": Event }`
+- Hatalar (bu sırayla): `404 event_not_found`, `403 not_invited` (sahip dahil), `409 no_parola`,
+  `409 event_closed`, `409 not_started`, `400 invalid_parola` (metin değil ya da boş),
+  `429 too_many_attempts` (+`retryAfterMs`; davetli başına 5 hatadan sonra bekleme 30 sn'den başlayıp
+  ikiye katlanır, en çok 15 dk), `403 wrong_parola`.
 
 #### `POST /events/:id/close`
 Yoklamayı bitirir: işaretsiz `going` → `attended: true`; `closed_at = şimdi`. Kapanışta geldi sayılan

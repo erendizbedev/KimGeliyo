@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { COMMENTS_PER_HOUR, EVENTS_PER_HOUR, MAX_COMMENT, MAX_EXCUSE, MAX_TITLE } from '../src/events';
+import { COMMENTS_PER_HOUR, EVENTS_PER_HOUR, MAX_COMMENT, MAX_EXCUSE, MAX_PAROLA, MAX_TITLE, PAROLA_FREE_FAILS } from '../src/events';
 import { harness, HOUR, type Json, type User } from './helpers';
 
 const h = harness();
@@ -630,5 +630,74 @@ describe('etkinlik bildirimleri', () => {
     // Takip bildirimlerinde etkinlik yok.
     const follows = (await notifications(owner)).notifications.filter((x) => x.type === 'follow_accepted');
     expect(follows[0]).toMatchObject({ event: null, rsvp: null });
+  });
+});
+
+describe('etkinlik parolası', () => {
+  const parola = (u: User, id: string, body: Json) => call('POST', `/events/${id}/parola`, u.token, body);
+
+  it('parola kırpılıp karması saklanır; dışarıya yalnızca has_parola döner', async () => {
+    const { owner, ali } = await setup();
+    const e = await newEvent(owner, [ali], { parola: '  gizli1  ' });
+    expect(e.has_parola).toBe(true);
+    expect(e.my_parola_ok).toBe(false);
+    expect(JSON.stringify(e)).not.toContain('pbkdf2');
+    expect(JSON.stringify(e)).not.toContain('gizli1');
+    const row = h.state.env.raw.prepare('SELECT parola_hash FROM events WHERE id = ?').get(e.id) as { parola_hash: string };
+    expect(row.parola_hash).toMatch(/^pbkdf2-sha256\$/);
+    const plain = await newEvent(owner, [ali], { parola: '' });
+    expect(plain.has_parola).toBe(false);
+  });
+
+  it('oluşturmada parola denetimi', async () => {
+    const { owner, ali } = await setup();
+    expect((await createEvent(owner, [ali], { parola: ' abc ' })).json.error).toBe('parola_too_short');
+    expect((await createEvent(owner, [ali], { parola: 'x'.repeat(MAX_PAROLA + 1) })).json.error).toBe('parola_too_long');
+    expect((await createEvent(owner, [ali], { parola: 1234 })).json.error).toBe('invalid_parola');
+  });
+
+  it('davetli başladıktan sonra doğru parolayı girer, geldi işaretlenir', async () => {
+    const { owner, ali, ayse } = await setup();
+    const e = await newEvent(owner, [ali, ayse], { parola: 'kahve42' });
+    expect((await parola(ali, e.id, { parola: 'kahve42' })).json.error).toBe('not_started');
+    h.state.clock += 2 * HOUR;
+    expect((await parola(owner, e.id, { parola: 'kahve42' })).json.error).toBe('not_invited');
+    expect((await parola(ali, e.id, {})).json.error).toBe('invalid_parola');
+    const wrong = await parola(ali, e.id, { parola: 'yanlis' });
+    expect(wrong.status).toBe(403);
+    expect(wrong.json.error).toBe('wrong_parola');
+    const ok = await parola(ali, e.id, { parola: ' kahve42 ' });
+    expect(ok.status).toBe(200);
+    expect(ok.json.event.my_parola_ok).toBe(true);
+    expect(invitee(ok.json.event, ali)).toMatchObject({ rsvp: 'going', attended: true, parola_ok: true });
+    // Diğer davetli başkasının parola durumunu görmez; sahip görür.
+    const seen = (await get(ayse, e.id)).json.event;
+    expect(invitee(seen, ali).parola_ok).toBeNull();
+    expect(seen.my_parola_ok).toBe(false);
+    expect(invitee((await get(owner, e.id)).json.event, ali).parola_ok).toBe(true);
+    // Tekrar göndermek 200 döner.
+    expect((await parola(ali, e.id, { parola: 'baska' })).status).toBe(200);
+    // Sahibe "katılıyorum" bildirimi (yanıt değişti).
+    expect((await notifications(owner)).notifications.some((n) => n.type === 'event_rsvp')).toBe(true);
+  });
+
+  it('parolasız ya da kapanmış etkinlikte girilmez', async () => {
+    const { owner, ali } = await setup();
+    const plain = await newEvent(owner, [ali]);
+    const e = await newEvent(owner, [ali], { parola: 'kahve42' });
+    h.state.clock += 2 * HOUR;
+    expect((await parola(ali, plain.id, { parola: 'kahve42' })).json.error).toBe('no_parola');
+    expect((await close(owner, e.id)).status).toBe(200);
+    expect((await parola(ali, e.id, { parola: 'kahve42' })).json.error).toBe('event_closed');
+  });
+
+  it('çok hatalı denemede bekletir', async () => {
+    const { owner, ali } = await setup();
+    const e = await newEvent(owner, [ali], { parola: 'kahve42' });
+    h.state.clock += 2 * HOUR;
+    for (let i = 0; i < PAROLA_FREE_FAILS; i++) expect((await parola(ali, e.id, { parola: `yanlis${i}` })).status).toBe(403);
+    const locked = await parola(ali, e.id, { parola: 'kahve42' });
+    expect(locked.status).toBe(429);
+    expect(locked.json.error).toBe('too_many_attempts');
   });
 });
