@@ -63,5 +63,5 @@ const styles = StyleSheet.create({
   cizgi: { height: 14, borderRadius: 7, backgroundColor: Brand.surfaceRaised },
   inceCizgi: { height: 10, borderRadius: 5 },
   gunler: { flexDirection: 'row', gap: Bosluk.b6 },
-  gun: { flex: 1, height: 40, borderRadius: Kose.k10, backgroundColor: Brand.surfaceRaised },
+  gun: { flex: 1, height: 40, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised },
 });
