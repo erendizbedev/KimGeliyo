@@ -13,6 +13,7 @@ import { AuthError } from '@/lib/auth-service';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
 import { errorToMessage } from '@/lib/errors';
 import { MAX_PASSWORD_LENGTH, normalizeUsername, validateSignUp, type SignUpErrors, type SignUpForm } from '@/lib/validation';
+import { Bosluk } from '@/constants/olcu';
 
 type Alan = keyof SignUpForm;
 
@@ -179,7 +180,7 @@ export default function SignUpScreen() {
 }
 
 const styles = StyleSheet.create({
-  avatarWrap: { alignItems: 'center', gap: 8 },
+  avatarWrap: { alignItems: 'center', gap: Bosluk.b8 },
   avatar: { width: 104, height: 104, borderRadius: 52 },
   avatarEmpty: {
     backgroundColor: Brand.panel,
@@ -189,6 +190,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarPlus: { color: Brand.yellow, fontSize: 40, fontWeight: '300' },
+  avatarPlus: { color: Brand.yellow, fontSize: Yazi.dev, fontWeight: '300' },
   avatarLabel: { color: Brand.muted, fontSize: Yazi.metin },
 });

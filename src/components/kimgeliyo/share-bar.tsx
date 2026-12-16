@@ -6,6 +6,7 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import { ShareSheet, useNotice, WHATSAPP_PATH } from '@/components/kimgeliyo/share-sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 const WHATSAPP_SOFT = '#6FCF8E';
 
@@ -44,8 +45,8 @@ export function ShareBar({ message }: { message: string }) {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', gap: 10, marginTop: 14, position: 'relative' },
-  btn: { flex: 1, minHeight: 52, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  bar: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b14, position: 'relative' },
+  btn: { flex: 1, minHeight: 52, borderRadius: Kose.k16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b8 },
   wa: { backgroundColor: Brand.surfaceRaised, borderWidth: 1, borderColor: Brand.line },
   other: { backgroundColor: Brand.surfaceRaised, borderWidth: 1, borderColor: Brand.line },
   text: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },

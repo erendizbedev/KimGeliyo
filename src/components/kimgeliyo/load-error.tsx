@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
  * Sunucudan okunamayınca eski veri yerine gösterilen kutu: Türkçe açıklama ve "Tekrar dene".
@@ -38,9 +39,9 @@ export function LoadError({ message, onRetry, testID }: { message: string; onRet
 }
 
 const styles = StyleSheet.create({
-  box: { marginTop: 16, padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: Brand.danger, backgroundColor: Brand.surface, gap: 8 },
+  box: { marginTop: Bosluk.b16, padding: Bosluk.b16, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.danger, backgroundColor: Brand.surface, gap: Bosluk.b8 },
   title: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
   text: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
-  btn: { minHeight: TOUCH_MIN, borderRadius: 12, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  btn: { minHeight: TOUCH_MIN, borderRadius: Kose.k12, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center', marginTop: Bosluk.b4 },
   btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.black },
 });

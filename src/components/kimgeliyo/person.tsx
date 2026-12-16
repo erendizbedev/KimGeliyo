@@ -11,6 +11,7 @@ import { BADGES, type BadgeRule } from '@/lib/badges';
 import { useFollow } from '@/lib/follow-context';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import type { PersonSummary } from '@/lib/people-service';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 export type PersonInfo = { id: string; name: string; username: string; isSelf: boolean; avatar: (size: number) => ReactNode };
 
@@ -64,7 +65,7 @@ export function BadgeList({ earned, showConditions }: { earned: readonly BadgeRu
   // Katalogda olmayan (sunucuya sonradan eklenen) rozetler de gösterilir.
   const all = [...BADGES, ...earned.filter((b) => !BADGES.some((x) => x.key === b.key))];
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: Bosluk.b10 }}>
       {all.map((b) => {
         const on = keys.has(b.key);
         return (
@@ -102,12 +103,12 @@ export function RankRow({ rank, person, count, unit }: { rank: number; person: P
 }
 
 const styles = StyleSheet.create({
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingLeft: 8, paddingRight: 14, borderRadius: 16, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingVertical: Bosluk.b10, paddingLeft: Bosluk.b8, paddingRight: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
   // Madalyon kendi renginde; alınan rozetin kartı yalnızca biraz yükselir.
   badgeOn: { backgroundColor: Brand.surfaceRaised },
   badgeName: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  cond: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: 2 },
-  rank: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderBottomWidth: 1, borderBottomColor: Brand.line },
+  cond: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  rank: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 60, borderBottomWidth: 1, borderBottomColor: Brand.line },
   rankN: { width: 22, fontFamily: BrandFonts.headingBold, fontSize: Yazi.bolum, color: Brand.textMuted, textAlign: 'center' },
   rankName: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
   rankCount: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.bolum, color: Brand.yellow },

@@ -5,6 +5,7 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
  * Telefonun yazı boyutu büyütülse de form satırları taşmasın diye yazı büyümesi sınırlanır (6.9).
@@ -87,23 +88,23 @@ const styles = StyleSheet.create({
   box: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: Bosluk.b12,
     minHeight: 60,
     borderWidth: 1,
-    borderColor: 'rgba(232,182,76,0.28)',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderColor: Brand.yellowA28,
+    borderRadius: Kose.k14,
+    paddingHorizontal: Bosluk.b12,
+    paddingVertical: Bosluk.b10,
     backgroundColor: Brand.surface,
   },
   boxFilled: { borderColor: Brand.yellow },
-  iconWrap: { width: 34, height: 34, borderRadius: 10, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
+  iconWrap: { width: 34, height: 34, borderRadius: Kose.k10, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   iconWrapFilled: { backgroundColor: Brand.yellow },
   label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.9, textTransform: 'uppercase', color: Brand.yellow },
-  value: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, marginTop: 2 },
+  value: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, marginTop: Bosluk.b2 },
   placeholder: { fontFamily: BrandFonts.body, color: Brand.textMuted },
   chev: { width: 26, height: 26, borderRadius: 13, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   chevFilled: { backgroundColor: Brand.yellow },
-  input: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text, paddingVertical: 2, paddingHorizontal: 0, marginTop: 2 },
+  input: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text, paddingVertical: Bosluk.b2, paddingHorizontal: 0, marginTop: Bosluk.b2 },
   inputMulti: { minHeight: 48, textAlignVertical: 'top' },
 });

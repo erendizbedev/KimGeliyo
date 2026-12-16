@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AppHeader, Body, H1, H2, Screen } from '@/components/drawer/brand-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 const STEPS = [
   ['Organizasyonu oluştur', 'Adını ve amacını yaz: yemek, kahvaltı, misafirlik.'],
@@ -35,8 +36,8 @@ export default function KimGeliyoScreen() {
 }
 
 const styles = StyleSheet.create({
-  step: { flexDirection: 'row', gap: 16, paddingVertical: 14 },
-  num: { width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
+  step: { flexDirection: 'row', gap: Bosluk.b16, paddingVertical: Bosluk.b14 },
+  num: { width: 44, height: 44, borderRadius: Kose.k22, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   numText: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayfa, color: Brand.black },
-  stepTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, marginBottom: 4 },
+  stepTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, marginBottom: Bosluk.b4 },
 });

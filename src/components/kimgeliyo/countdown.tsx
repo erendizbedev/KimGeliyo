@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { countdownParts } from '@/lib/date-utils';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Gün / saat / dakika geri sayımı. */
 export function Countdown({ target, now }: { target: number; now: number }) {
@@ -28,8 +29,8 @@ export function Countdown({ target, now }: { target: number; now: number }) {
 }
 
 const styles = StyleSheet.create({
-  cd: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  cdBox: { flex: 1, backgroundColor: Brand.black, borderRadius: 14, paddingVertical: 10, alignItems: 'center' },
+  cd: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b14 },
+  cdBox: { flex: 1, backgroundColor: Brand.black, borderRadius: Kose.k14, paddingVertical: Bosluk.b10, alignItems: 'center' },
   cdNum: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac, color: Brand.yellow },
   cdUnit: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
 });

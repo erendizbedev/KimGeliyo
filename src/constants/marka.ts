@@ -1,21 +1,23 @@
-/** Kim Geliyo! marka renkleri ve yazı tipleri ("Yumuşak gece" paleti, 12 Aralık 2026). */
+/** Kim Geliyo! marka renkleri ve yazı tipleri. Değerler tek kaynaktan gelir: src/constants/brand.ts. */
+import { Brand, BrandFonts } from './brand';
+
 export const Marka = {
-  siyah: '#1A1816',
-  sari: '#E8B64C',
-  koyuSari: '#C9963A',
-  kanat: '#211E1B',
-  cerceve: '#24211E',
-  krem: '#EDE6D6',
-  gri: '#B3AB9B',
-  soluk: '#8A8278',
-  ayrac: '#3B3631',
+  siyah: Brand.black,
+  sari: Brand.yellow,
+  koyuSari: Brand.yellowDark,
+  kanat: Brand.wing,
+  cerceve: Brand.surface,
+  krem: Brand.text,
+  gri: Brand.textMuted,
+  soluk: Brand.textFaint,
+  ayrac: Brand.line,
 } as const;
 
 export const MarkaFont = {
-  baslik: 'BricolageGrotesque-Medium',
+  baslik: BrandFonts.heading,
   /** Logo yazısı ve büyük sayılar */
-  baslikKalin: 'BricolageGrotesque-SemiBold',
-  normal: 'Inter-Regular',
-  orta: 'Inter-Medium',
-  kalin: 'Inter-SemiBold',
+  baslikKalin: BrandFonts.headingBold,
+  normal: BrandFonts.body,
+  orta: BrandFonts.bodyMedium,
+  kalin: BrandFonts.bodySemiBold,
 } as const;

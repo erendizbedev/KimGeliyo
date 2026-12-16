@@ -23,6 +23,7 @@ import { accountService } from '@/lib/kimgeliyo-backend';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { errorToMessage } from '@/lib/errors';
 import { PeopleError } from '@/lib/people-service';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 const STATUS_COLOR: Record<HistoryStatus, string> = {
   organized: Brand.yellow,
@@ -110,7 +111,7 @@ function ProfileDetails({
   const now = useNow(60_000);
   const items = personHistory(personId, events, now);
   if (error) return <LoadError message={error} onRetry={onRetry} />;
-  if (!view) return <Body style={{ marginTop: 18 }}>Yükleniyor…</Body>;
+  if (!view) return <Body style={{ marginTop: Bosluk.b18 }}>Yükleniyor…</Body>;
   const stats = view.stats;
   return (
     <>
@@ -156,7 +157,7 @@ function ProfileDetails({
           </Pressable>
         );
       })}
-      <View style={{ marginTop: 14 }}>
+      <View style={{ marginTop: Bosluk.b14 }}>
         <Label>Puan, sözünü tutmaya göre değişir</Label>
       </View>
     </>
@@ -266,7 +267,7 @@ function MemberProfile({ id }: { id: string }) {
       {pending ? (
         <View style={styles.request} testID="kisi-istek">
           <Text style={styles.requestText}>{member.full_name} seni takip etmek istiyor.</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: Bosluk.b8 }}>
             <KucukButon primary label="Kabul et" onPress={() => answer(true)} testID="kisi-istek-kabul" />
             <KucukButon label="Reddet" onPress={() => answer(false)} testID="kisi-istek-reddet" />
           </View>
@@ -302,7 +303,7 @@ function Stat({ n, label }: { n: number; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, marginTop: Bosluk.b12 },
   name: {
     fontFamily: BrandFonts.heading,
     fontSize: Yazi.sayfa,
@@ -313,15 +314,15 @@ const styles = StyleSheet.create({
     fontFamily: BrandFonts.body,
     fontSize: Yazi.metin,
     color: Brand.textMuted,
-    marginTop: 2,
+    marginTop: Bosluk.b2,
   },
   score: {
     minWidth: 72,
     alignItems: 'center',
     backgroundColor: Brand.yellowSoft,
-    borderRadius: 16,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
+    borderRadius: Kose.k16,
+    paddingVertical: Bosluk.b8,
+    paddingHorizontal: Bosluk.b10,
   },
   scoreN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac, color: Brand.yellow },
   scoreL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
@@ -330,14 +331,14 @@ const styles = StyleSheet.create({
     fontSize: Yazi.metin,
     lineHeight: 20,
     color: Brand.text,
-    marginTop: 12,
+    marginTop: Bosluk.b12,
   },
-  follow: { alignItems: 'flex-start', gap: 8, marginTop: 12 },
+  follow: { alignItems: 'flex-start', gap: Bosluk.b8, marginTop: Bosluk.b12 },
   request: {
-    gap: 10,
-    marginTop: 14,
-    padding: 14,
-    borderRadius: 16,
+    gap: Bosluk.b10,
+    marginTop: Bosluk.b14,
+    padding: Bosluk.b14,
+    borderRadius: Kose.k16,
     borderWidth: 1,
     borderColor: Brand.yellow,
     backgroundColor: Brand.yellowSoft,
@@ -348,16 +349,16 @@ const styles = StyleSheet.create({
     fontSize: Yazi.kucuk,
     color: Brand.textMuted,
     backgroundColor: Brand.surfaceRaised,
-    borderRadius: 8,
-    paddingHorizontal: 8,
+    borderRadius: Kose.k8,
+    paddingHorizontal: Bosluk.b8,
     paddingVertical: 3,
   },
-  stats: { flexDirection: 'row', gap: 8, marginTop: 18 },
+  stats: { flexDirection: 'row', gap: Bosluk.b8, marginTop: Bosluk.b18 },
   stat: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: 14,
+    paddingVertical: Bosluk.b10,
+    borderRadius: Kose.k14,
     backgroundColor: Brand.surface,
     borderWidth: 1,
     borderColor: Brand.line,
@@ -367,19 +368,19 @@ const styles = StyleSheet.create({
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: Bosluk.b12,
     minHeight: 64,
-    paddingVertical: 8,
+    paddingVertical: Bosluk.b8,
     borderBottomWidth: 1,
     borderBottomColor: Brand.line,
   },
-  emoji: { fontSize: 24, width: 32, textAlign: 'center' },
+  emoji: { fontSize: Yazi.emoji, width: 32, textAlign: 'center' },
   title: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
   sub: {
     fontFamily: BrandFonts.body,
     fontSize: Yazi.metin,
     color: Brand.textMuted,
-    marginTop: 2,
+    marginTop: Bosluk.b2,
   },
   status: {
     fontFamily: BrandFonts.bodySemiBold,

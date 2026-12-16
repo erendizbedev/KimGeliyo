@@ -5,6 +5,8 @@ import { ReasonBadge } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { HISTORY_LABELS, type HistoryItem, type HistoryStatus } from '@/lib/activity';
 import { formatShortDate } from '@/lib/date-utils';
+import { Yazi } from '@/constants/yazi';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Durum renkleri: geldi yeşil, gelmedi kırmızı, düzenledi vurgu; diğerleri soluk. */
 const RENK: Record<HistoryStatus, string> = {
@@ -56,23 +58,23 @@ export function GecmisKartlari({ items, onOpen }: { items: readonly HistoryItem[
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 10 },
+  list: { gap: Bosluk.b10 },
   kart: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: Bosluk.b12,
     minHeight: 74,
-    paddingVertical: 12,
-    paddingLeft: 16,
-    paddingRight: 14,
+    paddingVertical: Bosluk.b12,
+    paddingLeft: Bosluk.b16,
+    paddingRight: Bosluk.b14,
     backgroundColor: Brand.surface,
     borderWidth: 1,
     borderColor: Brand.line,
-    borderRadius: 20,
+    borderRadius: Kose.k20,
     overflow: 'hidden',
   },
-  serit: { position: 'absolute', left: 0, top: 16, bottom: 16, width: 4, borderRadius: 2 },
-  baslik: { fontFamily: BrandFonts.headingBold, fontSize: 16, lineHeight: 20, color: Brand.text },
-  alt: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
-  meta: { flex: 1, fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
+  serit: { position: 'absolute', left: 0, top: 16, bottom: 16, width: 4, borderRadius: Kose.k2 },
+  baslik: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.kart, lineHeight: 20, color: Brand.text },
+  alt: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b6 },
+  meta: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
 });

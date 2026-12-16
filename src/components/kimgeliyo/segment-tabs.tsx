@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { sesCal } from '@/lib/ses';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 export type SegmentOption<K extends string> = { key: K; label: string; testID?: string; /** Yalnızca 'kutu': etiketin yanındaki sayı (0 ise gizli). */ count?: number };
 
@@ -91,13 +92,13 @@ export function SegmentTabs<K extends string>({
 export const withCount = (label: string, n: number) => (n ? `${label} (${n})` : label);
 
 const styles = StyleSheet.create({
-  segment: { flexDirection: 'row', backgroundColor: Brand.surface, borderRadius: 16, borderWidth: 1, borderColor: Brand.line, padding: 4, gap: 4, marginTop: 18, marginBottom: 8 },
-  segBtn: { flex: 1, minHeight: TOUCH_MIN - 4, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  segment: { flexDirection: 'row', backgroundColor: Brand.surface, borderRadius: Kose.k16, borderWidth: 1, borderColor: Brand.line, padding: Bosluk.b4, gap: Bosluk.b4, marginTop: Bosluk.b18, marginBottom: Bosluk.b8 },
+  segBtn: { flex: 1, minHeight: TOUCH_MIN - 4, borderRadius: Kose.k12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Bosluk.b4 },
   segOn: { backgroundColor: Brand.yellow },
-  line: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Brand.line, marginTop: 12, marginBottom: 4 },
-  lineBtn: { flex: 1, minHeight: TOUCH_MIN - 4, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderBottomWidth: 2, borderBottomColor: 'transparent', marginBottom: -1 },
+  line: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Brand.line, marginTop: Bosluk.b12, marginBottom: Bosluk.b4 },
+  lineBtn: { flex: 1, minHeight: TOUCH_MIN - 4, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Bosluk.b4, borderBottomWidth: 2, borderBottomColor: 'transparent', marginBottom: -1 },
   lineOn: { borderBottomColor: Brand.yellow },
-  kutular: { flexDirection: 'row', gap: 6, marginTop: 12, marginBottom: 6 },
+  kutular: { flexDirection: 'row', gap: Bosluk.b6, marginTop: Bosluk.b12, marginBottom: Bosluk.b6 },
   kutu: {
     flex: 1,
     minHeight: 50,
@@ -105,15 +106,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    paddingHorizontal: 4,
-    borderRadius: 14,
+    paddingHorizontal: Bosluk.b4,
+    borderRadius: Kose.k14,
     borderWidth: 1,
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
   },
   kutuOn: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
-  kutuText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: 13 },
-  sayi: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  sayiText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11 },
+  kutuText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.ara },
+  sayi: { minWidth: 20, height: 20, borderRadius: Kose.k10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  sayiText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.etiket },
   segText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin },
 });

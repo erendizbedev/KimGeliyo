@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { Brand, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 // Bu ekranlar özel yazı tipi kullanmaz: yazı tipi yüklenemese bile görünsünler.
 
@@ -99,23 +100,23 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.black,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 32,
-    gap: 16,
+    padding: Bosluk.b32,
+    gap: Bosluk.b16,
   },
   title: { color: Brand.text, fontSize: Yazi.sayfa, fontWeight: '800', textAlign: 'center' },
   message: { color: Brand.textMuted, fontSize: Yazi.kart, lineHeight: 22, textAlign: 'center' },
   button: {
-    marginTop: 8,
+    marginTop: Bosluk.b8,
     minHeight: TOUCH_MIN,
     minWidth: 200,
-    paddingHorizontal: 24,
-    borderRadius: 12,
+    paddingHorizontal: Bosluk.b24,
+    borderRadius: Kose.k12,
     backgroundColor: Brand.yellow,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pressed: { opacity: 0.8 },
   buttonText: { color: Brand.black, fontSize: Yazi.kart, fontWeight: '800' },
-  link: { minHeight: TOUCH_MIN, justifyContent: 'center', paddingHorizontal: 16 },
+  link: { minHeight: TOUCH_MIN, justifyContent: 'center', paddingHorizontal: Bosluk.b16 },
   linkText: { color: Brand.yellow, fontSize: Yazi.metin, fontWeight: '600' },
 });

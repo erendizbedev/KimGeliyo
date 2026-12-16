@@ -39,6 +39,7 @@ import {
 } from '@/lib/kimgeliyo-service';
 import { sesCal, type SesAdi } from '@/lib/ses';
 import { attendeeDelta, SCORE_RULES } from '@/lib/social-score';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** event: ekranın sunucudan okuduğu hâli (liste okunamasa da etkinlik açık kalır). */
 type Load = { id: string; status: 'loading' | 'ready' | 'missing' | 'error'; error: string; event?: KimGeliyoEvent };
@@ -132,7 +133,7 @@ export default function EventDetailScreen() {
 
   return (
     <Screen header={<AppHeader />}>
-      <View style={[brandStyles.card, { gap: 4 }]}>
+      <View style={[brandStyles.card, { gap: Bosluk.b4 }]}>
         <View style={styles.headRow}>
           <ReasonBadge reason={ev.reason} size={52} />
           <View style={{ flex: 1 }}>
@@ -217,8 +218,8 @@ export default function EventDetailScreen() {
           <H2>Davet kartı</H2>
           {isOwner ? (
             <>
-              <Body style={{ fontSize: Yazi.metin, lineHeight: 20, marginBottom: 10 }}>Her davetliye kendi adıyla gider. Kimin kartını görmek istersin?</Body>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+              <Body style={{ fontSize: Yazi.metin, lineHeight: 20, marginBottom: Bosluk.b10 }}>Her davetliye kendi adıyla gider. Kimin kartını görmek istersin?</Body>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Bosluk.b8, paddingBottom: Bosluk.b12 }}>
                 {people.map((p) => (
                   <Chip key={p.id} label={p.full_name.split(' ')[0]} on={p === cardGuest} onPress={() => setCardFor(p.id)} />
                 ))}
@@ -244,7 +245,7 @@ export default function EventDetailScreen() {
 
       <H2>Destekle</H2>
       <Body style={{ fontSize: Yazi.metin, lineHeight: 20 }}>{supportText(supportCount, REACTION_KINDS.length)}</Body>
-      <View style={{ marginTop: 10 }}>
+      <View style={{ marginTop: Bosluk.b10 }}>
         <Reactions summary={ev.reactions} big showUsers={isOwner} disabled={!perms.canSupport} onPress={(k) => run(toggleReaction(ev.id, k))} />
       </View>
 
@@ -312,7 +313,7 @@ export default function EventDetailScreen() {
             etiket={closeLabel}
             onPress={() => setConfirmClose(true)}
             ikon={<Icon name="circle-check" size={20} color={Brand.black} />}
-            style={{ marginTop: 4 }}
+            style={{ marginTop: Bosluk.b4 }}
           />
         </View>
       ) : null}
@@ -344,13 +345,13 @@ export default function EventDetailScreen() {
           tur="tehlike"
           onPress={() => setConfirmDelete(true)}
           ikon={<Icon name="trash-2" size={18} color={Brand.black} />}
-          style={{ marginTop: 28 }}
+          style={{ marginTop: Bosluk.b28 }}
         />
       ) : null}
 
       <Sheet visible={!!pick && isOwner} title={pick?.full_name ?? ''} onClose={() => setPickFor(null)}>
         {pick ? (
-          <View style={{ paddingHorizontal: 20, gap: 8 }}>
+          <View style={{ paddingHorizontal: Bosluk.b20, gap: Bosluk.b8 }}>
             <Body style={{ fontSize: Yazi.metin }}>Yanıtı: {answerLabel(pick)}</Body>
             {pick.rsvp === 'notGoing' && pick.excuse ? <Body style={{ fontSize: Yazi.metin }}>Mazeret: {pick.excuse}</Body> : null}
             {started && pick.rsvp === 'going' ? <Body style={{ fontSize: Yazi.metin }}>{attendanceText(pick, closed, ev.reason)}</Body> : null}
@@ -401,7 +402,7 @@ export default function EventDetailScreen() {
             }}
           />
         }>
-        <View style={{ paddingHorizontal: 20, gap: 8 }}>
+        <View style={{ paddingHorizontal: Bosluk.b20, gap: Bosluk.b8 }}>
           <Body style={{ fontSize: Yazi.metin }}>Mazeret isteğe bağlı; yalnızca düzenleyen görür. Mazeretsiz ret {SCORE_RULES.declinedNoExcuse} puan.</Body>
           <TextInput
             value={excuse}
@@ -436,7 +437,7 @@ export default function EventDetailScreen() {
             }}
           />
         }>
-        <Body style={{ paddingHorizontal: 20 }}>
+        <Body style={{ paddingHorizontal: Bosluk.b20 }}>
           {absent ? `${absent} kişi gelmedi, ${going.length - absent} kişi geldi.` : going.length ? `${going.length} kişinin hepsi geldi.` : 'Gelen yok.'} Yoklama kesinleşir ve geri alınamaz. Sonra katılanlar yorum yapıp beğenebilir.
         </Body>
       </Sheet>
@@ -459,7 +460,7 @@ export default function EventDetailScreen() {
             }}
           />
         }>
-        <Body style={{ paddingHorizontal: 20 }}>
+        <Body style={{ paddingHorizontal: Bosluk.b20 }}>
           &quot;{ev.title}&quot;, yanıtları ve yorumlarıyla birlikte silinecek.{closed ? '' : ' Davetlilere iptal bildirimi gider.'}
         </Body>
       </Sheet>
@@ -505,13 +506,13 @@ function rsvpLabel(a: Attendee) {
   return a.rsvp === 'going' ? 'geliyor' : a.rsvp === 'notGoing' ? 'gelmiyor' : 'bekleniyor';
 }
 
-const GRAY = '#6B665A';
+const GRAY = Brand.gray;
 const CORAL = Brand.danger;
 
 function RsvpBar({ counts }: { counts: { going: number; notGoing: number; pending: number } }) {
   const total = counts.going + counts.notGoing + counts.pending;
   return (
-    <View style={{ marginTop: 22 }}>
+    <View style={{ marginTop: Bosluk.b22 }}>
       <View style={styles.bar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {total ? (
           <>
@@ -569,47 +570,47 @@ function Chip({ label, on, danger, onPress, testID }: { label: string; on?: bool
 
 
 const styles = StyleSheet.create({
-  headRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 8 },
-  title: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text, marginTop: 2 },
-  info: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, marginBottom: Bosluk.b8 },
+  title: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text, marginTop: Bosluk.b2 },
+  info: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, paddingVertical: 3 },
   infoText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
-  done: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.yellow, marginTop: 10 },
-  notice: { flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 16, paddingVertical: 8, paddingLeft: 10, paddingRight: 14, borderRadius: 999, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line },
+  done: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.yellow, marginTop: Bosluk.b10 },
+  notice: { flexDirection: 'row', gap: Bosluk.b10, alignItems: 'center', marginTop: Bosluk.b16, paddingVertical: Bosluk.b8, paddingLeft: Bosluk.b10, paddingRight: Bosluk.b14, borderRadius: Kose.tam, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line },
   noticeNew: { borderColor: Brand.yellow },
   noticeIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   noticeAvatars: { flexDirection: 'row', alignItems: 'center' },
   noticeAv: { borderRadius: 15, borderWidth: 2, borderColor: Brand.surface, overflow: 'hidden' },
   noticeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
   noticeText: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: 1 },
-  myBox: { marginTop: 16, padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: Brand.yellow, gap: 8 },
-  err: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.danger, marginTop: 8 },
+  myBox: { marginTop: Bosluk.b16, padding: Bosluk.b16, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.yellow, gap: Bosluk.b8 },
+  err: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.danger, marginTop: Bosluk.b8 },
   bar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: Brand.surfaceRaised },
-  barText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 8 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 16, rowGap: 14 },
-  cell: { width: '33.333%', alignItems: 'center', minHeight: 44, gap: 6 },
+  barText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: Bosluk.b16, rowGap: Bosluk.b14 },
+  cell: { width: '33.333%', alignItems: 'center', minHeight: 44, gap: Bosluk.b6 },
   avWrap: { width: 64, height: 64 },
   dot: { position: 'absolute', right: -4, bottom: -2, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Brand.black },
   dotQ: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.text, lineHeight: 14 },
   cellName: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, maxWidth: '90%' },
-  gridNote: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 12, opacity: 0.8 },
-  scores: { flexDirection: 'row', gap: 10 },
-  scoreCard: { flex: 1, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: 14, padding: 14, alignItems: 'center', gap: 6 },
+  gridNote: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b12, opacity: 0.8 },
+  scores: { flexDirection: 'row', gap: Bosluk.b10 },
+  scoreCard: { flex: 1, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k14, padding: Bosluk.b14, alignItems: 'center', gap: Bosluk.b6 },
   scoreN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac },
   scoreL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.text, textAlign: 'center' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 12, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b8 },
+  chip: { minHeight: 40, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
   chipDanger: { backgroundColor: Brand.danger },
   chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
-  closeBox: { marginTop: 22, padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: Brand.yellow, gap: 8 },
+  closeBox: { marginTop: Bosluk.b22, padding: Bosluk.b16, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.yellow, gap: Bosluk.b8 },
   closeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
   closeText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
   input: {
     height: 52,
-    borderRadius: 14,
+    borderRadius: Kose.k14,
     borderWidth: 1.5,
     borderColor: Brand.yellow,
-    paddingHorizontal: 14,
+    paddingHorizontal: Bosluk.b14,
     color: Brand.text,
     fontFamily: BrandFonts.body,
     fontSize: Yazi.kart,

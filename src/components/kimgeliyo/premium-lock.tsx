@@ -9,6 +9,7 @@ import { Yazi } from '@/constants/yazi';
 import { FREE_MONTHLY_EVENT_LIMIT } from '@/lib/entitlements';
 import { findReason } from '@/lib/event-reasons';
 import { cardsForReason } from '@/lib/invite-cards';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** "Premium" etiketi: kilitli sebeplerin ve özelliklerin yanında. */
 export function PremiumTag({ locked, dark }: { locked?: boolean; dark?: boolean }) {
@@ -48,7 +49,7 @@ export function PremiumLockSheet({ topic, onClose }: { topic: LockTopic | null; 
           }}
         />
       }>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: Bosluk.b20, paddingBottom: Bosluk.b8 }}>
         <View style={styles.hero}>
           <Icon name="lock" size={28} />
         </View>
@@ -86,25 +87,25 @@ const styles = StyleSheet.create({
   tag: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Bosluk.b4,
     borderWidth: 1,
     borderColor: Brand.yellow,
-    borderRadius: 999,
-    paddingHorizontal: 8,
+    borderRadius: Kose.tam,
+    paddingHorizontal: Bosluk.b8,
     paddingVertical: 3,
   },
   tagText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.3 },
   hero: {
     width: 60,
     height: 60,
-    borderRadius: 18,
+    borderRadius: Kose.k18,
     backgroundColor: Brand.yellowSoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 4,
-    marginBottom: 14,
+    marginTop: Bosluk.b4,
+    marginBottom: Bosluk.b14,
   },
   body: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 24, color: Brand.textMuted },
-  sub: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text, marginTop: 18, marginBottom: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  sub: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text, marginTop: Bosluk.b18, marginBottom: Bosluk.b10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Bosluk.b10 },
 });

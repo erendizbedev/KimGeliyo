@@ -12,6 +12,7 @@ import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useKlavyeAcik, useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { goBackOrHome, handleHardwareBack, isHomeRoute } from '@/lib/navigation';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
  * Sabit üst çubuk. Her sayfada aynı yerde durur (kaydırılan içeriğin dışında).
@@ -133,7 +134,7 @@ export function Screen({
         onScroll={onScroll}
         scrollEventThrottle={scrollEventThrottle}
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: footer ? 20 : altMenu ? altMenu + 24 : insets.bottom + 32 }}
+        contentContainerStyle={{ paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b8, paddingBottom: footer ? 20 : altMenu ? altMenu + 24 : insets.bottom + 32 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
         {children}
@@ -206,18 +207,18 @@ export function PrimaryButton({
 }
 
 export const brandStyles = StyleSheet.create({
-  card: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: 20, padding: 18 },
+  card: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k20, padding: Bosluk.b18 },
 });
 
 const styles = StyleSheet.create({
-  bar: { height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 4 },
-  iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  logoBox: { flex: 1, marginLeft: 6, justifyContent: 'center' },
+  bar: { height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Bosluk.b8, gap: Bosluk.b4 },
+  iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: Kose.k14, alignItems: 'center', justifyContent: 'center' },
+  logoBox: { flex: 1, marginLeft: Bosluk.b6, justifyContent: 'center' },
   h1: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, lineHeight: 40, color: Brand.text },
   h1Compact: { fontSize: Yazi.sayac, lineHeight: 39 },
-  h2: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: 26, marginBottom: 10 },
+  h2: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: 26, marginBottom: Bosluk.b10 },
   body: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.textMuted },
-  lead: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.text, marginTop: 12 },
+  lead: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.text, marginTop: Bosluk.b12 },
   label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow },
-  footer: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: Brand.line, backgroundColor: Brand.black },
+  footer: { paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b12, borderTopWidth: 1, borderTopColor: Brand.line, backgroundColor: Brand.black },
 });

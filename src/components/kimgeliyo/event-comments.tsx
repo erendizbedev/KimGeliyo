@@ -9,6 +9,7 @@ import { Marka, MarkaFont } from '@/constants/marka';
 import { Yazi } from '@/constants/yazi';
 import { formatEventDate } from '@/lib/date-utils';
 import { MAX_COMMENT, REACTION_KINDS, type KimGeliyoEvent, type ReactionKind, type ReactionSummary } from '@/lib/kimgeliyo-service';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
  * Her tepki türünün emojisi; label yalnızca ekran okuyucu için (ekranda yazı yok).
@@ -57,7 +58,7 @@ export function EventComments({ ev, me, myName, onReact, onComment, onDelete, on
         return (
           <View key={c.id} style={styles.comment}>
             {c.author ? <UyeAvatar person={c.author} size={36} /> : <MeAvatar name={name} />}
-            <View style={{ flex: 1, gap: 4 }}>
+            <View style={{ flex: 1, gap: Bosluk.b4 }}>
               <Text style={styles.author}>
                 {name} <Text style={styles.time}>· {formatEventDate(c.createdAt)}</Text>
               </Text>
@@ -125,13 +126,13 @@ export function Reactions({
   const owners = showUsers ? REACTION_KINDS.filter((k) => summary[k].users.length > 0) : [];
   return (
     <View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: big ? 12 : 8, paddingTop: 6 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: big ? 12 : 8, paddingTop: Bosluk.b6 }}>
         {REACTION_KINDS.map((k) => (
           <Bubble key={k} kind={k} count={summary[k].count} mine={summary[k].mine} big={big} disabled={disabled} locked={locked} onPress={onPress} />
         ))}
       </View>
       {owners.length ? (
-        <View style={{ marginTop: 10 }}>
+        <View style={{ marginTop: Bosluk.b10 }}>
           {owners.map((k, i) => {
             const { users, count } = summary[k];
             return (
@@ -221,36 +222,36 @@ function MeAvatar({ name }: { name: string }) {
 }
 
 const styles = StyleSheet.create({
-  empty: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginVertical: 6 },
-  comment: { flexDirection: 'row', gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Brand.line },
+  empty: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginVertical: Bosluk.b6 },
+  comment: { flexDirection: 'row', gap: Bosluk.b10, paddingVertical: Bosluk.b12, borderBottomWidth: 1, borderBottomColor: Brand.line },
   author: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
   time: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   text: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text },
-  commentActions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  commentActions: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
   del: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted },
   bubble: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.surfaceRaised, borderWidth: 1, borderColor: Marka.ayrac },
-  bubbleOn: { borderWidth: 2, borderColor: Marka.sari, backgroundColor: 'rgba(232,182,76,0.2)' },
+  bubbleOn: { borderWidth: 2, borderColor: Marka.sari, backgroundColor: Brand.yellowA20 },
   count: { fontFamily: MarkaFont.kalin, fontSize: Yazi.metin, color: Marka.krem },
-  ownRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  ownRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingVertical: Bosluk.b8 },
   ownRowLine: { borderTopWidth: 1, borderTopColor: Marka.ayrac },
-  ownEmoji: { fontSize: 18, width: 24, textAlign: 'center' },
-  ownAv: { borderRadius: 14, borderWidth: 2, borderColor: Marka.kanat },
+  ownEmoji: { fontSize: Yazi.bolum, width: 24, textAlign: 'center' },
+  ownAv: { borderRadius: Kose.k14, borderWidth: 2, borderColor: Marka.kanat },
   ownCount: { fontFamily: MarkaFont.orta, fontSize: Yazi.kucuk, color: Marka.gri },
-  me: { width: 36, height: 36, borderRadius: 18, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
+  me: { width: 36, height: 36, borderRadius: Kose.k18, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   meText: { fontFamily: BrandFonts.heading, fontSize: Yazi.bolum, color: Brand.black },
-  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 14 },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Bosluk.b8, marginTop: Bosluk.b14 },
   input: {
     flex: 1,
     minHeight: 48,
     maxHeight: 120,
-    borderRadius: 14,
+    borderRadius: Kose.k14,
     borderWidth: 1.5,
     borderColor: Brand.yellow,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: Bosluk.b14,
+    paddingVertical: Bosluk.b12,
     color: Brand.text,
     fontFamily: BrandFonts.body,
     fontSize: Yazi.kart,
   },
-  send: { width: 48, height: 48, borderRadius: 14, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
+  send: { width: 48, height: 48, borderRadius: Kose.k14, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
 });

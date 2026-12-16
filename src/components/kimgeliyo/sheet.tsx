@@ -7,6 +7,7 @@ import { Dugme } from '@/components/ui/dugme';
 import { Yazi } from '@/constants/yazi';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { useKlavyeAcik } from '@/hooks/use-klavye';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Alttan açılan pencere. */
 export function Sheet({
@@ -45,7 +46,7 @@ export function Sheet({
             </Pressable>
           </View>
           <View style={{ flexShrink: 1, flexGrow: tall ? 1 : 0 }}>{children}</View>
-          {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>{footer}</View> : null}
+          {footer ? <View style={{ paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b12 }}>{footer}</View> : null}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -77,9 +78,9 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderColor: Brand.line,
   },
-  grip: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: Brand.line, marginTop: 8 },
-  head: { flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, paddingTop: 4, paddingBottom: 8 },
+  grip: { alignSelf: 'center', width: 36, height: 4, borderRadius: Kose.k2, backgroundColor: Brand.line, marginTop: Bosluk.b8 },
+  head: { flexDirection: 'row', alignItems: 'center', paddingLeft: Bosluk.b20, paddingRight: Bosluk.b8, paddingTop: Bosluk.b4, paddingBottom: Bosluk.b8 },
   title: { flex: 1, fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, lineHeight: 31, color: Brand.text },
   close: { width: TOUCH_MIN, height: TOUCH_MIN, alignItems: 'center', justifyContent: 'center' },
-  closeDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  closeDot: { width: 32, height: 32, borderRadius: Kose.k16, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
 });
