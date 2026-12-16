@@ -8,7 +8,8 @@ import { Dugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
-import { davetAdresleri, davetMetni } from '@/lib/davet';
+import { DAVET_INDIRME_ADRESI, davetAdresleri, davetMetni } from '@/lib/davet';
+import { profilBaglantisi } from '@/lib/paylasim-baglantisi';
 
 /** Sistem paylaşım sayfası (kapatılırsa sessizce geçer). */
 function sistemPaylas(message: string) {
@@ -33,7 +34,10 @@ async function uygulamaylaPaylas(adres: string, message: string) {
 export function ArkadasDavetBos() {
   const { profile, session } = useAuth();
   const notice = useNotice();
-  const metin = davetMetni(profile?.username ?? session?.username);
+  const metin = davetMetni(
+    profile?.username ?? session?.username,
+    session?.userId ? profilBaglantisi(session.userId) : DAVET_INDIRME_ADRESI,
+  );
   const adres = davetAdresleri(metin);
 
   async function kopyala() {

@@ -1,7 +1,8 @@
 /**
  * Arkadaş daveti metni (Arkadaşlar boş ekranı, tasarım 33).
- * Uygulamaya özel davet bağlantısı (deep link) henüz yok; davet sitenin indirme bölümüne gönderir.
- * Adres: web/index.html içindeki "indir" bölümü (APK bağlantısı orada açıklamasıyla durur).
+ * Giriş yapılmışsa davet kişinin profil bağlantısını (https://kimgeliyo.com/u/<id>, paylasim-baglantisi.ts)
+ * taşır: uygulama yüklüyse profil açılır, değilse site indirme bölümüne gönderir.
+ * DAVET_INDIRME_ADRESI: web/index.html içindeki "indir" bölümü (kullanıcı kimliği yoksa).
  */
 export const DAVET_INDIRME_ADRESI = 'https://kimgeliyo.com/#indir';
 

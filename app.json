@@ -32,7 +32,18 @@
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 20
+      "versionCode": 20,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "kimgeliyo.com", "pathPrefix": "/e/" },
+            { "scheme": "https", "host": "kimgeliyo.com", "pathPrefix": "/u/" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "output": "single",

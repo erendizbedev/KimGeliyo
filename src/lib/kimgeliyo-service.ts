@@ -432,10 +432,16 @@ export function mapsUrl(loc: EventLocation): string {
 }
 
 /** WhatsApp / paylaş menüsü için samimi davet metni. */
-export function inviteMessage(ev: Pick<KimGeliyoEvent, 'title' | 'location'>, organizer: string, when: string): string {
+export function inviteMessage(
+  ev: Pick<KimGeliyoEvent, 'title' | 'location'>,
+  organizer: string,
+  when: string,
+  link?: string,
+): string {
   const lines = [`${organizer || 'Bir arkadaşın'} seni çağırıyor: "${ev.title}"`, `📅 ${when}`];
   const place = ev.location ? [ev.location.name, ev.location.address].filter(Boolean).join(', ') : '';
   if (place) lines.push(`📍 ${place}`);
   lines.push('', 'Geliyor musun? Kim Geliyo! 🚪');
+  if (link) lines.push(link);
   return lines.join('\n');
 }

@@ -37,6 +37,7 @@ import {
   type Invitee,
   type KimGeliyoEvent,
 } from '@/lib/kimgeliyo-service';
+import { etkinlikBaglantisi } from '@/lib/paylasim-baglantisi';
 import { sesCal, type SesAdi } from '@/lib/ses';
 import { attendeeDelta, SCORE_RULES } from '@/lib/social-score';
 
@@ -271,7 +272,7 @@ export default function EventDetailScreen() {
             </View>
           </View>
           <ShareBar
-            message={[card ? cardShareText(card, cardText) : '', inviteMessage(ev, organizer, formatEventDate(ev.startsAt))]
+            message={[card ? cardShareText(card, cardText) : '', inviteMessage(ev, organizer, formatEventDate(ev.startsAt), etkinlikBaglantisi(ev.id))]
               .filter(Boolean)
               .join('\n\n')}
           />
