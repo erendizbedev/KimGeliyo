@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ErrorText } from '@/components/auth-ui';
@@ -15,11 +15,18 @@ import { FollowButton } from '@/components/takip/takip-ui';
 import { KucukButon, UyeSatiri, useFollowPress } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { useArtimliListe } from '@/hooks/use-artimli-liste';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { peopleService } from '@/lib/kimgeliyo-backend';
 import { isSearchableQuery, normalizeSearchQuery, SEARCH_MIN_LENGTH, type PersonSummary } from '@/lib/people-service';
+
+/** Takip / Takipçi listesi uzun olabilir: sayfa sonuna yaklaştıkça parça parça çizilir (görünüm aynı). */
+function ArtimliListeKarti<T>({ items, row, testID }: { items: readonly T[]; row: (item: T) => ReactNode; testID: string }) {
+  const gorunen = useArtimliListe(items);
+  return <ListeKarti testID={testID}>{gorunen.map(row)}</ListeKarti>;
+}
 
 /** Aramada yazmayı bitirmesi beklenen süre (ms). */
 const SEARCH_DEBOUNCE_MS = 400;
@@ -221,24 +228,26 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
 
               {tab === 'takip' ? (
                 followingPeople.length ? (
-                  <ListeKarti testID="takip-listesi">
-                    {followingPeople.map((p) => (
-                      <UyeSatiri key={p.id} person={serverPerson(p.id) ?? p} right={followBtn(serverPerson(p.id) ?? p, `takip-${p.id}`)} />
-                    ))}
-                  </ListeKarti>
+                  <ArtimliListeKarti
+                    testID="takip-listesi"
+                    items={followingPeople}
+                    row={(p) => <UyeSatiri key={p.id} person={serverPerson(p.id) ?? p} right={followBtn(serverPerson(p.id) ?? p, `takip-${p.id}`)} />}
+                  />
                 ) : (
                   listEmpty('Henüz kimseyi takip etmiyorsun. Yukarıdan kullanıcı adıyla ara.')
                 )
               ) : followers.length ? (
-                <ListeKarti testID="takipci-listesi">
-                  {followers.map((f) => (
+                <ArtimliListeKarti
+                  testID="takipci-listesi"
+                  items={followers}
+                  row={(f) => (
                     <UyeSatiri
                       key={f.id}
                       person={serverPerson(f.id) ?? f}
                       right={<KucukButon hap label="Çıkar" onPress={() => remove(f)} testID={`takipci-cikar-${f.id}`} a11y={`${f.full_name} takipçilerinden çıkar`} />}
                     />
-                  ))}
-                </ListeKarti>
+                  )}
+                />
               ) : (
                 listEmpty('Henüz takipçin yok.')
               )}
