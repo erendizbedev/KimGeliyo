@@ -164,7 +164,7 @@ export default function HomeScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Label>Yaklaşan buluşma yok</Label>
-            <Text style={styles.emptyText}>Bir sebep seç, arkadaşlarını çağır.</Text>
+            <Text style={styles.emptyText}>Etkinlik oluştur ve kim geliyor.</Text>
           </View>
         </Pressable>
       )}

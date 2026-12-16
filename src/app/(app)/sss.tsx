@@ -15,8 +15,11 @@ const FAQ: [string, string][] = [
   ['Katılamıyorsam ne olur?', '"Katılamıyorum" seçip kısa bir mazeret yazabilirsin. Organizatör yanıtını görür.'],
   ['Hatırlatma ne zaman gider?', 'Buluşmadan önce, organizatörün belirlediği saatte gelecek kişilere onun mesajı gönderilir.'],
   ['Geri sayım nerede görünür?', '"Evet, geliyorum" dediğin buluşmanın sayacı profil duvarında ve ana sayfada görünür.'],
-  ['Sosyal Puanı kimler görür?', 'Puanın profilinde görünür. Seni davet eden kişiler de görebilir.'],
-  ['Geçmiş buluşmalarım nerede?', 'Profilindeki zaman akışında, katılım durumlarıyla birlikte tutulur.'],
+  [
+    'Puan ve rozetler ne işe yarar?',
+    'Söz vermek ve tutmak burada görünür olur. "Evet, geliyorum" deyip gelen puan ve rozet kazanır; kimse kötülenmez, sözünü tutan öne çıkar.',
+  ],
+  ['Neden bilgi kirliliği yok?', "KimGeliyo?'da akış ya da kaydırma yok. Sadece listen, etkinliklerin ve kimin geldiği var."],
 ];
 
 export default function SssScreen() {
