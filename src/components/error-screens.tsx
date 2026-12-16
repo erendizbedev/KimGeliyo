@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { Brand, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { report } from '@/lib/hata-raporu';
 
 // Bu ekranlar özel yazı tipi kullanmaz: yazı tipi yüklenemese bile görünsünler.
 
@@ -69,6 +70,10 @@ export function LoadingScreen() {
 /** Beklenmeyen bir çökme olduğunda beyaz ekran yerine gösterilir (Expo Router ErrorBoundary). */
 export function AppErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   if (__DEV__) console.error(error);
+  useEffect(() => {
+    // Kullanıcı çökme ekranını gördü: ölümcül sayılır (aynı hata oturumda bir kez gider).
+    report(error, { fatal: true }).catch(() => {});
+  }, [error]);
   return (
     <MessageScreen
       title="Bir şeyler ters gitti"
