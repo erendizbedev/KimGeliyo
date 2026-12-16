@@ -26,7 +26,6 @@ Siyah `#0B0B0B`, koyu sarı `#F2B705`. Başlık: Anton, metin: Inter.
 ## Komutlar
 - `npm run check` = typecheck + lint + test (CI'da da çalışır)
 - `npm run build:apk` yerel APK (Android SDK gerekir)
-- `node scripts/ota-yayinla.mjs` OTA güncelleme hazırlar (yüklemez; R2 komutlarını basar). Sunucu: `/guncelleme`, aynı `version` APK’lara gider.
 - Paket ekleme: `npx expo install <paket>` (bulut ortamında `EXPO_OFFLINE=1` ile)
 
 ## Kurallar
