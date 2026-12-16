@@ -27,6 +27,7 @@ import { EVENT_ERROR_MESSAGES, MAX_TITLE, validateEvent, type EventFieldError, t
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { sesCal } from '@/lib/ses';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** bulusma_olustu (0,21 s) bitince davet_gitti başlasın. */
 const DAVET_SES_GECIKME_MS = 300;
@@ -126,7 +127,7 @@ export default function NewEventScreen() {
     <Screen
       header={<AppHeader />}
       footer={
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: Bosluk.b10 }}>
           <View style={styles.progress} accessibilityLabel={`Zorunlu adımlar: 3 adımdan ${doneCount} tanesi tamam`}>
             <View style={styles.bars}>
               {steps.map((ok, i) => (
@@ -173,7 +174,7 @@ export default function NewEventScreen() {
         </View>
       ) : null}
 
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: Bosluk.b10 }}>
         <PickerRow
           icon={iconForReason(reason)}
           label="Buluşma sebebi"
@@ -189,14 +190,14 @@ export default function NewEventScreen() {
             value={card?.name}
             placeholder={`${cards.length} özel kart arasından seç`}
             onPress={() => setSheet('card')}>
-            <View style={{ marginTop: 6, alignSelf: 'flex-start' }}>
+            <View style={{ marginTop: Bosluk.b6, alignSelf: 'flex-start' }}>
               <PremiumTag />
             </View>
           </PickerRow>
         ) : null}
         {lockedCards.length ? (
           <PickerRow icon="ticket" label="Davet kartı" placeholder="Premium'la özel kart" onPress={() => setLock({ kind: 'card', reason: reason ?? '' })}>
-            <View style={{ marginTop: 6, alignSelf: 'flex-start' }}>
+            <View style={{ marginTop: Bosluk.b6, alignSelf: 'flex-start' }}>
               <PremiumTag locked />
             </View>
           </PickerRow>
@@ -304,34 +305,34 @@ export default function NewEventScreen() {
 }
 
 const styles = StyleSheet.create({
-  sub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: 6, marginBottom: 16 },
-  progress: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  bars: { flexDirection: 'row', gap: 4 },
-  bar: { width: 18, height: 4, borderRadius: 2, backgroundColor: Brand.line },
+  sub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: Bosluk.b6, marginBottom: Bosluk.b16 },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
+  bars: { flexDirection: 'row', gap: Bosluk.b4 },
+  bar: { width: 18, height: 4, borderRadius: Kose.k2, backgroundColor: Brand.line },
   barOn: { backgroundColor: Brand.yellow },
   progressText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted },
-  go: { width: 28, height: 28, borderRadius: 14, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center' },
-  faces: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
-  face: { borderRadius: 16, borderWidth: 2, borderColor: Brand.surface },
-  more: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow, marginLeft: 6 },
-  error: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.danger, marginTop: 14 },
-  hintBox: { gap: 8, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
+  go: { width: 28, height: 28, borderRadius: Kose.k14, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center' },
+  faces: { flexDirection: 'row', alignItems: 'center', marginTop: Bosluk.b8 },
+  face: { borderRadius: Kose.k16, borderWidth: 2, borderColor: Brand.surface },
+  more: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow, marginLeft: Bosluk.b6 },
+  error: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.danger, marginTop: Bosluk.b14 },
+  hintBox: { gap: Bosluk.b8, padding: Bosluk.b12, borderRadius: Kose.k14, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
   hint: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted },
   link: { fontFamily: BrandFonts.bodySemiBold, color: Brand.yellow },
-  findBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: Brand.yellow },
+  findBtn: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b6, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k12, backgroundColor: Brand.yellow },
   findText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.black },
   quota: {
     flexDirection: 'row',
-    gap: 12,
+    gap: Bosluk.b12,
     alignItems: 'flex-start',
     borderWidth: 1,
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 14,
+    borderRadius: Kose.k16,
+    padding: Bosluk.b14,
+    marginBottom: Bosluk.b14,
   },
   quotaFull: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
   quotaTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
-  quotaText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: 2 },
+  quotaText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: Bosluk.b2 },
 });

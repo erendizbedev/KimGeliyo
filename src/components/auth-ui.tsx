@@ -17,16 +17,18 @@ import { Dugme } from '@/components/ui/dugme';
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import type { SocialProvider } from '@/lib/auth-service';
 import { Yazi } from '@/constants/yazi';
+import { Brand as Renk } from '@/constants/brand';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 export const Brand = {
-  black: '#1A1816',
-  panel: '#24211E',
-  border: '#3B3631',
-  yellow: '#E8B64C',
-  yellowDark: '#C9963A',
-  cream: '#EDE6D6',
-  muted: '#B3AB9B',
-  error: '#F0907E',
+  black: Renk.black,
+  panel: Renk.surface,
+  border: Renk.line,
+  yellow: Renk.yellow,
+  yellowDark: Renk.yellowDark,
+  cream: Renk.text,
+  muted: Renk.textMuted,
+  error: Renk.danger,
   display: 'BricolageGrotesque-Medium',
 } as const;
 
@@ -79,7 +81,7 @@ export function Field({
   const isPassword = !!secureTextEntry;
   const alt = error || hint;
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: Bosluk.b6 }}>
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.inputBox, focused && styles.inputBoxFocused, !!error && styles.inputBoxError]}>
         <TextInput
@@ -140,7 +142,7 @@ export function SocialButtons({
   busy?: SocialProvider | null;
 }) {
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: Bosluk.b12 }}>
       <View style={styles.dividerRow}>
         <View style={styles.dividerLine} />
         <Text style={styles.dividerText}>veya</Text>
@@ -214,26 +216,26 @@ export function InfoText({ children }: PropsWithChildren) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.black },
-  scroll: { flexGrow: 1, padding: 24, justifyContent: 'center', gap: 8 },
+  scroll: { flexGrow: 1, padding: Bosluk.b24, justifyContent: 'center', gap: Bosluk.b8 },
   title: { fontFamily: Brand.display, fontSize: Yazi.sayac, color: Brand.yellow },
-  subtitle: { fontSize: Yazi.kart, color: Brand.muted, marginBottom: 8 },
-  body: { gap: 16, marginTop: 16 },
+  subtitle: { fontSize: Yazi.kart, color: Brand.muted, marginBottom: Bosluk.b8 },
+  body: { gap: Bosluk.b16, marginTop: Bosluk.b16 },
   label: { color: Brand.cream, fontSize: Yazi.metin, fontWeight: '600' },
   frame: {
     borderWidth: 2,
     borderColor: Brand.yellow,
-    borderRadius: 18,
-    padding: 16,
-    gap: 16,
-    backgroundColor: 'rgba(232,182,76,0.05)',
+    borderRadius: Kose.k18,
+    padding: Bosluk.b16,
+    gap: Bosluk.b16,
+    backgroundColor: Renk.yellowA05,
   },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Brand.panel,
-    borderColor: 'rgba(232,182,76,0.55)',
+    borderColor: Renk.yellowA55,
     borderWidth: 2,
-    borderRadius: 12,
+    borderRadius: Kose.k12,
   },
   inputBoxFocused: { borderColor: Brand.yellow },
   inputBoxError: { borderColor: Brand.error },
@@ -242,22 +244,22 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minWidth: 0,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: Bosluk.b16,
+    paddingVertical: Bosluk.b14,
     fontSize: Yazi.kart,
     color: Brand.cream,
   },
-  eye: { paddingHorizontal: 14, paddingVertical: 12 },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
+  eye: { paddingHorizontal: Bosluk.b14, paddingVertical: Bosluk.b12 },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginTop: Bosluk.b4 },
   dividerLine: { flex: 1, height: 1, backgroundColor: Brand.border },
   dividerText: { color: Brand.muted, fontSize: Yazi.metin },
   social: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
+    gap: Bosluk.b10,
     minHeight: 52,
-    borderRadius: 14,
+    borderRadius: Kose.k14,
     borderWidth: 1.5,
     borderColor: Brand.border,
     backgroundColor: Brand.panel,

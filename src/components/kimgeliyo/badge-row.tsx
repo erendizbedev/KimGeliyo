@@ -4,6 +4,7 @@ import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { BADGES, type BadgeRule } from '@/lib/badges';
+import { Bosluk } from '@/constants/olcu';
 
 /** Madalyonun boyu (dp). Rozetin genişliği bundan büyük tutulur ki adlar rahat kırılsın. */
 const MADALYON = 46;
@@ -37,8 +38,8 @@ export function BadgeRow({ earned, testID = 'rozet-sirasi' }: { earned: readonly
 
 const styles = StyleSheet.create({
   // columnGap 10: ölçekten (ARAYUZ_OLCEGI) sonra da 8 dp'nin altına inmez.
-  row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 12, marginTop: 12 },
-  item: { width: 68, alignItems: 'center', gap: 6 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Bosluk.b10, rowGap: Bosluk.b12, marginTop: Bosluk.b12 },
+  item: { width: 68, alignItems: 'center', gap: Bosluk.b6 },
   name: { width: '100%', fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, lineHeight: 16, color: Brand.text, textAlign: 'center' },
   nameOff: { color: Brand.textMuted },
 });

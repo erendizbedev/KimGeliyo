@@ -29,6 +29,7 @@ import {
   SON_DAKIKA,
   ZAMAN_ADIMI,
 } from '@/lib/zaman-secici';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Cetvel çizgi aralığı (dp). Satır içi stilde kullanılır: kaydırma hesabı ölçekten bağımsız kalsın. */
 const CIZGI = 20;
@@ -102,7 +103,7 @@ export function DateTimePicker({
       title="Ne zaman?"
       onClose={onClose}
       footer={
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: Bosluk.b8 }}>
           <Text style={[styles.summary, past && { color: Brand.danger }]} maxFontSizeMultiplier={1.15}>
             {past ? 'Geçmiş bir saat seçtin.' : formatEventDate(picked.toISOString())}
           </Text>
@@ -116,7 +117,7 @@ export function DateTimePicker({
           />
         </View>
       }>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 4 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ paddingHorizontal: Bosluk.b20, paddingBottom: Bosluk.b4 }} keyboardShouldPersistTaps="handled">
         <View style={styles.monthBar}>
           <Pressable
             onPress={toggleAy}
@@ -341,33 +342,33 @@ function Cetvel({ visible, dk, onChange }: { visible: boolean; dk: number; onCha
 
 const styles = StyleSheet.create({
   monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  monthBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  monthBtn: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, minHeight: 44 },
   month: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
   monthToggle: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.yellow },
   navs: { flexDirection: 'row' },
   nav: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   navDot: { width: 34, height: 34, borderRadius: 17, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
-  wd: { width: `${100 / 7}%`, textAlign: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted, paddingBottom: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: Bosluk.b4 },
+  wd: { width: `${100 / 7}%`, textAlign: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted, paddingBottom: Bosluk.b4 },
   cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
   dayDot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   dayToday: { borderWidth: 1.5, borderColor: Brand.line },
   dayOn: { backgroundColor: Brand.yellow },
   day: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
-  line: { height: 1, backgroundColor: Brand.line, marginTop: 10, marginBottom: 6 },
+  line: { height: 1, backgroundColor: Brand.line, marginTop: Bosluk.b10, marginBottom: Bosluk.b6 },
   timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   step: { width: 52, height: 52, borderRadius: 26, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   stepSign: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, lineHeight: 24, color: Brand.yellow },
   stepHint: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted },
   big: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac, color: Brand.text },
-  ruler: { height: 48, marginTop: 6, justifyContent: 'center' },
-  tick: { width: 1.5, height: 10, backgroundColor: Brand.line, marginTop: 4 },
+  ruler: { height: 48, marginTop: Bosluk.b6, justifyContent: 'center' },
+  tick: { width: 1.5, height: 10, backgroundColor: Brand.line, marginTop: Bosluk.b4 },
   tickMajor: { height: 18, backgroundColor: Brand.textMuted },
   tickLabel: { position: 'absolute', top: 26, textAlign: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted },
-  indicator: { position: 'absolute', left: '50%', top: 0, width: 3, height: 28, marginLeft: -1.5, borderRadius: 2, backgroundColor: Brand.yellow },
-  quick: { flexDirection: 'row', marginHorizontal: -4, marginTop: 8 },
-  quickCell: { flex: 1, height: 48, padding: 4 },
-  chip: { flex: 1, borderRadius: 20, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  indicator: { position: 'absolute', left: '50%', top: 0, width: 3, height: 28, marginLeft: -1.5, borderRadius: Kose.k2, backgroundColor: Brand.yellow },
+  quick: { flexDirection: 'row', marginHorizontal: -4, marginTop: Bosluk.b8 },
+  quickCell: { flex: 1, height: 48, padding: Bosluk.b4 },
+  chip: { flex: 1, borderRadius: Kose.k20, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
   chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
   summary: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, textAlign: 'center' },

@@ -7,6 +7,7 @@ import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { reasonPoints, reasonTier, TIER_LABELS, type OrganizerSummary } from '@/lib/event-points';
 import { pickLine, storyFor } from '@/lib/event-story';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** "Bu etkinliğin puanı +20" kartı (davet ekranı). */
 export function EventPointsCard({ reason }: { reason: string | null | undefined }) {
@@ -46,7 +47,7 @@ export function OrganizerSummarySheet({ summary, came, onClose }: { summary: Org
   return (
     <Sheet visible={!!s} title="Organizatör puanın" onClose={onClose} footer={<SheetButton label="Harika" onPress={onClose} />}>
       {s ? (
-        <View style={{ paddingHorizontal: 20, gap: 6 }}>
+        <View style={{ paddingHorizontal: Bosluk.b20, gap: Bosluk.b6 }}>
           <Text style={styles.muted}>
             {came} kişi geldi · katılım %{Math.round(s.rate * 100)}
           </Text>
@@ -56,7 +57,7 @@ export function OrganizerSummarySheet({ summary, came, onClose }: { summary: Org
               <Row k={`Gelen kişi başı (+2)`} v={`+${s.attendeePoints}`} />
               <Row k="Katılım oranı bonusu" v={`+${s.rateBonus}`} />
               <Row k="Yoğunluk çarpanı" v={`x${s.densityMultiplier}`} accent />
-              <Text style={[styles.big, { textAlign: 'center', marginTop: 4 }]}>+{s.total}</Text>
+              <Text style={[styles.big, { textAlign: 'center', marginTop: Bosluk.b4 }]}>+{s.total}</Text>
               <Text style={[styles.hint, { textAlign: 'center' }]}>5–9 kişi x2 · 10 ve üstü x3</Text>
             </>
           ) : (
@@ -81,22 +82,22 @@ const styles = StyleSheet.create({
   points: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: Bosluk.b10,
     backgroundColor: Brand.surfaceRaised,
     borderColor: Brand.line,
     borderWidth: 1,
-    borderRadius: 16,
-    padding: 12,
-    marginBottom: 10,
+    borderRadius: Kose.k16,
+    padding: Bosluk.b12,
+    marginBottom: Bosluk.b10,
   },
-  story: { backgroundColor: Brand.surface, borderColor: Brand.yellow, borderWidth: 1, borderRadius: 16, padding: 14, gap: 6, marginTop: 10 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tag: { color: Brand.textMuted, fontSize: 11, fontFamily: BrandFonts.bodySemiBold, letterSpacing: 0.6 },
+  story: { backgroundColor: Brand.surface, borderColor: Brand.yellow, borderWidth: 1, borderRadius: Kose.k16, padding: Bosluk.b14, gap: Bosluk.b6, marginTop: Bosluk.b10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8 },
+  tag: { color: Brand.textMuted, fontSize: Yazi.etiket, fontFamily: BrandFonts.bodySemiBold, letterSpacing: 0.6 },
   muted: { color: Brand.textMuted, fontSize: Yazi.metin, fontFamily: BrandFonts.body },
-  hint: { color: Brand.textMuted, fontSize: 11, fontFamily: BrandFonts.body },
-  big: { color: Brand.yellow, fontSize: 28, fontFamily: BrandFonts.heading },
-  line: { color: Brand.text, fontSize: 18, lineHeight: 24, fontFamily: BrandFonts.heading },
-  pill: { color: Brand.yellow, fontSize: 12, fontFamily: BrandFonts.bodySemiBold },
+  hint: { color: Brand.textMuted, fontSize: Yazi.etiket, fontFamily: BrandFonts.body },
+  big: { color: Brand.yellow, fontSize: Yazi.sayac, fontFamily: BrandFonts.heading },
+  line: { color: Brand.text, fontSize: Yazi.bolum, lineHeight: 24, fontFamily: BrandFonts.heading },
+  pill: { color: Brand.yellow, fontSize: Yazi.kucuk, fontFamily: BrandFonts.bodySemiBold },
   rowK: { flex: 1, color: Brand.text, fontSize: Yazi.metin, fontFamily: BrandFonts.body },
   rowV: { color: Brand.text, fontSize: Yazi.metin, fontFamily: BrandFonts.bodySemiBold },
 });

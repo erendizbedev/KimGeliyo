@@ -8,6 +8,7 @@ import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { errorToMessage } from '@/lib/errors';
 import { MAX_PAROLA } from '@/lib/kimgeliyo-service';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
  * Etkinlik parolası: sahip kurarken koyar, davetli etkinlik başlayınca girer
@@ -180,14 +181,14 @@ export function ParolaGirKarti({ tamam, onGonder }: { tamam: boolean; onGonder: 
 }
 
 const styles = StyleSheet.create({
-  box: { marginTop: 18, padding: 16, gap: 12, borderRadius: 18, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
+  box: { marginTop: Bosluk.b18, padding: Bosluk.b16, gap: Bosluk.b12, borderRadius: Kose.k18, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
   askBox: { borderWidth: 1.5, borderColor: Brand.yellow },
   okBox: { borderColor: Brand.yellow },
-  toggleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  toggleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Bosluk.b12 },
   check: {
     width: 26,
     height: 26,
-    borderRadius: 8,
+    borderRadius: Kose.k8,
     borderWidth: 2,
     borderColor: Brand.yellow,
     alignItems: 'center',
@@ -196,23 +197,23 @@ const styles = StyleSheet.create({
   },
   checkOn: { backgroundColor: Brand.yellow },
   toggleTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  toggleSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: 2 },
+  toggleSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: Bosluk.b2 },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: Bosluk.b12,
     minHeight: 60,
     borderWidth: 1,
     borderColor: Brand.yellow,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderRadius: Kose.k14,
+    paddingHorizontal: Bosluk.b12,
+    paddingVertical: Bosluk.b8,
     backgroundColor: Brand.surfaceRaised,
   },
-  fieldIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
+  fieldIcon: { width: 34, height: 34, borderRadius: Kose.k10, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   fieldLabel: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.9, textTransform: 'uppercase', color: Brand.yellow },
-  input: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text, paddingVertical: 2, paddingHorizontal: 0, marginTop: 2 },
-  eye: { width: 40, height: 40, borderRadius: 12, backgroundColor: Brand.surface, alignItems: 'center', justifyContent: 'center' },
+  input: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text, paddingVertical: Bosluk.b2, paddingHorizontal: 0, marginTop: Bosluk.b2 },
+  eye: { width: 40, height: 40, borderRadius: Kose.k12, backgroundColor: Brand.surface, alignItems: 'center', justifyContent: 'center' },
   hint: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: -4 },
   hintErr: { color: Brand.danger },
 });

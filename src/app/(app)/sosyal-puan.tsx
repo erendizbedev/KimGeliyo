@@ -13,6 +13,7 @@ import { topAttendees, topOrganizers, type Ranked } from '@/lib/activity';
 import { useNow } from '@/hooks/use-now';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { SCORE_RULES } from '@/lib/social-score';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 const pts = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
 
@@ -91,7 +92,7 @@ export default function SosyalPuanScreen() {
         <View style={[styles.fill, { width: `${progress * 100}%` }]} />
       </View>
       {next ? (
-        <Body style={{ fontSize: Yazi.metin, marginTop: 6 }}>
+        <Body style={{ fontSize: Yazi.metin, marginTop: Bosluk.b6 }}>
           {next.minScore > stats.score ? `${next.name} için ${next.minScore - stats.score} puan daha.` : `Puan yeterli; ${next.name} için diğer koşul eksik.`}
         </Body>
       ) : null}
@@ -107,14 +108,14 @@ export default function SosyalPuanScreen() {
       <BadgeList earned={earned} showConditions />
 
       <H2>En çok düzenleyenler</H2>
-      <Body style={{ fontSize: Yazi.metin, marginBottom: 4 }}>Birlikte olduğun etkinliklerden.</Body>
+      <Body style={{ fontSize: Yazi.metin, marginBottom: Bosluk.b4 }}>Birlikte olduğun etkinliklerden.</Body>
       {rankList(topOrganizers(events), 'etkinlik')}
 
       <H2>En çok katılanlar</H2>
       {rankList(topAttendees(events, 5, now), 'katılım')}
 
       <H2>Puan nasıl değişir?</H2>
-      <Body style={{ marginBottom: 6 }}>Herkes {SCORE_RULES.start} puanla başlar.</Body>
+      <Body style={{ marginBottom: Bosluk.b6 }}>Herkes {SCORE_RULES.start} puanla başlar.</Body>
       {RULES.map(([text, label, n]) => (
         <View key={text} style={styles.rule}>
           <Text style={styles.ruleText}>{text}</Text>
@@ -139,8 +140,8 @@ function Stat({ n, label }: { n: number; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: 16 },
-  levelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b20, marginTop: Bosluk.b16 },
+  levelRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8 },
   ring: {
     width: 132,
     height: 132,
@@ -152,11 +153,11 @@ const styles = StyleSheet.create({
   },
   score: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac, lineHeight: 40, color: Brand.yellow },
   scoreMax: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
-  level: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, lineHeight: 37, color: Brand.text, marginTop: 4 },
-  track: { height: 8, borderRadius: 4, backgroundColor: Brand.surfaceRaised, marginTop: 18, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4, backgroundColor: Brand.yellow },
-  stats: { flexDirection: 'row', gap: 8, marginTop: 18 },
-  stat: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line },
+  level: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, lineHeight: 37, color: Brand.text, marginTop: Bosluk.b4 },
+  track: { height: 8, borderRadius: Kose.k4, backgroundColor: Brand.surfaceRaised, marginTop: Bosluk.b18, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: Kose.k4, backgroundColor: Brand.yellow },
+  stats: { flexDirection: 'row', gap: Bosluk.b8, marginTop: Bosluk.b18 },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: Bosluk.b10, borderRadius: Kose.k14, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line },
   statN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayfa, color: Brand.text },
   statL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   rule: {
@@ -166,7 +167,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderBottomWidth: 1,
     borderBottomColor: Brand.line,
-    gap: 12,
+    gap: Bosluk.b12,
   },
   ruleText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.text },
   pts: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart },

@@ -35,6 +35,7 @@ import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { yilOzeti, type YilOzeti } from '@/lib/yil-ozeti';
 import { BIO_MAX, isValidUsername, normalizeBio, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
 import { Yazi } from '@/constants/yazi';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Profil ekranındaki gizlilik satırı (Ayarlar'da değişir). */
 const PRIVACY_SUMMARY: Record<ProfilePrivacy, string> = {
@@ -210,7 +211,7 @@ export default function ProfileScreen() {
         keyboardShouldPersistTaps="handled">
         {editing ? (
           <>
-            <View style={{ alignItems: 'center', gap: 6 }}>
+            <View style={{ alignItems: 'center', gap: Bosluk.b6 }}>
               {avatar}
               {profile?.avatar_url ? (
                 <Pressable testID="profil-foto-kaldir" onPress={onRemovePhoto} disabled={photoLoading} hitSlop={8} accessibilityRole="button">
@@ -331,7 +332,7 @@ export default function ProfileScreen() {
               <Text style={styles.muted}>Değiştir ›</Text>
             </Pressable>
 
-            <View style={{ marginTop: 12 }}>
+            <View style={{ marginTop: Bosluk.b12 }}>
               <ErrorText>{error}</ErrorText>
               <InfoText>{info}</InfoText>
             </View>
@@ -403,13 +404,13 @@ function OzetKutulari({ ozet, stats, yukleniyor }: { ozet: YilOzeti; stats: Pers
           <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
             <Defs>
               <LinearGradient id="katildigin" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor="#F2C862" />
-                <Stop offset="1" stopColor="#E8A03C" />
+                <Stop offset="0" stopColor={Brand.goldLight} />
+                <Stop offset="1" stopColor={Brand.goldDeep} />
               </LinearGradient>
             </Defs>
             <Rect x="0" y="0" width="100%" height="100%" fill="url(#katildigin)" />
           </Svg>
-          <Text style={[styles.tileKicker, { color: '#4A3410' }]}>KATILDIĞIN</Text>
+          <Text style={[styles.tileKicker, { color: Brand.goldInkSoft }]}>KATILDIĞIN</Text>
           {ozet.katildigin || ozet.duzenledigin ? (
             <>
               <View style={styles.bigRow}>
@@ -427,7 +428,7 @@ function OzetKutulari({ ozet, stats, yukleniyor }: { ozet: YilOzeti; stats: Pers
               ) : null}
             </>
           ) : (
-            <Text style={[styles.tileEmpty, { color: '#3A2A10' }]}>{yukleniyor ? 'Yükleniyor…' : 'Bu yıl ilk buluşmanı bekliyoruz.'}</Text>
+            <Text style={[styles.tileEmpty, { color: Brand.goldInk }]}>{yukleniyor ? 'Yükleniyor…' : 'Bu yıl ilk buluşmanı bekliyoruz.'}</Text>
           )}
         </View>
 
@@ -525,9 +526,9 @@ function OzetKutulari({ ozet, stats, yukleniyor }: { ozet: YilOzeti; stats: Pers
 }
 
 /** Tasarım 30 renkleri: pembe ışık ve halka, kutu yazıları. */
-const PEMBE = '#FF6B95';
-const PEMBE_YAZI = '#FF8FB8';
-const YESIL_YAZI = '#7BE08F';
+const PEMBE = Brand.pink;
+const PEMBE_YAZI = Brand.pinkText;
+const YESIL_YAZI = Brand.greenText;
 const HALKA = 96;
 const RING = 72;
 const RING_R = 30;
@@ -535,17 +536,17 @@ const RING_C = 2 * Math.PI * RING_R;
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.black },
-  scroll: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 32 },
-  iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  card: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: 22, overflow: 'hidden', marginTop: 14 },
+  scroll: { flexGrow: 1, paddingHorizontal: Bosluk.b18, paddingTop: Bosluk.b4, paddingBottom: Bosluk.b32 },
+  iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: Kose.k14, alignItems: 'center', justifyContent: 'center' },
+  card: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k22, overflow: 'hidden', marginTop: Bosluk.b14 },
   glow: { position: 'absolute', top: -40, left: -18, pointerEvents: 'none' },
   // Kahraman: halkalı fotoğraf, ad / @kullanıcı adı / burç, sağ üstte kalem.
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 6 },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, marginTop: Bosluk.b6 },
   heroText: { flex: 1, minWidth: 0 },
   avatarWrap: { width: HALKA, height: HALKA },
   avatar: { position: 'absolute', top: 8, left: 8, width: HALKA - 16, height: HALKA - 16, borderRadius: (HALKA - 16) / 2 },
   avatarEmpty: { backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontFamily: 'Anton', fontSize: 40, color: Brand.black },
+  initial: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, color: Brand.black },
   camera: {
     position: 'absolute',
     right: 2,
@@ -563,64 +564,64 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: Kose.k22,
     borderWidth: 1,
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { fontFamily: 'Anton', fontSize: 38, lineHeight: 46, letterSpacing: 0.4, color: Brand.text },
-  userRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 },
+  name: { fontFamily: BrandFonts.display, fontSize: Yazi.isim, lineHeight: 46, letterSpacing: 0.4, color: Brand.text },
+  userRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Bosluk.b8, rowGap: Bosluk.b4 },
   username: { flexShrink: 1, fontSize: Yazi.metin, color: Brand.yellow, fontFamily: BrandFonts.bodySemiBold },
-  bio: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text, marginTop: 14 },
+  bio: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text, marginTop: Bosluk.b14 },
   // Sayılar şeridi: üç eşit bölme, aralarında ince çizgi.
   counts: {
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 44,
-    marginTop: 14,
-    paddingHorizontal: 8,
-    borderRadius: 22,
+    marginTop: Bosluk.b14,
+    paddingHorizontal: Bosluk.b8,
+    borderRadius: Kose.k22,
     borderWidth: 1,
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
   },
   countLine: { width: 1, height: 20, backgroundColor: Brand.line },
-  count: { flex: 1, textAlign: 'center', fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, paddingHorizontal: 4 },
-  countN: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
-  section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 24, marginBottom: 10 },
-  sectionTitle: { flexShrink: 1, fontFamily: 'Anton', fontSize: 22, lineHeight: 28, letterSpacing: 0.6, color: Brand.text },
+  count: { flex: 1, textAlign: 'center', fontFamily: BrandFonts.body, fontSize: Yazi.ara, color: Brand.textMuted, paddingHorizontal: Bosluk.b4 },
+  countN: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text },
+  section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b10, marginTop: Bosluk.b24, marginBottom: Bosluk.b10 },
+  sectionTitle: { flexShrink: 1, fontFamily: BrandFonts.display, fontSize: Yazi.sayfa, lineHeight: 28, letterSpacing: 0.6, color: Brand.text },
   // Yıl özeti kutuları (2x2).
-  grid: { gap: 10 },
-  gridRow: { flexDirection: 'row', gap: 10 },
-  tile: { flex: 1, minHeight: 116, borderRadius: 22, borderWidth: 1, padding: 14, paddingTop: 13, overflow: 'hidden' },
+  grid: { gap: Bosluk.b10 },
+  gridRow: { flexDirection: 'row', gap: Bosluk.b10 },
+  tile: { flex: 1, minHeight: 116, borderRadius: Kose.k22, borderWidth: 1, padding: Bosluk.b14, paddingTop: 13, overflow: 'hidden' },
   tileSmall: { minHeight: 86 },
-  tileYellow: { borderColor: '#E8A03C', boxShadow: '0 4px 14px rgba(232,182,76,0.35)' },
+  tileYellow: { borderColor: Brand.goldDeep, boxShadow: `0 4px 14px ${Brand.yellowA35}` },
   tilePlain: { borderColor: Brand.line, backgroundColor: Brand.surface },
   tileCenter: { alignItems: 'center' },
-  tilePink: { borderColor: '#4A3040', backgroundColor: '#2E2228' },
-  tileGreen: { borderColor: '#2F4A36', backgroundColor: '#1F2A22' },
-  tileKicker: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11, letterSpacing: 1.4 },
-  kickerSmall: { fontSize: 10, letterSpacing: 1 },
-  tileEmpty: { fontFamily: BrandFonts.body, fontSize: 12, lineHeight: 17, color: Brand.textMuted, marginTop: 10 },
-  bigRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  bigN: { fontFamily: 'Anton', fontSize: 48, lineHeight: 58, color: Brand.black },
-  bigLabel: { fontFamily: BrandFonts.bodySemiBold, fontSize: 14, color: '#3A2A10', marginBottom: 10 },
-  pill: { alignSelf: 'flex-start', marginTop: 'auto', paddingHorizontal: 12, minHeight: 24, justifyContent: 'center', borderRadius: 12, backgroundColor: Brand.black },
-  pillText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11, color: Brand.yellow },
-  ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  ringN: { fontFamily: 'Anton', fontSize: 20, color: Brand.text, maxWidth: RING - 18, textAlign: 'center' },
-  rateText: { fontFamily: BrandFonts.bodySemiBold, fontSize: 11, color: Brand.success, marginTop: 4 },
-  tileBody: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
-  personRing: { borderWidth: 2, borderColor: PEMBE_YAZI, borderRadius: 22, padding: 1 },
-  tileName: { fontFamily: BrandFonts.headingBold, fontSize: 17, lineHeight: 21, color: Brand.text },
-  tileSub: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted, marginTop: 2 },
-  muted: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 2 },
-  link: { fontFamily: BrandFonts.bodyMedium, fontSize: 13, color: Brand.yellow },
-  privacyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, minHeight: TOUCH_MIN + 4, marginTop: 20 },
+  tilePink: { borderColor: Brand.pinkLine, backgroundColor: Brand.pinkSurface },
+  tileGreen: { borderColor: Brand.greenLine, backgroundColor: Brand.greenSurface },
+  tileKicker: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.etiket, letterSpacing: 1.4 },
+  kickerSmall: { fontSize: Yazi.minik, letterSpacing: 1 },
+  tileEmpty: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, lineHeight: 17, color: Brand.textMuted, marginTop: Bosluk.b10 },
+  bigRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Bosluk.b8 },
+  bigN: { fontFamily: BrandFonts.display, fontSize: Yazi.devSayi, lineHeight: 58, color: Brand.black },
+  bigLabel: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.goldInk, marginBottom: Bosluk.b10 },
+  pill: { alignSelf: 'flex-start', marginTop: 'auto', paddingHorizontal: Bosluk.b12, minHeight: 24, justifyContent: 'center', borderRadius: Kose.k12, backgroundColor: Brand.black },
+  pillText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.etiket, color: Brand.yellow },
+  ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center', marginTop: Bosluk.b6 },
+  ringN: { fontFamily: BrandFonts.display, fontSize: Yazi.rakam, color: Brand.text, maxWidth: RING - 18, textAlign: 'center' },
+  rateText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.etiket, color: Brand.success, marginTop: Bosluk.b4 },
+  tileBody: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, marginTop: Bosluk.b10 },
+  personRing: { borderWidth: 2, borderColor: PEMBE_YAZI, borderRadius: Kose.k22, padding: 1 },
+  tileName: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.kartBuyuk, lineHeight: 21, color: Brand.text },
+  tileSub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  muted: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  link: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.ara, color: Brand.yellow },
+  privacyRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingHorizontal: Bosluk.b16, minHeight: TOUCH_MIN + 4, marginTop: Bosluk.b20 },
   privacyText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text },
-  form: { gap: 16, marginTop: 20 },
+  form: { gap: Bosluk.b16, marginTop: Bosluk.b20 },
   bioInput: { minHeight: 96, textAlignVertical: 'top' },
-  actions: { marginTop: 'auto', gap: 12, paddingTop: 24 },
+  actions: { marginTop: 'auto', gap: Bosluk.b12, paddingTop: Bosluk.b24 },
 });

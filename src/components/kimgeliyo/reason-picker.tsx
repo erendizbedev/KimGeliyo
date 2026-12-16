@@ -7,6 +7,7 @@ import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { isReasonLocked } from '@/lib/entitlements';
 import { EVENT_REASONS } from '@/lib/event-reasons';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
  * Buluşma sebebi listesi: seçince kapanır.
@@ -33,7 +34,7 @@ export function ReasonPicker({
       <FlatList
         data={EVENT_REASONS}
         keyExtractor={(r) => r.key}
-        contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 8, gap: 4 }}
+        contentContainerStyle={{ paddingHorizontal: Bosluk.b12, paddingBottom: Bosluk.b8, gap: Bosluk.b4 }}
         renderItem={({ item }) => {
           const on = item.key === value;
           const locked = isReasonLocked(item.key, isPremium);
@@ -70,8 +71,8 @@ export function ReasonPicker({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 18 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, minHeight: 62, paddingVertical: Bosluk.b6, paddingHorizontal: Bosluk.b10, borderRadius: Kose.k18 },
   rowOn: { backgroundColor: Brand.yellow },
   label: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, lineHeight: 23, letterSpacing: 0.15, color: Brand.text },
-  check: { width: 24, height: 24, borderRadius: 12, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center' },
+  check: { width: 24, height: 24, borderRadius: Kose.k12, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center' },
 });

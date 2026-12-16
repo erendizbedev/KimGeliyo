@@ -10,6 +10,7 @@ import { Marka } from '@/constants/marka';
 import { Yazi } from '@/constants/yazi';
 import { useKlavyeAcik } from '@/hooks/use-klavye';
 import { sesCal } from '@/lib/ses';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
  * Yüzen alt menü (tasarım 3, /mnt/project-files/tasarim/alt-menu/3-yuzen-menu.png):
@@ -118,29 +119,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    paddingHorizontal: 8,
-    shadowColor: '#000',
+    paddingHorizontal: Bosluk.b8,
+    shadowColor: Brand.shadow,
     shadowOpacity: 0.45,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 12,
   },
-  sekme: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  sekme: { width: 48, height: 48, borderRadius: Kose.k24, alignItems: 'center', justifyContent: 'center' },
   secili: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: Bosluk.b8,
     height: 48,
-    borderRadius: 24,
-    paddingLeft: 4,
-    paddingRight: 16,
+    borderRadius: Kose.k24,
+    paddingLeft: Bosluk.b4,
+    paddingRight: Bosluk.b16,
     backgroundColor: Brand.yellowSoft,
     flexShrink: 1,
   },
   daire: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: Kose.k20,
     backgroundColor: Brand.yellow,
     alignItems: 'center',
     justifyContent: 'center',

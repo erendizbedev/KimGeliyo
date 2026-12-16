@@ -6,6 +6,7 @@ import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { PRIVACY_HINTS, PRIVACY_LABELS, PRIVACY_LEVELS, type FollowCounts, type ProfilePrivacy } from '@/lib/follow-service';
 import { FOLLOW_BUTTON_LABELS, type FollowStatus } from '@/lib/people-service';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
  * Takip butonu: "Takip et" (sarı dolu) → "İstek gönderildi" (çerçeveli; dokununca istek geri alınır)
@@ -144,27 +145,27 @@ export function PrivateNotice({ privacy = 'private' }: { privacy?: ProfilePrivac
 }
 
 const styles = StyleSheet.create({
-  btn: { minHeight: TOUCH_MIN, minWidth: 160, borderRadius: 16, paddingHorizontal: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  btn: { minHeight: TOUCH_MIN, minWidth: 160, borderRadius: Kose.k16, paddingHorizontal: Bosluk.b28, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   btnOff: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
   btnOn: { backgroundColor: Brand.black, borderColor: Brand.yellow },
   btnReq: { backgroundColor: Brand.surfaceRaised, borderColor: Brand.line },
-  btnCompact: { minWidth: 0, minHeight: 36, borderRadius: 18, paddingHorizontal: 13, borderWidth: 1, flexDirection: 'row', gap: 5 },
+  btnCompact: { minWidth: 0, minHeight: 36, borderRadius: Kose.k18, paddingHorizontal: 13, borderWidth: 1, flexDirection: 'row', gap: 5 },
   btnOnCompact: { backgroundColor: Brand.yellowSoft },
-  btnTextCompact: { fontSize: 13 },
+  btnTextCompact: { fontSize: Yazi.ara },
   btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart },
-  stats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4 },
+  stats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b20, marginTop: Bosluk.b4 },
   stat: { alignItems: 'center', minWidth: 72 },
   statN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayfa, color: Brand.text },
   statL: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
   divider: { width: 1, height: 32, backgroundColor: Brand.line },
-  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow, marginBottom: 8 },
-  segment: { flexDirection: 'row', backgroundColor: Brand.surface, borderRadius: 16, borderWidth: 1, borderColor: Brand.line, padding: 4, gap: 4 },
-  segBtn: { flex: 1, minHeight: TOUCH_MIN - 4, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow, marginBottom: Bosluk.b8 },
+  segment: { flexDirection: 'row', backgroundColor: Brand.surface, borderRadius: Kose.k16, borderWidth: 1, borderColor: Brand.line, padding: Bosluk.b4, gap: Bosluk.b4 },
+  segBtn: { flex: 1, minHeight: TOUCH_MIN - 4, borderRadius: Kose.k12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Bosluk.b4 },
   segOn: { backgroundColor: Brand.yellow },
   segText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin },
-  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: 8 },
-  notice: { alignItems: 'center', gap: 6, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: 20, padding: 22, marginTop: 24 },
-  lock: { fontSize: 28 },
+  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: Bosluk.b8 },
+  notice: { alignItems: 'center', gap: Bosluk.b6, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k20, padding: Bosluk.b22, marginTop: Bosluk.b24 },
+  lock: { fontSize: Yazi.sayac },
   noticeTitle: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text },
   noticeText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, textAlign: 'center' },
 });
