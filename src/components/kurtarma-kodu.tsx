@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   box: {
     borderWidth: 2,
     borderColor: Brand.yellow,
-    borderRadius: Kose.k18,
+    borderRadius: Kose.k16,
     paddingVertical: Bosluk.b20,
     paddingHorizontal: Bosluk.b12,
     backgroundColor: Brand.yellowSoft,

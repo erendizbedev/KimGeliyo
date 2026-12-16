@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderColor: Brand.line,
   },
-  grip: { alignSelf: 'center', width: 36, height: 4, borderRadius: Kose.k2, backgroundColor: Brand.line, marginTop: Bosluk.b8 },
+  grip: { alignSelf: 'center', width: 36, height: 4, borderRadius: Kose.k4, backgroundColor: Brand.line, marginTop: Bosluk.b8 },
   head: { flexDirection: 'row', alignItems: 'center', paddingLeft: Bosluk.b20, paddingRight: Bosluk.b8, paddingTop: Bosluk.b4, paddingBottom: Bosluk.b8 },
   title: { flex: 1, fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, lineHeight: 31, color: Brand.text },
   close: { width: TOUCH_MIN, height: TOUCH_MIN, alignItems: 'center', justifyContent: 'center' },

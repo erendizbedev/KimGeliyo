@@ -212,7 +212,7 @@ export const brandStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   bar: { height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Bosluk.b8, gap: Bosluk.b4 },
-  iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: Kose.k14, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: Kose.k12, alignItems: 'center', justifyContent: 'center' },
   logoBox: { flex: 1, marginLeft: Bosluk.b6, justifyContent: 'center' },
   h1: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, lineHeight: 40, color: Brand.text },
   h1Compact: { fontSize: Yazi.sayac, lineHeight: 39 },

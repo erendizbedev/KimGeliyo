@@ -181,7 +181,7 @@ export function ParolaGirKarti({ tamam, onGonder }: { tamam: boolean; onGonder: 
 }
 
 const styles = StyleSheet.create({
-  box: { marginTop: Bosluk.b18, padding: Bosluk.b16, gap: Bosluk.b12, borderRadius: Kose.k18, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
+  box: { marginTop: Bosluk.b18, padding: Bosluk.b16, gap: Bosluk.b12, borderRadius: Kose.k16, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
   askBox: { borderWidth: 1.5, borderColor: Brand.yellow },
   okBox: { borderColor: Brand.yellow },
   toggleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Bosluk.b12 },
@@ -205,12 +205,12 @@ const styles = StyleSheet.create({
     minHeight: 60,
     borderWidth: 1,
     borderColor: Brand.yellow,
-    borderRadius: Kose.k14,
+    borderRadius: Kose.k12,
     paddingHorizontal: Bosluk.b12,
     paddingVertical: Bosluk.b8,
     backgroundColor: Brand.surfaceRaised,
   },
-  fieldIcon: { width: 34, height: 34, borderRadius: Kose.k10, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
+  fieldIcon: { width: 34, height: 34, borderRadius: Kose.k12, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   fieldLabel: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.9, textTransform: 'uppercase', color: Brand.yellow },
   input: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text, paddingVertical: Bosluk.b2, paddingHorizontal: 0, marginTop: Bosluk.b2 },
   eye: { width: 40, height: 40, borderRadius: Kose.k12, backgroundColor: Brand.surface, alignItems: 'center', justifyContent: 'center' },

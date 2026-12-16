@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     paddingVertical: Bosluk.b10,
-    borderRadius: Kose.k14,
+    borderRadius: Kose.k12,
     backgroundColor: Brand.surface,
     borderWidth: 1,
     borderColor: Brand.line,
@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Brand.line,
   },
-  emoji: { fontSize: Yazi.emoji, width: 32, textAlign: 'center' },
+  emoji: { fontSize: Yazi.sayfa, width: 32, textAlign: 'center' },
   title: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
   sub: {
     fontFamily: BrandFonts.body,

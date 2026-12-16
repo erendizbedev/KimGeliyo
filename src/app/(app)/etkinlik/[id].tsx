@@ -594,7 +594,7 @@ const styles = StyleSheet.create({
   cellName: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, maxWidth: '90%' },
   gridNote: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b12, opacity: 0.8 },
   scores: { flexDirection: 'row', gap: Bosluk.b10 },
-  scoreCard: { flex: 1, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k14, padding: Bosluk.b14, alignItems: 'center', gap: Bosluk.b6 },
+  scoreCard: { flex: 1, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k12, padding: Bosluk.b14, alignItems: 'center', gap: Bosluk.b6 },
   scoreN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac },
   scoreL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.text, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b8 },
@@ -607,7 +607,7 @@ const styles = StyleSheet.create({
   closeText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
   input: {
     height: 52,
-    borderRadius: Kose.k14,
+    borderRadius: Kose.k12,
     borderWidth: 1.5,
     borderColor: Brand.yellow,
     paddingHorizontal: Bosluk.b14,
