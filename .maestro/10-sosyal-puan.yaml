@@ -1,5 +1,9 @@
 appId: com.kimgeliyo.app
 ---
+- launchApp
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Deneme,.*"
+    timeout: 30000
 # Profil sekmesi (zaman çizelgesi, rozetler) ve Sosyal Puan (salt okuma).
 - tapOn:
     id: "alt-menu-profil"

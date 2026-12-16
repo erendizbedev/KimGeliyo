@@ -1,5 +1,9 @@
 appId: com.kimgeliyo.app
 ---
+- launchApp
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Deneme,.*"
+    timeout: 30000
 # Arkadaşlar sekmesi (salt okuma: kimseye takip isteği gönderilmez).
 - tapOn:
     id: "alt-menu-arkadaslar"

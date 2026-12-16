@@ -30,6 +30,11 @@ appId: com.kimgeliyo.app
     commands:
       - pressKey: Back
       - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "etkinlik-baslik"
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: "etkinlik-baslik"
 - inputText: "Cumartesi mac"
