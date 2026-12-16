@@ -31,16 +31,14 @@ Bir buluşma ayarlamak çoğu zaman herkesi tek tek aramak, mesaj grubunda cevap
 ## Ekranlar
 
 <p align="center">
-  <img src="docs/ekranlar/0-giris.webp" alt="Giriş ekranı: Giriş yap, Hesap oluştur, Telefonumla giriş yap" width="200">
-  <img src="docs/ekranlar/1-ana-ekran.webp" alt="Ana ekran: yaklaşan buluşma ve geri sayım" width="200">
-  <img src="docs/ekranlar/2-etkinlik.webp" alt="Etkinlik: katılıyor, katılmıyor, bekleniyor" width="200">
-  <img src="docs/ekranlar/3-sebep-sec.webp" alt="Buluşma sebebi seçimi" width="200">
+  <img src="docs/ekranlar/1-ana-sayfa.webp" alt="Ana sayfa: bu hafta ve yaklaşan buluşma" width="200">
+  <img src="docs/ekranlar/2-etkinlik-olustur.webp" alt="Etkinlik oluştur: sebep, kimler gelsin, tarih" width="200">
+  <img src="docs/ekranlar/3-etkinlikler.webp" alt="Etkinlikler: sıradaki, davetler, geçmiş" width="200">
 </p>
 <p align="center">
-  <img src="docs/ekranlar/4-arkadaslar.webp" alt="Arkadaşlar ve sosyal puanları" width="200">
-  <img src="docs/ekranlar/5-sosyal-puan.webp" alt="Sosyal puan ve rozetler" width="200">
-  <img src="docs/ekranlar/6-profil.webp" alt="Profil: takipçi, burç rozeti ve profil gizliliği" width="200">
-  <img src="docs/ekranlar/7-premium.webp" alt="Kim Geliyo Premium" width="200">
+  <img src="docs/ekranlar/4-arkadaslar.webp" alt="Arkadaşlar: kullanıcı adıyla bul, davet bağlantısı paylaş" width="200">
+  <img src="docs/ekranlar/5-profil-rozetler.webp" alt="Profil: rozetler ve yıl özeti" width="200">
+  <img src="docs/ekranlar/6-bildirimler.webp" alt="Bildirimler" width="200">
 </p>
 
 | Ekran | Ne yapar |
