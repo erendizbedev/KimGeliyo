@@ -11,7 +11,7 @@ yoklama, yorumlar, tepkiler, bildirimler, Premium/aylık hak, profil fotoğrafı
 ### 1.1 Biçim
 
 - İstek ve yanıt gövdeleri JSON'dur (`Content-Type: application/json`). Tek istisna:
-  `GET /avatars/:userId` `image/jpeg` döner.
+  `GET /avatars/:userId` `image/jpeg` döner; `/guncelleme/*` Expo Updates biçimindedir (bkz. 11).
 - **Alan adları snake_case'tir** (istekte de yanıtta da): `starts_at`, `invitee_ids`,
   `user_id`, `comment_id`, `invite_card_id`, `app_sounds` …
   - Eski istisnalar (değiştirilmedi): `POST /auth/signup` gövdesi camelCase'tir
@@ -25,7 +25,8 @@ yoklama, yorumlar, tepkiler, bildirimler, Premium/aylık hak, profil fotoğrafı
 
 ### 1.2 Kimlik doğrulama
 
-`/auth/signup`, `/auth/signin`, `/auth/reset-password`, `/auth/signout`, `/health` ve `GET /avatars/:userId` dışındaki her
+`/auth/signup`, `/auth/signin`, `/auth/reset-password`, `/auth/signout`, `/health`, `GET /avatars/:userId`,
+`POST /hata` (anahtar isteğe bağlı) ve `/guncelleme/*` dışındaki her
 uç `Authorization: Bearer <token>` ister. Anahtar yoksa, bozuksa ya da süresi dolmuşsa:
 `401 { "error": "not_signed_in" }`.
 
@@ -519,6 +520,7 @@ gönderirse tepki geri alınır (aç/kapa). → `200 { "event": Event }`
 | Etkinlik oluşturma | 30 / saat | `429 too_many_attempts` |
 | Yorum | 60 / saat | `429 too_many_attempts` |
 | Profil fotoğrafı yükleme | 30 / saat | `429 too_many_attempts` |
+| Hata raporu (IP başına) | 60 / saat | `429 too_many_attempts` |
 
 ## 9. Henüz yok
 
@@ -526,3 +528,38 @@ gönderirse tepki geri alınır (aç/kapa). → `200 { "event": Event }`
 - Mağaza ödemesinin `entitlements` tablosuna yazılması (şimdilik yalnızca test hesapları ve elle
   eklenen satırlar).
 - Yardımcı etkinlik sorumlusu (5.3) ve özel davet kodu (5.5): alanlar var, hep null.
+
+## 10. Hata raporu (`POST /hata`)
+
+Uygulama çöktüğünde ya da yakalanmamış hata olduğunda gönderir (`src/lib/hata-raporu.ts`).
+`Authorization` isteğe bağlı: geçerli anahtar varsa rapor kullanıcıya bağlanır, yoksa anonimdir.
+
+```json
+{ "kind": "fatal" | "error", "message": "…", "stack": "…", "screen": "/etkinlik/…",
+  "app_version": "0.20.0", "platform": "android", "os_version": "14" }
+```
+
+- `message` zorunlu (boşsa `400 invalid_report`); 500 karaktere, `stack` 4000 karaktere kırpılır.
+  `kind` yoksa `error`; başka değer `400 invalid_report`. `platform` yalnızca android/ios/web.
+- Gövde en çok 16 KB: büyükse `413 payload_too_large`. IP başına 60 / saat (`429`).
+- Başarıda `204` (gövde yok). Kayıtlar D1 `hata_kayitlari` tablosunda (göç 0009).
+
+## 11. Uygulama güncellemesi (OTA, `/guncelleme`)
+
+Expo Updates protokolü v1 (kod imzası yok). Dosyalar R2 kovası `kimgeliyo-guncelleme`'de
+(bağlama `GUNCELLEME`); yayın `scripts/ota-yayinla.mjs` ile hazırlanır (uygulama deposu).
+
+- R2 düzeni: `<runtimeVersion>/<platform>/latest.json` yayındaki güncellemenin özeti
+  (`id`, `createdAt`, `runtimeVersion`, `launchAsset`, `assets[]`, `metadata`, `extra`; her varlıkta
+  `path` = R2 anahtarı, `hash` = base64url SHA-256, `key` = md5, `contentType`, `fileExtension`),
+  dosyalar `<runtimeVersion>/<platform>/<id>/…` altında.
+- `GET /guncelleme/manifest`: başlıklar `expo-platform` (android|ios, değilse `400 invalid_platform`),
+  `expo-runtime-version` (`[0-9A-Za-z._-]{1,64}`, değilse `400 invalid_runtime_version`),
+  `expo-protocol-version`, `expo-current-update-id`. Yanıt başlıkları `expo-protocol-version`,
+  `expo-sfv-version: 0`, `cache-control: private, max-age=0`.
+  - Güncelleme var → `200 multipart/mixed`: `manifest` (varlık adresleri `/guncelleme/varlik/<path>`)
+    ve `extensions` (`assetRequestHeaders: {}`).
+  - Telefon zaten bu güncellemedeyse → v1'de `directive` `{ "type": "noUpdateAvailable" }`, v0'da `204`.
+  - Bu sürüm için yayın yok (ya da kova bağlı değil) → `204`.
+- `GET /guncelleme/varlik/<path>`: R2'deki dosya; `content-type` R2'den ya da uzantıdan,
+  `cache-control: public, max-age=31536000, immutable`. Yok ya da `latest.json` → `404`.
