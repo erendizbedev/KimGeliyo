@@ -25,7 +25,8 @@ yoklama, yorumlar, tepkiler, bildirimler, Premium/aylık hak, profil fotoğrafı
 
 ### 1.2 Kimlik doğrulama
 
-`/auth/signup`, `/auth/signin`, `/auth/reset-password`, `/auth/signout`, `/health` ve `GET /avatars/:userId` dışındaki her
+`/auth/signup`, `/auth/signin`, `/auth/reset-password`, `/auth/signout`, `/health`, `GET /avatars/:userId`
+ve `POST /hata` (anahtar isteğe bağlı) dışındaki her
 uç `Authorization: Bearer <token>` ister. Anahtar yoksa, bozuksa ya da süresi dolmuşsa:
 `401 { "error": "not_signed_in" }`.
 
@@ -519,6 +520,7 @@ gönderirse tepki geri alınır (aç/kapa). → `200 { "event": Event }`
 | Etkinlik oluşturma | 30 / saat | `429 too_many_attempts` |
 | Yorum | 60 / saat | `429 too_many_attempts` |
 | Profil fotoğrafı yükleme | 30 / saat | `429 too_many_attempts` |
+| Hata raporu (IP başına) | 60 / saat | `429 too_many_attempts` |
 
 ## 9. Henüz yok
 
@@ -526,3 +528,18 @@ gönderirse tepki geri alınır (aç/kapa). → `200 { "event": Event }`
 - Mağaza ödemesinin `entitlements` tablosuna yazılması (şimdilik yalnızca test hesapları ve elle
   eklenen satırlar).
 - Yardımcı etkinlik sorumlusu (5.3) ve özel davet kodu (5.5): alanlar var, hep null.
+
+## 10. Hata raporu (`POST /hata`)
+
+Uygulama çöktüğünde ya da yakalanmamış hata olduğunda gönderir (`src/lib/hata-raporu.ts`).
+`Authorization` isteğe bağlı: geçerli anahtar varsa rapor kullanıcıya bağlanır, yoksa anonimdir.
+
+```json
+{ "kind": "fatal" | "error", "message": "…", "stack": "…", "screen": "/etkinlik/…",
+  "app_version": "0.20.0", "platform": "android", "os_version": "14" }
+```
+
+- `message` zorunlu (boşsa `400 invalid_report`); 500 karaktere, `stack` 4000 karaktere kırpılır.
+  `kind` yoksa `error`; başka değer `400 invalid_report`. `platform` yalnızca android/ios/web.
+- Gövde en çok 16 KB: büyükse `413 payload_too_large`. IP başına 60 / saat (`429`).
+- Başarıda `204` (gövde yok). Kayıtlar D1 `hata_kayitlari` tablosunda (göç 0009).
