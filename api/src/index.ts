@@ -3,7 +3,6 @@ import { Hono } from 'hono';
 import { accountRoutes, avatarRoutes, userStatsRoutes } from './account';
 import { authRoutes, type Env } from './auth';
 import { eventRoutes } from './events';
-import { guncellemeRoutes } from './guncelleme';
 import { hataRoutes } from './hata';
 import { meRoutes, userRoutes } from './people';
 
@@ -20,7 +19,6 @@ export function createApp(now: () => number = Date.now) {
   app.route('/events', eventRoutes(now));
   app.route('/avatars', avatarRoutes());
   app.route('/hata', hataRoutes(now));
-  app.route('/guncelleme', guncellemeRoutes());
   app.notFound((c) => c.json({ error: 'not_found' }, 404));
   app.onError((err, c) => {
     console.error(err);

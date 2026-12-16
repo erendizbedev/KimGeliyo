@@ -22,8 +22,6 @@ export type Env = {
   PBKDF2_ITERATIONS?: string;
   /** İsteğe bağlı gizli değer: Firebase servis hesabı JSON'u (telefon bildirimi, src/push.ts). Yoksa push gönderilmez. */
   FCM_SERVICE_ACCOUNT?: string;
-  /** R2 kovası kimgeliyo-guncelleme: uygulama güncellemeleri (src/guncelleme.ts). Yoksa "güncelleme yok" döner. */
-  GUNCELLEME?: R2Bucket;
 };
 
 /** Oturum süresi: 90 gün; kalan süre 30 günün altına inince kullanımda uzatılır. */

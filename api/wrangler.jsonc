@@ -14,8 +14,5 @@
       "database_id": "c2c5c90d-78a3-4410-9a4b-90b01bc0f62e",
       "migrations_dir": "migrations"
     }
-  ],
-  // Uygulama güncellemeleri (OTA): GET /guncelleme/*. Kova dağıtımdan önce açılmalı:
-  // wrangler r2 bucket create kimgeliyo-guncelleme
-  "r2_buckets": [{ "binding": "GUNCELLEME", "bucket_name": "kimgeliyo-guncelleme" }]
+  ]
 }
