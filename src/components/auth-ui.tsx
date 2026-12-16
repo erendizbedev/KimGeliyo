@@ -17,18 +17,18 @@ import { Dugme } from '@/components/ui/dugme';
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import type { SocialProvider } from '@/lib/auth-service';
 import { Yazi } from '@/constants/yazi';
-import { Brand } from '@/constants/brand';
+import { Brand as Renk } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 export const Brand = {
-  black: Brand.black,
-  panel: Brand.surface,
-  border: Brand.line,
-  yellow: Brand.yellow,
-  yellowDark: Brand.yellowDark,
-  cream: Brand.text,
-  muted: Brand.textMuted,
-  error: Brand.danger,
+  black: Renk.black,
+  panel: Renk.surface,
+  border: Renk.line,
+  yellow: Renk.yellow,
+  yellowDark: Renk.yellowDark,
+  cream: Renk.text,
+  muted: Renk.textMuted,
+  error: Renk.danger,
   display: 'BricolageGrotesque-Medium',
 } as const;
 
@@ -227,13 +227,13 @@ const styles = StyleSheet.create({
     borderRadius: Kose.k18,
     padding: Bosluk.b16,
     gap: Bosluk.b16,
-    backgroundColor: Brand.yellowA05,
+    backgroundColor: Renk.yellowA05,
   },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Brand.panel,
-    borderColor: Brand.yellowA55,
+    borderColor: Renk.yellowA55,
     borderWidth: 2,
     borderRadius: Kose.k12,
   },
