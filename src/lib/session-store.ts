@@ -1,5 +1,5 @@
 /**
- * Telefonda tutulan TEK şey: sunucu oturum anahtarı (token). Kişiler, etkinlikler, bildirimler,
+ * Telefonda tutulan: sunucu oturum anahtarı (token) ve "Bildirimleri aç" kartının kapatıldığı bilgisi. Kişiler, etkinlikler, bildirimler,
  * Premium, profil fotoğrafı ve ayarlar Kim Geliyo? sunucusundadır (api/API.md).
  */
 
@@ -13,9 +13,15 @@ export type KeyValueStore = {
 /** Oturum anahtarının telefondaki yeri (eski sürümlerle aynı ad: güncellemede oturum kapanmaz). */
 export const TOKEN_KEY = 'kimgeliyo.remote.token';
 
-/** Depoda oturum anahtarı dışında kalan (eski sürümlerden) anahtarlar: hepsi silinir. */
+/** Ana sayfadaki "Bildirimleri aç" kartı kapatıldı mı ("1"). Küçük bir telefon tercihi; açılışta silinmez. */
+export const BILDIRIM_KARTI_KEY = 'kimgeliyo.bildirim-karti.kapali';
+
+/** Açılış temizliğinde kalan anahtarlar. */
+const KALAN_ANAHTARLAR: readonly string[] = [TOKEN_KEY, BILDIRIM_KARTI_KEY];
+
+/** Depoda oturum anahtarı (ve bildirim kartı tercihi) dışında kalan (eski sürümlerden) anahtarlar: hepsi silinir. */
 export function staleKeys(keys: readonly string[]): string[] {
-  return keys.filter((k) => k !== TOKEN_KEY);
+  return keys.filter((k) => !KALAN_ANAHTARLAR.includes(k));
 }
 
 export type CleanupDeps = {

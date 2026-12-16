@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { AppHeader, brandStyles, Label, Screen } from '@/components/drawer/brand-ui';
+import { BildirimIzniKarti } from '@/components/kimgeliyo/bildirim-izni-karti';
 import { Icon, ReasonBadge, REASON_TONES } from '@/components/kimgeliyo/icon';
 import { etkinligiAc as open, etkinlikKumeleri } from '@/components/kimgeliyo/etkinlik-listesi';
 import { LoadError } from '@/components/kimgeliyo/load-error';
@@ -59,6 +60,8 @@ export default function HomeScreen() {
 
       {eventsStatus !== 'ready' ? null : (
         <>
+      <BildirimIzniKarti events={events} />
+
       {toClose.map((e) => (
         <View key={e.id} style={styles.live}>
           <View style={styles.liveHead}>

@@ -25,10 +25,8 @@ async function ensureReady(): Promise<boolean> {
     importance: Notifications.AndroidImportance.HIGH,
     lightColor: '#E8B64C',
   });
-  const cur = await Notifications.getPermissionsAsync();
-  if (cur.granted) return true;
-  if (!cur.canAskAgain) return false;
-  return (await Notifications.requestPermissionsAsync()).granted;
+  // Burada izin istenmez, yalnızca bakılır: izin ilk etkinlikten sonra ana sayfadaki kartla istenir (bildirim-izni-native.ts).
+  return (await Notifications.getPermissionsAsync()).granted;
 }
 
 async function send(token: string) {
@@ -36,7 +34,7 @@ async function send(token: string) {
   await accountService.savePushToken(token, Platform.OS);
 }
 
-/** Girişten sonra çağrılır; hata olursa (izin yok, Firebase yok, bağlantı yok) sessizce geçer. */
+/** Girişten sonra ve bildirim izni verilince çağrılır; hata olursa (izin yok, Firebase yok, bağlantı yok) sessizce geçer. */
 export async function registerPush(): Promise<void> {
   try {
     if (!(await ensureReady())) return;
