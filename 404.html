@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1A1816">
+<title>Kim Geliyo!</title>
+<script>
+  // Davet bağlantıları (/e/<etkinlik>, /u/<kişi>) uygulama yüklü değilse buraya düşer: indirme bölümüne gönder.
+  // Bilinmeyen diğer adresler ana sayfaya gider.
+  (function () {
+    var p = location.pathname;
+    var davet = /^\/(e|u)(\/|$)/.test(p);
+    location.replace(davet ? '/#indir' : '/');
+  })();
+</script>
+<style>
+  html,body{margin:0;height:100%;background:#1A1816;color:#EDE6D6;font-family:Inter,system-ui,sans-serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+  h1{margin:0;font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;font-size:40px;color:#E8B64C}
+  a{color:#1A1816;background:#E8B64C;padding:12px 20px;border-radius:16px;text-decoration:none;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>Kim Geliyo!</h1>
+  <p>Uygulamayı indirip daveti orada açabilirsin.</p>
+  <a href="/#indir">Uygulamayı indir</a>
+</main>
+</body>
+</html>
