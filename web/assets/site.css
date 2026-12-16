@@ -496,19 +496,11 @@ html{font-synthesis:none}
  @keyframes an1-hout{to{opacity:0;transform:translateY(-30px)}}
  @keyframes an1-hin{0%{opacity:0;transform:translateY(30px)}100%{opacity:1;transform:none}}
 }
-/* Slayt: rastgele sıra, karışık geçişler */
-.slayt.ef-zum .slayt-tel{animation:ef-zum .8s cubic-bezier(.2,.9,.3,1.2)}
-.slayt.ef-don .slayt-tel{animation:ef-don .9s cubic-bezier(.2,.8,.2,1)}
-.slayt.ef-dus .slayt-tel{animation:ef-dus .9s cubic-bezier(.3,1.4,.4,1)}
-.slayt.ef-bul .slayt-tel{animation:ef-bul .8s ease-out}
-.slayt.ef-cev .slayt-tel{animation:ef-cev .9s cubic-bezier(.2,.9,.3,1.2)}
-.slayt.ef-kay .slayt-tel{animation:ef-kay .8s cubic-bezier(.2,.8,.2,1)}
-@keyframes ef-zum{from{transform:scale(.55);opacity:0}}
-@keyframes ef-don{from{transform:perspective(800px) rotateY(80deg);opacity:0}}
-@keyframes ef-dus{from{transform:translateY(-70px);opacity:0}}
-@keyframes ef-bul{from{filter:blur(14px) brightness(1.6);opacity:0}}
-@keyframes ef-cev{from{transform:rotate(-14deg) scale(.8);opacity:0}}
-@keyframes ef-kay{from{transform:translateX(90px) skewX(-8deg);opacity:0}}
+/* Slayt: yöne duyarlı derinlikli geçiş (yumuşak kayma, hafif dönüş ve ölçek, kısa solma) */
+.slayt.ef-sag .slayt-tel{animation:ef-sag .85s cubic-bezier(.22,1,.36,1)}
+.slayt.ef-sol .slayt-tel{animation:ef-sol .85s cubic-bezier(.22,1,.36,1)}
+@keyframes ef-sag{from{opacity:0;transform:perspective(1100px) translateX(70px) rotateY(-16deg) scale(.88)}40%{opacity:1}}
+@keyframes ef-sol{from{opacity:0;transform:perspective(1100px) translateX(-70px) rotateY(16deg) scale(.88)}40%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.slayt[class*="ef-"] .slayt-tel{animation:none}}
 
 .galeri-head{margin-bottom:clamp(14px,2vw,22px)}

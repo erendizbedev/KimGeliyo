@@ -69,12 +69,12 @@
     });
     isaretle();
     // Otomatik geçiş: her 4,2 sn'de bir sonraki ekran; üstüne gelince, dokununca veya odaklanınca durur
-    var EF = ['ef-zum', 'ef-don', 'ef-dus', 'ef-bul', 'ef-cev', 'ef-kay'], sonEf = '';
+    var EF = ['ef-sag', 'ef-sol'];
     var noktaKap = gal.querySelector('.galeri-nokta'), SURE = 4200, zm = null, durdu = false, onceki = -1;
     var parla = function () {
-      if (cur === onceki) return; onceki = cur;
+      if (cur === onceki) return; var ilk = onceki === -1, yon = cur > onceki ? 'ef-sag' : 'ef-sol'; onceki = cur;
       var el = sl[cur]; sl.forEach(function (x) { x.classList.remove('flas'); EF.forEach(function (f) { x.classList.remove(f); }); }); void el.offsetWidth; el.classList.add('flas');
-      if (!azHareket && onceki !== -1 && sonEf !== null) { var ef; do { ef = EF[Math.floor(Math.random() * EF.length)]; } while (ef === sonEf); sonEf = ef; el.classList.add(ef); }
+      if (!azHareket && !ilk) el.classList.add(yon);
       if (noktaKap && !azHareket) { noktaKap.classList.remove('oto'); void noktaKap.offsetWidth; noktaKap.classList.add('oto'); }
     };
     ray.addEventListener('scroll', function () { requestAnimationFrame(parla); }, { passive: true });
