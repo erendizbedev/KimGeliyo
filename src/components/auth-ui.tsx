@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   frame: {
     borderWidth: 2,
     borderColor: Brand.yellow,
-    borderRadius: Kose.k18,
+    borderRadius: Kose.k16,
     padding: Bosluk.b16,
     gap: Bosluk.b16,
     backgroundColor: Renk.yellowA05,
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: Bosluk.b10,
     minHeight: 52,
-    borderRadius: Kose.k14,
+    borderRadius: Kose.k12,
     borderWidth: 1.5,
     borderColor: Brand.border,
     backgroundColor: Brand.panel,

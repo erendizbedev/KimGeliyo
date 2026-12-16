@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   premiumSub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.goldInkDrawer, marginTop: 1 },
   premiumArrow: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayac, lineHeight: 30, color: Brand.black },
   nav: { padding: Bosluk.b12, gap: Bosluk.b4 },
-  item: { height: 48, borderRadius: Kose.k14, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, paddingHorizontal: Bosluk.b14 },
+  item: { height: 48, borderRadius: Kose.k12, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, paddingHorizontal: Bosluk.b14 },
   itemOn: { backgroundColor: Brand.yellow },
   itemPressed: { backgroundColor: Brand.surfaceRaised },
   icon: { width: 22, height: 22 },

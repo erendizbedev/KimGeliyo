@@ -71,7 +71,7 @@ export function ReasonPicker({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, minHeight: 62, paddingVertical: Bosluk.b6, paddingHorizontal: Bosluk.b10, borderRadius: Kose.k18 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, minHeight: 62, paddingVertical: Bosluk.b6, paddingHorizontal: Bosluk.b10, borderRadius: Kose.k16 },
   rowOn: { backgroundColor: Brand.yellow },
   label: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, lineHeight: 23, letterSpacing: 0.15, color: Brand.text },
   check: { width: 24, height: 24, borderRadius: Kose.k12, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center' },

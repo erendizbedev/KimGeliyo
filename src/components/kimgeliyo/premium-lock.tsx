@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   hero: {
     width: 60,
     height: 60,
-    borderRadius: Kose.k18,
+    borderRadius: Kose.k16,
     backgroundColor: Brand.yellowSoft,
     alignItems: 'center',
     justifyContent: 'center',

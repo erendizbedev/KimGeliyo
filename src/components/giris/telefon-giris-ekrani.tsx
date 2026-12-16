@@ -99,7 +99,7 @@ const stil = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: Marka.siyah },
   kapsayici: { flexGrow: 1, paddingHorizontal: Bosluk.b24 },
   ust: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  geri: { width: 48, height: 48, borderRadius: Kose.k14, backgroundColor: Marka.kanat, alignItems: 'center', justifyContent: 'center' },
+  geri: { width: 48, height: 48, borderRadius: Kose.k12, backgroundColor: Marka.kanat, alignItems: 'center', justifyContent: 'center' },
   baslik: { fontFamily: MarkaFont.baslik, fontSize: Yazi.sayac, lineHeight: 40, color: Marka.krem, marginTop: Bosluk.b12 },
   alt: { fontFamily: MarkaFont.normal, fontSize: Yazi.kart, lineHeight: 23, color: Marka.gri, marginTop: Bosluk.b14 },
   etiket: { fontFamily: MarkaFont.kalin, fontSize: Yazi.metin, color: Marka.gri, marginTop: Bosluk.b28, marginBottom: Bosluk.b8 },

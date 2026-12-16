@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   ghost: {
     minHeight: TOUCH_MIN + 4,
     paddingHorizontal: Bosluk.b18,
-    borderRadius: Kose.k14,
+    borderRadius: Kose.k12,
     borderWidth: 2,
     borderColor: Brand.line,
     justifyContent: 'center',
