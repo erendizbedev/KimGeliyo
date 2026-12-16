@@ -1,32 +1,21 @@
 appId: com.kimgeliyo.app
 ---
-# Yeni etkinlik: sebep, kişiler, tarih, konum, başlık -> kaydet -> etkinlik sayfası
-# Ön koşul (0.14.0): fambo sunucuda en az bir kişiyi takip ediyor olmalı; davet listesi takip edilenlerden gelir.
+# Yeni etkinlik formu (v0.21). Test hesabı kimseyi takip etmediği için davetli seçilemez;
+# form doldurulur ama GÖNDERİLMEZ (canlı sunucuda etkinlik ve davet oluşmaz).
 - tapOn:
-    id: "menu-ac"
-- tapOn: "Ana sayfa"
-- extendedWaitUntil:
-    visible: "(?s)Merhaba Fambo,.*"
-    timeout: 10000
-- tapOn: "Kim Geliyo\\?"
+    id: "alt-menu-etkinlik-olustur"
 - extendedWaitUntil:
     visible: "Buluşma sebebi"
     timeout: 10000
-- takeScreenshot: 30-yeni-etkinlik-form
+- waitForAnimationToEnd
+- takeScreenshot: v21-etkinlik-olustur-bos
 - tapOn: "Buluşma sebebi"
 - extendedWaitUntil:
     visible: "Ne için buluşuyoruz\\?"
     timeout: 5000
 - takeScreenshot: 31-sebep-listesi
-- tapOn: "Halı saha"
-- waitForAnimationToEnd
-- tapOn: "Kimler gelsin\\?"
-- extendedWaitUntil:
-    visible: "Hepsi"
-    timeout: 5000
-- takeScreenshot: 32-arkadas-secici
-- tapOn: "Hepsi"
-- tapOn: "\\d+ kişiyi seç"
+- tapOn:
+    id: "sebep-hali-saha"
 - waitForAnimationToEnd
 - tapOn: "Tarih ve saat"
 - extendedWaitUntil:
@@ -35,111 +24,30 @@ appId: com.kimgeliyo.app
 - takeScreenshot: 33-tarih-secici
 - tapOn: "Tamam"
 - waitForAnimationToEnd
-# Konum penceresi
-- tapOn: "Konum"
-- extendedWaitUntil:
-    visible: "Yer adı"
-    timeout: 5000
-- tapOn: "Örn. Moda Sahili"
-- inputText: "Moda Sahili"
-- tapOn: "Mahalle, sokak, ilçe, şehir"
-- inputText: "Kadikoy Istanbul"
-- hideKeyboard
-- takeScreenshot: 33b-konum-penceresi
-- assertVisible: ".*Haritada gör.*"
-- tapOn: ".*Haritada gör.*"
-- extendedWaitUntil:
-    visible: "BEKLEME"
-    timeout: 4000
-    optional: true
-- takeScreenshot: 33c-haritada-gor-acilan
 - runFlow:
     when:
-      notVisible: "Konumu kaydet"
+      visible: "Ne zaman\\?"
     commands:
-      - back
-- runFlow:
-    when:
-      notVisible: "Konumu kaydet"
-    commands:
-      - launchApp:
-          stopApp: false
-- tapOn: "Konumu kaydet"
-- waitForAnimationToEnd
+      - pressKey: Back
+      - waitForAnimationToEnd
 - tapOn:
     id: "etkinlik-baslik"
 - inputText: "Cumartesi mac"
 - hideKeyboard
-- takeScreenshot: 34-form-dolu
-- tapOn: "Kimler geliyor, gönder"
-- extendedWaitUntil:
-    visible: "\\d+ kişiye davet gitti"
-    timeout: 15000
-- takeScreenshot: 35-etkinlik-detay
-- assertVisible: "WhatsApp"
-# Paylaş butonları: WhatsApp (yüklü değilse web wa.me açılır), Paylaş (Android paylaş penceresi)
-- tapOn: "WhatsApp"
-- extendedWaitUntil:
-    visible: "BEKLEME"
-    timeout: 4000
-    optional: true
-- takeScreenshot: 35b-whatsapp-acilan
-- runFlow:
-    when:
-      notVisible: "\\d+ kişiye davet gitti"
-    commands:
-      - back
-- runFlow:
-    when:
-      notVisible: "\\d+ kişiye davet gitti"
-    commands:
-      - launchApp:
-          stopApp: false
-- tapOn: "Paylaş"
-- extendedWaitUntil:
-    visible: "BEKLEME"
-    timeout: 3000
-    optional: true
-- takeScreenshot: 35c-paylas-penceresi
-- runFlow:
-    when:
-      notVisible: "\\d+ kişiye davet gitti"
-    commands:
-      - back
-- extendedWaitUntil:
-    visible: "\\d+ kişiye davet gitti"
-    timeout: 5000
-- assertVisible: ".*Moda Sahili.*"
-- tapOn: ".*Moda Sahili.*"
-- extendedWaitUntil:
-    visible: "BEKLEME"
-    timeout: 4000
-    optional: true
-- takeScreenshot: 35d-etkinlik-harita-linki
-- runFlow:
-    when:
-      notVisible: "\\d+ kişiye davet gitti"
-    commands:
-      - back
-- runFlow:
-    when:
-      notVisible: "\\d+ kişiye davet gitti"
-    commands:
-      - launchApp:
-          stopApp: false
-- extendedWaitUntil:
-    visible: "\\d+ kişiye davet gitti"
-    timeout: 5000
 - scrollUntilVisible:
-    element: "Katılıyor.*"
-    direction: DOWN
-    timeout: 10000
+    element: "Buluşma sebebi"
+    direction: UP
+    timeout: 5000
     optional: true
-- takeScreenshot: 36-etkinlik-katilim
-# Üst çubuk geri tuşu
-- tapOn:
-    id: "geri"
+- takeScreenshot: v21-etkinlik-olustur-dolu
+- assertVisible: ".*Halı saha.*"
+# Gönderme yok: geri dön.
+- pressKey: Back
+- runFlow:
+    when:
+      notVisible: "(?s)Merhaba Deneme,.*"
+    commands:
+      - pressKey: Back
 - extendedWaitUntil:
-    visible: "(?s)Merhaba Fambo,.*"
+    visible: "(?s)Merhaba Deneme,.*"
     timeout: 10000
-- takeScreenshot: 37-ana-ekran-etkinlik

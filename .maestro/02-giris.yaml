@@ -1,5 +1,7 @@
 appId: com.kimgeliyo.app
 ---
+# Test hesabı: deneme_1 (önceki E2E kayıt akışının açtığı hesap; şifresi 07-kayit akışındaki deneme şifresi).
+# Yanlış şifre yalnızca BİR kez denenir (sunucudaki deneme sınırına takılmamak için).
 - launchApp
 - extendedWaitUntil:
     visible: "Giriş yap"
@@ -12,7 +14,7 @@ appId: com.kimgeliyo.app
 - takeScreenshot: 02-giris-formu
 - tapOn:
     id: "giris-kullanici"
-- inputText: "fambo"
+- inputText: "deneme_1"
 - tapOn:
     id: "giris-sifre"
 - inputText: "yanlis999"
@@ -26,11 +28,23 @@ appId: com.kimgeliyo.app
 - tapOn:
     id: "giris-sifre"
 - eraseText: 20
-- inputText: "admin123"
+- inputText: "deneme1234"
 - hideKeyboard
 - tapOn:
     id: "giris-gonder"
 - extendedWaitUntil:
-    visible: "(?s)Merhaba Fambo,.*"
+    visible: "(?s)Merhaba Deneme,.*"
     timeout: 20000
-- takeScreenshot: 04-ana-ekran
+# Android bildirim izni sorusu çıkarsa kapat (sistem penceresi).
+- runFlow:
+    when:
+      visible: "(?i)Don.t allow"
+    commands:
+      - tapOn: "(?i)Don.t allow"
+- extendedWaitUntil:
+    notVisible:
+      id: "ana-sayfa-iskelet"
+    timeout: 15000
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: v21-ana-sayfa

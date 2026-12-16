@@ -1,5 +1,6 @@
 appId: com.kimgeliyo.app
 ---
+# v0.21 karşılama: kapı + "Giriş yap" / "Hesap oluştur" (telefonla giriş düğmesi bu ekranda yok).
 - launchApp
 - extendedWaitUntil:
     visible: "Giriş yap"
@@ -7,5 +8,5 @@ appId: com.kimgeliyo.app
 - assertNotVisible: ".*Welcome to Expo.*"
 - assertNotVisible: ".*Open up.*"
 - assertVisible: "Hesap oluştur"
-- assertVisible: "Telefonumla giriş yap"
+- assertVisible: "Tek tek arama, Kim geliyo gör!"
 - takeScreenshot: 01-karsilama

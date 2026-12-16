@@ -1,5 +1,21 @@
 appId: com.kimgeliyo.app
 ---
+# Profil sekmesi (zaman çizelgesi, rozetler) ve Sosyal Puan (salt okuma).
+- tapOn:
+    id: "alt-menu-profil"
+- extendedWaitUntil:
+    visible:
+      id: "profil-ayarlar"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: v21-profil
+- scroll
+- takeScreenshot: v21-profil-asagi
+- tapOn:
+    id: "alt-menu-index"
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Deneme,.*"
+    timeout: 10000
 - tapOn:
     id: "menu-ac"
 - tapOn:
@@ -8,10 +24,9 @@ appId: com.kimgeliyo.app
 - extendedWaitUntil:
     visible:
       id: "sosyal-puan-deger"
-    timeout: 5000
-- assertVisible: "Rozetler"
+    timeout: 10000
 - takeScreenshot: 40-sosyal-puan-rozet
-- scrollUntilVisible:
-    element: "En çok katılanlar"
-    direction: DOWN
-- takeScreenshot: 41-en-cok-listeler
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Deneme,.*"
+    timeout: 10000

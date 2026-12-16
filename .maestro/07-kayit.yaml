@@ -1,5 +1,12 @@
 appId: com.kimgeliyo.app
 ---
+# Kayıt formu: yalnızca istemci tarafı denetimleri ve doğum tarihi seçici denenir.
+# HESAP OLUŞTURULMAZ: canlı sunucuya kayıt isteği gitmez (şifre tekrarı bilerek farklı,
+# "Hesap oluştur" yalnızca kısa şifreyle basılır; form o anda istemcide durur).
+- launchApp
+- extendedWaitUntil:
+    visible: "Hesap oluştur"
+    timeout: 30000
 - tapOn: "Hesap oluştur"
 - extendedWaitUntil:
     visible:
@@ -11,7 +18,7 @@ appId: com.kimgeliyo.app
 - inputText: "Deneme Kisi"
 - tapOn:
     id: "kayit-kullanici"
-- inputText: "deneme_1"
+- inputText: "deneme_form"
 # Klavye açıkken şifre alanına kaydırılabilmeli (klavye alanları örtmemeli).
 - scrollUntilVisible:
     element:
@@ -23,6 +30,11 @@ appId: com.kimgeliyo.app
     id: "kayit-sifre"
 - inputText: "kisa"
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "kayit-gonder"
+    direction: DOWN
+    timeout: 5000
 - tapOn:
     id: "kayit-gonder"
 - extendedWaitUntil:
@@ -41,7 +53,7 @@ appId: com.kimgeliyo.app
     timeout: 5000
 - tapOn:
     id: "kayit-sifre-tekrar"
-- inputText: "deneme1234"
+- inputText: "farkli999"
 - hideKeyboard
 # Doğum tarihi -> burç (15 Ocak 1995 = Oğlak)
 - scrollUntilVisible:
@@ -65,46 +77,6 @@ appId: com.kimgeliyo.app
 - tapOn: "Tamam"
 - waitForAnimationToEnd
 - takeScreenshot: 61-kayit-dogum-dolu
-- tapOn:
-    id: "kayit-gonder"
-- extendedWaitUntil:
-    visible: "(?s)Merhaba Deneme,.*"
-    timeout: 20000
-- takeScreenshot: 20-kayit-sonrasi-ana-ekran
-- tapOn:
-    id: "menu-ac"
-- tapOn:
-    id: "menu-profil"
-- extendedWaitUntil:
-    visible:
-      id: "profil-duzenle"
-    timeout: 10000
-- assertVisible: "Oğlak"
-- takeScreenshot: 62-yeni-hesap-profil-burc
+# Burada durulur: "Hesap oluştur"a yeniden basılmaz.
+- assertNotVisible: "Kurtarma kodun"
 - stopApp
-- launchApp
-- extendedWaitUntil:
-    visible: "(?s)Merhaba Deneme,.*"
-    timeout: 30000
-- takeScreenshot: 21-yeni-hesap-yeniden-acilis
-- tapOn:
-    id: "menu-ac"
-- tapOn:
-    id: "menu-cikis"
-- extendedWaitUntil:
-    visible: "Giriş yap"
-    timeout: 15000
-- tapOn: "Giriş yap"
-- tapOn:
-    id: "giris-kullanici"
-- inputText: "fambo"
-- tapOn:
-    id: "giris-sifre"
-- inputText: "admin123"
-- hideKeyboard
-- tapOn:
-    id: "giris-gonder"
-- extendedWaitUntil:
-    visible: "(?s)Merhaba Fambo,.*"
-    timeout: 20000
-- takeScreenshot: 22-fambo-tekrar-giris

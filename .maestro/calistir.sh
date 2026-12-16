@@ -97,11 +97,15 @@ anr_kapat
 echo "Kapı zili açılışta çaldı (dumpsys audio state:started): $ZIL" >> "$SONUC"
 
 cd "$OUT/ekranlar"
-for f in 01-acilis 02-giris 03-menu 04-profil 05-foto 08-etkinlik 09-arkadaslar 10-sosyal-puan 11-takip-gizlilik-bio 12-premium 16-premium-kilit-yasal; do
+# v0.21: test hesabı deneme_1. Canlı sunucuda hesap verisini değiştiren akışlar bu listede yok:
+# 04-profil (ad değiştirir), 05-foto (fotoğraf yükler), 11-takip-gizlilik-bio (bio/gizlilik değiştirir),
+# 12-premium ve 16-premium-kilit-yasal (Premium durumu), 15-hatali-sifre (sunucuda giriş kilidi tetikler).
+for f in 01-acilis 02-giris 03-menu 08-etkinlik 09-arkadaslar 10-sosyal-puan; do
   calis "$f"
 done
 
-for f in 06-kalicilik 07-kayit 15-hatali-sifre; do
+# 07-kayit hesap OLUŞTURMAZ (form istemcide durur).
+for f in 06-kalicilik 07-kayit; do
   calis "$f"
 done
 

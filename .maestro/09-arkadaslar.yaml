@@ -1,10 +1,18 @@
 appId: com.kimgeliyo.app
 ---
+# Arkadaşlar sekmesi (salt okuma: kimseye takip isteği gönderilmez).
 - tapOn:
-    id: "menu-ac"
-- tapOn:
-    id: "menu-arkadaslar"
+    id: "alt-menu-arkadaslar"
+- extendedWaitUntil:
+    visible:
+      id: "kisi-ara"
+    timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: 38-arkadaslar
+- takeScreenshot: v21-arkadaslar
 - scroll
 - takeScreenshot: 39-arkadaslar-asagi
+- tapOn:
+    id: "alt-menu-index"
+- extendedWaitUntil:
+    visible: "(?s)Merhaba Deneme,.*"
+    timeout: 10000
