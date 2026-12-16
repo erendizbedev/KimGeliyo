@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ErrorText } from '@/components/auth-ui';
 import { AppHeader, Body, Screen } from '@/components/drawer/brand-ui';
+import { ArkadasDavetBos } from '@/components/kimgeliyo/arkadas-davet';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { BolumBasligi, ListeKarti, SayfaBasligi } from '@/components/kimgeliyo/sayfa-ui';
@@ -121,6 +122,8 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
   }
 
   const listLoading = listStatus === 'loading' || listStatus === 'idle';
+  // Hiç takip ve takipçi yoksa (liste yüklendiyse) sekmeler yerine davet ekranı (tasarım 33).
+  const kimseYok = listStatus === 'ready' && !followingPeople.length && !followers.length;
   const listEmpty = (text: string) => (listLoading ? <Body>Yükleniyor…</Body> : listStatus === 'error' ? null : <Body>{text}</Body>);
 
   return (
@@ -199,41 +202,47 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
             </>
           ) : null}
 
-          <View style={styles.tabs}>
-            <SegmentTabs
-              testID="arkadas-sekmeler"
-              variant="kutu"
-              value={tab}
-              onChange={setTab}
-              options={[
-                { key: 'takip', label: 'Takip', count: followingPeople.length, testID: 'arkadas-sekme-takip' },
-                { key: 'takipci', label: 'Takipçi', count: followers.length, testID: 'arkadas-sekme-takipci' },
-              ]}
-            />
-          </View>
-
-          {tab === 'takip' ? (
-            followingPeople.length ? (
-              <ListeKarti testID="takip-listesi">
-                {followingPeople.map((p) => (
-                  <UyeSatiri key={p.id} person={serverPerson(p.id) ?? p} right={followBtn(serverPerson(p.id) ?? p, `takip-${p.id}`)} />
-                ))}
-              </ListeKarti>
-            ) : (
-              listEmpty('Henüz kimseyi takip etmiyorsun. Yukarıdan kullanıcı adıyla ara.')
-            )
-          ) : followers.length ? (
-            <ListeKarti testID="takipci-listesi">
-              {followers.map((f) => (
-                <UyeSatiri
-                  key={f.id}
-                  person={serverPerson(f.id) ?? f}
-                  right={<KucukButon hap label="Çıkar" onPress={() => remove(f)} testID={`takipci-cikar-${f.id}`} a11y={`${f.full_name} takipçilerinden çıkar`} />}
-                />
-              ))}
-            </ListeKarti>
+          {kimseYok ? (
+            <ArkadasDavetBos />
           ) : (
-            listEmpty('Henüz takipçin yok.')
+            <>
+              <View style={styles.tabs}>
+                <SegmentTabs
+                  testID="arkadas-sekmeler"
+                  variant="kutu"
+                  value={tab}
+                  onChange={setTab}
+                  options={[
+                    { key: 'takip', label: 'Takip', count: followingPeople.length, testID: 'arkadas-sekme-takip' },
+                    { key: 'takipci', label: 'Takipçi', count: followers.length, testID: 'arkadas-sekme-takipci' },
+                  ]}
+                />
+              </View>
+
+              {tab === 'takip' ? (
+                followingPeople.length ? (
+                  <ListeKarti testID="takip-listesi">
+                    {followingPeople.map((p) => (
+                      <UyeSatiri key={p.id} person={serverPerson(p.id) ?? p} right={followBtn(serverPerson(p.id) ?? p, `takip-${p.id}`)} />
+                    ))}
+                  </ListeKarti>
+                ) : (
+                  listEmpty('Henüz kimseyi takip etmiyorsun. Yukarıdan kullanıcı adıyla ara.')
+                )
+              ) : followers.length ? (
+                <ListeKarti testID="takipci-listesi">
+                  {followers.map((f) => (
+                    <UyeSatiri
+                      key={f.id}
+                      person={serverPerson(f.id) ?? f}
+                      right={<KucukButon hap label="Çıkar" onPress={() => remove(f)} testID={`takipci-cikar-${f.id}`} a11y={`${f.full_name} takipçilerinden çıkar`} />}
+                    />
+                  ))}
+                </ListeKarti>
+              ) : (
+                listEmpty('Henüz takipçin yok.')
+              )}
+            </>
           )}
         </>
       )}
