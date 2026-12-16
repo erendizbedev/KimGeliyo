@@ -7,7 +7,6 @@ export default function WelcomeScreen() {
     <KarsilamaEkrani
       onGirisYap={() => router.push('/giris')}
       onHesapOlustur={() => router.push('/kayit')}
-      onTelefonla={() => router.push('/telefon')}
     />
   );
 }
