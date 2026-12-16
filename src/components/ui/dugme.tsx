@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
@@ -34,27 +35,28 @@ const RENK: Record<DugmeTuru, Renk> = {
 
 /** Dönen küçük yükleme halkası. */
 export function YuklemeHalkasi({ renk, boyut = 16 }: { renk: string; boyut?: number }) {
-  const [donus] = useState(() => new Animated.Value(0));
+  const donus = useSharedValue(0);
   useEffect(() => {
-    const dongu = Animated.loop(Animated.timing(donus, { toValue: 1, duration: 800, easing: Easing.linear, useNativeDriver: true }));
-    dongu.start();
-    return () => dongu.stop();
+    donus.set(withRepeat(withTiming(1, { duration: 800, easing: Easing.linear, reduceMotion: ReduceMotion.Never }), -1, false, undefined, ReduceMotion.Never));
+    return () => cancelAnimation(donus);
   }, [donus]);
-  const rotate = donus.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  const donusStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${donus.get() * 360}deg` }] }));
   return (
     <Animated.View
       accessibilityElementsHidden
       importantForAccessibility="no"
-      style={{
-        width: boyut,
-        height: boyut,
-        borderRadius: boyut / 2,
-        borderWidth: 2.5,
-        borderColor: renk,
-        borderRightColor: 'transparent',
-        opacity: 0.8,
-        transform: [{ rotate }],
-      }}
+      style={[
+        {
+          width: boyut,
+          height: boyut,
+          borderRadius: boyut / 2,
+          borderWidth: 2.5,
+          borderColor: renk,
+          borderRightColor: 'transparent',
+          opacity: 0.8,
+        },
+        donusStyle,
+      ]}
     />
   );
 }

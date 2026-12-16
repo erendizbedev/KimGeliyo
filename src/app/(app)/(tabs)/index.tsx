@@ -5,8 +5,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { AppHeader, brandStyles, Label, Screen } from '@/components/drawer/brand-ui';
+import { BildirimIzniKarti } from '@/components/kimgeliyo/bildirim-izni-karti';
 import { Icon, ReasonBadge, REASON_TONES } from '@/components/kimgeliyo/icon';
 import { etkinligiAc as open, etkinlikKumeleri } from '@/components/kimgeliyo/etkinlik-listesi';
+import { AnaSayfaIskelet } from '@/components/kimgeliyo/iskelet-kart';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
 import { sesCal } from '@/lib/ses';
@@ -48,10 +50,13 @@ export default function HomeScreen() {
   const next = upcoming[0];
   // Davetli olduğum, başlamış ve parolası olan etkinlik: parolayı girmem bekleniyor.
   const parolaBekleyen = events.filter((e) => needsParola(e, now));
+  // Aşağı çekince: etkinlikler ve zil rozeti birlikte tazelenir.
+  const yenile = useCallback(() => Promise.all([refreshEvents(), refreshNotifications()]), [refreshEvents, refreshNotifications]);
 
   return (
     <Screen
-      header={<AppHeader right={<ZilDugmesi />} />}>
+      header={<AppHeader right={<ZilDugmesi />} />}
+      onRefresh={yenile}>
       <Text style={styles.hello} maxFontSizeMultiplier={1.15} accessibilityRole="header">
         {firstName ? `Merhaba ${firstName},` : 'Merhaba,'}
       </Text>
@@ -60,6 +65,8 @@ export default function HomeScreen() {
 
       {eventsStatus !== 'ready' ? null : (
         <>
+      <BildirimIzniKarti events={events} />
+
       {toClose.map((e) => (
         <View key={e.id} style={styles.live}>
           <View style={styles.liveHead}>
@@ -170,7 +177,7 @@ export default function HomeScreen() {
       <TumEtkinlikler davet={invites.length} siradaki={siradaki.length} />
         </>
       )}
-      {eventsStatus === 'loading' ? <Text style={styles.loading}>Buluşmalar yükleniyor…</Text> : null}
+      {eventsStatus === 'loading' ? <AnaSayfaIskelet /> : null}
     </Screen>
   );
 }
@@ -392,5 +399,4 @@ const styles = StyleSheet.create({
   allDot: { width: 6, height: 6, borderRadius: Kose.k4, backgroundColor: Brand.yellow },
   allSub: { flexShrink: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   allSubOn: { fontFamily: BrandFonts.bodyMedium, color: Brand.yellow },
-  loading: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b18 },
 });

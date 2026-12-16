@@ -1,4 +1,4 @@
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
@@ -6,14 +6,23 @@ import { ConnectionErrorScreen } from '@/components/error-screens';
 import { KurtarmaKoduModal } from '@/components/kurtarma-kodu';
 import { useBrandFonts } from '@/hooks/use-brand-fonts';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { kurHataYakalayici, setEkran } from '@/lib/hata-raporu';
 
 // Beklenmeyen çökmede beyaz ekran yerine "Tekrar dene" ekranı.
 export { AppErrorBoundary as ErrorBoundary } from '@/components/error-screens';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+// Yakalanmamış hatalar sunucuya raporlanır (POST /hata), sonra React Native'in kendi yakalayıcısı çalışır.
+kurHataYakalayici();
+
 function RootNavigator() {
   const { session, profileStatus, loading, refreshProfile, signOut } = useAuth();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    setEkran(pathname);
+  }, [pathname]);
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync().catch(() => {});

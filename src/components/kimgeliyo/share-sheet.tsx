@@ -1,6 +1,8 @@
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Linking, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
@@ -26,10 +28,14 @@ async function openWithFallback(primary: string, fallback: string) {
   }
 }
 
+/** RN Animated.timing'in varsayılan eğrisi (önceki his korunur). */
+const NOTICE_EASING = Easing.inOut(Easing.ease);
+
 /** Kısa bildirim: ~2 sn görünür, sonra kaybolur. */
 export function useNotice() {
   const [text, setText] = useState<string | null>(null);
-  const [opacity] = useState(() => new Animated.Value(0));
+  const opacity = useSharedValue(0);
+  const opacityStyle = useAnimatedStyle(() => ({ opacity: opacity.get() }));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
@@ -37,14 +43,16 @@ export function useNotice() {
   function show(t: string) {
     if (timer.current) clearTimeout(timer.current);
     setText(t);
-    opacity.setValue(0);
-    Animated.timing(opacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
+    opacity.set(0);
+    opacity.set(withTiming(1, { duration: 150, easing: NOTICE_EASING, reduceMotion: ReduceMotion.Never }));
     timer.current = setTimeout(() => {
-      Animated.timing(opacity, { toValue: 0, duration: 250, useNativeDriver: true }).start(() => setText(null));
+      opacity.set(withTiming(0, { duration: 250, easing: NOTICE_EASING, reduceMotion: ReduceMotion.Never }, (finished) => {
+        if (finished) scheduleOnRN(setText, null);
+      }));
     }, 2000);
   }
   const node = text ? (
-    <Animated.View style={[styles.notice, { opacity }]} pointerEvents="none" accessibilityLiveRegion="polite">
+    <Animated.View style={[styles.notice, opacityStyle]} pointerEvents="none" accessibilityLiveRegion="polite">
       <Text style={styles.noticeText}>{text}</Text>
     </Animated.View>
   ) : null;

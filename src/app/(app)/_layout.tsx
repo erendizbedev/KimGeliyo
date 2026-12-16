@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { DrawerProvider } from '@/components/drawer/drawer-menu';
+import { BekleyenBaglantiAcici } from '@/components/kimgeliyo/bekleyen-baglanti-acici';
 import { NotificationOpener } from '@/components/kimgeliyo/notification-opener';
 import { Brand } from '@/constants/brand';
 import { FollowProvider } from '@/lib/follow-context';
@@ -25,6 +26,7 @@ export default function AppLayout() {
       <DrawerProvider>
         <StatusBar style="light" />
         <NotificationOpener />
+        <BekleyenBaglantiAcici />
         <Stack screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: Brand.black } }} />
       </DrawerProvider>
       </FollowProvider>

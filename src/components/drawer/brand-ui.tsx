@@ -1,7 +1,19 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useRoute } from 'expo-router';
-import { useCallback, type ReactNode } from 'react';
-import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  BackHandler,
+  KeyboardAvoidingView,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type TextStyle,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
@@ -10,6 +22,7 @@ import { useAltMenuBoslugu } from '@/components/kimgeliyo/yuzen-menu';
 import { Dugme, DugmeRenk, IkonDugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { SONA_YAKIN_PX, SonaYakinContext, type SonaYakinDinleyici } from '@/hooks/use-artimli-liste';
 import { useKlavyeAcik, useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { goBackOrHome, handleHardwareBack, isHomeRoute } from '@/lib/navigation';
 import { Bosluk, Kose } from '@/constants/olcu';
@@ -110,21 +123,66 @@ export function IconButton({
 
 /** Sayfa iskeleti: güvenli alan + başlık + kaydırılabilir içerik. */
 /** `bareFooter`: alt şerit kendi arka planını ve güvenli alan boşluğunu çizer (ör. ana ekranın alt menüsü). */
+/** `onRefresh`: verilirse aşağı çekince yenilenir (sarı halka); verilmezse sayfa eskisi gibi. */
 export function Screen({
   header,
   children,
   footer,
   bareFooter,
+  onRefresh,
 }: {
   header: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   bareFooter?: boolean;
+  onRefresh?: () => Promise<unknown> | void;
 }) {
   const insets = useSafeAreaInsets();
+  const [yenileniyor, setYenileniyor] = useState(false);
+  const acik = useRef(true);
+  useEffect(
+    () => () => {
+      acik.current = false;
+    },
+    [],
+  );
+  const yenile = useCallback(async () => {
+    if (!onRefresh) return;
+    setYenileniyor(true);
+    try {
+      await onRefresh();
+    } catch {
+      // Hata durumu ekranın kendi "Tekrar dene" kutusunda görünür.
+    } finally {
+      if (acik.current) setYenileniyor(false);
+    }
+  }, [onRefresh]);
   const altMenu = useAltMenuBoslugu();
   const klavyeAcik = useKlavyeAcik();
-  const { ref, onScroll, scrollEventThrottle } = useKlavyeKaydirma();
+  const [dinleyiciler] = useState(() => new Set<SonaYakinDinleyici>());
+  const [abone] = useState(() => (fn: SonaYakinDinleyici) => {
+    dinleyiciler.add(fn);
+    return () => {
+      dinleyiciler.delete(fn);
+    };
+  });
+  // Uzun listeler (useArtimliListe) sona yaklaşınca bir parça daha çizer; içerik büyüyene dek yeniden sorulmaz.
+  const olcu = useRef({ y: 0, alan: 0, icerik: 0, bekliyor: false });
+  const sonaYakinMi = useCallback(() => {
+    const o = olcu.current;
+    if (o.bekliyor || !o.alan || !dinleyiciler.size || o.y + o.alan < o.icerik - SONA_YAKIN_PX) return;
+    o.bekliyor = true;
+    dinleyiciler.forEach((fn) => fn());
+  }, [dinleyiciler]);
+  const kaydirildi = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      olcu.current.y = e.nativeEvent.contentOffset.y;
+      olcu.current.alan = e.nativeEvent.layoutMeasurement.height;
+      sonaYakinMi();
+    },
+    [sonaYakinMi],
+  );
+  const { ref, onScroll, scrollEventThrottle } = useKlavyeKaydirma({ onScroll: kaydirildi });
   // Klavye açılınca alan daralır (alt şerit de klavyenin üstüne çıkar), odaktaki kutu görünür alana kayar.
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: Brand.black, paddingTop: insets.top }}>
@@ -133,11 +191,31 @@ export function Screen({
         ref={ref}
         onScroll={onScroll}
         scrollEventThrottle={scrollEventThrottle}
+        onLayout={(e) => {
+          olcu.current.alan = e.nativeEvent.layout.height;
+          sonaYakinMi();
+        }}
+        onContentSizeChange={(_w, h) => {
+          olcu.current.icerik = h;
+          olcu.current.bekliyor = false;
+          sonaYakinMi();
+        }}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b8, paddingBottom: footer ? 20 : altMenu ? altMenu + 24 : insets.bottom + 32 }}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}>
-        {children}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={yenileniyor}
+              onRefresh={yenile}
+              tintColor={Brand.yellow}
+              colors={[Brand.yellow]}
+              progressBackgroundColor={Brand.surface}
+            />
+          ) : undefined
+        }>
+        <SonaYakinContext value={abone}>{children}</SonaYakinContext>
       </ScrollView>
       {/* Alt buton sabit şeritte: listenin üstüne binmez. */}
       {footer ? bareFooter ? footer : <View style={[styles.footer, { paddingBottom: (klavyeAcik ? 0 : insets.bottom) + 14 }]}>{footer}</View> : null}

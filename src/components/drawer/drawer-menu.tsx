@@ -2,7 +2,9 @@ import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { router, usePathname, type Href } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Animated, BackHandler, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Dugme } from '@/components/ui/dugme';
@@ -34,7 +36,7 @@ export const MENU_ITEMS: { label: string; href: Href; icon: number; badge?: stri
 export function DrawerProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [progress] = useState(() => new Animated.Value(0));
+  const progress = useSharedValue(0);
 
   const open = useCallback(() => {
     setMounted(true);
@@ -43,14 +45,12 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
   const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
-    Animated.timing(progress, {
-      toValue: isOpen ? 1 : 0,
-      duration: isOpen ? 240 : 200,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (finished && !isOpen) setMounted(false);
-    });
+    const ayar = { duration: isOpen ? 240 : 200, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never };
+    progress.set(
+      withTiming(isOpen ? 1 : 0, ayar, (finished) => {
+        if (finished && !isOpen) scheduleOnRN(setMounted, false);
+      }),
+    );
   }, [isOpen, progress]);
 
   useEffect(() => {
@@ -74,13 +74,14 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose: () => void }) {
+function DrawerPanel({ progress, onClose }: { progress: SharedValue<number>; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const { profile, signOut } = useAuth();
   const name = profile?.full_name || profile?.username || '';
   const initial = (name || '?').charAt(0).toLocaleUpperCase('tr');
-  const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [-DRAWER_WIDTH, 0] });
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
+  const panelStyle = useAnimatedStyle(() => ({ transform: [{ translateX: interpolate(progress.get(), [0, 1], [-DRAWER_WIDTH, 0]) }] }));
 
   const go = (href: Href) => {
     onClose();
@@ -89,12 +90,12 @@ function DrawerPanel({ progress, onClose }: { progress: Animated.Value; onClose:
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: Brand.scrim, opacity: progress }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: Brand.scrim }, scrimStyle]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Menüyü kapat" />
       </Animated.View>
       <Animated.View
         accessibilityViewIsModal
-        style={[styles.panel, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 12, transform: [{ translateX }] }]}>
+        style={[styles.panel, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 12 }, panelStyle]}>
         <View style={styles.head}>
           <Pressable onPress={() => go('/')} accessibilityRole="button" accessibilityLabel="Ana sayfa" style={styles.logoHit}>
             <Image source={require('@/assets/logo/logo-horizontal-transparent.png')} style={styles.logo} contentFit="contain" />

@@ -14,7 +14,7 @@ import {
 
 let ready: Promise<boolean> | null = null;
 
-/** İzin ve Android kanalı bir kez hazırlanır. İzin verilmezse bildirim kurulmaz, uygulama çalışmaya devam eder. */
+/** Android kanalı hazırlanır, izne bakılır. İzin yoksa bildirim kurulmaz, uygulama çalışmaya devam eder. */
 function prepare(): Promise<boolean> {
   ready ??= (async () => {
     if (Platform.OS === 'android') {
@@ -33,10 +33,11 @@ function prepare(): Promise<boolean> {
         });
       }
     }
-    const cur = await Notifications.getPermissionsAsync();
-    if (cur.granted) return true;
-    if (!cur.canAskAgain) return false;
-    return (await Notifications.requestPermissionsAsync()).granted;
+    // İzin burada istenmez, yalnızca bakılır (izin ana sayfadaki kartla istenir).
+    const granted = (await Notifications.getPermissionsAsync()).granted;
+    // İzin yoksa sonuç saklanmaz: kartla izin verilince bir sonraki çağrıda tekrar bakılır.
+    if (!granted) ready = null;
+    return granted;
   })().catch(() => {
     ready = null;
     return false;

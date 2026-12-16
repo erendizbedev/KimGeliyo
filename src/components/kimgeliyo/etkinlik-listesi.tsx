@@ -8,6 +8,7 @@ import { SegmentTabs } from '@/components/kimgeliyo/segment-tabs';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { useArtimliListe } from '@/hooks/use-artimli-liste';
 import { formatShortDate } from '@/lib/date-utils';
 import { errorToMessage } from '@/lib/errors';
 import { gecenSure, gelenAdlari, grupla } from '@/lib/etkinlik-gruplari';
@@ -192,25 +193,33 @@ export function EtkinlikSekmeleri({
 
       {tab === 'gecmis' ? (
         past.length ? (
-          <View style={[styles.cards, { marginTop: Bosluk.b14 }]}>
-            {past.map((e) => (
-              <EtkinlikKarti key={e.id} e={e} sub={kisaAlt(e, e.myRole !== 'owner')} testID={`etkinlik-gecmis-${e.id}`}>
-                <View style={styles.statusRow}>
-                  <Hap
-                    text={e.closedAt ? `Kapandı · ${e.comments.length} yorum` : 'Yoklama bekliyor'}
-                    color={e.closedAt ? Brand.yellow : Brand.textMuted}
-                    bg={e.closedAt ? SARI_ZEMIN : Brand.surfaceRaised}
-                  />
-                  <Yuzler e={e} />
-                </View>
-              </EtkinlikKarti>
-            ))}
-          </View>
+          <GecmisListesi past={past} />
         ) : (
           <Text style={[styles.rowSub, { marginTop: Bosluk.b14 }]}>Henüz geçmiş buluşman yok.</Text>
         )
       ) : null}
     </>
+  );
+}
+
+/** Geçmiş sekmesi: liste uzun olabilir, sayfa sonuna yaklaştıkça parça parça çizilir (görünüm aynı). */
+function GecmisListesi({ past }: { past: readonly KimGeliyoEvent[] }) {
+  const gorunen = useArtimliListe(past);
+  return (
+    <View style={[styles.cards, { marginTop: Bosluk.b14 }]}>
+      {gorunen.map((e) => (
+        <EtkinlikKarti key={e.id} e={e} sub={kisaAlt(e, e.myRole !== 'owner')} testID={`etkinlik-gecmis-${e.id}`}>
+          <View style={styles.statusRow}>
+            <Hap
+              text={e.closedAt ? `Kapandı · ${e.comments.length} yorum` : 'Yoklama bekliyor'}
+              color={e.closedAt ? Brand.yellow : Brand.textMuted}
+              bg={e.closedAt ? SARI_ZEMIN : Brand.surfaceRaised}
+            />
+            <Yuzler e={e} />
+          </View>
+        </EtkinlikKarti>
+      ))}
+    </View>
   );
 }
 
