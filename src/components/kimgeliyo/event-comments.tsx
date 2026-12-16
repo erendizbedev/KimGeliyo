@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { H2 } from '@/components/drawer/brand-ui';
 import { Icon } from '@/components/kimgeliyo/icon';
@@ -154,6 +155,13 @@ export function Reactions({
   );
 }
 
+/** RN Animated'ın varsayılan zamanlama eğrisi ve yaylarının Reanimated karşılıkları (aynı his). */
+const TIMING = { easing: Easing.inOut(Easing.ease), reduceMotion: ReduceMotion.Never };
+/** friction 4, tension 160 → stiffness (160-30)·3.62+194, damping (4-8)·3+25. */
+const YAY_PATLAMA = { mass: 1, stiffness: 664.6, damping: 13, reduceMotion: ReduceMotion.Never };
+/** friction 5, tension 40 (varsayılan) → stiffness 230.2, damping 16. */
+const YAY_GERI = { mass: 1, stiffness: 230.2, damping: 16, reduceMotion: ReduceMotion.Never };
+
 function Bubble({
   kind,
   count,
@@ -171,25 +179,25 @@ function Bubble({
   locked?: boolean;
   onPress: (k: ReactionKind) => void;
 }) {
-  const [scale] = useState(() => new Animated.Value(1));
+  const scale = useSharedValue(1);
+  const scaleStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   const ui = REACTION_UI[kind];
   const size = big ? 44 : 36;
   const press = () => {
     // Tek seferlik tepki, sessiz: yalnızca baloncuk patlar. Seçimden sonra dokunuş bir şey yapmaz.
     if (locked) return;
-    scale.setValue(0.86);
-    Animated.sequence([
-      Animated.timing(scale, { toValue: 1.28, duration: 150, useNativeDriver: true }),
-      Animated.spring(scale, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }),
-    ]).start();
+    scale.set(0.86);
+    scale.set(withSequence(withTiming(1.28, { duration: 150, ...TIMING }), withSpring(1, YAY_PATLAMA)));
     onPress(kind);
   };
   return (
     <Pressable
       onPress={press}
-      onPressIn={() => Animated.timing(scale, { toValue: 0.86, duration: 80, useNativeDriver: true }).start()}
+      onPressIn={() => {
+        scale.set(withTiming(0.86, { duration: 80, ...TIMING }));
+      }}
       onPressOut={() => {
-        if (mine) Animated.spring(scale, { toValue: 1, friction: 5, useNativeDriver: true }).start();
+        if (mine) scale.set(withSpring(1, YAY_GERI));
       }}
       disabled={disabled || locked}
       hitSlop={4}
@@ -200,7 +208,8 @@ function Bubble({
       <Animated.View
         style={[
           styles.bubble,
-          { height: size, borderRadius: size / 2, paddingHorizontal: big ? 16 : 12, gap: big ? 10 : 7, transform: [{ scale }] },
+          { height: size, borderRadius: size / 2, paddingHorizontal: big ? 16 : 12, gap: big ? 10 : 7 },
+          scaleStyle,
           mine && styles.bubbleOn,
         ]}>
         <Text style={{ fontSize: big ? 19 : 15 }}>{ui.emoji}</Text>
