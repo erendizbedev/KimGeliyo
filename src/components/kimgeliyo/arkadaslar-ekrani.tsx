@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.surface,
   },
   at: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.yellow },
-  input: { flex: 1, minHeight: TOUCH_MIN - 2, fontFamily: BrandFonts.body, fontSize: Yazi.vurgu, color: Brand.text },
+  input: { flex: 1, minHeight: TOUCH_MIN - 2, fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.text },
   clear: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   clearText: { fontSize: Yazi.kart, color: Brand.textMuted },
   hint: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, lineHeight: 15, color: Brand.textMuted, marginTop: Bosluk.b8, marginLeft: Bosluk.b2 },

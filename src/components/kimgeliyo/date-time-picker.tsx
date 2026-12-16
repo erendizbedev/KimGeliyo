@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   tick: { width: 1.5, height: 10, backgroundColor: Brand.line, marginTop: Bosluk.b4 },
   tickMajor: { height: 18, backgroundColor: Brand.textMuted },
   tickLabel: { position: 'absolute', top: 26, textAlign: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted },
-  indicator: { position: 'absolute', left: '50%', top: 0, width: 3, height: 28, marginLeft: -1.5, borderRadius: Kose.k2, backgroundColor: Brand.yellow },
+  indicator: { position: 'absolute', left: '50%', top: 0, width: 3, height: 28, marginLeft: -1.5, borderRadius: Kose.k4, backgroundColor: Brand.yellow },
   quick: { flexDirection: 'row', marginHorizontal: -4, marginTop: Bosluk.b8 },
   quickCell: { flex: 1, height: 48, padding: Bosluk.b4 },
   chip: { flex: 1, borderRadius: Kose.k20, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },

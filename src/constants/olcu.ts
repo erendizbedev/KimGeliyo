@@ -5,21 +5,14 @@
  * Ölçek dışı tek seferlik değerler (daire için boyutun yarısı, 1-3 dp optik ayar) yerinde kalabilir.
  */
 export const Kose = {
-  k2: 2,
-  k3: 3,
   k4: 4,
   k8: 8,
-  k10: 10,
   /** Küçük kart, giriş kutusu */
   k12: 12,
-  k14: 14,
   /** Kart */
   k16: 16,
-  k18: 18,
   k20: 20,
-  k22: 22,
   k24: 24,
-  k30: 30,
   /** Hap ve daire */
   tam: 999,
 } as const;

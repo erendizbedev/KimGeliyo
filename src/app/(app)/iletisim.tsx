@@ -334,13 +334,13 @@ function OzetSatir({ ikon, etiket, deger }: { ikon: Parameters<typeof Icon>[0]['
 
 const styles = StyleSheet.create({
   ilerleme: { flexDirection: 'row', gap: Bosluk.b6, marginBottom: Bosluk.b18 },
-  ilerlemeParca: { flex: 1, height: 4, borderRadius: Kose.k2, backgroundColor: Brand.line },
+  ilerlemeParca: { flex: 1, height: 4, borderRadius: Kose.k4, backgroundColor: Brand.line },
   botSatir: { flexDirection: 'row', alignItems: 'flex-end', gap: Bosluk.b8, marginBottom: Bosluk.b8, paddingRight: Bosluk.b40 },
   avatar: { width: 30, height: 30, borderRadius: 15, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   botBalon: {
     flexShrink: 1,
     backgroundColor: Brand.surfaceRaised,
-    borderRadius: Kose.k18,
+    borderRadius: Kose.k16,
     borderBottomLeftRadius: 6,
     paddingHorizontal: Bosluk.b14,
     paddingVertical: Bosluk.b10,
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
   benBalon: {
     flexShrink: 1,
     backgroundColor: Brand.yellow,
-    borderRadius: Kose.k18,
+    borderRadius: Kose.k16,
     borderBottomRightRadius: 6,
     paddingHorizontal: Bosluk.b14,
     paddingVertical: Bosluk.b10,
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.surface,
     borderWidth: 1,
     borderColor: Brand.line,
-    borderRadius: Kose.k18,
+    borderRadius: Kose.k16,
     padding: Bosluk.b14,
     gap: Bosluk.b4,
   },
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   },
   kartBaslik: { fontFamily: BrandFonts.heading, fontSize: Yazi.bolum, color: Brand.text },
   kartAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
-  yazKutu: { marginTop: Bosluk.b8, backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.yellow, borderRadius: Kose.k18, padding: Bosluk.b12 },
+  yazKutu: { marginTop: Bosluk.b8, backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.yellow, borderRadius: Kose.k16, padding: Bosluk.b12 },
   input: {
     minHeight: 96,
     maxHeight: 200,
@@ -447,7 +447,7 @@ const styles = StyleSheet.create({
     padding: Bosluk.b22,
     gap: Bosluk.b8,
   },
-  tesekkurIkon: { width: 60, height: 60, borderRadius: Kose.k30, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
+  tesekkurIkon: { width: 60, height: 60, borderRadius: Kose.k24, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   tesekkurBaslik: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: Bosluk.b6 },
   tesekkurAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 21, color: Brand.textMuted, textAlign: 'center', marginBottom: Bosluk.b6 },
 });

@@ -37,7 +37,7 @@ export default function KimGeliyoScreen() {
 
 const styles = StyleSheet.create({
   step: { flexDirection: 'row', gap: Bosluk.b16, paddingVertical: Bosluk.b14 },
-  num: { width: 44, height: 44, borderRadius: Kose.k22, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
+  num: { width: 44, height: 44, borderRadius: Kose.k20, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   numText: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayfa, color: Brand.black },
   stepTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, marginBottom: Bosluk.b4 },
 });
