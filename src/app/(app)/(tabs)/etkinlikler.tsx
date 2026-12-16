@@ -23,7 +23,7 @@ export default function EtkinliklerScreen() {
 
   return (
     // Üst çubuk ana sayfanınki gibi (logosuz): solda menü, sağda zil; başlık sayfanın içinde büyük yazı.
-    <Screen header={<AppHeader back={false} right={<ZilDugmesi />} />}>
+    <Screen header={<AppHeader back={false} right={<ZilDugmesi />} />} onRefresh={refreshEvents}>
       <SayfaBasligi>Etkinlikler</SayfaBasligi>
       {eventsStatus === 'ready' ? (
         <EtkinlikSekmeleri events={events} me={session?.userId} now={now} respond={respond} refreshEvents={refreshEvents} />

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useRoute } from 'expo-router';
-import { useCallback, type ReactNode } from 'react';
-import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { BackHandler, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
@@ -109,18 +109,40 @@ export function IconButton({
 
 /** Sayfa iskeleti: güvenli alan + başlık + kaydırılabilir içerik. */
 /** `bareFooter`: alt şerit kendi arka planını ve güvenli alan boşluğunu çizer (ör. ana ekranın alt menüsü). */
+/** `onRefresh`: verilirse aşağı çekince yenilenir (sarı halka); verilmezse sayfa eskisi gibi. */
 export function Screen({
   header,
   children,
   footer,
   bareFooter,
+  onRefresh,
 }: {
   header: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   bareFooter?: boolean;
+  onRefresh?: () => Promise<unknown> | void;
 }) {
   const insets = useSafeAreaInsets();
+  const [yenileniyor, setYenileniyor] = useState(false);
+  const acik = useRef(true);
+  useEffect(
+    () => () => {
+      acik.current = false;
+    },
+    [],
+  );
+  const yenile = useCallback(async () => {
+    if (!onRefresh) return;
+    setYenileniyor(true);
+    try {
+      await onRefresh();
+    } catch {
+      // Hata durumu ekranın kendi "Tekrar dene" kutusunda görünür.
+    } finally {
+      if (acik.current) setYenileniyor(false);
+    }
+  }, [onRefresh]);
   const altMenu = useAltMenuBoslugu();
   const klavyeAcik = useKlavyeAcik();
   const { ref, onScroll, scrollEventThrottle } = useKlavyeKaydirma();
@@ -135,7 +157,18 @@ export function Screen({
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: footer ? 20 : altMenu ? altMenu + 24 : insets.bottom + 32 }}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={yenileniyor}
+              onRefresh={yenile}
+              tintColor={Brand.yellow}
+              colors={[Brand.yellow]}
+              progressBackgroundColor={Brand.surface}
+            />
+          ) : undefined
+        }>
         {children}
       </ScrollView>
       {/* Alt buton sabit şeritte: listenin üstüne binmez. */}

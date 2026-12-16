@@ -128,7 +128,7 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
 
   return (
     // Üst çubuk Etkinlikler'deki gibi (logosuz): solda menü, sağda zil; başlık sayfanın içinde büyük yazı.
-    <Screen header={<AppHeader back={back} right={<ZilDugmesi />} />}>
+    <Screen header={<AppHeader back={back} right={<ZilDugmesi />} />} onRefresh={refresh}>
       <SayfaBasligi>Arkadaşlar</SayfaBasligi>
 
       <View style={styles.searchBox}>
