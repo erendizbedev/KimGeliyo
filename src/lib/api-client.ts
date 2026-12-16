@@ -13,6 +13,14 @@ export type ApiClientDeps = {
   /** Sunucu 401 dönünce (oturum düşmüş): uygulama oturumu kapatır. */
   onUnauthorized?: () => void;
   timeoutMs?: number;
+  /**
+   * Yalnızca GET için yeniden deneme beklemeleri (ms); uzunluğu ek deneme sayısıdır. Varsayılan
+   * [300, 1200]: toplam 3 deneme. Bağlantı hatası, 5xx ve 429'da denenir; zaman aşımında denenmez.
+   */
+  retryDelaysMs?: number[];
+  /** Testler için: bekleme ve rastgelelik (titreşim). */
+  sleep?: (ms: number) => Promise<void>;
+  random?: () => number;
 };
 
 /**
@@ -50,11 +58,27 @@ export type ApiClient = {
   request<T>(method: string, path: string, body?: unknown): Promise<T>;
 };
 
+/** 429'da sunucunun istediği bekleme bundan uzunsa yeniden denenmez (hata hemen gösterilir). */
+const MAX_RETRY_AFTER_MS = 5_000;
+const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** Yeniden denemeye değer mi? Yalnızca geçici hatalar: bağlantı, 5xx (bozuk cevap dahil), 429. */
+function isTransient(e: unknown): e is ApiError {
+  if (!(e instanceof ApiError)) return false;
+  if (e.code === 'network_error') return true;
+  if (e.status === 429) return e.retryAfterMs === undefined || e.retryAfterMs <= MAX_RETRY_AFTER_MS;
+  return e.status >= 500;
+}
+
 export function createApiClient(deps: ApiClientDeps): ApiClient {
   const base = deps.baseUrl.replace(/\/+$/, '');
   const timeoutMs = deps.timeoutMs ?? 15_000;
+  const retryDelays = deps.retryDelaysMs ?? [300, 1200];
+  const sleep = deps.sleep ?? defaultSleep;
+  const random = deps.random ?? Math.random;
 
-  return {
+  /** Tek deneme. */
+  const single: ApiClient = {
     async request<T>(method: string, path: string, body?: unknown): Promise<T> {
       const token = await deps.getToken();
       if (!token) throw new ApiError('not_signed_in', { status: 401 });
@@ -104,6 +128,22 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
       // kişinin yeni oturumu eski bir isteğin 401'iyle kapanmasın).
       if (code === 'not_signed_in' && (await deps.getToken().catch(() => null)) === token) deps.onUnauthorized?.();
       throw new ApiError(code, { status: res.status, retryAfterMs, resetsAt });
+    },
+  };
+
+  return {
+    async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+      // Yalnızca GET tekrarlanabilir: POST/PUT/PATCH/DELETE iki kez işlenmesin diye asla yeniden denenmez.
+      if (method.toUpperCase() !== 'GET') return single.request<T>(method, path, body);
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await single.request<T>(method, path, body);
+        } catch (e) {
+          if (attempt >= retryDelays.length || !isTransient(e)) throw e;
+          // Üstel bekleme ±%20 titreşimle; 429'da sunucunun istediği süreden az beklenmez.
+          await sleep(Math.max(retryDelays[attempt] * (0.8 + 0.4 * random()), e.retryAfterMs ?? 0));
+        }
+      }
     },
   };
 }

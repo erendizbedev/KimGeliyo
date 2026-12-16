@@ -7,7 +7,7 @@ import { BASE, fakeFetch, TOKEN, type Call, type Reply } from './yardimci/sahte-
 function make(replies: Reply[] | ((call: Call) => Reply), opts: { token?: string | null; onUnauthorized?: () => void } = {}) {
   const { fetch, calls } = fakeFetch(replies);
   const token = opts.token === undefined ? TOKEN : opts.token;
-  const api = createApiClient({ baseUrl: `${BASE}///`, fetch, getToken: async () => token, onUnauthorized: opts.onUnauthorized, timeoutMs: 20 });
+  const api = createApiClient({ baseUrl: `${BASE}///`, fetch, getToken: async () => token, onUnauthorized: opts.onUnauthorized, timeoutMs: 20, retryDelaysMs: [] });
   return { api, calls };
 }
 
@@ -102,5 +102,65 @@ describe('istek katmanı', () => {
     expect(isObj([])).toBe(false);
     expect(isObj(null)).toBe(false);
     expect(isObj('x')).toBe(false);
+  });
+});
+
+describe('GET yeniden deneme', () => {
+  function retrying(replies: Reply[]) {
+    const { fetch, calls } = fakeFetch(replies);
+    const waits: number[] = [];
+    const sleep = async (ms: number) => {
+      waits.push(ms);
+    };
+    const api = createApiClient({ baseUrl: BASE, fetch, getToken: async () => TOKEN, timeoutMs: 20, sleep, random: () => 0.5 });
+    return { api, calls, waits };
+  }
+  it('bağlantı hatası ve 5xx sonrası üçüncü denemede başarılı; beklemeler 300 → 1200 ms', async () => {
+    const { api, calls, waits } = retrying(['offline', { status: 503 }, { status: 200, body: { ok: 1 } }]);
+    expect(await api.request('GET', '/events?scope=upcoming')).toEqual({ ok: 1 });
+    expect(calls).toHaveLength(3);
+    expect(waits).toEqual([300, 1200]);
+  });
+  it('en fazla 3 deneme; son hata döner', async () => {
+    const { api, calls } = retrying([{ status: 500 }, 'bad-json', { status: 502 }, { status: 200, body: {} }]);
+    expect((await err(api.request('GET', '/x')))?.code).toBe('server_unavailable');
+    expect(calls).toHaveLength(3);
+  });
+  it('titreşim ±%20', async () => {
+    const waits: number[] = [];
+    const sleep = async (ms: number) => {
+      waits.push(ms);
+    };
+    for (const r of [0, 1]) {
+      const { fetch } = fakeFetch(['offline', { status: 200, body: {} }]);
+      await createApiClient({ baseUrl: BASE, fetch, getToken: async () => TOKEN, sleep, random: () => r }).request('GET', '/x');
+    }
+    expect(waits[0]).toBeCloseTo(240);
+    expect(waits[1]).toBeCloseTo(360);
+  });
+  it('429: Retry-After kadar beklenir; çok uzunsa hiç denenmez', async () => {
+    const a = retrying([{ status: 429, headers: { 'Retry-After': '2' } }, { status: 200, body: { ok: 1 } }]);
+    expect(await a.api.request('GET', '/x')).toEqual({ ok: 1 });
+    expect(a.waits).toEqual([2000]);
+    const b = retrying([{ status: 429, body: { error: 'too_many_attempts' }, headers: { 'Retry-After': '90' } }]);
+    expect((await err(b.api.request('GET', '/x')))?.retryAfterMs).toBe(90_000);
+    expect(b.calls).toHaveLength(1);
+    expect(b.waits).toEqual([]);
+  });
+  it('zaman aşımı, 4xx ve 401 yeniden denenmez', async () => {
+    const { api, calls } = retrying(['hang', { status: 403, body: { error: 'profile_hidden' } }, { status: 401 }]);
+    expect((await err(api.request('GET', '/x')))?.code).toBe('timeout');
+    expect((await err(api.request('GET', '/x')))?.code).toBe('profile_hidden');
+    expect((await err(api.request('GET', '/x')))?.code).toBe('not_signed_in');
+    expect(calls).toHaveLength(3);
+  });
+  it('POST, PUT, PATCH, DELETE asla yeniden denenmez', async () => {
+    const { api, calls, waits } = retrying(['offline', { status: 500 }, { status: 503 }, { status: 429 }]);
+    expect((await err(api.request('POST', '/events', {})))?.code).toBe('network_error');
+    expect((await err(api.request('PUT', '/me/push-token', {})))?.code).toBe('server_unavailable');
+    expect((await err(api.request('PATCH', '/me/settings', {})))?.code).toBe('server_unavailable');
+    expect((await err(api.request('DELETE', '/events/e1')))?.status).toBe(429);
+    expect(calls).toHaveLength(4);
+    expect(waits).toEqual([]);
   });
 });

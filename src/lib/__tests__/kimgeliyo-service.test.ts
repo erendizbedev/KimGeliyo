@@ -32,6 +32,7 @@ function make(replies: Reply[] | ((call: Call) => Reply), opts: { token?: string
     onUnauthorized: opts.onUnauthorized,
     now: () => NOW,
     timeoutMs: 50,
+    retryDelaysMs: [],
   });
   return { svc, calls };
 }

@@ -5,7 +5,7 @@ import { BASE, fakeFetch, TOKEN, type Call, type Reply } from './yardimci/sahte-
 
 function make(replies: Reply[] | ((call: Call) => Reply), token: string | null = TOKEN) {
   const { fetch, calls } = fakeFetch(replies);
-  const svc = createAccountService({ baseUrl: BASE, fetch, getToken: async () => token, timeoutMs: 50 });
+  const svc = createAccountService({ baseUrl: BASE, fetch, getToken: async () => token, timeoutMs: 50, retryDelaysMs: [] });
   return { svc, calls };
 }
 const codeOf = (p: Promise<unknown>) => p.then(() => 'yok', (e: { code: string }) => e.code);
