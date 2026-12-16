@@ -15,6 +15,7 @@ import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { PRIVACY_LABELS, type ProfilePrivacy } from '@/lib/follow-service';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Ayarlar: hesap, gizlilik (3 seviye), ses, oturum. Profil ekranındaki ⚙ ile açılır. */
 export default function SettingsScreen() {
@@ -87,7 +88,7 @@ export default function SettingsScreen() {
       </Section>
 
       <Section title="Gizlilik">
-        <View style={{ paddingVertical: 12 }}>
+        <View style={{ paddingVertical: Bosluk.b12 }}>
           <PrivacyPicker value={myPrivacy} onChange={onPrivacy} bare />
         </View>
       </Section>
@@ -107,7 +108,7 @@ export default function SettingsScreen() {
         <Row testID="profil-cikis" icon="cikis" label="Çıkış yap" danger onPress={signOut} />
       </Section>
 
-      <View style={{ marginTop: 12 }}>
+      <View style={{ marginTop: Bosluk.b12 }}>
         <ErrorText>{error}</ErrorText>
         <InfoText>{info}</InfoText>
       </View>
@@ -117,7 +118,7 @@ export default function SettingsScreen() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View style={{ marginTop: 18 }}>
+    <View style={{ marginTop: Bosluk.b18 }}>
       <Text style={styles.label} accessibilityRole="header">
         {title.toLocaleUpperCase('tr')}
       </Text>
@@ -162,15 +163,15 @@ const styles = StyleSheet.create({
     fontSize: Yazi.kucuk,
     letterSpacing: 1.6,
     color: Brand.yellow,
-    marginBottom: 8,
-    marginLeft: 4,
+    marginBottom: Bosluk.b8,
+    marginLeft: Bosluk.b4,
   },
-  card: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: 20, paddingHorizontal: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: TOUCH_MIN + 8 },
-  sesSatir: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  card: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k20, paddingHorizontal: Bosluk.b16 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: TOUCH_MIN + 8 },
+  sesSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingVertical: Bosluk.b12 },
   ic: { width: 36, height: 36, borderRadius: 11, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  icDanger: { backgroundColor: 'rgba(240,144,126,0.14)' },
+  icDanger: { backgroundColor: Brand.dangerSoft },
   rowText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
-  not: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.warning, paddingTop: 12 },
+  not: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.warning, paddingTop: Bosluk.b12 },
   chev: { fontFamily: BrandFonts.body, fontSize: Yazi.sayfa, color: Brand.textMuted },
 });

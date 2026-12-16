@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { Brand } from '@/constants/brand';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Hafta şeridindeki gün kutusu sayısı. */
 const GUN = 7;
@@ -54,13 +55,13 @@ export function AnaSayfaIskelet({ adet = 3 }: { adet?: number }) {
 }
 
 const styles = StyleSheet.create({
-  kok: { gap: 14, marginTop: 18 },
-  kart: { backgroundColor: Brand.surface, borderRadius: 12, padding: 16, gap: 18 },
-  ust: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  kok: { gap: Bosluk.b14, marginTop: Bosluk.b18 },
+  kart: { backgroundColor: Brand.surface, borderRadius: Kose.k12, padding: Bosluk.b16, gap: Bosluk.b18 },
+  ust: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b16 },
   halka: { width: 56, height: 56, borderRadius: 28, borderWidth: 5, borderColor: Brand.surfaceRaised },
-  cizgiler: { flex: 1, gap: 12 },
+  cizgiler: { flex: 1, gap: Bosluk.b12 },
   cizgi: { height: 14, borderRadius: 7, backgroundColor: Brand.surfaceRaised },
   inceCizgi: { height: 10, borderRadius: 5 },
-  gunler: { flexDirection: 'row', gap: 6 },
-  gun: { flex: 1, height: 40, borderRadius: 10, backgroundColor: Brand.surfaceRaised },
+  gunler: { flexDirection: 'row', gap: Bosluk.b6 },
+  gun: { flex: 1, height: 40, borderRadius: Kose.k10, backgroundColor: Brand.surfaceRaised },
 });

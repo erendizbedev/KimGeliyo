@@ -8,6 +8,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 // WhatsApp logosu: Simple Icons (CC0).
 export const WHATSAPP_PATH =
@@ -173,7 +174,7 @@ export function ShareSheet({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.root}>
         <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel="Kapat" />
-        <View style={[styles.sheet, { paddingBottom: 20 + insets.bottom }]}>
+        <View style={[styles.sheet, { paddingBottom: Bosluk.b20 + insets.bottom }]}>
           <View style={styles.handle} />
           <Text style={styles.title} accessibilityRole="header">
             Paylaş
@@ -212,17 +213,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderBottomWidth: 0,
     borderColor: Brand.line,
-    paddingHorizontal: 20,
-    paddingTop: 10,
+    paddingHorizontal: Bosluk.b20,
+    paddingTop: Bosluk.b10,
   },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: Brand.line, marginBottom: 14 },
-  title: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayfa, color: Brand.text, marginBottom: 18 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 18 },
-  item: { width: '33.333%', alignItems: 'center', minHeight: TOUCH_MIN, gap: 8, paddingHorizontal: 4 },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: Kose.k2, backgroundColor: Brand.line, marginBottom: Bosluk.b14 },
+  title: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayfa, color: Brand.text, marginBottom: Bosluk.b18 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: Bosluk.b18 },
+  item: { width: '33.333%', alignItems: 'center', minHeight: TOUCH_MIN, gap: Bosluk.b8, paddingHorizontal: Bosluk.b4 },
   circle: {
     width: 60,
     height: 60,
-    borderRadius: 30,
+    borderRadius: Kose.k30,
     backgroundColor: Brand.surfaceRaised,
     borderWidth: 1,
     borderColor: Brand.line,
@@ -235,7 +236,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: '100%',
-    marginBottom: 8,
+    marginBottom: Bosluk.b8,
     alignItems: 'center',
   },
   noticeText: {
@@ -245,9 +246,9 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.surfaceRaised,
     borderWidth: 1,
     borderColor: Brand.line,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    borderRadius: Kose.k14,
+    paddingHorizontal: Bosluk.b14,
+    paddingVertical: Bosluk.b8,
     overflow: 'hidden',
   },
 });

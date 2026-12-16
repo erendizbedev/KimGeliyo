@@ -5,6 +5,7 @@ import { ZODIAC_PATHS } from '@/components/burc/zodiac-icon-data';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { zodiacFromBirthDate, type ZodiacSignId } from '@/lib/zodiac';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Burç madalyonunun rengi: elemente göre (ateş, toprak, hava, su). */
 const ELEMENT_RENGI: Record<ZodiacSignId, string> = {
@@ -69,19 +70,19 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: Bosluk.b6,
     alignSelf: 'center',
     backgroundColor: Brand.surfaceRaised,
-    borderRadius: 999,
+    borderRadius: Kose.tam,
     paddingLeft: 3,
-    paddingRight: 10,
+    paddingRight: Bosluk.b10,
     paddingVertical: 3,
-    marginTop: 6,
+    marginTop: Bosluk.b6,
   },
   iconWrap: {
     width: 24,
     height: 24,
-    borderRadius: 12,
+    borderRadius: Kose.k12,
     alignItems: 'center',
     justifyContent: 'center',
   },

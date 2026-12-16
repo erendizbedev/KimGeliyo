@@ -16,6 +16,7 @@ import {
   yearlySavingsPercent,
   type PlanId,
 } from '@/lib/premium';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 const CROWN = require('@/assets/images/menu-icons/crown.png');
 
@@ -58,11 +59,11 @@ export default function PremiumScreen() {
       header={<AppHeader />}
       footer={
         premium.isPremium ? undefined : (
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: Bosluk.b10 }}>
           {notice ? (
             <Pressable onPress={() => setNotice(null)} accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.notice}>
               <Label>Yakında</Label>
-              <Body style={{ color: Brand.text, marginTop: 4 }}>{notice}</Body>
+              <Body style={{ color: Brand.text, marginTop: Bosluk.b4 }}>{notice}</Body>
             </Pressable>
           ) : null}
           <PrimaryButton label="Premium'a geç" icon={CROWN} onPress={buy} />
@@ -101,7 +102,7 @@ export default function PremiumScreen() {
 
       {premium.isPremium ? null : <H2>Planını seç</H2>}
       {premium.isPremium ? null : (
-      <View style={{ gap: 12 }} accessibilityRole="radiogroup">
+      <View style={{ gap: Bosluk.b12 }} accessibilityRole="radiogroup">
         {PREMIUM_PLANS.map((p) => {
           const on = p.id === selected;
           return (
@@ -142,56 +143,56 @@ const styles = StyleSheet.create({
   hero: {
     width: 72,
     height: 72,
-    borderRadius: 22,
+    borderRadius: Kose.k22,
     backgroundColor: Brand.yellowSoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 8,
-    marginBottom: 18,
+    marginTop: Bosluk.b8,
+    marginBottom: Bosluk.b18,
   },
-  feature: { flexDirection: 'row', gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Brand.line },
+  feature: { flexDirection: 'row', gap: Bosluk.b14, paddingVertical: Bosluk.b12, borderBottomWidth: 1, borderBottomColor: Brand.line },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Brand.yellow, marginTop: 7 },
-  featureTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, marginBottom: 4 },
+  featureTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, marginBottom: Bosluk.b4 },
   plan: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: Bosluk.b16,
     backgroundColor: Brand.surface,
     borderWidth: 1,
     borderColor: Brand.line,
-    borderRadius: 20,
-    padding: 18,
+    borderRadius: Kose.k20,
+    padding: Bosluk.b18,
   },
   planOn: { borderColor: Brand.yellow, borderWidth: 2, backgroundColor: Brand.surfaceRaised },
-  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: Brand.textMuted, alignItems: 'center', justifyContent: 'center' },
+  radio: { width: 24, height: 24, borderRadius: Kose.k12, borderWidth: 2, borderColor: Brand.textMuted, alignItems: 'center', justifyContent: 'center' },
   radioOn: { borderColor: Brand.yellow },
   radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: Brand.yellow },
-  planHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  planHead: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
   planTitle: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text },
   save: {
     fontFamily: BrandFonts.bodySemiBold,
     fontSize: Yazi.kucuk,
     color: Brand.black,
     backgroundColor: Brand.yellow,
-    paddingHorizontal: 8,
+    paddingHorizontal: Bosluk.b8,
     paddingVertical: 3,
-    borderRadius: 999,
+    borderRadius: Kose.tam,
     overflow: 'hidden',
   },
-  price: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac, color: Brand.yellow, marginTop: 4 },
+  price: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac, color: Brand.yellow, marginTop: Bosluk.b4 },
   per: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
-  planSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: 2 },
+  planSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b2 },
   active: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: Bosluk.b10,
     backgroundColor: Brand.yellow,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginBottom: 14,
+    borderRadius: Kose.k14,
+    paddingHorizontal: Bosluk.b14,
+    paddingVertical: Bosluk.b10,
+    marginBottom: Bosluk.b14,
   },
   activeText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.black },
-  activeSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.black, marginTop: 2 },
-  notice: { borderWidth: 1, borderColor: Brand.yellow, borderRadius: 18, padding: 14, backgroundColor: '#2C251A' },
+  activeSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.black, marginTop: Bosluk.b2 },
+  notice: { borderWidth: 1, borderColor: Brand.yellow, borderRadius: Kose.k18, padding: Bosluk.b14, backgroundColor: Brand.premiumSurface },
 });

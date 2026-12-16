@@ -6,6 +6,7 @@ import { InviteMotif } from '@/components/kimgeliyo/invite-motifs';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { renderCard, type CardTextInput, type InviteCardTemplate } from '@/lib/invite-cards';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 const iconOf = (n: string): IconName => (n in ICONS ? (n as IconName) : 'sparkles');
 
@@ -21,7 +22,7 @@ export function InviteCard({ template, text, mini, locked }: { template: InviteC
       accessibilityLabel={`${template.name} davet kartı. ${c.greeting} ${c.line} ${c.title}, ${c.when}. ${c.signature}`}
       style={[styles.card, mini && styles.mini, { backgroundColor: background, borderColor: accent }]}>
       {template.motif ? null : <View style={[styles.corner, { borderColor: accent }]} />}
-      {template.frame ? <View pointerEvents="none" style={[styles.frame, mini && { inset: 5, borderRadius: 10 }, { borderColor: accent }]} /> : null}
+      {template.frame ? <View pointerEvents="none" style={[styles.frame, mini && { inset: 5, borderRadius: Kose.k10 }, { borderColor: accent }]} /> : null}
       {template.motif ? (
         <View style={styles.motif}>
           <InviteMotif name={template.motif} color={accent} width={mini ? 66 : 132} />
@@ -92,21 +93,21 @@ export function InviteCardOption({
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 22, borderWidth: 2, padding: 20, gap: 6, overflow: 'hidden' },
-  mini: { borderRadius: 14, padding: 12, gap: 3, minHeight: 150 },
+  card: { borderRadius: Kose.k22, borderWidth: 2, padding: Bosluk.b20, gap: Bosluk.b6, overflow: 'hidden' },
+  mini: { borderRadius: Kose.k14, padding: Bosluk.b12, gap: 3, minHeight: 150 },
   corner: { position: 'absolute', right: -26, top: -26, width: 70, height: 70, borderRadius: 35, borderWidth: 2, opacity: 0.5 },
-  frame: { position: 'absolute', inset: 8, borderWidth: 1, borderRadius: 16, opacity: 0.55 },
-  motif: { alignItems: 'center', marginBottom: 2 },
+  frame: { position: 'absolute', inset: 8, borderWidth: 1, borderRadius: Kose.k16, opacity: 0.55 },
+  motif: { alignItems: 'center', marginBottom: Bosluk.b2 },
   headlineCentered: { textAlign: 'center' },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, marginBottom: Bosluk.b6 },
   headline: { flex: 1, fontFamily: BrandFonts.heading, fontSize: Yazi.sayac },
   headlineMini: { fontSize: Yazi.metin },
   greeting: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum },
   line: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, opacity: 0.9 },
-  rule: { height: 2, width: 36, borderRadius: 1, marginVertical: 6 },
+  rule: { height: 2, width: 36, borderRadius: 1, marginVertical: Bosluk.b6 },
   title: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart },
   meta: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, opacity: 0.85 },
-  signature: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, marginTop: 10 },
+  signature: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, marginTop: Bosluk.b10 },
   draft: { position: 'absolute', right: 14, bottom: 10, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, opacity: 0.55 },
   lock: {
     position: 'absolute',
@@ -114,13 +115,13 @@ const styles = StyleSheet.create({
     bottom: 8,
     width: 28,
     height: 28,
-    borderRadius: 14,
+    borderRadius: Kose.k14,
     backgroundColor: Brand.yellow,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  option: { width: '48%', borderRadius: 18, padding: 6, borderWidth: 2, borderColor: 'transparent' },
+  option: { width: '48%', borderRadius: Kose.k18, padding: Bosluk.b6, borderWidth: 2, borderColor: 'transparent' },
   optionOn: { borderColor: Brand.yellow, backgroundColor: Brand.surfaceRaised },
-  optName: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text, marginTop: 8, marginHorizontal: 4 },
-  optMood: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginHorizontal: 4, marginBottom: 4 },
+  optName: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text, marginTop: Bosluk.b8, marginHorizontal: Bosluk.b4 },
+  optMood: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginHorizontal: Bosluk.b4, marginBottom: Bosluk.b4 },
 });

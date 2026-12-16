@@ -7,6 +7,7 @@ import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { personSubtitle, type PersonSummary } from '@/lib/people-service';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 const norm = (s: string) => s.toLocaleLowerCase('tr').trim();
 
@@ -89,7 +90,7 @@ export function FriendPicker({
           data={list}
           keyExtractor={(f) => f.id}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 8 }}
+          contentContainerStyle={{ paddingHorizontal: Bosluk.b12, paddingBottom: Bosluk.b8 }}
           ListEmptyComponent={<Text style={styles.empty}>Bulunamadı.</Text>}
           renderItem={({ item }) => {
             const on = picked.includes(item.id);
@@ -120,26 +121,26 @@ export function FriendPicker({
 }
 
 const styles = StyleSheet.create({
-  tools: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingBottom: 8 },
+  tools: { flexDirection: 'row', gap: Bosluk.b8, paddingHorizontal: Bosluk.b20, paddingBottom: Bosluk.b8 },
   search: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: Bosluk.b8,
     height: 44,
-    borderRadius: 12,
+    borderRadius: Kose.k12,
     borderWidth: 1,
-    borderColor: 'rgba(232,182,76,0.45)',
+    borderColor: Brand.yellowA45,
     backgroundColor: Brand.black,
-    paddingHorizontal: 12,
+    paddingHorizontal: Bosluk.b12,
   },
   searchInput: { flex: 1, height: 44, color: Brand.text, fontFamily: BrandFonts.body, fontSize: Yazi.metin, paddingVertical: 0 },
-  all: { height: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
+  all: { height: 44, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
   allText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 8, borderRadius: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 54, paddingHorizontal: Bosluk.b8, borderRadius: Kose.k12 },
   name: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
   sub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: 1 },
-  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: '#5A544D', alignItems: 'center', justifyContent: 'center' },
+  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: Brand.checkboxLine, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
-  empty: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, textAlign: 'center', padding: 24 },
+  empty: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, textAlign: 'center', padding: Bosluk.b24 },
 });

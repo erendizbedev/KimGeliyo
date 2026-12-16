@@ -14,11 +14,12 @@ import { errorToMessage } from '@/lib/errors';
 import { gecenSure, gelenAdlari, grupla } from '@/lib/etkinlik-gruplari';
 import { myInvite, needsParola, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 import { sesCal } from '@/lib/ses';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Hızlı yanıt düğmelerinin ve hapların zeminleri (tasarım 15/21). */
-const GELIYOR_ZEMIN = '#1F3324';
-const GELMIYOR_ZEMIN = '#3B2420';
-const SARI_ZEMIN = '#3A3020';
+const GELIYOR_ZEMIN = Brand.successSurface;
+const GELMIYOR_ZEMIN = Brand.coralSurface;
+const SARI_ZEMIN = Brand.yellowSurface;
 
 export type EtkinlikSekmesi = 'siradaki' | 'davetler' | 'gecmis';
 
@@ -139,14 +140,14 @@ export function EtkinlikSekmeleri({
               </View>
             ))
           ) : (
-            <Text style={[styles.rowSub, { marginTop: 14 }]}>Sıradaki buluşman yok.</Text>
+            <Text style={[styles.rowSub, { marginTop: Bosluk.b14 }]}>Sıradaki buluşman yok.</Text>
           )}
         </>
       ) : null}
 
       {tab === 'davetler' ? (
         invites.length ? (
-          <View style={[styles.cards, { marginTop: 14 }]}>
+          <View style={[styles.cards, { marginTop: Bosluk.b14 }]}>
             {rsvpErr ? <Text style={styles.err}>{rsvpErr}</Text> : null}
             {invites.map((e) => {
               const hayir = myInvite(e, me)?.rsvp === 'notGoing';
@@ -186,7 +187,7 @@ export function EtkinlikSekmeleri({
             })}
           </View>
         ) : (
-          <Text style={[styles.rowSub, { marginTop: 14 }]}>Şimdilik yeni davet yok. Seni takip edenler bir buluşmaya çağırınca burada görünür.</Text>
+          <Text style={[styles.rowSub, { marginTop: Bosluk.b14 }]}>Şimdilik yeni davet yok. Seni takip edenler bir buluşmaya çağırınca burada görünür.</Text>
         )
       ) : null}
 
@@ -194,7 +195,7 @@ export function EtkinlikSekmeleri({
         past.length ? (
           <GecmisListesi past={past} />
         ) : (
-          <Text style={[styles.rowSub, { marginTop: 14 }]}>Henüz geçmiş buluşman yok.</Text>
+          <Text style={[styles.rowSub, { marginTop: Bosluk.b14 }]}>Henüz geçmiş buluşman yok.</Text>
         )
       ) : null}
     </>
@@ -205,7 +206,7 @@ export function EtkinlikSekmeleri({
 function GecmisListesi({ past }: { past: readonly KimGeliyoEvent[] }) {
   const gorunen = useArtimliListe(past);
   return (
-    <View style={[styles.cards, { marginTop: 14 }]}>
+    <View style={[styles.cards, { marginTop: Bosluk.b14 }]}>
       {gorunen.map((e) => (
         <EtkinlikKarti key={e.id} e={e} sub={kisaAlt(e, e.myRole !== 'owner')} testID={`etkinlik-gecmis-${e.id}`}>
           <View style={styles.statusRow}>
@@ -313,7 +314,7 @@ function CanliKart({ e, now }: { e: KimGeliyoEvent; now: number }) {
       </View>
       {parola ? (
         <>
-          <Text style={[styles.rowSub, { marginTop: 12 }]}>Etkinlik başladı. Düzenleyenin verdiği parolayı gir.</Text>
+          <Text style={[styles.rowSub, { marginTop: Bosluk.b12 }]}>Etkinlik başladı. Düzenleyenin verdiği parolayı gir.</Text>
           <View style={styles.liveBtn} accessibilityLabel={`${e.title}: parolayı gir`}>
             <Icon name="lock" size={18} color={Brand.black} />
             <Text style={styles.liveBtnText} maxFontSizeMultiplier={1.2}>
@@ -346,88 +347,88 @@ function DurumHapi({ e, me }: { e: KimGeliyoEvent; me: string | undefined }) {
 
 const styles = StyleSheet.create({
   // Doktor seçti, 15 Ara 2026: tasarim/etkinlikler/21-etkinlikler-ana-sayfa-dili.png (ana sayfanın dili).
-  cards: { gap: 10 },
+  cards: { gap: Bosluk.b10 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    padding: 16,
-    borderRadius: 22,
+    gap: Bosluk.b14,
+    padding: Bosluk.b16,
+    borderRadius: Kose.k22,
     borderWidth: 1,
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
   },
-  cardTitle: { fontFamily: BrandFonts.headingBold, fontSize: 17, lineHeight: 21, color: Brand.yellow },
-  rowSub: { fontFamily: BrandFonts.body, fontSize: 13, color: Brand.textMuted, marginTop: 3 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
+  cardTitle: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.kartBuyuk, lineHeight: 21, color: Brand.yellow },
+  rowSub: { fontFamily: BrandFonts.body, fontSize: Yazi.ara, color: Brand.textMuted, marginTop: 3 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, marginTop: Bosluk.b10 },
   face: { borderWidth: 2, borderColor: Brand.surface },
   hap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     minHeight: 24,
-    paddingHorizontal: 10,
-    borderRadius: 12,
+    paddingHorizontal: Bosluk.b10,
+    borderRadius: Kose.k12,
     borderWidth: 1,
     maxWidth: '62%',
   },
-  hapText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: 12 },
+  hapText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk },
   // Davet satırı: ana sayfadaki "Tüm etkinlikler" satırıyla aynı.
   invite: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
-    marginTop: 14,
-    padding: 12,
-    paddingRight: 14,
-    borderRadius: 18,
+    marginTop: Bosluk.b14,
+    padding: Bosluk.b12,
+    paddingRight: Bosluk.b14,
+    borderRadius: Kose.k18,
     borderWidth: 1,
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
   },
   inviteIcon: { width: 44, height: 44, borderRadius: 13, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  inviteTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
-  inviteLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
-  inviteDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Brand.yellow },
-  inviteSub: { flexShrink: 1, fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
+  inviteTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text },
+  inviteLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: Bosluk.b4 },
+  inviteDot: { width: 6, height: 6, borderRadius: Kose.k3, backgroundColor: Brand.yellow },
+  inviteSub: { flexShrink: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   inviteSubOn: { fontFamily: BrandFonts.bodyMedium, color: Brand.yellow },
   // CANLI kart: ana sayfadaki parlayan kart.
   live: {
-    padding: 18,
-    borderRadius: 22,
+    padding: Bosluk.b18,
+    borderRadius: Kose.k22,
     borderWidth: 2,
     borderColor: Brand.yellow,
     backgroundColor: Brand.surface,
-    boxShadow: '0 0 18px 2px rgba(232,182,76,0.35)',
+    boxShadow: `0 0 18px 2px ${Brand.yellowA35}`,
   },
-  liveHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  liveTagRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Brand.danger },
+  liveHead: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
+  liveTagRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b6 },
+  liveDot: { width: 8, height: 8, borderRadius: Kose.k4, backgroundColor: Brand.danger },
   liveTag: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.8, color: Brand.danger },
-  liveTitle: { fontFamily: BrandFonts.headingBold, fontSize: 19, color: Brand.text, marginTop: 2 },
-  divider: { height: 1, backgroundColor: Brand.line, marginTop: 14 },
-  going: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
-  goingNames: { fontFamily: BrandFonts.bodySemiBold, fontSize: 13, color: Brand.text },
-  goingLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  goingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Brand.success },
-  goingText: { flex: 1, fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
+  liveTitle: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.oneCikan, color: Brand.text, marginTop: Bosluk.b2 },
+  divider: { height: 1, backgroundColor: Brand.line, marginTop: Bosluk.b14 },
+  going: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, marginTop: Bosluk.b12 },
+  goingNames: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.ara, color: Brand.text },
+  goingLine: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b4, marginTop: Bosluk.b2 },
+  goingDot: { width: 6, height: 6, borderRadius: Kose.k3, backgroundColor: Brand.success },
+  goingText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   liveBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: Bosluk.b8,
     minHeight: 46,
-    marginTop: 12,
-    borderRadius: 14,
+    marginTop: Bosluk.b12,
+    borderRadius: Kose.k14,
     backgroundColor: Brand.yellow,
   },
   liveBtnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.black },
   // Davetler: hızlı yanıt düğmeleri.
-  answers: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  answer: { flex: 1, minHeight: 40, borderRadius: 12, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 6 },
+  answers: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b10 },
+  answer: { flex: 1, minHeight: 40, borderRadius: Kose.k12, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b6, paddingHorizontal: Bosluk.b6 },
   answerYes: { backgroundColor: GELIYOR_ZEMIN, borderColor: Brand.success },
   answerNo: { backgroundColor: GELMIYOR_ZEMIN, borderColor: Brand.danger },
   answerNoOn: { backgroundColor: Brand.danger, borderColor: Brand.danger },
-  answerText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: 13 },
+  answerText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.ara },
   err: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.danger },
 });

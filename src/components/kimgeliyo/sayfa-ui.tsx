@@ -2,6 +2,8 @@ import { Children, Fragment, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Brand, BrandFonts } from '@/constants/brand';
+import { Yazi } from '@/constants/yazi';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
  * Alt menülü sekmelerin ortak sayfa parçaları (tasarım 21 / 25, ana sayfa dili):
@@ -49,10 +51,10 @@ export function ListeKarti({ children, testID }: { children: ReactNode; testID?:
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: 'Anton', fontSize: 32, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
-  group: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 24, marginBottom: 10, marginHorizontal: 2 },
-  groupText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: 13, color: Brand.textMuted },
-  groupRight: { fontFamily: BrandFonts.body, fontSize: 12, color: Brand.textMuted },
-  card: { borderRadius: 20, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface, overflow: 'hidden' },
-  divider: { height: 1, backgroundColor: Brand.line, marginHorizontal: 14 },
+  title: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
+  group: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b8, marginTop: Bosluk.b24, marginBottom: Bosluk.b10, marginHorizontal: Bosluk.b2 },
+  groupText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.ara, color: Brand.textMuted },
+  groupRight: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
+  card: { borderRadius: Kose.k20, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface, overflow: 'hidden' },
+  divider: { height: 1, backgroundColor: Brand.line, marginHorizontal: Bosluk.b14 },
 });

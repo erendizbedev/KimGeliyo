@@ -43,3 +43,8 @@ Siyah `#0B0B0B`, koyu sarı `#F2B705`. Başlık: Anton, metin: Inter.
 - Uzun açıklama yok; kısa Türkçe cevap.
 - CI'ı bekleme döngüsüyle izleme; tek zamanlanmış kontrol yeterli.
 - Yalnızca hata veren testi tekrar çalıştır.
+
+## Kural: yetenekler mevcut yapıyı bozmaz (Fambo, 16 Aralık 2026)
+- `.claude/skills/` altındaki yetenekler (expo/skills, mobile-taste-skill) KimGeliyo'nun şu anki yapısını asla bozmaz.
+- Çalışan APK'nın (v0.20) kodu, mimarisi, ayarları, bağımlılıkları (package.json), derleme ve CI dosyaları bu yeteneklerin önerileriyle değişmez.
+- Öneriler önce liste ve görsel olarak Fambo'nun onayına sunulur; o seçmeden uygulamaya hiçbir şey girmez.

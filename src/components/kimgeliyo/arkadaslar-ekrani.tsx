@@ -21,6 +21,7 @@ import { useFollow } from '@/lib/follow-context';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { peopleService } from '@/lib/kimgeliyo-backend';
 import { isSearchableQuery, normalizeSearchQuery, SEARCH_MIN_LENGTH, type PersonSummary } from '@/lib/people-service';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Takip / Takipçi listesi uzun olabilir: sayfa sonuna yaklaştıkça parça parça çizilir (görünüm aynı). */
 function ArtimliListeKarti<T>({ items, row, testID }: { items: readonly T[]; row: (item: T) => ReactNode; testID: string }) {
@@ -264,22 +265,22 @@ const styles = StyleSheet.create({
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: Bosluk.b6,
     minHeight: 50,
-    marginTop: 14,
-    paddingLeft: 16,
-    paddingRight: 6,
-    borderRadius: 16,
+    marginTop: Bosluk.b14,
+    paddingLeft: Bosluk.b16,
+    paddingRight: Bosluk.b6,
+    borderRadius: Kose.k16,
     borderWidth: 1.5,
     borderColor: Brand.yellow,
     backgroundColor: Brand.surface,
   },
   at: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.yellow },
-  input: { flex: 1, minHeight: TOUCH_MIN - 2, fontFamily: BrandFonts.body, fontSize: 15, color: Brand.text },
+  input: { flex: 1, minHeight: TOUCH_MIN - 2, fontFamily: BrandFonts.body, fontSize: Yazi.vurgu, color: Brand.text },
   clear: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   clearText: { fontSize: Yazi.kart, color: Brand.textMuted },
-  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, lineHeight: 15, color: Brand.textMuted, marginTop: 8, marginLeft: 2 },
-  results: { marginTop: 12 },
-  tabs: { marginTop: 8, marginBottom: 8 },
-  self: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.textMuted, paddingHorizontal: 8 },
+  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, lineHeight: 15, color: Brand.textMuted, marginTop: Bosluk.b8, marginLeft: Bosluk.b2 },
+  results: { marginTop: Bosluk.b12 },
+  tabs: { marginTop: Bosluk.b8, marginBottom: Bosluk.b8 },
+  self: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.textMuted, paddingHorizontal: Bosluk.b8 },
 });

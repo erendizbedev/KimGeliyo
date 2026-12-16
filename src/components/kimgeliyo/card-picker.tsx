@@ -5,6 +5,7 @@ import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { cardsForReason, findCard, type CardTextInput } from '@/lib/invite-cards';
+import { Bosluk } from '@/constants/olcu';
 
 /** Premium davet kartı seçici: sebebin kartları, seçilen kart büyük önizlemeyle. */
 export function CardPicker({
@@ -27,10 +28,10 @@ export function CardPicker({
   const current = findCard(value);
   return (
     <Sheet visible={visible} title="Davet kartını seç" onClose={onClose} tall footer={<SheetButton label="Tamam" onPress={onClose} />}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: Bosluk.b20, paddingBottom: Bosluk.b8 }}>
         <Text style={styles.body}>Her davetliye kendi adının yazdığı bir kart gider. Önizleme ilk davetlinin adıyla.</Text>
         {current ? (
-          <View style={{ marginTop: 14 }}>
+          <View style={{ marginTop: Bosluk.b14 }}>
             <InviteCard template={current} text={sample} />
           </View>
         ) : null}
@@ -51,6 +52,6 @@ export function CardPicker({
 
 const styles = StyleSheet.create({
   body: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginTop: 16 },
-  clear: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.textMuted, textAlign: 'center', paddingVertical: 14 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Bosluk.b10, marginTop: Bosluk.b16 },
+  clear: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.textMuted, textAlign: 'center', paddingVertical: Bosluk.b14 },
 });

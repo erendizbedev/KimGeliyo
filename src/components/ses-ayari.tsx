@@ -4,6 +4,7 @@ import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { sesCal } from '@/lib/ses';
 import { useUygulamaSesleri } from '@/lib/use-ses-tercihi';
+import { Bosluk } from '@/constants/olcu';
 
 /** Profil ayarı: "Uygulama sesleri" (varsayılan açık, sunucuda saklanır). Marka sesleri ve sistem bildirimleri bundan etkilenmez. */
 export function SesAyari() {
@@ -35,8 +36,8 @@ export function SesAyari() {
 }
 
 const styles = StyleSheet.create({
-  satir: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  satir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
   baslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  ipucu: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 18, color: Brand.textMuted, marginTop: 2 },
-  hata: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 18, color: Brand.danger, marginTop: 4 },
+  ipucu: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 18, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  hata: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 18, color: Brand.danger, marginTop: Bosluk.b4 },
 });

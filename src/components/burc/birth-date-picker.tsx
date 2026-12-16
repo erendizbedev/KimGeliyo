@@ -17,6 +17,7 @@ import {
   todayBirthDate,
   zodiacFromBirthDate,
 } from '@/lib/zodiac';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 type Ymd = { y: number; m: number; d: number };
 
@@ -71,7 +72,7 @@ export function BirthDatePicker({
       onClose={onClose}
       tall
       footer={
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: Bosluk.b8 }}>
           <View style={styles.summaryRow}>
             {ok && sign ? <ZodiacIcon sign={sign.id} size={20} /> : null}
             <Text style={[styles.summary, !ok && { color: Brand.danger }]} testID="dogum-ozet">
@@ -88,7 +89,7 @@ export function BirthDatePicker({
           />
         </View>
       }>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: Bosluk.b20, paddingBottom: Bosluk.b8 }}>
         <Text style={styles.section}>Yıl</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
           {decades.map((dec) => (
@@ -101,7 +102,7 @@ export function BirthDatePicker({
             />
           ))}
         </ScrollView>
-        <View style={[styles.chips, { marginTop: 8 }]}>
+        <View style={[styles.chips, { marginTop: Bosluk.b8 }]}>
           {years.map((y) => (
             <Chip key={y} wide label={String(y)} on={y === s.y} onPress={() => setS((p) => clamp({ ...p, y }))} testID={`dogum-yil-${y}`} />
           ))}
@@ -179,7 +180,7 @@ export function BirthDateField({
   const [open, setOpen] = useState(false);
   const sign = zodiacFromBirthDate(value);
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: Bosluk.b6 }}>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.box}>
         <Pressable
@@ -205,26 +206,26 @@ export function BirthDateField({
 }
 
 const styles = StyleSheet.create({
-  section: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, color: Brand.yellow, marginTop: 18, marginBottom: 8 },
-  row: { flexDirection: 'row', gap: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { width: 44, height: 44, borderRadius: 12, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  section: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, color: Brand.yellow, marginTop: Bosluk.b18, marginBottom: Bosluk.b8 },
+  row: { flexDirection: 'row', gap: Bosluk.b8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b8 },
+  chip: { width: 44, height: 44, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   chipWide: { width: 72 },
   chipOn: { backgroundColor: Brand.yellow },
   chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b8 },
   summary: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, textAlign: 'center' },
   label: { color: Brand.text, fontSize: Yazi.metin, fontWeight: '600' },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Brand.surface,
-    borderColor: 'rgba(232,182,76,0.55)',
+    borderColor: Brand.yellowA55,
     borderWidth: 2,
-    borderRadius: 12,
+    borderRadius: Kose.k12,
   },
-  boxPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 14 },
+  boxPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingHorizontal: Bosluk.b16, paddingVertical: Bosluk.b14 },
   boxText: { fontSize: Yazi.kart, color: Brand.text },
-  clear: { paddingHorizontal: 14, paddingVertical: 12 },
+  clear: { paddingHorizontal: Bosluk.b14, paddingVertical: Bosluk.b12 },
   clearText: { color: Brand.yellow, fontSize: Yazi.kart },
 });

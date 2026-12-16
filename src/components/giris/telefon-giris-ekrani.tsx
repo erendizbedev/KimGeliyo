@@ -11,6 +11,7 @@ import { KAPI_MINI_ORAN, KAPI_MINI_SVG } from './kapi-svg';
 import { MarkaButon } from './marka-buton';
 import { GeriIkon, KilitIkon, OkIkon } from './telefon-ikon';
 import { useMarkaFontlari } from './use-marka-fontlari';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 type Props = {
   onGeri: () => void;
@@ -96,20 +97,20 @@ export function TelefonGirisEkrani({ onGeri, onKodGonder, onHesapOlustur, gonder
 
 const stil = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: Marka.siyah },
-  kapsayici: { flexGrow: 1, paddingHorizontal: 24 },
+  kapsayici: { flexGrow: 1, paddingHorizontal: Bosluk.b24 },
   ust: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  geri: { width: 48, height: 48, borderRadius: 14, backgroundColor: Marka.kanat, alignItems: 'center', justifyContent: 'center' },
-  baslik: { fontFamily: MarkaFont.baslik, fontSize: Yazi.sayac, lineHeight: 40, color: Marka.krem, marginTop: 12 },
-  alt: { fontFamily: MarkaFont.normal, fontSize: Yazi.kart, lineHeight: 23, color: Marka.gri, marginTop: 14 },
-  etiket: { fontFamily: MarkaFont.kalin, fontSize: Yazi.metin, color: Marka.gri, marginTop: 28, marginBottom: 8 },
-  alan: { height: 64, overflow: 'hidden', borderRadius: 16, backgroundColor: Marka.kanat, borderWidth: 2, borderColor: Marka.sari, flexDirection: 'row', alignItems: 'center' },
-  onek: { height: '100%', justifyContent: 'center', paddingLeft: 16, paddingRight: 14, borderRightWidth: 1, borderRightColor: Marka.ayrac },
+  geri: { width: 48, height: 48, borderRadius: Kose.k14, backgroundColor: Marka.kanat, alignItems: 'center', justifyContent: 'center' },
+  baslik: { fontFamily: MarkaFont.baslik, fontSize: Yazi.sayac, lineHeight: 40, color: Marka.krem, marginTop: Bosluk.b12 },
+  alt: { fontFamily: MarkaFont.normal, fontSize: Yazi.kart, lineHeight: 23, color: Marka.gri, marginTop: Bosluk.b14 },
+  etiket: { fontFamily: MarkaFont.kalin, fontSize: Yazi.metin, color: Marka.gri, marginTop: Bosluk.b28, marginBottom: Bosluk.b8 },
+  alan: { height: 64, overflow: 'hidden', borderRadius: Kose.k16, backgroundColor: Marka.kanat, borderWidth: 2, borderColor: Marka.sari, flexDirection: 'row', alignItems: 'center' },
+  onek: { height: '100%', justifyContent: 'center', paddingLeft: Bosluk.b16, paddingRight: Bosluk.b14, borderRightWidth: 1, borderRightColor: Marka.ayrac },
   onekYazi: { fontFamily: MarkaFont.kalin, fontSize: Yazi.bolum, color: Marka.krem },
-  girdi: { flex: 1, minWidth: 0, width: '100%', height: '100%', borderWidth: 0, paddingHorizontal: 14, fontFamily: MarkaFont.kalin, fontSize: Yazi.bolum, letterSpacing: 0.6, color: Marka.krem },
-  ipucu: { flexDirection: 'row', gap: 8, marginTop: 14, alignItems: 'flex-start' },
+  girdi: { flex: 1, minWidth: 0, width: '100%', height: '100%', borderWidth: 0, paddingHorizontal: Bosluk.b14, fontFamily: MarkaFont.kalin, fontSize: Yazi.bolum, letterSpacing: 0.6, color: Marka.krem },
+  ipucu: { flexDirection: 'row', gap: Bosluk.b8, marginTop: Bosluk.b14, alignItems: 'flex-start' },
   ipucuYazi: { flex: 1, fontFamily: MarkaFont.normal, fontSize: Yazi.metin, lineHeight: 19, color: Marka.gri },
   bosluk: { flex: 1, minHeight: 32 },
-  hesap: { height: 48, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  hesap: { height: 48, alignItems: 'center', justifyContent: 'center', marginTop: Bosluk.b8 },
   hesapYazi: { fontFamily: MarkaFont.orta, fontSize: Yazi.metin, color: Marka.gri },
-  kosul: { fontFamily: MarkaFont.normal, fontSize: Yazi.kucuk, lineHeight: 18, color: Marka.soluk, textAlign: 'center', marginTop: 4 },
+  kosul: { fontFamily: MarkaFont.normal, fontSize: Yazi.kucuk, lineHeight: 18, color: Marka.soluk, textAlign: 'center', marginTop: Bosluk.b4 },
 });

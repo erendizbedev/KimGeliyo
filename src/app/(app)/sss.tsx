@@ -5,6 +5,7 @@ import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native
 import { AppHeader, Body, H1, Screen } from '@/components/drawer/brand-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 const FAQ: [string, string][] = [
   [
@@ -28,7 +29,7 @@ export default function SssScreen() {
   return (
     <Screen header={<AppHeader />}>
       <H1 accent="sorular">Sık sorulan</H1>
-      <View style={{ marginTop: 14 }}>
+      <View style={{ marginTop: Bosluk.b14 }}>
         {FAQ.map(([q, a], i) => {
           const open = openIdx === i;
           return (
@@ -45,7 +46,7 @@ export default function SssScreen() {
                   tintColor={Brand.yellow}
                 />
               </Pressable>
-              {open ? <Body style={{ paddingBottom: 18 }}>{a}</Body> : null}
+              {open ? <Body style={{ paddingBottom: Bosluk.b18 }}>{a}</Body> : null}
             </View>
           );
         })}
@@ -62,13 +63,13 @@ export default function SssScreen() {
 
 const styles = StyleSheet.create({
   item: { borderBottomWidth: 1, borderBottomColor: Brand.line },
-  q: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  q: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b12 },
   qText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
-  help: { marginTop: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  help: { marginTop: Bosluk.b22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   ghost: {
     minHeight: TOUCH_MIN + 4,
-    paddingHorizontal: 18,
-    borderRadius: 14,
+    paddingHorizontal: Bosluk.b18,
+    borderRadius: Kose.k14,
     borderWidth: 2,
     borderColor: Brand.line,
     justifyContent: 'center',

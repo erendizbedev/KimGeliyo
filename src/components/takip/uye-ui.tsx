@@ -10,6 +10,7 @@ import { Yazi } from '@/constants/yazi';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { followActionFor, personSubtitle, type PersonSummary } from '@/lib/people-service';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Sunucudaki üyenin resmi: fotoğrafı varsa o, yoksa adının baş harfi. */
 export function UyeAvatar({ person, size }: { person: Pick<PersonSummary, 'full_name' | 'avatar_url'>; size: number }) {
@@ -121,19 +122,19 @@ export function KucukButon({
 const styles = StyleSheet.create({
   initial: { backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   initialText: { fontFamily: BrandFonts.bodySemiBold, color: Brand.black },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 62, paddingVertical: 10, paddingHorizontal: 14 },
-  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { fontFamily: BrandFonts.bodySemiBold, fontSize: 15, color: Brand.text },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, minHeight: 62, paddingVertical: Bosluk.b10, paddingHorizontal: Bosluk.b14 },
+  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
+  right: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8 },
+  name: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text },
   sub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
-  subLine: { marginTop: 2 },
-  lockLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  subLine: { marginTop: Bosluk.b2 },
+  lockLine: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b4, marginTop: Bosluk.b2 },
   followsMe: { fontFamily: BrandFonts.bodyMedium, color: Brand.success },
-  small: { minHeight: 44, borderRadius: 12, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  small: { minHeight: 44, borderRadius: Kose.k12, paddingHorizontal: Bosluk.b12, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   smallOn: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
   smallOff: { backgroundColor: Brand.surfaceRaised, borderColor: Brand.line },
   smallText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin },
-  hap: { minHeight: 36, borderRadius: 18, paddingHorizontal: 13, borderWidth: 1 },
-  hapOff: { minHeight: 36, borderRadius: 18, paddingHorizontal: 13, borderWidth: 1, backgroundColor: 'transparent' },
-  hapText: { fontSize: 13 },
+  hap: { minHeight: 36, borderRadius: Kose.k18, paddingHorizontal: 13, borderWidth: 1 },
+  hapOff: { minHeight: 36, borderRadius: Kose.k18, paddingHorizontal: 13, borderWidth: 1, backgroundColor: 'transparent' },
+  hapText: { fontSize: Yazi.ara },
 });

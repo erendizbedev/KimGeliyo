@@ -4,6 +4,7 @@ import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useS
 
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { Bosluk } from '@/constants/olcu';
 
 /**
  * Ortak düğmeler (onaylanan düğme tasarımı, 14 Aralık 2026; /mnt/project-files/tasarim/dugmeler/).
@@ -15,12 +16,12 @@ export type DugmeTuru = 'ana' | 'ikinci' | 'metin' | 'tehlike';
 
 /** Düğme renkleri (palet: "Yumuşak gece"). */
 export const DugmeRenk = {
-  anaBasili: '#C9963A',
-  tehlike: '#C8644E',
-  tehlikeBasili: '#A6503D',
+  anaBasili: Brand.yellowDark,
+  tehlike: Brand.dangerStrong,
+  tehlikeBasili: Brand.dangerPressed,
   kapaliZemin: Brand.surfaceRaised,
-  kapaliYazi: '#6E675E',
-  kapaliCizgi: '#5E584F',
+  kapaliYazi: Brand.disabledText,
+  kapaliCizgi: Brand.disabledLine,
 } as const;
 
 type Renk = { zemin: string; basili: string; yazi: string; kenar?: string; basiliKenar?: string };
@@ -182,8 +183,8 @@ export function IkonDugme({
 }
 
 const stil = StyleSheet.create({
-  dugme: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 18 },
-  metin: { paddingHorizontal: 10 },
+  dugme: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b10, paddingHorizontal: Bosluk.b18 },
+  metin: { paddingHorizontal: Bosluk.b10 },
   etiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, flexShrink: 1 },
   ikonKutu: { width: TOUCH_MIN, height: TOUCH_MIN, alignItems: 'center', justifyContent: 'center' },
   nokta: {
@@ -193,11 +194,11 @@ const stil = StyleSheet.create({
     minWidth: 18,
     height: 18,
     borderRadius: 9,
-    paddingHorizontal: 4,
+    paddingHorizontal: Bosluk.b4,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: DugmeRenk.tehlike,
   },
-  noktaYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: 10, lineHeight: 12, color: Brand.black },
+  noktaYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.minik, lineHeight: 12, color: Brand.black },
 });

@@ -7,6 +7,7 @@ import { Brand, BrandFonts } from '@/constants/brand';
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { mapsUrl, type EventLocation } from '@/lib/kimgeliyo-service';
 import { Yazi } from '@/constants/yazi';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 const QUICK = ['Benim evim', 'Kafe', 'Restoran', 'Halı saha', 'Park', 'Ofis'];
 
@@ -53,7 +54,7 @@ export function LocationSheet({
         ref={kaydirmaRef}
         onScroll={onScroll}
         scrollEventThrottle={scrollEventThrottle}
-        contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
+        contentContainerStyle={{ paddingHorizontal: Bosluk.b20, gap: Bosluk.b12 }}
         keyboardShouldPersistTaps="handled">
         <View style={styles.chips}>
           {QUICK.map((q) => (
@@ -97,23 +98,23 @@ export function LocationSheet({
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b6 },
+  chip: { paddingHorizontal: Bosluk.b14, height: 40, borderRadius: Kose.k20, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
   chipText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
   label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow, marginBottom: -4 },
   input: {
     height: 46,
-    borderRadius: 12,
+    borderRadius: Kose.k12,
     borderWidth: 1,
-    borderColor: 'rgba(232,182,76,0.45)',
+    borderColor: Brand.yellowA45,
     backgroundColor: Brand.black,
-    paddingHorizontal: 12,
+    paddingHorizontal: Bosluk.b12,
     color: Brand.text,
     fontFamily: BrandFonts.body,
     fontSize: Yazi.metin,
   },
-  inputMulti: { height: 76, textAlignVertical: 'top', paddingTop: 10 },
-  map: { height: 46, borderRadius: 12, borderWidth: 1, borderColor: Brand.line, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  inputMulti: { height: 76, textAlignVertical: 'top', paddingTop: Bosluk.b10 },
+  map: { height: 46, borderRadius: Kose.k12, borderWidth: 1, borderColor: Brand.line, flexDirection: 'row', gap: Bosluk.b8, alignItems: 'center', justifyContent: 'center' },
   mapText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
 });

@@ -10,6 +10,7 @@ import { Yazi } from '@/constants/yazi';
 import { bildirimKartiGorunsunMu, type BildirimIzni } from '@/lib/bildirim-izni';
 import { bildirimIzniDurumu, bildirimIzniIste, bildirimKartiKapatildiMi, bildirimKartiniKapat } from '@/lib/bildirim-izni-native';
 import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
  * "Kim geldiğini anında öğren" kartı (Doktor onayladı, 16 Ara 2026; tasarim/yetenek-onerileri/32-bildirim-izni.png).
@@ -80,12 +81,12 @@ export function BildirimIzniKarti({ events }: { events: KimGeliyoEvent[] }) {
 }
 
 const styles = StyleSheet.create({
-  kart: { marginTop: 18 },
-  ust: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  ikon: { width: 52, height: 52, borderRadius: 16, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
+  kart: { marginTop: Bosluk.b18 },
+  ust: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
+  ikon: { width: 52, height: 52, borderRadius: Kose.k16, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   baslik: { flex: 1, fontFamily: BrandFonts.heading, fontSize: Yazi.bolum, lineHeight: 24, color: Brand.text },
-  alt: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: 14 },
-  dugme: { marginTop: 16, borderRadius: 999 },
-  simdiDegil: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, marginTop: 4 },
+  alt: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: Bosluk.b14 },
+  dugme: { marginTop: Bosluk.b16, borderRadius: Kose.tam },
+  simdiDegil: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: Bosluk.b16, marginTop: Bosluk.b4 },
   simdiDegilYazi: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted },
 });

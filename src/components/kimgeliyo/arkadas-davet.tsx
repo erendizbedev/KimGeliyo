@@ -10,6 +10,7 @@ import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
 import { DAVET_INDIRME_ADRESI, davetAdresleri, davetMetni } from '@/lib/davet';
 import { profilBaglantisi } from '@/lib/paylasim-baglantisi';
+import { Bosluk } from '@/constants/olcu';
 
 /** Sistem paylaşım sayfası (kapatılırsa sessizce geçer). */
 function sistemPaylas(message: string) {
@@ -92,7 +93,7 @@ export function ArkadasDavetBos() {
 }
 
 const styles = StyleSheet.create({
-  kok: { alignItems: 'center', paddingTop: 36, paddingHorizontal: 8 },
+  kok: { alignItems: 'center', paddingTop: 36, paddingHorizontal: Bosluk.b8 },
   ikonDaire: {
     width: 96,
     height: 96,
@@ -103,19 +104,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  baslik: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.bolum, color: Brand.text, marginTop: 22, textAlign: 'center' },
+  baslik: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.bolum, color: Brand.text, marginTop: Bosluk.b22, textAlign: 'center' },
   aciklama: {
     fontFamily: BrandFonts.body,
     fontSize: Yazi.metin,
     lineHeight: 21,
     color: Brand.textMuted,
-    marginTop: 8,
+    marginTop: Bosluk.b8,
     textAlign: 'center',
     maxWidth: 280,
   },
-  anaDugme: { alignSelf: 'stretch', marginTop: 24, marginHorizontal: 16, borderRadius: 28 },
-  satir: { flexDirection: 'row', justifyContent: 'center', gap: 24, marginTop: 24, position: 'relative' },
-  kisayol: { alignItems: 'center', gap: 8, minWidth: TOUCH_MIN + 16 },
+  anaDugme: { alignSelf: 'stretch', marginTop: Bosluk.b24, marginHorizontal: Bosluk.b16, borderRadius: 28 },
+  satir: { flexDirection: 'row', justifyContent: 'center', gap: Bosluk.b24, marginTop: Bosluk.b24, position: 'relative' },
+  kisayol: { alignItems: 'center', gap: Bosluk.b8, minWidth: TOUCH_MIN + 16 },
   daire: {
     width: 56,
     height: 56,

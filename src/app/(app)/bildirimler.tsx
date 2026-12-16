@@ -14,6 +14,7 @@ import { useNow } from '@/hooks/use-now';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { notificationEventId, notificationText, timeAgo, type AppNotification } from '@/lib/people-service';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
  * Bildirimler (ana ekrandaki zil), sunucudan: takip istekleri ve kabulleri, etkinlik davetleri,
@@ -81,7 +82,7 @@ export default function NotificationsScreen() {
       {status.error ? <LoadError message={status.error} onRetry={load} testID="bildirim-hata" /> : null}
       <ErrorText>{actionError}</ErrorText>
       {!visible.length && !status.error ? (
-        <Body style={{ marginTop: 10 }}>
+        <Body style={{ marginTop: Bosluk.b10 }}>
           {status.loaded ? 'Henüz bildirim yok. Takip istekleri, davetler, yanıtlar ve yorumlar burada görünür.' : 'Yükleniyor…'}
         </Body>
       ) : null}
@@ -118,7 +119,7 @@ export default function NotificationsScreen() {
                 <KucukButon label="Reddet" onPress={() => answer(n, false)} testID={`bildirim-reddet-${n.id}`} a11y={`${user.full_name}: reddet`} />
               </View>
             ) : answered[n.id] ? (
-              <Text style={[styles.time, { paddingLeft: 56 }]}>{answered[n.id] === 'accepted' ? 'Kabul ettin.' : 'Reddettin.'}</Text>
+              <Text style={[styles.time, { paddingLeft: Bosluk.b56 }]}>{answered[n.id] === 'accepted' ? 'Kabul ettin.' : 'Reddettin.'}</Text>
             ) : null}
           </View>
         );
@@ -128,12 +129,12 @@ export default function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { gap: 10, paddingVertical: 12, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: Brand.line, borderRadius: 12 },
+  row: { gap: Bosluk.b10, paddingVertical: Bosluk.b12, paddingHorizontal: Bosluk.b8, borderBottomWidth: 1, borderBottomColor: Brand.line, borderRadius: Kose.k12 },
   unread: { backgroundColor: Brand.yellowSoft },
-  main: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  main: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
   text: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 21, color: Brand.text },
-  time: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: 2 },
-  actions: { flexDirection: 'row', gap: 8, paddingLeft: 56 },
-  markAll: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  time: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  actions: { flexDirection: 'row', gap: Bosluk.b8, paddingLeft: Bosluk.b56 },
+  markAll: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: Bosluk.b8 },
   markAllText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
 });

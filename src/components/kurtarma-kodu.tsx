@@ -5,6 +5,7 @@ import { PrimaryButton } from '@/components/auth-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
+import { Bosluk, Kose } from '@/constants/olcu';
 
 export const KURTARMA_ACIKLAMA =
   'Bu kodu güvenli bir yere yaz. Şifreni unutursan yalnızca bu kodla sıfırlayabilirsin. Kod bir kez gösterilir.';
@@ -38,15 +39,15 @@ export function KurtarmaKoduModal() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.black },
-  scroll: { flexGrow: 1, padding: 24, justifyContent: 'center', gap: 20 },
+  scroll: { flexGrow: 1, padding: Bosluk.b24, justifyContent: 'center', gap: Bosluk.b20 },
   title: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, color: Brand.yellow },
   text: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.text, lineHeight: 24 },
   box: {
     borderWidth: 2,
     borderColor: Brand.yellow,
-    borderRadius: 18,
-    paddingVertical: 20,
-    paddingHorizontal: 12,
+    borderRadius: Kose.k18,
+    paddingVertical: Bosluk.b20,
+    paddingHorizontal: Bosluk.b12,
     backgroundColor: Brand.yellowSoft,
     alignItems: 'center',
   },
