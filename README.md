@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="assets/logo/logo-horizontal.svg" alt="Kim Geliyo!" width="420">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/assets/logo/logo-horizontal.svg" alt="Kim Geliyo!" width="420">
 </p>
 
 <h3 align="center">Herkesi tek tek arama. Davet et, kim geliyor gör.</h3>
 
 <p align="center">
-  <a href="https://github.com/erendizbedev/kimgeliyo/raw/main/web/indir/KimGeliyo.apk"><b>📱 Android APK indir (v0.21)</b></a>
+  <a href="https://kimgeliyo.com/indir/KimGeliyo.apk"><b>📱 Android APK indir (v0.21)</b></a>
   &nbsp;·&nbsp;
   <a href="https://kimgeliyo.com"><b>🌐 kimgeliyo.com</b></a>
 </p>
@@ -31,14 +31,14 @@ Bir buluşma ayarlamak çoğu zaman herkesi tek tek aramak, mesaj grubunda cevap
 ## Ekranlar
 
 <p align="center">
-  <img src="docs/ekranlar/1-ana-sayfa.webp" alt="Ana sayfa: bu hafta ve yaklaşan buluşma" width="200">
-  <img src="docs/ekranlar/2-etkinlik-olustur.webp" alt="Etkinlik oluştur: sebep, kimler gelsin, tarih" width="200">
-  <img src="docs/ekranlar/3-etkinlikler.webp" alt="Etkinlikler: sıradaki, davetler, geçmiş" width="200">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/1-ana-sayfa.webp" alt="Ana sayfa: bu hafta ve yaklaşan buluşma" width="200">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/2-etkinlik-olustur.webp" alt="Etkinlik oluştur: sebep, kimler gelsin, tarih" width="200">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/3-etkinlikler.webp" alt="Etkinlikler: sıradaki, davetler, geçmiş" width="200">
 </p>
 <p align="center">
-  <img src="docs/ekranlar/4-arkadaslar.webp" alt="Arkadaşlar: kullanıcı adıyla bul, davet bağlantısı paylaş" width="200">
-  <img src="docs/ekranlar/5-profil-rozetler.webp" alt="Profil: rozetler ve yıl özeti" width="200">
-  <img src="docs/ekranlar/6-bildirimler.webp" alt="Bildirimler" width="200">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/4-arkadaslar.webp" alt="Arkadaşlar: kullanıcı adıyla bul, davet bağlantısı paylaş" width="200">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/5-profil-rozetler.webp" alt="Profil: rozetler ve yıl özeti" width="200">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/6-bildirimler.webp" alt="Bildirimler" width="200">
 </p>
 
 | Ekran | Ne yapar |
@@ -69,25 +69,36 @@ Bir buluşma ayarlamak çoğu zaman herkesi tek tek aramak, mesaj grubunda cevap
 
 - **Uygulama içinde kişiden kişiye özel mesajlaşma yoktur ve olmayacak.** Kim Geliyo! bir sohbet uygulaması değil, buluşma uygulamasıdır.
 - **Kişiler yalnızca kullanıcı adıyla bulunur.**
-- **Her şey sunucuda tutulur, telefonda değil.** Sürüm 0.12 ile üyelik, giriş ve profil sunucuya taşındı; kişiler, bildirimler ve buluşmalar da sunucuya taşınıyor.
+- **Her şey sunucuda tutulur, telefonda değil.** Üyelik, profil, kişiler, takip istekleri, buluşmalar, bildirimler ve ayarlar Kim Geliyo sunucusunda; telefonda yalnızca oturum anahtarı kalır.
+- **Kişi ekleme istekle olur.** Eklenen kişi isteği kabul eder ya da reddeder.
 
 Misyonumuz, proje sahibinin kendi sözleriyle:
 
 > Bu zamanda arkadaşlık zor. Evet herkes birbirini tek tek arayabilir ama önemli olan yoğun hayat akışında herkesin sorumluluğunu kendi ellerine vermek. Kazanılmış arkadaşlıklarını koru, iletişimde kal, herkesi tek tek arama. 'Kim Geliyo!' sloganı ile bütün arkadaşlıklarına ve bağlarına sahip çık.
 
-## Sürüm 0.12'de neler var
+## Son sürümlerde neler var
 
-- **Üyelik, giriş ve profil artık Kim Geliyo sunucusunda** (https://api.kimgeliyo.com).
-- **Hesap oluştur:** ad soyad, kullanıcı adı ve şifre; doğum tarihi ve fotoğraf isteğe bağlı.
-- **Giriş yap:** kullanıcı adı ve şifreyle; profil bilgileri sunucudan gelir.
-- **Yeni karşılama ekranı:** "Giriş yap", "Hesap oluştur" ve "Telefonumla giriş yap".
-- **Apple ile giriş kaldırıldı.**
+- **0.21:** yeni karşılama yazısı ("Tek tek arama, Kim geliyo gör!"), ortak renk ve ölçü düzeni, sadeleştirilmiş boyutlar, uygulama hatalarının sunucuya raporlanması.
+- **0.20:** yeni ana sayfa; Etkinlikler, Arkadaşlar ve Profil sekmeleri yenilendi; etkinliğe parola koyma; üst çubuklarda "KimGeliyo?" logo yazısı.
+- **0.19:** yan menüde S.S.S., profilde sekmeler, rozet adları.
+- **0.18:** yeni sesler, paylaş düğmesi, yüzen alt menü ve ortada "etkinlik oluştur" zili, profil zaman çizelgesi.
+- **0.17:** 👀 tepkisi ve tepki verenler, @kimgeliyo rozetleri, tek ekrana sığan sayfalar.
+- **0.16:** kurtarma koduyla "Şifremi unuttum", sebebe göre etkinlik puanı, rozet çarpanı, organizatör özeti, hikâye kartı.
+- **0.15:** "Yumuşak gece" teması, Bricolage Grotesque ve Inter yazı tipleri, renkli madalyon rozetler.
+- **0.14:** kullanıcı adıyla arama, takip istekleri; buluşmalar, bildirimler ve ayarlar sunucuda.
+- **0.12:** üyelik ve giriş sunucuda.
+
+## Sunucu ve web sitesi
+
+- **Sunucu:** [api.kimgeliyo.com](https://api.kimgeliyo.com) — Cloudflare Workers üzerinde çalışır (kod `api/` klasöründe, yayın dalı deponun varsayılan dalı). Veritabanı Cloudflare D1.
+- **Web sitesi:** [kimgeliyo.com](https://kimgeliyo.com) — GitHub Pages. Kaynağı `main` dalındaki `web/` klasörü; değişince otomatik yayınlanır.
+- **İndirme:** sitedeki indirme dosyası her zaman son sürümdür.
 
 ## Durum
 
 - Geliştirme aşaması, sürüm **0.21.0**.
 - Google Play'de henüz yayında değil; uygulama APK dosyası olarak dağıtılıyor (Android 7 ve üstü).
-- Yukarıdaki indirme bağlantısı **0.21** sürümünü indirir.
+- Yukarıdaki indirme bağlantısı **0.21** sürümünü indirir (proje anahtarıyla imzalı).
 - Web sitesi: [kimgeliyo.com](https://kimgeliyo.com)
 
 ---
