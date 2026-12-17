@@ -69,19 +69,11 @@ Bir buluşma ayarlamak çoğu zaman herkesi tek tek aramak, mesaj grubunda cevap
 
 - **Uygulama içinde kişiden kişiye özel mesajlaşma yoktur ve olmayacak.** Kim Geliyo! bir sohbet uygulaması değil, buluşma uygulamasıdır.
 - **Kişiler yalnızca kullanıcı adıyla bulunur.**
-- **Her şey sunucuda tutulur, telefonda değil.** Sürüm 0.12 ile üyelik, giriş ve profil sunucuya taşındı; kişiler, bildirimler ve buluşmalar da sunucuya taşınıyor.
+- **Her şey sunucuda tutulur, telefonda değil.** Hesap, profil, buluşmalar, davetler, arkadaşlar, bildirimler, sosyal puan ve Premium durumu sunucuda; telefonda yalnızca oturum anahtarı durur.
 
 Misyonumuz, proje sahibinin kendi sözleriyle:
 
 > Bu zamanda arkadaşlık zor. Evet herkes birbirini tek tek arayabilir ama önemli olan yoğun hayat akışında herkesin sorumluluğunu kendi ellerine vermek. Kazanılmış arkadaşlıklarını koru, iletişimde kal, herkesi tek tek arama. 'Kim Geliyo!' sloganı ile bütün arkadaşlıklarına ve bağlarına sahip çık.
-
-## Sürüm 0.12'de neler var
-
-- **Üyelik, giriş ve profil artık Kim Geliyo sunucusunda** (https://api.kimgeliyo.com).
-- **Hesap oluştur:** ad soyad, kullanıcı adı ve şifre; doğum tarihi ve fotoğraf isteğe bağlı.
-- **Giriş yap:** kullanıcı adı ve şifreyle; profil bilgileri sunucudan gelir.
-- **Yeni karşılama ekranı:** "Giriş yap", "Hesap oluştur" ve "Telefonumla giriş yap".
-- **Apple ile giriş kaldırıldı.**
 
 ## Durum
 
