@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Body, H1, H2, Label, PrimaryButton, Screen } from '@/components/drawer/brand-ui';
+import { PremiumCodeCard } from '@/components/kimgeliyo/premium-code-card';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
@@ -24,6 +25,8 @@ export default function PremiumScreen() {
   const [selected, setSelected] = useState<PlanId>('yearly');
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Kod kullanılınca ekran Premium'a döner; başarı kartı yine görünsün.
+  const [codeUsed, setCodeUsed] = useState(false);
   const { premium, refreshPremium } = useKimGeliyo();
   // Premium durumu sunucudan (GET /me/entitlement) okunur.
   useFocusEffect(
@@ -78,6 +81,7 @@ export default function PremiumScreen() {
           <Image source={CROWN} style={{ width: 20, height: 20 }} tintColor={Brand.black} />
           <View style={{ flex: 1 }}>
             <Text style={styles.activeText}>Premium üyesisin. Teşekkürler!</Text>
+            {premium.source === 'code' ? <Text style={styles.activeSub}>Premium kodunla açıldı.</Text> : null}
             {premium.source === 'test' ? (
               <Text style={styles.activeSub}>Test hesabı: tüm Premium özellikleri açık, sınırsız etkinlik.</Text>
             ) : null}
@@ -135,6 +139,15 @@ export default function PremiumScreen() {
         })}
       </View>
       )}
+      {!premium.isPremium || codeUsed ? (
+        <PremiumCodeCard
+          onRedeemed={async () => {
+            setCodeUsed(true);
+            setNotice(null);
+            await refreshPremium();
+          }}
+        />
+      ) : null}
     </Screen>
   );
 }

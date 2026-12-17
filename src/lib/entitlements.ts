@@ -33,10 +33,10 @@ export function isPerkEnabled(perk: PremiumPerk): boolean {
   return PREMIUM_PERKS[perk].enabled;
 }
 
-/** Kullanıcının Premium durumu. source: 'store' = mağaza ödemesi, 'test' = test hesabı, 'none' = ücretsiz. */
+/** Kullanıcının Premium durumu. source: 'store' = mağaza ödemesi, 'code' = tek kullanımlık kod, 'test' = test hesabı, 'none' = ücretsiz. */
 export type PremiumStatus = {
   isPremium: boolean;
-  source: 'none' | 'store' | 'test';
+  source: 'none' | 'store' | 'code' | 'test';
 };
 
 export const FREE_STATUS: PremiumStatus = { isPremium: false, source: 'none' };
@@ -61,7 +61,7 @@ export function parseEntitlement(raw: unknown): Entitlement | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.premium !== 'boolean') return null;
-  const source = r.source === 'test' || r.source === 'store' ? r.source : 'none';
+  const source = r.source === 'test' || r.source === 'store' || r.source === 'code' ? r.source : 'none';
   const isPremium = r.premium;
   const limit = typeof r.monthly_limit === 'number' && r.monthly_limit >= 0 ? r.monthly_limit : isPremium ? null : FREE_MONTHLY_EVENT_LIMIT;
   const used = typeof r.used_this_month === 'number' && r.used_this_month >= 0 ? r.used_this_month : 0;
