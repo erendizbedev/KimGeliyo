@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { ICONS } from '@/components/kimgeliyo/icon-data';
-import { GONDERIM_ACIK, KONULAR, MESAJ_EN_AZ, MESAJ_EN_COK, cihazMetni, geriBildirimOlustur, konuBul, mesajHatasi } from '@/lib/iletisim';
+import { GONDERIM_ACIK, KONULAR, MESAJ_EN_AZ, MESAJ_EN_COK, cihazMetni, geriBildirimGonder, geriBildirimOlustur, konuBul, mesajHatasi } from '@/lib/iletisim';
 
 describe('Bize ulaşın', () => {
   it('4 konu var: Hata, Eksik özellik, Fikir, Diğer; ikonları tanımlı', () => {
@@ -27,7 +27,33 @@ describe('Bize ulaşın', () => {
     expect(cihazMetni(cihaz)).toBe('Android 34 · KimGeliyo? v0.9.0');
   });
 
-  it('sunucu bağlanana kadar gönderim kapalı', () => {
-    expect(GONDERIM_ACIK).toBe(false);
+  it('gönderim açık', () => {
+    expect(GONDERIM_ACIK).toBe(true);
+  });
+
+  const g = { konu: 'fikir' as const, mesaj: '  Doğum günü hatırlatması  ', platform: 'android', osVersion: '34', appVersion: '0.22.0' };
+  const yanit = (status: number) => (async () => ({ ok: status < 300, status }) as Response) as unknown as typeof fetch;
+
+  it('geri bildirimi oturum anahtarıyla /geri-bildirim adresine gönderir', async () => {
+    const cagri: { url?: string; init?: RequestInit } = {};
+    const f = (async (url: string, init: RequestInit) => {
+      cagri.url = url;
+      cagri.init = init;
+      return { ok: true, status: 204 } as Response;
+    }) as unknown as typeof fetch;
+    expect(await geriBildirimGonder({ baseUrl: 'https://api.ornek/', fetch: f, getToken: async () => 'tok' }, g)).toBeNull();
+    expect(cagri.url).toBe('https://api.ornek/geri-bildirim');
+    expect((cagri.init?.headers as Record<string, string>).Authorization).toBe('Bearer tok');
+    expect(JSON.parse(cagri.init?.body as string)).toMatchObject({ konu: 'fikir', mesaj: 'Doğum günü hatırlatması', platform: 'android' });
+  });
+
+  it('oturum yoksa, sınır aşılınca ya da bağlantı yoksa hata metni döner', async () => {
+    expect(await geriBildirimGonder({ baseUrl: 'x', fetch: yanit(204), getToken: async () => null }, g)).toMatch(/giriş/);
+    expect(await geriBildirimGonder({ baseUrl: 'x', fetch: yanit(429), getToken: async () => 't' }, g)).toMatch(/yarın/);
+    expect(await geriBildirimGonder({ baseUrl: 'x', fetch: yanit(500), getToken: async () => 't' }, g)).toMatch(/gönderilemedi/);
+    const kopuk = (async () => {
+      throw new TypeError('Network request failed');
+    }) as unknown as typeof fetch;
+    expect(await geriBildirimGonder({ baseUrl: 'x', fetch: kopuk, getToken: async () => 't' }, g)).toMatch(/Bağlantı/);
   });
 });

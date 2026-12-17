@@ -1,12 +1,13 @@
 /**
  * "Bize ulaşın": kullanıcı geri bildirimi (hata, eksik özellik, fikir, diğer).
  * Saf mantık burada; ekran src/app/(app)/iletisim.tsx.
- * Şimdilik yalnızca tasarım: gönderim sunucu (Supabase) kurulunca bağlanacak.
+ * Gönderim: Kim Geliyo? sunucusu POST /geri-bildirim (API.md 11), oturum gerekir.
+ * Ekran görüntüsü şimdilik gönderilmez (yalnızca konu, mesaj, cihaz).
  */
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 
 /** false iken "Gönder" hiçbir yere göndermez, "yakında" bilgisi gösterilir. */
-export const GONDERIM_ACIK = false;
+export const GONDERIM_ACIK = true;
 
 export type KonuId = 'hata' | 'eksik' | 'fikir' | 'diger';
 
@@ -105,4 +106,38 @@ export function geriBildirimOlustur(g: {
 
 export function cihazMetni(c: CihazBilgisi): string {
   return `${c.platform} ${c.surum} · KimGeliyo? v${c.uygulama}`;
+}
+
+export type GonderDeps = {
+  baseUrl: string;
+  fetch: typeof fetch;
+  getToken: () => Promise<string | null>;
+};
+
+/** Sunucuya gönderir. Başarıda null, değilse kullanıcıya gösterilecek hata metni döner; hata fırlatmaz. */
+export async function geriBildirimGonder(
+  deps: GonderDeps,
+  g: { konu: KonuId; mesaj: string; platform: string; osVersion: string; appVersion: string },
+): Promise<string | null> {
+  try {
+    const token = await deps.getToken().catch(() => null);
+    if (!token) return 'Göndermek için giriş yapmalısın.';
+    const res = await deps.fetch(`${deps.baseUrl.replace(/\/+$/, '')}/geri-bildirim`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        konu: g.konu,
+        mesaj: g.mesaj.trim(),
+        platform: g.platform,
+        os_version: g.osVersion,
+        app_version: g.appVersion,
+      }),
+    });
+    if (res.ok) return null;
+    if (res.status === 429) return 'Bugün çok mesaj gönderdin, yarın tekrar dene.';
+    if (res.status === 401) return 'Oturumun kapanmış, tekrar giriş yapıp dene.';
+    return 'Mesaj gönderilemedi, biraz sonra tekrar dene.';
+  } catch {
+    return 'Bağlantı yok gibi, internetini kontrol edip tekrar dene.';
+  }
 }
