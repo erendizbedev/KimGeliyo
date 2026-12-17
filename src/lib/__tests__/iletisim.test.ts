@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { ICONS } from '@/components/kimgeliyo/icon-data';
-import { GONDERIM_ACIK, KONULAR, MESAJ_EN_AZ, MESAJ_EN_COK, cihazMetni, geriBildirimGonder, geriBildirimOlustur, konuBul, mesajHatasi } from '@/lib/iletisim';
+import { GONDERIM_ACIK, KONULAR, MESAJ_EN_AZ, MESAJ_EN_COK, cihazMetni, geriBildirimGonder, geriBildirimOlustur, onayMetni, konuBul, mesajHatasi } from '@/lib/iletisim';
 
 describe('Bize ulaşın', () => {
   it('4 konu var: Hata, Eksik özellik, Fikir, Diğer; ikonları tanımlı', () => {
@@ -55,5 +55,20 @@ describe('Bize ulaşın', () => {
       throw new TypeError('Network request failed');
     }) as unknown as typeof fetch;
     expect(await geriBildirimGonder({ baseUrl: 'x', fetch: kopuk, getToken: async () => 't' }, g)).toMatch(/Bağlantı/);
+  });
+
+  it('eki gövdeye koyar, ek reddedilirse anlaşılır uyarı verir', async () => {
+    let govde = '';
+    const f = (async (_u: string, init: RequestInit) => {
+      govde = init.body as string;
+      return { ok: false, status: 400 } as Response;
+    }) as unknown as typeof fetch;
+    expect(await geriBildirimGonder({ baseUrl: 'x', fetch: f, getToken: async () => 't' }, { ...g, ek: 'QUJD' })).toMatch(/Ekran görüntüsü/);
+    expect(JSON.parse(govde).ek).toBe('QUJD');
+  });
+
+  it('onay cümlesi konuyu ve eki söyler', () => {
+    expect(onayMetni('hata', true)).toBe('Hata mesajın ve ekran görüntün bize ulaştı. Teşekkürler!');
+    expect(onayMetni('fikir', false)).toBe('Fikir mesajın bize ulaştı. Teşekkürler!');
   });
 });
