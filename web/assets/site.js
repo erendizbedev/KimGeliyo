@@ -70,7 +70,7 @@
     isaretle();
     // Otomatik geçiş: her 1 sn'de bir sonraki ekran; üstüne gelince, dokununca veya odaklanınca durur
     var EF = ['ef-sag', 'ef-yak', 'ef-cev', 'ef-yuk', 'ef-don', 'ef-bul'], efi = 0;
-    var noktaKap = gal.querySelector('.galeri-nokta'), SURE = 1000, zm = null, durdu = false, onceki = -1;
+    var noktaKap = gal.querySelector('.galeri-nokta'), SURE = 1500, zm = null, durdu = false, onceki = -1;
     var parla = function () {
       if (cur === onceki) return; var ilk = onceki === -1, yon = EF[efi++ % EF.length]; onceki = cur;
       var el = sl[cur]; sl.forEach(function (x) { x.classList.remove('flas'); EF.forEach(function (f) { x.classList.remove(f); }); }); void el.offsetWidth; el.classList.add('flas');
