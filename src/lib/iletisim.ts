@@ -2,7 +2,7 @@
  * "Bize ulaşın": kullanıcı geri bildirimi (hata, eksik özellik, fikir, diğer).
  * Saf mantık burada; ekran src/app/(app)/iletisim.tsx.
  * Gönderim: Kim Geliyo? sunucusu POST /geri-bildirim (API.md 11), oturum gerekir.
- * Ekran görüntüsü şimdilik gönderilmez (yalnızca konu, mesaj, cihaz).
+ * Konu, mesaj, cihaz ve isteğe bağlı tek ekran görüntüsü (JPEG, en çok 400 KB) gider.
  */
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 
@@ -56,6 +56,10 @@ export const KONULAR: readonly Konu[] = [
     ipucu: 'Aklındakini yaz.',
   },
 ];
+
+/** Ekran görüntüsü sınırları (sunucuyla aynı: API.md 11). */
+export const EK_EN_BUYUK_BAYT = 400 * 1024;
+export const EK_EN_UZUN_KENAR = 1280;
 
 export const MESAJ_EN_AZ = 10;
 export const MESAJ_EN_COK = 1000;
@@ -117,7 +121,7 @@ export type GonderDeps = {
 /** Sunucuya gönderir. Başarıda null, değilse kullanıcıya gösterilecek hata metni döner; hata fırlatmaz. */
 export async function geriBildirimGonder(
   deps: GonderDeps,
-  g: { konu: KonuId; mesaj: string; platform: string; osVersion: string; appVersion: string },
+  g: { konu: KonuId; mesaj: string; platform: string; osVersion: string; appVersion: string; ek?: string | null },
 ): Promise<string | null> {
   try {
     const token = await deps.getToken().catch(() => null);
@@ -131,13 +135,21 @@ export async function geriBildirimGonder(
         platform: g.platform,
         os_version: g.osVersion,
         app_version: g.appVersion,
+        ...(g.ek ? { ek: g.ek } : {}),
       }),
     });
     if (res.ok) return null;
     if (res.status === 429) return 'Bugün çok mesaj gönderdin, yarın tekrar dene.';
     if (res.status === 401) return 'Oturumun kapanmış, tekrar giriş yapıp dene.';
+    if (res.status === 413 || (res.status === 400 && g.ek)) return 'Ekran görüntüsü gönderilemedi. Kaldırıp tekrar dene.';
     return 'Mesaj gönderilemedi, biraz sonra tekrar dene.';
   } catch {
     return 'Bağlantı yok gibi, internetini kontrol edip tekrar dene.';
   }
+}
+
+/** Gönderimden sonra kullanıcıya gösterilen net onay cümlesi. */
+export function onayMetni(konu: KonuId, ekVar: boolean): string {
+  const k = konuBul(konu)?.baslik ?? 'Mesaj';
+  return `${k} mesajın${ekVar ? ' ve ekran görüntün' : ''} bize ulaştı. Teşekkürler!`;
 }

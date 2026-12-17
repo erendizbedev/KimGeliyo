@@ -13,10 +13,12 @@ import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { API_BASE_URL } from '@/lib/api-config';
 import { useAuth } from '@/lib/auth';
 import { getToken } from '@/lib/auth-backend';
+import { ekHazirla } from '@/lib/geri-bildirim-ek';
 import {
   GONDERIM_ACIK,
   KONULAR,
   geriBildirimGonder,
+  onayMetni,
   MESAJ_EN_COK,
   cihazMetni,
   konuBul,
@@ -48,6 +50,7 @@ export default function IletisimScreen() {
   const [mesaj, setMesaj] = useState('');
   const [hata, setHata] = useState<string | null>(null);
   const [foto, setFoto] = useState<string | null>(null);
+  const [fotoBoyut, setFotoBoyut] = useState<{ width?: number; height?: number }>({});
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const [gonderHata, setGonderHata] = useState<string | null>(null);
 
@@ -71,7 +74,10 @@ export default function IletisimScreen() {
 
   const fotoSec = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
-    if (!r.canceled && r.assets[0]) setFoto(r.assets[0].uri);
+    if (!r.canceled && r.assets[0]) {
+      setFoto(r.assets[0].uri);
+      setFotoBoyut({ width: r.assets[0].width, height: r.assets[0].height });
+    }
     setAdim('ozet');
     asagi();
   };
@@ -81,9 +87,15 @@ export default function IletisimScreen() {
     if (GONDERIM_ACIK) {
       setGonderiliyor(true);
       setGonderHata(null);
+      const ek = foto ? await ekHazirla({ uri: foto, ...fotoBoyut }) : null;
+      if (foto && !ek) {
+        setGonderiliyor(false);
+        setGonderHata('Ekran görüntüsü hazırlanamadı. Kaldırıp tekrar dene.');
+        return;
+      }
       const h = await geriBildirimGonder(
         { baseUrl: API_BASE_URL, fetch, getToken },
-        { konu, mesaj, platform: Platform.OS, osVersion: String(Platform.Version ?? ''), appVersion: CIHAZ.uygulama },
+        { konu, mesaj, ek, platform: Platform.OS, osVersion: String(Platform.Version ?? ''), appVersion: CIHAZ.uygulama },
       );
       setGonderiliyor(false);
       if (h) {
@@ -247,7 +259,7 @@ export default function IletisimScreen() {
             <>
               <Bot>
                 {GONDERIM_ACIK
-                  ? 'Mesajın bize ulaştı. Teşekkürler!'
+                  ? onayMetni(konu ?? 'diger', Boolean(foto))
                   : 'Teşekkürler! Mesaj gönderme çok yakında açılıyor. Şu an mesajın hiçbir yere gönderilmedi.'}
               </Bot>
               <View style={styles.tesekkur} testID="iletisim-bitti">
