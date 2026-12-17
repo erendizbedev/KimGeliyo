@@ -10,10 +10,13 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import { SayfaBasligi } from '@/components/kimgeliyo/sayfa-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
+import { API_BASE_URL } from '@/lib/api-config';
 import { useAuth } from '@/lib/auth';
+import { getToken } from '@/lib/auth-backend';
 import {
   GONDERIM_ACIK,
   KONULAR,
+  geriBildirimGonder,
   MESAJ_EN_COK,
   cihazMetni,
   konuBul,
@@ -45,6 +48,8 @@ export default function IletisimScreen() {
   const [mesaj, setMesaj] = useState('');
   const [hata, setHata] = useState<string | null>(null);
   const [foto, setFoto] = useState<string | null>(null);
+  const [gonderiliyor, setGonderiliyor] = useState(false);
+  const [gonderHata, setGonderHata] = useState<string | null>(null);
 
   const secili = konuBul(konu);
   const asagi = () => setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
@@ -71,9 +76,21 @@ export default function IletisimScreen() {
     asagi();
   };
 
-  // Şimdilik yalnızca tasarım: sunucu bağlanınca burada gönderilecek (GONDERIM_ACIK).
-  const gonder = () => {
-    if (!konu) return;
+  const gonder = async () => {
+    if (!konu || gonderiliyor) return;
+    if (GONDERIM_ACIK) {
+      setGonderiliyor(true);
+      setGonderHata(null);
+      const h = await geriBildirimGonder(
+        { baseUrl: API_BASE_URL, fetch, getToken },
+        { konu, mesaj, platform: Platform.OS, osVersion: String(Platform.Version ?? ''), appVersion: CIHAZ.uygulama },
+      );
+      setGonderiliyor(false);
+      if (h) {
+        setGonderHata(h);
+        return;
+      }
+    }
     setAdim('bitti');
     asagi();
   };
@@ -85,6 +102,7 @@ export default function IletisimScreen() {
     setMesaj('');
     setFoto(null);
     setHata(null);
+    setGonderHata(null);
   };
 
   const sonra = (a: Adim) => ['konu', 'mesaj', 'ekran', 'ozet', 'bitti'].indexOf(adim) > ['konu', 'mesaj', 'ekran', 'ozet', 'bitti'].indexOf(a);
@@ -213,11 +231,13 @@ export default function IletisimScreen() {
                 <Pressable
                   testID="iletisim-gonder"
                   onPress={gonder}
+                  disabled={gonderiliyor}
                   accessibilityRole="button"
-                  style={({ pressed }) => [styles.gonder, pressed && { opacity: 0.75 }]}>
+                  style={({ pressed }) => [styles.gonder, (pressed || gonderiliyor) && { opacity: 0.75 }]}>
                   <Icon name="send" size={20} color={Brand.black} />
                   <Text style={styles.gonderYazi}>Gönder</Text>
                 </Pressable>
+                {gonderHata ? <Text style={styles.yakinda}>{gonderHata}</Text> : null}
                 {!GONDERIM_ACIK ? <Text style={styles.yakinda}>Önizleme: mesaj gönderme yakında açılıyor.</Text> : null}
               </View>
             </>
