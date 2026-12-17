@@ -96,15 +96,16 @@ export function nextPeriodStart(t: number): number {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - TR_OFFSET_MS;
 }
 
-export type PremiumSource = 'test' | 'store' | 'none';
+export type PremiumSource = 'test' | 'store' | 'code' | 'none';
 
 export async function premiumStatus(db: D1Database, user: { id: string; username: string }, t: number): Promise<{ premium: boolean; source: PremiumSource }> {
   if (isPremiumTestUsername(user.username)) return { premium: true, source: 'test' };
   const row = await db
-    .prepare('SELECT 1 FROM entitlements WHERE user_id = ? AND (expires_at IS NULL OR expires_at > ?) LIMIT 1')
-    .bind(user.id, t)
-    .first();
-  return row ? { premium: true, source: 'store' } : { premium: false, source: 'none' };
+    .prepare('SELECT plan FROM entitlements WHERE user_id = ? AND (expires_at IS NULL OR expires_at > ?) ORDER BY plan = ? LIMIT 1')
+    .bind(user.id, t, 'kod')
+    .first<{ plan: string }>();
+  if (!row) return { premium: false, source: 'none' };
+  return { premium: true, source: row.plan === 'kod' ? 'code' : 'store' };
 }
 
 export async function usedThisPeriod(db: D1Database, userId: string, period: string): Promise<number> {

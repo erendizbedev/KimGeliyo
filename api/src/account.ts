@@ -5,6 +5,7 @@ import { AVATAR_V_COL, body, fail, originOf, toProfile, type Env, type UserRow }
 import { authed, canSee, paramId, validId } from './people';
 import { FREE_MONTHLY_EVENT_LIMIT, nextPeriodStart, periodOf, premiumStatus, usedThisPeriod } from './premium';
 import { statsFor } from './stats';
+import { CODE_TRIES_PER_HOUR, redeemCode } from './premium-kod';
 import { hitWindow } from './throttle';
 
 /**
@@ -186,6 +187,19 @@ export function accountRoutes(now: () => number = Date.now) {
         period,
         resets_at: nextPeriodStart(t),
       });
+    }),
+  );
+
+  r.post(
+    '/premium-code',
+    auth(async (c, me, t) => {
+      const db = c.env.DB;
+      const wait = await hitWindow(db, `premium-kod:${me.id}`, t, CODE_TRIES_PER_HOUR, 60 * 60_000);
+      if (wait) return fail(c, 429, 'too_many_attempts', wait);
+      const b = await body(c);
+      const res = await redeemCode(db, me.id, b.code, t);
+      if (!res.ok) return fail(c, res.error === 'code_used' ? 409 : 400, res.error);
+      return c.json({ premium: true, source: 'code', expires_at: res.expiresAt });
     }),
   );
 
