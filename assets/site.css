@@ -838,3 +838,18 @@ html{font-synthesis:none}
 @media (max-width:899px){.bento .prem{grid-template-columns:minmax(0,1fr)}.plans>*{min-width:0}}
 @media (max-width:420px){.plans{grid-template-columns:1fr!important}}
 @media (max-width:599px){.bento .mis-2{color:var(--k);-webkit-text-stroke:0}}
+/* Slayt: her geçişte sırayla farklı efekt (1 sn'lik otomatik geçişe uygun kısa süreler) */
+.slayt.ef-sag .slayt-tel{animation:ef-sag .6s cubic-bezier(.22,1,.36,1)}
+.slayt.ef-yak .slayt-tel{animation:ef-yak .6s cubic-bezier(.22,1,.36,1)}
+.slayt.ef-cev .slayt-tel{animation:ef-cev .6s cubic-bezier(.22,1,.36,1)}
+.slayt.ef-yuk .slayt-tel{animation:ef-yuk .6s cubic-bezier(.22,1,.36,1)}
+.slayt.ef-don .slayt-tel{animation:ef-don .6s cubic-bezier(.22,1,.36,1)}
+.slayt.ef-bul .slayt-tel{animation:ef-bul .6s ease-out}
+@keyframes ef-yak{from{opacity:0;transform:scale(.7)}50%{opacity:1}}
+@keyframes ef-cev{from{opacity:.2;transform:perspective(1100px) rotateY(80deg)}}
+@keyframes ef-yuk{from{opacity:0;transform:translateY(60px) scale(.94)}50%{opacity:1}}
+@keyframes ef-don{from{opacity:0;transform:rotate(-8deg) scale(.86)}50%{opacity:1}}
+@keyframes ef-bul{from{opacity:0;filter:blur(10px);transform:scale(1.06)}}
+.slayt.flas .slayt-tel::after{animation-duration:.6s}
+.slayt,.slayt figcaption{transition-duration:.4s}
+@media (prefers-reduced-motion:reduce){.slayt[class*="ef-"] .slayt-tel{animation:none}}
