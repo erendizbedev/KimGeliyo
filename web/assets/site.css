@@ -862,3 +862,12 @@ html{font-synthesis:none}
  .foot nav,.kisa .foot nav{grid-row:3;grid-column:1;display:grid;grid-template-columns:1fr 1fr;gap:0;margin:4px 0 0 -10px}
  .foot nav a,.kisa .foot nav a{min-height:44px;padding:0 10px;display:flex;align-items:center}
 }
+/* "Kapıyı aç, içeri bak." başlığı: yazı tipi seçenekleri (tek satır) */
+@font-face{font-family:"Oswald";src:url("fonts/Oswald-SemiBold.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Archivo Narrow";src:url("fonts/ArchivoNarrow-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Anton";src:url("fonts/Anton.woff2") format("woff2");font-weight:400;font-display:swap}
+#h-ekranlar[class*="bt-"]{white-space:nowrap;text-wrap:nowrap}
+@media (max-width:420px){#h-ekranlar[class*="bt-"]{font-size:min(40px,10.5vw)}}
+#h-ekranlar.bt-anton{font-family:Anton,var(--fd);font-weight:400;letter-spacing:.01em}
+#h-ekranlar.bt-oswald{font-family:Oswald,var(--fd);font-weight:600;letter-spacing:0}
+#h-ekranlar.bt-archivo{font-family:"Archivo Narrow",var(--fd);font-weight:700;letter-spacing:-.01em}
