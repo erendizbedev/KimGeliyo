@@ -103,6 +103,8 @@ const MESSAGES: Record<string, string> = {
   invalid_settings: 'Ayar kaydedilemedi.',
   profile_hidden: 'Bu profilin ayrıntıları gizli.',
   notification_not_found: 'Bu bildirim artık yok.',
+  invalid_code: 'Bu kod geçersiz ya da kullanılmış.',
+  code_used: 'Bu kod geçersiz ya da kullanılmış.',
 };
 
 /** Kimlik doğrulama hatalarını Türkçe metne çevirir. */

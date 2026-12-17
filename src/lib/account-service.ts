@@ -33,7 +33,23 @@ export interface AccountService {
   savePushToken(token: string, platform: string): Promise<void>;
   /** Çıkışta bu telefonun push anahtarını siler (DELETE /me/push-token). */
   deletePushToken(token: string): Promise<void>;
+  /**
+   * Tek kullanımlık Premium kodu (POST /me/premium-code). expiresAt null = ömür boyu.
+   * Hatalar: invalid_code, code_used, too_many_attempts.
+   */
+  redeemPremiumCode(code: string): Promise<{ expiresAt: number | null }>;
 }
+
+/** Kod alanı biçimi: büyük harf, yalnızca kod harfleri, KG-XXXX-XXXX-XXXX (sunucuyla aynı alfabe). */
+export const PREMIUM_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+export function formatPremiumCodeInput(text: string): string {
+  let s = text.toUpperCase().replace(/[^0-9A-Z]/g, '');
+  if (s.startsWith('KG')) s = s.slice(2);
+  s = [...s].filter((ch) => PREMIUM_CODE_ALPHABET.includes(ch)).join('').slice(0, 12);
+  const parts = s.match(/.{1,4}/g) ?? [];
+  return parts.length ? `KG-${parts.join('-')}` : '';
+}
+export const isPremiumCodeComplete = (formatted: string) => /^KG-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(formatted);
 
 export function createAccountService(deps: ApiClientDeps): AccountService {
   const api = createApiClient(deps);
@@ -69,6 +85,12 @@ export function createAccountService(deps: ApiClientDeps): AccountService {
 
     async savePushToken(token, platform) {
       await api.request('PUT', '/me/push-token', { token, platform });
+    },
+
+    async redeemPremiumCode(code) {
+      const res = await api.request('POST', '/me/premium-code', { code });
+      if (!isObj(res) || res.premium !== true) throw new ApiError('server_unavailable');
+      return { expiresAt: typeof res.expires_at === 'number' ? res.expires_at : null };
     },
 
     async deletePushToken(token) {

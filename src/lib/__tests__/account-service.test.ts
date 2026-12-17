@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { createAccountService, DEFAULT_SETTINGS } from '@/lib/account-service';
+import { createAccountService, DEFAULT_SETTINGS, formatPremiumCodeInput, isPremiumCodeComplete } from '@/lib/account-service';
 import { BASE, fakeFetch, TOKEN, type Call, type Reply } from './yardimci/sahte-sunucu';
 
 function make(replies: Reply[] | ((call: Call) => Reply), token: string | null = TOKEN) {
@@ -73,5 +73,28 @@ describe('ayarlar', () => {
     const b = make([], null);
     expect(await codeOf(b.svc.getSettings())).toBe('not_signed_in');
     expect(b.calls).toHaveLength(0);
+  });
+});
+
+describe('Premium kodu', () => {
+  it('POST /me/premium-code, ömür boyu', async () => {
+    const { svc, calls } = make([{ status: 200, body: { premium: true, source: 'code', expires_at: null } }]);
+    expect(await svc.redeemPremiumCode('KG-93ZM-AAAA-E3Q7')).toEqual({ expiresAt: null });
+    expect(calls[0]).toMatchObject({ method: 'POST', path: '/me/premium-code', body: { code: 'KG-93ZM-AAAA-E3Q7' } });
+  });
+  it('kullanılmış kod: code_used', async () => {
+    const { svc } = make([{ status: 409, body: { error: 'code_used' } }]);
+    expect(await codeOf(svc.redeemPremiumCode('KG-2222-3333-4444'))).toBe('code_used');
+  });
+  it('yazım biçimlenir: küçük harf, boşluk, karışan harfler', () => {
+    expect(formatPremiumCodeInput('kg93zm vmvm e3q7')).toBe('KG-93ZM-VMVM-E3Q7');
+    expect(formatPremiumCodeInput('93zm')).toBe('KG-93ZM');
+    expect(formatPremiumCodeInput('O0I1L')).toBe('');
+    expect(isPremiumCodeComplete('KG-93ZM-VMVM-E3Q7')).toBe(true);
+    expect(isPremiumCodeComplete('KG-93ZM-VMVM')).toBe(false);
+  });
+  it('kod kaynağı entitlement içinde görünür', async () => {
+    const { svc } = make([{ status: 200, body: { premium: true, source: 'code', monthly_limit: null, used_this_month: 0 } }]);
+    expect((await svc.getEntitlement()).premium).toEqual({ isPremium: true, source: 'code' });
   });
 });
