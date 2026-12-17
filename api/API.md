@@ -555,3 +555,15 @@ Uygulama çöktüğünde ya da yakalanmamış hata olduğunda gönderir (`src/li
   `kind` yoksa `error`; başka değer `400 invalid_report`. `platform` yalnızca android/ios/web.
 - Gövde en çok 16 KB: büyükse `413 payload_too_large`. IP başına 60 / saat (`429`).
 - Başarıda `204` (gövde yok). Kayıtlar D1 `hata_kayitlari` tablosunda (göç 0009).
+
+## 11. Geri bildirim (`POST /geri-bildirim`)
+
+Uygulamadaki "Bize ulaşın" ekranı gönderir (`src/lib/iletisim.ts`). Oturum zorunlu (yoksa `401`).
+
+```json
+{ "konu": "hata" | "eksik" | "fikir" | "diger", "mesaj": "…",
+  "app_version": "0.22.0", "platform": "android", "os_version": "14" }
+```
+
+- `mesaj` kırpıldıktan sonra 10–1000 karakter; `konu` listede olmalı (yoksa `400 invalid_feedback`).
+- Kullanıcı başına günde 20 (`429`). Başarıda `204`. Kayıtlar D1 `geri_bildirimler` tablosunda (göç 0010).
