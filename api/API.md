@@ -241,7 +241,7 @@ Gövde: değiştirilecek ayarlar, ör. `{ "app_sounds": false }` → `200 { "set
 ```json
 {
   "premium": true,
-  "source": "test" | "store" | "none",
+  "source": "test" | "store" | "code" | "none",
   "monthly_limit": 2 | null,
   "used_this_month": 1,
   "period": "2026-12",
@@ -250,11 +250,23 @@ Gövde: değiştirilecek ayarlar, ör. `{ "app_sounds": false }` → `200 { "set
 ```
 
 - Premium: kullanıcı adı `fambo`, `fatih` ya da `kimgeliyo` (büyük/küçük harf fark etmez) → `source: "test"`;
-  ya da süresi geçmemiş (`expires_at` null ya da gelecekte) `entitlements` satırı → `"store"`.
+  ya da süresi geçmemiş (`expires_at` null ya da gelecekte) `entitlements` satırı → `"store"`
+  (`plan = "kod"` ise `"code"`).
 - `monthly_limit`: ücretsizde 2, Premium'da null (sınırsız).
 - `used_this_month`: bu ay **oluşturulan** etkinlik sayısı (Premium'da da sayılır). Silmek hakkı geri vermez.
 - `period` ve ay sınırı **Türkiye saatine (Europe/Istanbul, UTC+3)** göredir; `resets_at` bir sonraki
   ayın 1'i 00:00 Türkiye saatidir (ms).
+
+#### `POST /me/premium-code` `{ "code": "KG-XXXX-XXXX-XXXX" }`
+
+→ `200 { "premium": true, "source": "code", "expires_at": ms | null }` (null = ömür boyu)
+· `400 invalid_code` · `409 code_used` · `429 too_many_attempts` (kişi başına saatte 5 deneme).
+
+- Tek kullanımlık kod: 12 karakter, alfabe `23456789ABCDEFGHJKMNPQRSTUVWXYZ`. Büyük/küçük harf, boşluk,
+  tire ve `KG` öneki fark etmez. Sunucuda yalnızca `SHA-256("KG-" + 12 karakter)` saklanır (`premium_kodlari`).
+- Süreli kod mevcut kod süresine eklenir; ömür boyu kod süreyi kaldırır.
+- Üretim: `node scripts/kod-uret.mjs --adet N --gun <gün|omur> --grup <ad> --cikti <klasör>`;
+  `.sql` dosyası `wrangler d1 execute kimgeliyo-db --remote --file` ile yüklenir, `.csv` gizli kalır.
 
 ### 6.4 Sosyal puan ve rozetler
 
