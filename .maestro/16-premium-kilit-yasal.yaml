@@ -9,13 +9,13 @@ appId: com.kimgeliyo.app
     timeout: 10000
 - tapOn: "Kim Geliyo\\?"
 - extendedWaitUntil:
-    visible: "Buluşma sebebi"
+    visible: "Ne için buluşuyoruz\\?"
     timeout: 10000
 # Ücretsiz planda aylık hak kutusu görünür
 - assertVisible:
     id: "aylik-hak"
 - takeScreenshot: 90-aylik-hak
-- tapOn: "Buluşma sebebi"
+- tapOn: "Ne için buluşuyoruz\\?"
 - extendedWaitUntil:
     visible: "Ne için buluşuyoruz\\?"
     timeout: 5000
@@ -34,7 +34,8 @@ appId: com.kimgeliyo.app
 - tapOn: "Kapat"
 - waitForAnimationToEnd
 # Kilitli sebep seçilmedi: alan boş kaldı
-- assertVisible: "Listeden seç"
+- assertNotVisible:
+    id: "hizli-sebep-yastik-partisi"
 - back
 - waitForAnimationToEnd
 # Menü: Sorumluluk Reddi

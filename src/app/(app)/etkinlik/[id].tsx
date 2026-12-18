@@ -5,7 +5,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fro
 import { AppHeader, Body, brandStyles, H2, Label, Screen } from '@/components/drawer/brand-ui';
 import { Countdown } from '@/components/kimgeliyo/countdown';
 import { EventComments, Reactions } from '@/components/kimgeliyo/event-comments';
-import { OrganizerSummarySheet, StoryCard } from '@/components/kimgeliyo/event-extras';
+import { StoryCard } from '@/components/kimgeliyo/event-extras';
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { InviteCard } from '@/components/kimgeliyo/invite-card';
 import { LoadError } from '@/components/kimgeliyo/load-error';
@@ -20,7 +20,6 @@ import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
 import { formatEventDate } from '@/lib/date-utils';
-import { organizerPoints, reasonPoints, type OrganizerSummary } from '@/lib/event-points';
 import { findReason } from '@/lib/event-reasons';
 import { errorToMessage } from '@/lib/errors';
 import { cardShareText, findCard } from '@/lib/invite-cards';
@@ -39,7 +38,6 @@ import {
 } from '@/lib/kimgeliyo-service';
 import { etkinlikBaglantisi } from '@/lib/paylasim-baglantisi';
 import { sesCal, type SesAdi } from '@/lib/ses';
-import { attendeeDelta, SCORE_RULES } from '@/lib/social-score';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 /** event: ekranın sunucudan okuduğu hâli (liste okunamasa da etkinlik açık kalır). */
@@ -57,7 +55,6 @@ export default function EventDetailScreen() {
   const [err, setErr] = useState('');
   const [cardFor, setCardFor] = useState<string | null>(null);
   const [pickFor, setPickFor] = useState<string | null>(null);
-  const [summary, setSummary] = useState<{ s: OrganizerSummary; came: number } | null>(null);
   const [load, setLoad] = useState<Load>({ id: '', status: 'loading', error: '' });
 
   // Ekran her açıldığında etkinlik sunucudan okunur (yanıtlar, yoklama, yorumlar güncel gelsin).
@@ -168,7 +165,6 @@ export default function EventDetailScreen() {
         )}
       </View>
       {!closed ? <StoryCard reason={ev.reason} seed={me + ev.id} /> : null}
-      <OrganizerSummarySheet summary={summary?.s ?? null} came={summary?.came ?? 0} onClose={() => setSummary(null)} />
 
       {!isOwner && mine ? (
         <View style={styles.myBox} testID="benim-yanitim">
@@ -332,13 +328,6 @@ export default function EventDetailScreen() {
       ) : null}
       {closed && err ? <Text style={styles.err}>{err}</Text> : null}
 
-      <H2>Sosyal puan</H2>
-      <View style={styles.scores}>
-        <ScoreCard n={signed(reasonPoints(ev.reason))} label="Sözünü tutan (rozetle x2'ye kadar)" good />
-        <ScoreCard n={signed(SCORE_RULES.brokePromise)} label={'"Katılıyorum" deyip gelmeyen'} />
-        <ScoreCard n={signed(SCORE_RULES.declinedNoExcuse)} label={'Mazeretsiz "katılmıyorum"'} />
-      </View>
-      <Text style={styles.gridNote}>Puanlar organizatör etkinliği kapatınca işlenir.</Text>
 
       {perms.canDelete ? (
         <Dugme
@@ -404,7 +393,7 @@ export default function EventDetailScreen() {
           />
         }>
         <View style={{ paddingHorizontal: Bosluk.b20, gap: Bosluk.b8 }}>
-          <Body style={{ fontSize: Yazi.metin }}>Mazeret isteğe bağlı; yalnızca düzenleyen görür. Mazeretsiz ret {SCORE_RULES.declinedNoExcuse} puan.</Body>
+          <Body style={{ fontSize: Yazi.metin }}>Mazeret isteğe bağlı; yalnızca düzenleyen görür.</Body>
           <TextInput
             value={excuse}
             onChangeText={setExcuse}
@@ -431,8 +420,6 @@ export default function EventDetailScreen() {
                 .then(() => {
                   // Puan işlendi: gelmeyen varsa düşüş, hepsi geldiyse artış sesi (etkinlik_kapandi yalnızca bildirimdir).
                   if (going.length) sesCal(absent ? 'puan_dustu' : 'puan_artti');
-                  const came = going.length - absent;
-                  setSummary({ s: organizerPoints(ev.reason, came, going.length), came });
                 })
                 .catch(fail);
             }}
@@ -485,8 +472,9 @@ function supportText(n: number, kinds: number) {
 }
 
 function attendanceText(a: Attendee, closed: boolean, reason: string) {
-  if (a.attended === true) return `Geldi · +${attendeeDelta(a, true, reason)} puan`;
-  if (a.attended === false) return `Gelmedi · ${attendeeDelta(a, true, reason)} puan`;
+  // Puan yalnız Profil'de görünür (Fambo, 18 Ara 2026); burada yalnız durum yazar.
+  if (a.attended === true) return 'Geldi';
+  if (a.attended === false) return 'Gelmedi';
   return closed ? 'Geldi' : 'İşaretlenmezse geldi sayılır';
 }
 
@@ -499,9 +487,6 @@ function InfoLine({ icon, text, link }: { icon: 'calendar-days' | 'map-pin' | 'l
   );
 }
 
-function signed(n: number) {
-  return n < 0 ? `\u2212${Math.abs(n)}` : `+${n}`;
-}
 
 function rsvpLabel(a: Attendee) {
   return a.rsvp === 'going' ? 'geliyor' : a.rsvp === 'notGoing' ? 'gelmiyor' : 'bekleniyor';
@@ -545,16 +530,6 @@ function StatusDot({ rsvp }: { rsvp: Attendee['rsvp'] }) {
   );
 }
 
-function ScoreCard({ n, label, good }: { n: string; label: string; good?: boolean }) {
-  return (
-    <View style={styles.scoreCard}>
-      <Text style={[styles.scoreN, { color: good ? Brand.yellow : CORAL }]} adjustsFontSizeToFit numberOfLines={1}>
-        {n}
-      </Text>
-      <Text style={styles.scoreL}>{label}</Text>
-    </View>
-  );
-}
 
 function Chip({ label, on, danger, onPress, testID }: { label: string; on?: boolean; danger?: boolean; onPress: () => void; testID?: string }) {
   return (
@@ -594,10 +569,6 @@ const styles = StyleSheet.create({
   dotQ: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.text, lineHeight: 14 },
   cellName: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, maxWidth: '90%' },
   gridNote: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b12, opacity: 0.8 },
-  scores: { flexDirection: 'row', gap: Bosluk.b10 },
-  scoreCard: { flex: 1, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k12, padding: Bosluk.b14, alignItems: 'center', gap: Bosluk.b6 },
-  scoreN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac },
-  scoreL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.text, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b8 },
   chip: { minHeight: 40, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },

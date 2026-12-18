@@ -10,10 +10,10 @@ appId: com.kimgeliyo.app
     timeout: 10000
 - tapOn: "Kim Geliyo\\?"
 - extendedWaitUntil:
-    visible: "Buluşma sebebi"
+    visible: "Ne için buluşuyoruz\\?"
     timeout: 10000
 - takeScreenshot: 30-yeni-etkinlik-form
-- tapOn: "Buluşma sebebi"
+- tapOn: "Ne için buluşuyoruz\\?"
 - extendedWaitUntil:
     visible: "Ne için buluşuyoruz\\?"
     timeout: 5000
@@ -28,7 +28,7 @@ appId: com.kimgeliyo.app
 - tapOn: "Hepsi"
 - tapOn: "\\d+ kişiyi seç"
 - waitForAnimationToEnd
-- tapOn: "Tarih ve saat"
+- tapOn: "Tarih seç"
 - extendedWaitUntil:
     visible: "Ne zaman\\?"
     timeout: 5000
@@ -66,6 +66,7 @@ appId: com.kimgeliyo.app
           stopApp: false
 - tapOn: "Konumu kaydet"
 - waitForAnimationToEnd
+- tapOn: "Başlık"
 - tapOn:
     id: "etkinlik-baslik"
 - inputText: "Cumartesi mac"
