@@ -5,8 +5,9 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BirthDateField } from '@/components/burc/birth-date-picker';
-import { AltBaglanti, AuthScreen, Brand, ErrorText, Field, FormFrame, InfoText, PrimaryButton, SocialButtons, type TextInputRef } from '@/components/auth-ui';
-import { useSocialSignIn } from '@/components/use-social-sign-in';
+import { AuthScreen, AuthSus, Brand, ErrorText, Field, FormKarti, PrimaryButton, type TextInputRef } from '@/components/auth-ui';
+import { Icon } from '@/components/kimgeliyo/icon';
+import { BrandFonts, Brand as Renk } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
 import { AuthError } from '@/lib/auth-service';
@@ -29,7 +30,6 @@ export default function SignUpScreen() {
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
-  const social = useSocialSignIn();
 
   const usernameRef = useRef<TextInputRef>(null);
   const passwordRef = useRef<TextInputRef>(null);
@@ -85,36 +85,59 @@ export default function SignUpScreen() {
     }
   }
 
+  // Yeni-1 tasarımı 3: 6 bilgi tek ekranda (alanlar 48 dp), Google düğmesi yok.
+  const adUygun = !!form.username && !errors.username && !serverErrors.username;
   return (
-    <AuthScreen title="Kayıt ol" subtitle="Profilini oluştur, hemen başla." onGeri={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
-      <Pressable onPress={onPick} style={styles.avatarWrap} accessibilityRole="button" accessibilityLabel="Fotoğraf ekle">
-        {photo ? (
-          <Image source={{ uri: photo.uri }} style={styles.avatar} />
-        ) : (
-          <View style={[styles.avatar, styles.avatarEmpty]}>
-            <Text style={styles.avatarPlus}>+</Text>
+    <AuthScreen
+      title="Hesap oluştur"
+      subtitle="Profilini oluştur, hemen başla."
+      sus={<AuthSus ikon="bell" boyut={104} />}
+      onGeri={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      alt={
+        <>
+          <Text style={styles.kosul} numberOfLines={1} adjustsFontSizeToFit>
+            Kayıt olarak <Text style={styles.kosulVurgu}>Kullanım Koşulları</Text>&apos;nı kabul edersin.
+          </Text>
+          <PrimaryButton testID="kayit-gonder" title="Kayıt ol" onPress={onSubmit} loading={loading} ok />
+        </>
+      }>
+      <FormKarti>
+        <View style={styles.satir}>
+          <Pressable onPress={onPick} style={styles.avatarWrap} accessibilityRole="button" accessibilityLabel={photo ? 'Fotoğrafı değiştir' : 'Fotoğraf ekle (isteğe bağlı)'}>
+            {photo ? (
+              <Image source={{ uri: photo.uri }} style={styles.avatar} />
+            ) : (
+              <View style={[styles.avatar, styles.avatarEmpty]}>
+                <Icon name="camera" size={22} color={Brand.cream} />
+              </View>
+            )}
+            <View style={styles.arti}>
+              <Icon name="plus" size={14} color={Brand.black} strokeWidth={3} />
+            </View>
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Field
+              etiketsiz
+              kompakt
+              testID="kayit-ad"
+              label="Adın ve soyadın"
+              value={form.fullName}
+              onChangeText={(t) => set('fullName', t)}
+              onBlur={touch('fullName')}
+              error={shown('fullName')}
+              maxLength={80}
+              autoCapitalize="words"
+              autoComplete="name"
+              textContentType="name"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => usernameRef.current?.focus()}
+            />
           </View>
-        )}
-        <Text style={styles.avatarLabel}>{photo ? 'Fotoğrafı değiştir' : 'Fotoğraf ekle (isteğe bağlı)'}</Text>
-      </Pressable>
-      <FormFrame>
+        </View>
         <Field
-          testID="kayit-ad"
-          label="Ad Soyad"
-          value={form.fullName}
-          onChangeText={(t) => set('fullName', t)}
-          onBlur={touch('fullName')}
-          error={shown('fullName')}
-          placeholder="Adın ve soyadın"
-          maxLength={80}
-          autoCapitalize="words"
-          autoComplete="name"
-          textContentType="name"
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={() => usernameRef.current?.focus()}
-        />
-        <Field
+          ikon="user"
+          kompakt
           ref={usernameRef}
           testID="kayit-kullanici"
           label="Kullanıcı adı"
@@ -122,74 +145,82 @@ export default function SignUpScreen() {
           onChangeText={(t) => set('username', t.toLocaleLowerCase('en-US').replace(/\s/g, ''))}
           onBlur={touch('username')}
           error={shown('username')}
-          hint="3-20 karakter: küçük harf, rakam, _ ve ."
+          sag={adUygun ? <Icon name="circle-check" size={20} color={Renk.success} /> : undefined}
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="username-new"
-          placeholder="ornek_ad"
+          placeholder="Kullanıcı adı (ornek_ad)"
           maxLength={20}
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => passwordRef.current?.focus()}
         />
-        <Field
-          ref={passwordRef}
-          testID="kayit-sifre"
-          label="Şifre"
-          value={form.password}
-          onChangeText={(t) => set('password', t)}
-          onBlur={touch('password')}
-          error={shown('password')}
-          hint="En az 8 karakter."
-          secureTextEntry
-          maxLength={MAX_PASSWORD_LENGTH}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="new-password"
-          textContentType="newPassword"
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={() => passwordAgainRef.current?.focus()}
-        />
-        <Field
-          ref={passwordAgainRef}
-          testID="kayit-sifre-tekrar"
-          label="Şifre (tekrar)"
-          value={form.passwordAgain}
-          onChangeText={(t) => set('passwordAgain', t)}
-          onBlur={touch('passwordAgain')}
-          error={shown('passwordAgain')}
-          secureTextEntry
-          maxLength={MAX_PASSWORD_LENGTH}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="new-password"
-          textContentType="newPassword"
-          returnKeyType="done"
-        />
-        <BirthDateField value={birthDate} onChange={setBirthDate} testID="kayit-dogum" />
-      </FormFrame>
+        <View style={styles.satir}>
+          <View style={styles.yarim}>
+            <Field
+              etiketsiz
+              kompakt
+              ref={passwordRef}
+              testID="kayit-sifre"
+              label="Şifre"
+              value={form.password}
+              onChangeText={(t) => set('password', t)}
+              onBlur={touch('password')}
+              error={shown('password')}
+              secureTextEntry
+              maxLength={MAX_PASSWORD_LENGTH}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="new-password"
+              textContentType="newPassword"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordAgainRef.current?.focus()}
+            />
+          </View>
+          <View style={styles.yarim}>
+            <Field
+              etiketsiz
+              kompakt
+              ref={passwordAgainRef}
+              testID="kayit-sifre-tekrar"
+              label="Şifre (tekrar)"
+              placeholder="Tekrar"
+              value={form.passwordAgain}
+              onChangeText={(t) => set('passwordAgain', t)}
+              onBlur={touch('passwordAgain')}
+              error={shown('passwordAgain')}
+              secureTextEntry
+              maxLength={MAX_PASSWORD_LENGTH}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="new-password"
+              textContentType="newPassword"
+              returnKeyType="done"
+            />
+          </View>
+        </View>
+        <BirthDateField sade value={birthDate} onChange={setBirthDate} testID="kayit-dogum" />
+      </FormKarti>
       <ErrorText>{error || (submitted && hasErrors ? 'Kırmızı işaretli alanları düzelt.' : '')}</ErrorText>
-      <PrimaryButton testID="kayit-gonder" title="Hesap oluştur" onPress={onSubmit} loading={loading} />
-      <SocialButtons action="devam et" onPress={social.start} busy={social.busy} />
-      <InfoText>{social.info}</InfoText>
-      <ErrorText>{social.error}</ErrorText>
-      <AltBaglanti soru="Zaten hesabın var mı?" eylem="Giriş yap" onPress={() => router.replace('/giris')} />
     </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  avatarWrap: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
-  avatar: { width: 64, height: 64, borderRadius: 32 },
+  satir: { flexDirection: 'row', alignItems: 'flex-start', gap: Bosluk.b8 },
+  yarim: { flex: 1, minWidth: 0 },
+  avatarWrap: { width: 52, height: 52 },
+  avatar: { width: 52, height: 52, borderRadius: 26 },
   avatarEmpty: {
-    backgroundColor: Brand.panel,
-    borderWidth: 2,
+    backgroundColor: Brand.black,
+    borderWidth: 1.5,
     borderColor: Brand.yellow,
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarPlus: { color: Brand.yellow, fontSize: Yazi.dev, fontWeight: '300' },
-  avatarLabel: { color: Brand.muted, fontSize: Yazi.metin },
+  arti: { position: 'absolute', right: -2, bottom: -2, width: 20, height: 20, borderRadius: 10, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
+  kosul: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.muted, textAlign: 'center' },
+  kosulVurgu: { fontFamily: BrandFonts.bodySemiBold, color: Brand.cream },
 });

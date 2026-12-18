@@ -28,6 +28,23 @@ async function uygulamaylaPaylas(adres: string, message: string) {
   }
 }
 
+/** Yeni-1 tasarımı 8: listenin altındaki sarı "Arkadaşını davet et" (sistem paylaşım sayfası açılır). */
+export function ArkadasDavetDugmesi() {
+  const { profile, session } = useAuth();
+  const metin = davetMetni(
+    profile?.username ?? session?.username,
+    session?.userId ? profilBaglantisi(session.userId) : DAVET_INDIRME_ADRESI,
+  );
+  return (
+    <Dugme
+      testID="arkadas-davet-et"
+      etiket="Arkadaşını davet et"
+      onPress={() => void sistemPaylas(metin)}
+      ikon={<Icon name="user-plus" size={22} color={Brand.black} strokeWidth={2.2} />}
+    />
+  );
+}
+
 /**
  * Arkadaşlar boşken (tasarım 33): iki kişi ikonu, "Henüz kimse yok", davet düğmesi ve
  * WhatsApp / Telegram / Kopyala kısayolları. Davet metni: src/lib/davet.ts.

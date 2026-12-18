@@ -5,7 +5,7 @@ import { Yazi } from '@/constants/yazi';
 import { sesCal } from '@/lib/ses';
 import { Bosluk, Kose } from '@/constants/olcu';
 
-export type SegmentOption<K extends string> = { key: K; label: string; testID?: string; /** Yalnızca 'kutu': etiketin yanındaki sayı (0 ise gizli). */ count?: number };
+export type SegmentOption<K extends string> = { key: K; label: string; testID?: string; /** Yalnızca 'kutu': etiketin yanındaki sayı (0 ise gizli). */ count?: number; /** Yalnızca 'yeni': etiketin sağ üstünde sarı nokta (yeni istek/davet). */ nokta?: boolean };
 
 /**
  * Sayfa içi küçük sekme düğmeleri (Yerleşim 3): sayfadaki bölümlerden yalnızca seçili olan görünür,
@@ -26,9 +26,41 @@ export function SegmentTabs<K extends string>({
    * 'cizgi': düz yazı sekmeler, seçili olan sarı ve altı çizgili (profil, Tasarım 2).
    * 'kutu': ayrı kutular, seçili olan dolu sarı; sayı yuvarlakta (Etkinlikler, tasarım 21).
    */
-  variant?: 'hap' | 'cizgi' | 'kutu';
+  variant?: 'hap' | 'cizgi' | 'kutu' | 'yeni';
 }) {
   const cizgi = variant === 'cizgi';
+  if (variant === 'yeni') {
+    // Yeni-1 (Etkinlikler, Arkadaşlar): tek çerçeve; seçili parça yükseltilmiş, altında kısa sarı çizgi.
+    return (
+      <View style={styles.yeni} accessibilityRole="tablist" testID={testID}>
+        {options.map((o) => {
+          const on = o.key === value;
+          return (
+            <Pressable
+              key={o.key}
+              testID={o.testID}
+              onPress={() => {
+                sesCal('sekme_gecis');
+                onChange(o.key);
+              }}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={o.count ? `${o.label}, ${o.count}` : o.label}
+              style={({ pressed }) => [styles.yeniBtn, on && styles.yeniOn, pressed && { opacity: 0.85 }]}>
+              <View>
+                <Text style={[styles.yeniText, { color: on ? Brand.text : Brand.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                  {o.label}
+                  {o.count ? ` ${o.count}` : ''}
+                </Text>
+                {o.nokta ? <View style={styles.yeniNokta} /> : null}
+              </View>
+              {on ? <View style={styles.yeniCizgi} /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
   if (variant === 'kutu') {
     return (
       <View style={styles.kutular} accessibilityRole="tablist" testID={testID}>
@@ -98,6 +130,12 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Brand.line, marginTop: Bosluk.b12, marginBottom: Bosluk.b4 },
   lineBtn: { flex: 1, minHeight: TOUCH_MIN - 4, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Bosluk.b4, borderBottomWidth: 2, borderBottomColor: 'transparent', marginBottom: -1 },
   lineOn: { borderBottomColor: Brand.yellow },
+  yeni: { flexDirection: 'row', gap: Bosluk.b4, padding: Bosluk.b4, marginTop: Bosluk.b16, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.black },
+  yeniBtn: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Kose.k12 },
+  yeniOn: { backgroundColor: Brand.surfaceRaised, borderWidth: 1, borderColor: Brand.line },
+  yeniText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin },
+  yeniNokta: { position: 'absolute', right: -9, top: 0, width: 7, height: 7, borderRadius: Kose.k4, backgroundColor: Brand.yellow },
+  yeniCizgi: { position: 'absolute', bottom: 6, width: 22, height: 3, borderRadius: 2, backgroundColor: Brand.yellow },
   kutular: { flexDirection: 'row', gap: Bosluk.b6, marginTop: Bosluk.b12, marginBottom: Bosluk.b6 },
   kutu: {
     flex: 1,

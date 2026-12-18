@@ -13,6 +13,7 @@ export default function PhoneSignInScreen() {
       onGeri={() => router.back()}
       onKodGonder={kodGonder}
       onHesapOlustur={() => router.replace('/kayit')}
+      onKullaniciAdiyla={() => router.replace('/giris')}
     />
   );
 }
