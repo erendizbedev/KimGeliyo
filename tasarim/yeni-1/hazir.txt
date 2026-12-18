@@ -1,0 +1,37 @@
+01 /mnt/project-files/tasarim/yeni-1/tasarim-01-karsilama.png Kapı ve zil görseli, Giriş/Kayıt sekmesi, tek sarı Giriş yap.
+12 /mnt/project-files/tasarim/yeni-1/tasarim-12-kisi-bul.png Kullanıcı adıyla arama, takip ve davetli seçimi tek ekranda.
+02 /mnt/project-files/tasarim/yeni-1/tasarim-02-giris.png Kullanıcı adı ve şifre, Google/Telefon seçenekleri, altta sarı Giriş yap.
+03 /mnt/project-files/tasarim/yeni-1/tasarim-03-kayit.png Altı bilgi tek ekranda, koşul onayı sarı Kayıt ol üstünde.
+04 /mnt/project-files/tasarim/yeni-1/tasarim-04-telefon.png Telefonla giriş yakında notu, pasif Kod gönder, sarı kullanıcı adıyla gir.
+13 /mnt/project-files/tasarim/yeni-1/tasarim-13-kisi-profili.png Can'ın profili: istatistik, puan, rozet ve ortak etkinlikler.
+14 /mnt/project-files/tasarim/yeni-1/tasarim-14-bildirimler.png Okunmamışlar işaretli liste, altta tek dokunuşla takip isteği.
+15 /mnt/project-files/tasarim/yeni-1/tasarim-15-sosyal-puan.png Puan, gelme oranı, rozete ilerleme ve rozet karoları tek bakışta.
+16 /mnt/project-files/tasarim/yeni-1/tasarim-16-premium.png Beş ayrıcalık, yıllık/aylık plan seçimi ve tek sarı düğme.
+06 /mnt/project-files/tasarim/yeni-1/tasarim-06-ana-sayfa.png Selam, en yakın buluşma odak kartı, sıradaki iki etkinlik, sarı Geliyorum.
+17 /mnt/project-files/tasarim/yeni-1/tasarim-17-ayarlar.png Hesap, gizlilik seçimi, ses anahtarı ve altta çıkış.
+18 /mnt/project-files/tasarim/yeni-1/tasarim-18-kimgeliyo-nedir.png Slogan başlık ve dört adımda nasıl çalışır anlatımı.
+07 /mnt/project-files/tasarim/yeni-1/tasarim-07-etkinlikler.png Üç sekme, dört etkinlik durumlu, Ayşe'nin daveti tek dokunuşla yanıt.
+19 /mnt/project-files/tasarim/yeni-1/tasarim-19-sss.png Tek açık cevaplı altı soru, altta Bize yaz düğmesi.
+08 /mnt/project-files/tasarim/yeni-1/tasarim-08-arkadaslar.png Kullanıcı adıyla arama, takip sekmeleri, dört arkadaş, sarı davet et.
+20 /mnt/project-files/tasarim/yeni-1/tasarim-20-yasal.png Altı yasal metin tek kartta, sayfa sayfa okuma notuyla.
+21 /mnt/project-files/tasarim/yeni-1/tasarim-21-bize-ulasin.png Konu seçimi, mesaj alanı, ekran görüntüsü ve Gönder düğmesi.
+09 /mnt/project-files/tasarim/yeni-1/tasarim-09-profil.png Profil başlığı, sayılar, sosyal puan ilerleme kartı, son geçmiş, düzenle.
+10 /mnt/project-files/tasarim/yeni-1/tasarim-10-etkinlik-olustur.png Ne, ne zaman, kimler tek ekranda; sarı Kimler geliyor, gönder.
+11 /mnt/project-files/tasarim/yeni-1/tasarim-11-etkinlik-ici.png Doğum günü daveti: geri sayım, kim geliyor özeti, Katılıyorum/Katılamıyorum yan yana.
+05 /mnt/project-files/tasarim/yeni-1/tasarim-05-sifremi-unuttum.png Kurtarma koduyla dört alan, sarı Şifreyi sıfırla, girişe dönüş bağlantısı.
+02v2 tasarim-02-giris.png cam kart, ışıklı zil, 3B sarı düğme
+03v2 tasarim-03-kayit.png cam kart, ışıklı fotoğraf halkası, 3B sarı düğme
+22 /mnt/project-files/tasarim/yeni-1/tasarim-22-karsilama-dusen-harfler.mp4 Harfler tepeden tek tek düşüp yaylı sekmeyle oturuyor, çarpışta sarı ışık dalgası ve zeminde yansıma; sonra slogan, 3B Başla düğmesi.
+23 /mnt/project-files/tasarim/yeni-1/tasarim-23-karsilama-zil-halka.mp4 Ortada sarı zil çalıp sallanıyor, ışık halkaları yayılıyor, zil yukarı kayarken halkadan KimGeliyo? açılıyor; sonra slogan ve Başla.
+24 /mnt/project-files/tasarim/yeni-1/tasarim-24-karsilama-isik-huzmesi.mp4 Karanlıkta sarı ışık hüzmesi soldan süpürüp harfleri parıltıyla sırayla aydınlatıyor, arkada bulanık renk bulutları kayıyor; sonra slogan ve Başla.
+10v2 /mnt/project-files/tasarim/yeni-1/tasarim-10-etkinlik-olustur.png cam kartlı üç adım, ilerleme halkası
+11v2 /mnt/project-files/tasarim/yeni-1/tasarim-11-etkinlik-ici.png geri sayım küpleri, avatar yığını, tek dokunuş Geliyorum
+06v2 /mnt/project-files/tasarim/yeni-1/tasarim-06-ana-sayfa.png davet kartı, 6 geliyor, Geliyorum
+07v2 /mnt/project-files/tasarim/yeni-1/tasarim-07-etkinlikler.png cam liste, avatar yığını, davet şeridi
+12v2 /mnt/project-files/tasarim/yeni-1/tasarim-12-kisi-bul.png radar ışığı, odaklı arama, seçili kişi parıltısı
+08v2 /mnt/project-files/tasarim/yeni-1/tasarim-08-arkadaslar.png buluşma sayılı cam liste, ışık ağı
+13v2 /mnt/project-files/tasarim/yeni-1/tasarim-13-kisi-profili.png ışık halkalı avatar, puan odak kartı, ortak etkinlikler
+14v2 /mnt/project-files/tasarim/yeni-1/tasarim-14-bildirimler.png ışıklı zil, cam liste, odaklı takip isteği kartı
+15v2 /mnt/project-files/tasarim/yeni-1/tasarim-15-sosyal-puan.png ışıklı ilerleme halkası, sonraki rozete kalan puan
+04v2 /mnt/project-files/tasarim/yeni-1/tasarim-04-telefon.png ışıklı telefon, cam form, yakında uyarısı
+05v2 /mnt/project-files/tasarim/yeni-1/tasarim-05-sifremi-unuttum.png anahtar küresi, cam kartta 4 alan

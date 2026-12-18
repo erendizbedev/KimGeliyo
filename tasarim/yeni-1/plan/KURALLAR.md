@@ -1,0 +1,9 @@
+# KimGeliyo? yepyeni tasarım: değişmez kurallar (Doktor)
+- Eski tasarım bırakıldı; yepyeni, vizyonlu, sade, ferah bir dil. Estetik + ergonomi + kullanıcı psikolojisi + alışkanlık kazandırma.
+- KAYDIRMA YOK: her ekran tek ekrana sığar (içerik y=88..724, alt menüsüz ekranda ..790). Dikey kullanım, göz yormayan, rahat okunur. Az ama önemli içerik; en önemli iş ilk bakışta ve başparmak bölgesinde (alt yarı).
+- Resmi logo "KimGeliyo?" (k.logo) korunur, uygulama üst barında. Her ekranın bir köşesinde küçük "kimgeliyo.com" (k.site).
+- Alt menüde ortadaki sarı zil düğmesi hep kalır (k.nav). Etkinlik ikonlarına dokunma (k.badge).
+- Renkler/yazı: k.C ve k.Y (marka). Başlık Anton, metin Inter. Saf beyaz yok, krem metin. Taşma yok (her metinde maxW).
+- Ses/çok sayfalı akış yok, sade. Örnek veri Türkçe ve gerçekçi: kullanıcı Fambo (@fambo, Premium), arkadaşlar Ayşe, Zeynep, Mert, Can; etkinlikler: Pazar halı saha (Paz 20 Ara 20:00, Kadıköy Spor), Sabah kahvesi (Cmt 19 Ara 10:30, Moda Sahili), Zeynep'in doğum günü (Sal 22 Ara 20:00, Cihangir), Ayşe ile akşam yemeği (Per 24 Ara 20:30, Karaköy). Bugün Cum 18 Ara, 21:30. Sosyal puan 122, gelme oranı %83, 4 takipçi, 4 takip, 7 etkinlik.
+- Az jeton: kısa yaz, gereksiz rapor yok.
+- Ekranlar ve kod (içerik için oku, /home/user/kg/src/app): 1 Karşılama (auth)/index, 2 Giriş (auth)/giris, 3 Kayıt (auth)/kayit, 4 Telefonla giriş (auth)/telefon, 5 Şifremi unuttum (auth)/sifremi-unuttum, 6 Ana sayfa (tabs)/index, 7 Etkinlikler (tabs)/etkinlikler, 8 Arkadaşlar (tabs)/arkadaslar, 9 Profil (tabs)/profil, 10 Etkinlik oluştur yeni-etkinlik, 11 Etkinliğin içi etkinlik/[id], 12 Kişi bul kisi-bul, 13 Başkasının profili kisi/[id], 14 Bildirimler bildirimler, 15 Sosyal puan sosyal-puan, 16 Premium premium, 17 Ayarlar ayarlar, 18 KimGeliyo? nedir kimgeliyo, 19 SSS sss, 20 Yasal metinler yasal, 21 Bize ulaşın iletisim.
