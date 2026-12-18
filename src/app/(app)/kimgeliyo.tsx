@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Body, H1, H2, Screen } from '@/components/drawer/brand-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 const STEPS = [
@@ -27,7 +27,7 @@ export default function KimGeliyoScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.stepTitle}>{title}</Text>
-            <Body style={{ fontSize: Yazi.metin, lineHeight: 20 }}>{text}</Body>
+            <Body style={{ fontSize: Yazi.govde, lineHeight: YaziSatir.govde }}>{text}</Body>
           </View>
         </View>
       ))}
@@ -38,6 +38,6 @@ export default function KimGeliyoScreen() {
 const styles = StyleSheet.create({
   step: { flexDirection: 'row', gap: Bosluk.b16, paddingVertical: Bosluk.b14 },
   num: { width: 44, height: 44, borderRadius: Kose.k20, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  numText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.black },
-  stepTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, marginBottom: Bosluk.b4 },
+  numText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.altBaslik, color: Brand.black },
+  stepTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text, marginBottom: Bosluk.b4 },
 });

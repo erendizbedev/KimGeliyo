@@ -21,7 +21,7 @@ import { LogoYazi } from '@/components/kimgeliyo/logo';
 import { useAltMenuBoslugu } from '@/components/kimgeliyo/yuzen-menu';
 import { Dugme, DugmeRenk, IkonDugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { SONA_YAKIN_PX, SonaYakinContext, type SonaYakinDinleyici } from '@/hooks/use-artimli-liste';
 import { useKlavyeAcik, useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { olcekli } from '@/lib/arayuz-olcegi';
@@ -296,11 +296,11 @@ const styles = StyleSheet.create({
   bar: { height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Bosluk.b8, gap: Bosluk.b4 },
   iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: Kose.k12, alignItems: 'center', justifyContent: 'center' },
   logoBox: { flex: 1, marginLeft: Bosluk.b6, justifyContent: 'center' },
-  h1: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
-  h1Compact: { fontSize: Yazi.baslik, lineHeight: 38 },
-  h2: { fontFamily: BrandFonts.display, fontSize: Yazi.sayfa, letterSpacing: 0.3, color: Brand.text, marginTop: 26, marginBottom: Bosluk.b10 },
-  body: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.textMuted },
-  lead: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.text, marginTop: Bosluk.b12 },
+  h1: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: YaziSatir.baslik, letterSpacing: 0.3, color: Brand.text },
+  h1Compact: { fontSize: Yazi.baslik, lineHeight: YaziSatir.baslik },
+  h2: { fontFamily: BrandFonts.display, fontSize: Yazi.altBaslik, letterSpacing: 0.3, color: Brand.text, marginTop: 26, marginBottom: Bosluk.b10 },
+  body: { fontFamily: BrandFonts.body, fontSize: Yazi.vurgu, lineHeight: YaziSatir.vurgu, color: Brand.textMuted },
+  lead: { fontFamily: BrandFonts.body, fontSize: Yazi.vurgu, lineHeight: YaziSatir.vurgu, color: Brand.text, marginTop: Bosluk.b12 },
   label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.textMuted },
   footer: { paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b12, borderTopWidth: 1, borderTopColor: Brand.line, backgroundColor: Brand.black },
 });

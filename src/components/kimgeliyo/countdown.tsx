@@ -31,6 +31,6 @@ export function Countdown({ target, now }: { target: number; now: number }) {
 const styles = StyleSheet.create({
   cd: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b14 },
   cdBox: { flex: 1, backgroundColor: Brand.black, borderRadius: Kose.k12, paddingVertical: Bosluk.b10, alignItems: 'center' },
-  cdNum: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, color: Brand.yellow },
+  cdNum: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, color: Brand.yellow },
   cdUnit: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
 });

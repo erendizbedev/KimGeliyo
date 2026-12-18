@@ -9,7 +9,7 @@ import { LoadError } from '@/components/kimgeliyo/load-error';
 import { KucukButon, UyeAvatar } from '@/components/takip/uye-ui';
 import { SayfaBasligi } from '@/components/kimgeliyo/sayfa-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
@@ -132,9 +132,9 @@ const styles = StyleSheet.create({
   row: { gap: Bosluk.b10, paddingVertical: Bosluk.b12, paddingHorizontal: Bosluk.b8, borderBottomWidth: 1, borderBottomColor: Brand.line, borderRadius: Kose.k12 },
   unread: { backgroundColor: Brand.yellowSoft },
   main: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
-  text: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 21, color: Brand.text },
+  text: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.text },
   time: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: Bosluk.b2 },
   actions: { flexDirection: 'row', gap: Bosluk.b8, paddingLeft: Bosluk.b56 },
   markAll: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: Bosluk.b8 },
-  markAllText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
+  markAllText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.yellow },
 });

@@ -2,7 +2,7 @@ import { Children, Fragment, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
@@ -51,7 +51,7 @@ export function ListeKarti({ children, testID }: { children: ReactNode; testID?:
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
+  title: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: YaziSatir.baslik, letterSpacing: 0.3, color: Brand.text },
   group: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b8, marginTop: Bosluk.b24, marginBottom: Bosluk.b10, marginHorizontal: Bosluk.b2 },
   groupText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.4, color: Brand.textMuted },
   groupRight: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },

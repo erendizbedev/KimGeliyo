@@ -191,5 +191,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarPlus: { color: Brand.yellow, fontSize: Yazi.dev, fontWeight: '300' },
-  avatarLabel: { color: Brand.muted, fontSize: Yazi.metin },
+  avatarLabel: { color: Brand.muted, fontSize: Yazi.govde },
 });

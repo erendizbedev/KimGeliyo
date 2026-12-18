@@ -115,6 +115,6 @@ const styles = StyleSheet.create({
   kutuOn: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
   kutuText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk },
   sayi: { minWidth: 20, height: 20, borderRadius: Kose.k12, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  sayiText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.etiket },
-  segText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin },
+  sayiText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk },
+  segText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde },
 });

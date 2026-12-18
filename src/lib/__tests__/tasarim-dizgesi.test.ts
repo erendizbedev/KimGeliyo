@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { Brand } from '@/constants/brand';
 import { Marka } from '@/constants/marka';
 import { Bosluk, Kose } from '@/constants/olcu';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 
 /**
  * Tasarım dizgesi bekçisi: ekranlar renk, yazı boyu, köşe ve boşluğu elle yazmaz;
@@ -91,8 +91,13 @@ describe('tasarım dizgesi', () => {
   });
 
   it('ölçekler v0.20 görünümünü korur', () => {
-    expect([Yazi.kucuk, Yazi.metin, Yazi.kart, Yazi.bolum, Yazi.sayfa, Yazi.sayac]).toEqual([12, 14, 16, 18, 22, 28]);
     expect(Brand.yellow).toBe('#F2B705'); // Kapı sarısı (Tasarım 26, Fambo 18 Ara 2026)
     expect(Brand.coral).toBe('#FF8A6B');
+  });
+
+  it('tek, 6 adımlı yazı ölçeği (Tasarım 311)', () => {
+    expect(Object.values(Yazi)).toEqual([13, 15, 17, 22, 30, 40]);
+    expect(Object.keys(YaziSatir)).toEqual(Object.keys(Yazi));
+    for (const k of Object.keys(Yazi) as (keyof typeof Yazi)[]) expect(YaziSatir[k]).toBeGreaterThan(Yazi[k]);
   });
 });

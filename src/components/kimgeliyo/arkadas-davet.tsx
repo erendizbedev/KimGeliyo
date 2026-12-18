@@ -6,7 +6,7 @@ import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { useNotice } from '@/components/kimgeliyo/share-sheet';
 import { Dugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
 import { DAVET_INDIRME_ADRESI, davetAdresleri, davetMetni } from '@/lib/davet';
 import { profilBaglantisi } from '@/lib/paylasim-baglantisi';
@@ -104,11 +104,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  baslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text, marginTop: Bosluk.b22, textAlign: 'center' },
+  baslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text, marginTop: Bosluk.b22, textAlign: 'center' },
   aciklama: {
     fontFamily: BrandFonts.body,
-    fontSize: Yazi.metin,
-    lineHeight: 21,
+    fontSize: Yazi.govde,
+    lineHeight: YaziSatir.govde,
     color: Brand.textMuted,
     marginTop: Bosluk.b8,
     textAlign: 'center',

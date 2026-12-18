@@ -1,30 +1,30 @@
 /**
- * Yazı boyu ölçeği (onaylanan "Bricolage Grotesque + Inter" tasarımı, docs/tasarim/yazi-bricolage/).
- * Değerler tasarımdaki ölçüdür; ARAYUZ_OLCEGI (src/constants/olcek.ts) bunları ayrıca küçültür.
- * Başlıklar Bricolage Grotesque (500), logo ve büyük sayılar Bricolage Grotesque (600), metin Inter.
- * Ekranlarda fontSize elle yazılmaz, buradan alınır. Ölçek 11 basamaktır; yeni basamak eklemeden önce mevcutlardan biri seçilir.
+ * Tek yazı ölçeği: 6 adım (Tasarım 311, 18 Ara 2026). Başlık Anton, metin Inter.
+ * Değerler tasarımdaki ölçüdür; ARAYUZ_OLCEGI ve ekranaGoreOlcek (src/constants/olcek.ts) bunları telefona göre ölçekler.
+ * Ekranlarda fontSize ve lineHeight elle yazılmaz: fontSize Yazi'den, lineHeight aynı adımın YaziSatir değerinden alınır.
+ * Yeni adım eklenmez; en yakın adım seçilir.
  */
 export const Yazi = {
-  /** Rozet sayısı, küçük etiket */
-  minik: 10,
-  /** Etiket, gün adı */
-  etiket: 11,
-  /** Küçük yazı, etiket */
-  kucuk: 12,
-  /** Metin */
-  metin: 14,
-  /** Kart başlığı */
-  kart: 16,
-  /** Bölüm başlığı */
-  bolum: 18,
-  /** Sayfa başlığı */
-  sayfa: 22,
-  /** Büyük sayaç ve sayılar */
-  sayac: 28,
-  /** Karşılama başlığı */
-  baslik: 32,
-  /** Baş harf, büyük simge */
+  /** Etiket, rozet, tarih, yardımcı yazı */
+  kucuk: 13,
+  /** Gövde metni */
+  govde: 15,
+  /** Kart ve bölüm başlığı, düğme yazısı */
+  vurgu: 17,
+  /** Alt başlık, sayfa içi büyük başlık */
+  altBaslik: 22,
+  /** Sayfa başlığı, sayaç */
+  baslik: 30,
+  /** Dev başlık, baş harf, büyük sayı */
   dev: 40,
-  /** Yıl özeti büyük sayı */
-  devSayi: 48,
 } as const;
+
+/** Her adımın satır yüksekliği (aynı anahtarlar). */
+export const YaziSatir: Record<keyof typeof Yazi, number> = {
+  kucuk: 18,
+  govde: 21,
+  vurgu: 24,
+  altBaslik: 28,
+  baslik: 36,
+  dev: 46,
+};

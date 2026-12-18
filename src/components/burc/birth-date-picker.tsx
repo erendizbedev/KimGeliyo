@@ -212,10 +212,10 @@ const styles = StyleSheet.create({
   chip: { width: 44, height: 44, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   chipWide: { width: 72 },
   chipOn: { backgroundColor: Brand.yellow },
-  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.text },
   summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b8 },
-  summary: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, textAlign: 'center' },
-  label: { color: Brand.textMuted, fontSize: Yazi.metin, fontWeight: '600' },
+  summary: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.govde, color: Brand.text, textAlign: 'center' },
+  label: { color: Brand.textMuted, fontSize: Yazi.govde, fontWeight: '600' },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     borderRadius: Kose.k12,
   },
   boxPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingHorizontal: Bosluk.b16, paddingVertical: Bosluk.b14 },
-  boxText: { fontSize: Yazi.kart, color: Brand.text },
+  boxText: { fontSize: Yazi.vurgu, color: Brand.text },
   clear: { paddingHorizontal: Bosluk.b14, paddingVertical: Bosluk.b12 },
-  clearText: { color: Brand.yellow, fontSize: Yazi.kart },
+  clearText: { color: Brand.yellow, fontSize: Yazi.vurgu },
 });

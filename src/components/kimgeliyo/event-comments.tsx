@@ -7,7 +7,7 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Marka, MarkaFont } from '@/constants/marka';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { formatEventDate } from '@/lib/date-utils';
 import { MAX_COMMENT, REACTION_KINDS, type KimGeliyoEvent, type ReactionKind, type ReactionSummary } from '@/lib/kimgeliyo-service';
 import { Bosluk, Kose } from '@/constants/olcu';
@@ -213,8 +213,8 @@ function Bubble({
           scaleStyle,
           mine && styles.bubbleOn,
         ]}>
-        <Text style={{ fontSize: big ? 19 : 15 }}>{ui.emoji}</Text>
-        <Text style={[styles.count, big && { fontSize: Yazi.kart }, mine && { color: Marka.sari }]} maxFontSizeMultiplier={1.2}>
+        <Text style={{ fontSize: big ? Yazi.vurgu : Yazi.govde }}>{ui.emoji}</Text>
+        <Text style={[styles.count, big && { fontSize: Yazi.vurgu }, mine && { color: Marka.sari }]} maxFontSizeMultiplier={1.2}>
           {count}
         </Text>
       </Animated.View>
@@ -231,23 +231,23 @@ function MeAvatar({ name }: { name: string }) {
 }
 
 const styles = StyleSheet.create({
-  empty: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginVertical: Bosluk.b6 },
+  empty: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted, marginVertical: Bosluk.b6 },
   comment: { flexDirection: 'row', gap: Bosluk.b10, paddingVertical: Bosluk.b12, borderBottomWidth: 1, borderBottomColor: Brand.line },
-  author: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  author: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.text },
   time: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
-  text: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text },
+  text: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.text },
   commentActions: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
-  del: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted },
+  del: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.govde, color: Brand.textMuted },
   bubble: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.surfaceRaised, borderWidth: 1.5, borderColor: Marka.ayrac },
   bubbleOn: { borderWidth: 2, borderColor: Marka.sari, backgroundColor: Brand.yellowA20 },
-  count: { fontFamily: MarkaFont.kalin, fontSize: Yazi.metin, color: Marka.krem },
+  count: { fontFamily: MarkaFont.kalin, fontSize: Yazi.govde, color: Marka.krem },
   ownRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingVertical: Bosluk.b8 },
   ownRowLine: { borderTopWidth: 1.5, borderTopColor: Marka.ayrac },
-  ownEmoji: { fontSize: Yazi.bolum, width: 24, textAlign: 'center' },
+  ownEmoji: { fontSize: Yazi.vurgu, width: 24, textAlign: 'center' },
   ownAv: { borderRadius: Kose.k12, borderWidth: 2, borderColor: Marka.kanat },
   ownCount: { fontFamily: MarkaFont.orta, fontSize: Yazi.kucuk, color: Marka.gri },
   me: { width: 36, height: 36, borderRadius: Kose.k16, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  meText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.black },
+  meText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.black },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Bosluk.b8, marginTop: Bosluk.b14 },
   input: {
     flex: 1,
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     paddingVertical: Bosluk.b12,
     color: Brand.text,
     fontFamily: BrandFonts.body,
-    fontSize: Yazi.kart,
+    fontSize: Yazi.vurgu,
   },
   send: { width: 48, height: 48, borderRadius: Kose.k12, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
 });

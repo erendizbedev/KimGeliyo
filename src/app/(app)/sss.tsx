@@ -52,7 +52,7 @@ export default function SssScreen() {
         })}
       </View>
       <View style={styles.help}>
-        <Body style={{ fontSize: Yazi.metin }}>Cevabını bulamadın mı?</Body>
+        <Body style={{ fontSize: Yazi.govde }}>Cevabını bulamadın mı?</Body>
         <Pressable accessibilityRole="button" style={styles.ghost}>
           <Text style={styles.ghostText}>Bize yaz</Text>
         </Pressable>
@@ -64,7 +64,7 @@ export default function SssScreen() {
 const styles = StyleSheet.create({
   item: { borderBottomWidth: 1, borderBottomColor: Brand.line },
   q: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b12 },
-  qText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
+  qText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.vurgu, color: Brand.text },
   help: { marginTop: Bosluk.b22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   ghost: {
     minHeight: TOUCH_MIN + 4,
@@ -74,5 +74,5 @@ const styles = StyleSheet.create({
     borderColor: Brand.line,
     justifyContent: 'center',
   },
-  ghostText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  ghostText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.text },
 });

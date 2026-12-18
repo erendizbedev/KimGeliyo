@@ -5,7 +5,7 @@ import { AppHeader, Body, H1, Screen } from '@/components/drawer/brand-ui';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { ICONS, type IconName } from '@/components/kimgeliyo/icon-data';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { LEGAL_CONTACT, LEGAL_DRAFT, LEGAL_SECTIONS, LEGAL_SUMMARY, type LegalBlock } from '@/lib/legal';
 import { Bosluk, Kose } from '@/constants/olcu';
 
@@ -114,22 +114,22 @@ const styles = StyleSheet.create({
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
   },
-  draftText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 19, color: Brand.text },
+  draftText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.text },
   summary: { marginTop: Bosluk.b16, backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line, borderRadius: Kose.k16, padding: Bosluk.b18, gap: Bosluk.b12 },
-  summaryTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.yellow },
+  summaryTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.altBaslik, color: Brand.yellow },
   summaryRow: { flexDirection: 'row', gap: Bosluk.b12, alignItems: 'flex-start' },
   summaryIcon: { width: 30, height: 30, borderRadius: Kose.k12, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  summaryText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text },
+  summaryText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.text },
   item: { borderBottomWidth: 1, borderBottomColor: Brand.line },
   q: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, paddingVertical: Bosluk.b12 },
   badge: { width: 40, height: 40, borderRadius: Kose.k12, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  qText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  qSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  qText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text },
+  qSub: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.textMuted, marginTop: Bosluk.b2 },
   answer: { paddingBottom: Bosluk.b16, paddingLeft: 54 },
-  lead: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, lineHeight: 24, color: Brand.yellow, marginBottom: Bosluk.b10 },
-  p: { fontSize: Yazi.metin, lineHeight: 20, marginBottom: Bosluk.b10 },
+  lead: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.vurgu, lineHeight: YaziSatir.vurgu, color: Brand.yellow, marginBottom: Bosluk.b10 },
+  p: { fontSize: Yazi.govde, lineHeight: YaziSatir.govde, marginBottom: Bosluk.b10 },
   li: { flexDirection: 'row', gap: Bosluk.b10 },
   dot: { width: 6, height: 6, borderRadius: Kose.k4, backgroundColor: Brand.yellow, marginTop: 9 },
-  liText: { flex: 1, fontSize: Yazi.metin, lineHeight: 20 },
-  updated: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b20 },
+  liText: { flex: 1, fontSize: Yazi.govde, lineHeight: YaziSatir.govde },
+  updated: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted, marginTop: Bosluk.b20 },
 });

@@ -16,7 +16,7 @@ import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Dugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
 import { formatEventDate } from '@/lib/date-utils';
@@ -215,7 +215,7 @@ export default function EventDetailScreen() {
           <H2>Davet kartı</H2>
           {isOwner ? (
             <>
-              <Body style={{ fontSize: Yazi.metin, lineHeight: 20, marginBottom: Bosluk.b10 }}>Her davetliye kendi adıyla gider. Kimin kartını görmek istersin?</Body>
+              <Body style={{ fontSize: Yazi.govde, lineHeight: YaziSatir.govde, marginBottom: Bosluk.b10 }}>Her davetliye kendi adıyla gider. Kimin kartını görmek istersin?</Body>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Bosluk.b8, paddingBottom: Bosluk.b12 }}>
                 {people.map((p) => (
                   <Chip key={p.id} label={p.full_name.split(' ')[0]} on={p === cardGuest} onPress={() => setCardFor(p.id)} />
@@ -241,7 +241,7 @@ export default function EventDetailScreen() {
       ) : null}
 
       <H2>Destekle</H2>
-      <Body style={{ fontSize: Yazi.metin, lineHeight: 20 }}>{supportText(supportCount, REACTION_KINDS.length)}</Body>
+      <Body style={{ fontSize: Yazi.govde, lineHeight: YaziSatir.govde }}>{supportText(supportCount, REACTION_KINDS.length)}</Body>
       <View style={{ marginTop: Bosluk.b10 }}>
         <Reactions summary={ev.reactions} big showUsers={isOwner} disabled={!perms.canSupport} onPress={(k) => run(toggleReaction(ev.id, k))} />
       </View>
@@ -342,9 +342,9 @@ export default function EventDetailScreen() {
       <Sheet visible={!!pick && isOwner} title={pick?.full_name ?? ''} onClose={() => setPickFor(null)}>
         {pick ? (
           <View style={{ paddingHorizontal: Bosluk.b20, gap: Bosluk.b8 }}>
-            <Body style={{ fontSize: Yazi.metin }}>Yanıtı: {answerLabel(pick)}</Body>
-            {pick.rsvp === 'notGoing' && pick.excuse ? <Body style={{ fontSize: Yazi.metin }}>Mazeret: {pick.excuse}</Body> : null}
-            {started && pick.rsvp === 'going' ? <Body style={{ fontSize: Yazi.metin }}>{attendanceText(pick, closed, ev.reason)}</Body> : null}
+            <Body style={{ fontSize: Yazi.govde }}>Yanıtı: {answerLabel(pick)}</Body>
+            {pick.rsvp === 'notGoing' && pick.excuse ? <Body style={{ fontSize: Yazi.govde }}>Mazeret: {pick.excuse}</Body> : null}
+            {started && pick.rsvp === 'going' ? <Body style={{ fontSize: Yazi.govde }}>{attendanceText(pick, closed, ev.reason)}</Body> : null}
             {perms.canMarkAttendance && pick.rsvp === 'going' ? (
               <View style={styles.chips}>
                 <Chip
@@ -393,7 +393,7 @@ export default function EventDetailScreen() {
           />
         }>
         <View style={{ paddingHorizontal: Bosluk.b20, gap: Bosluk.b8 }}>
-          <Body style={{ fontSize: Yazi.metin }}>Mazeret isteğe bağlı; yalnızca düzenleyen görür.</Body>
+          <Body style={{ fontSize: Yazi.govde }}>Mazeret isteğe bağlı; yalnızca düzenleyen görür.</Body>
           <TextInput
             value={excuse}
             onChangeText={setExcuse}
@@ -547,37 +547,37 @@ function Chip({ label, on, danger, onPress, testID }: { label: string; on?: bool
 
 const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, marginBottom: Bosluk.b8 },
-  title: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text, marginTop: Bosluk.b2 },
+  title: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text, marginTop: Bosluk.b2 },
   info: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, paddingVertical: 3 },
-  infoText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
-  done: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.yellow, marginTop: Bosluk.b10 },
+  infoText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted },
+  done: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.govde, color: Brand.yellow, marginTop: Bosluk.b10 },
   notice: { flexDirection: 'row', gap: Bosluk.b10, alignItems: 'center', marginTop: Bosluk.b16, paddingVertical: Bosluk.b8, paddingLeft: Bosluk.b10, paddingRight: Bosluk.b14, borderRadius: Kose.tam, backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line },
   noticeNew: { borderColor: Brand.yellow },
   noticeIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   noticeAvatars: { flexDirection: 'row', alignItems: 'center' },
   noticeAv: { borderRadius: 15, borderWidth: 2, borderColor: Brand.surface, overflow: 'hidden' },
-  noticeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  noticeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.text },
   noticeText: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: 1 },
   myBox: { marginTop: Bosluk.b16, padding: Bosluk.b16, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, gap: Bosluk.b8 },
-  err: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.danger, marginTop: Bosluk.b8 },
+  err: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.govde, color: Brand.danger, marginTop: Bosluk.b8 },
   bar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: Brand.surfaceRaised },
-  barText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b8 },
+  barText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.govde, color: Brand.textMuted, marginTop: Bosluk.b8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: Bosluk.b16, rowGap: Bosluk.b14 },
   cell: { width: '33.333%', alignItems: 'center', minHeight: 44, gap: Bosluk.b6 },
   avWrap: { width: 64, height: 64 },
   dot: { position: 'absolute', right: -4, bottom: -2, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Brand.black },
-  dotQ: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.text, lineHeight: 14 },
-  cellName: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, maxWidth: '90%' },
-  gridNote: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b12, opacity: 0.8 },
+  dotQ: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.text, lineHeight: YaziSatir.kucuk },
+  cellName: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.govde, color: Brand.text, maxWidth: '90%' },
+  gridNote: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted, marginTop: Bosluk.b12, opacity: 0.8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b8 },
   // 53 × ARAYUZ_OLCEGI (0.9) = 48dp: Android en küçük dokunma alanı.
   chip: { minHeight: 53, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
   chipDanger: { backgroundColor: Brand.danger },
-  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.text },
   closeBox: { marginTop: Bosluk.b22, padding: Bosluk.b16, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, gap: Bosluk.b8 },
-  closeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  closeText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
+  closeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text },
+  closeText: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.textMuted },
   input: {
     height: 52,
     borderRadius: Kose.k12,
@@ -586,6 +586,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Bosluk.b14,
     color: Brand.text,
     fontFamily: BrandFonts.body,
-    fontSize: Yazi.kart,
+    fontSize: Yazi.vurgu,
   },
 });

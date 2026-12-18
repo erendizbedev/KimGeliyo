@@ -101,10 +101,10 @@ const styles = StyleSheet.create({
   iconWrap: { width: 34, height: 34, borderRadius: Kose.k12, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   iconWrapFilled: { backgroundColor: Brand.yellow },
   label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.9, textTransform: 'uppercase', color: Brand.yellow },
-  value: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, marginTop: Bosluk.b2 },
+  value: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.govde, color: Brand.text, marginTop: Bosluk.b2 },
   placeholder: { fontFamily: BrandFonts.body, color: Brand.textMuted },
   chev: { width: 26, height: 26, borderRadius: 13, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   chevFilled: { backgroundColor: Brand.yellow },
-  input: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text, paddingVertical: Bosluk.b2, paddingHorizontal: 0, marginTop: Bosluk.b2 },
+  input: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.text, paddingVertical: Bosluk.b2, paddingHorizontal: 0, marginTop: Bosluk.b2 },
   inputMulti: { minHeight: 48, textAlignVertical: 'top' },
 });

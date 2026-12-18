@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Brand, TOUCH_MIN } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { report } from '@/lib/hata-raporu';
 
@@ -108,8 +108,8 @@ const styles = StyleSheet.create({
     padding: Bosluk.b32,
     gap: Bosluk.b16,
   },
-  title: { color: Brand.text, fontSize: Yazi.sayfa, fontWeight: '800', textAlign: 'center' },
-  message: { color: Brand.textMuted, fontSize: Yazi.kart, lineHeight: 22, textAlign: 'center' },
+  title: { color: Brand.text, fontSize: Yazi.altBaslik, fontWeight: '800', textAlign: 'center' },
+  message: { color: Brand.textMuted, fontSize: Yazi.vurgu, lineHeight: YaziSatir.vurgu, textAlign: 'center' },
   button: {
     marginTop: Bosluk.b8,
     minHeight: TOUCH_MIN,
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pressed: { opacity: 0.8 },
-  buttonText: { color: Brand.black, fontSize: Yazi.kart, fontWeight: '800' },
+  buttonText: { color: Brand.black, fontSize: Yazi.vurgu, fontWeight: '800' },
   link: { minHeight: TOUCH_MIN, justifyContent: 'center', paddingHorizontal: Bosluk.b16 },
-  linkText: { color: Brand.yellow, fontSize: Yazi.metin, fontWeight: '600' },
+  linkText: { color: Brand.yellow, fontSize: Yazi.govde, fontWeight: '600' },
 });

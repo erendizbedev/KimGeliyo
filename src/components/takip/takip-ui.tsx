@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { PRIVACY_HINTS, PRIVACY_LABELS, PRIVACY_LEVELS, type FollowCounts, type ProfilePrivacy } from '@/lib/follow-service';
 import { FOLLOW_BUTTON_LABELS, type FollowStatus } from '@/lib/people-service';
 import { Bosluk, Kose } from '@/constants/olcu';
@@ -152,20 +152,20 @@ const styles = StyleSheet.create({
   btnCompact: { minWidth: 0, minHeight: 36, borderRadius: Kose.k16, paddingHorizontal: 13, borderWidth: 1.5, flexDirection: 'row', gap: 5 },
   btnOnCompact: { backgroundColor: Brand.yellowSoft },
   btnTextCompact: { fontSize: Yazi.kucuk },
-  btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart },
+  btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu },
   stats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b20, marginTop: Bosluk.b4 },
   stat: { alignItems: 'center', minWidth: 72 },
-  statN: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.text },
-  statL: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
+  statN: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.altBaslik, color: Brand.text },
+  statL: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted },
   divider: { width: 1, height: 32, backgroundColor: Brand.line },
   label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.textMuted, marginBottom: Bosluk.b8 },
   segment: { flexDirection: 'row', backgroundColor: Brand.surface, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, padding: Bosluk.b4, gap: Bosluk.b4 },
   segBtn: { flex: 1, minHeight: TOUCH_MIN - 4, borderRadius: Kose.k12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Bosluk.b4 },
   segOn: { backgroundColor: Brand.yellow },
-  segText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin },
-  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: Bosluk.b8 },
+  segText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde },
+  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.textMuted, marginTop: Bosluk.b8 },
   notice: { alignItems: 'center', gap: Bosluk.b6, backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line, borderRadius: Kose.k16, padding: Bosluk.b22, marginTop: Bosluk.b24 },
-  lock: { fontSize: Yazi.sayac },
-  noticeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.text },
-  noticeText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, textAlign: 'center' },
+  lock: { fontSize: Yazi.baslik },
+  noticeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.altBaslik, color: Brand.text },
+  noticeText: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.textMuted, textAlign: 'center' },
 });

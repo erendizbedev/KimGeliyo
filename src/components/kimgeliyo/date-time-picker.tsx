@@ -14,7 +14,7 @@ import {
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { formatEventDate, monthGrid, MONTHS_TR, WEEKDAYS_TR } from '@/lib/date-utils';
 import {
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   saatEtiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.8, color: Brand.textMuted, marginBottom: Bosluk.b8 },
   monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   monthBtn: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, minHeight: 44 },
-  month: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
+  month: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text },
   monthToggle: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.yellow },
   navs: { flexDirection: 'row' },
   nav: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -333,13 +333,13 @@ const styles = StyleSheet.create({
   dayDot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   dayToday: { borderWidth: 1.5, borderColor: Brand.line },
   dayOn: { backgroundColor: Brand.yellow },
-  day: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  day: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.text },
   line: { height: 1, backgroundColor: Brand.line, marginTop: Bosluk.b10, marginBottom: Bosluk.b6 },
   timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   step: { width: 52, height: 52, borderRadius: 26, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  stepSign: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, lineHeight: 24, color: Brand.yellow },
+  stepSign: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.altBaslik, lineHeight: YaziSatir.altBaslik, color: Brand.yellow },
   stepHint: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted },
-  big: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, color: Brand.text },
+  big: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, color: Brand.text },
   ruler: { height: 48, marginTop: Bosluk.b6, justifyContent: 'center' },
   tick: { width: 1.5, height: 10, backgroundColor: Brand.line, marginTop: Bosluk.b4 },
   tickMajor: { height: 18, backgroundColor: Brand.textMuted },
@@ -349,6 +349,6 @@ const styles = StyleSheet.create({
   quickCell: { flex: 1, height: 48, padding: Bosluk.b4 },
   chip: { flex: 1, borderRadius: Kose.k16, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
-  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
-  summary: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, textAlign: 'center' },
+  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.text },
+  summary: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.govde, color: Brand.text, textAlign: 'center' },
 });

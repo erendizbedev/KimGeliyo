@@ -11,7 +11,7 @@ import { FollowButton, FollowStats, PrivateNotice } from '@/components/takip/tak
 import { KucukButon, UyeAvatar, useFollowPress } from '@/components/takip/uye-ui';
 import { ErrorText } from '@/components/auth-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { HISTORY_LABELS, personHistory, type HistoryStatus } from '@/lib/activity';
 import { useAuth } from '@/lib/auth';
@@ -306,13 +306,13 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, marginTop: Bosluk.b12 },
   name: {
     fontFamily: BrandFonts.bodySemiBold,
-    fontSize: Yazi.sayfa,
-    lineHeight: 31,
+    fontSize: Yazi.altBaslik,
+    lineHeight: YaziSatir.altBaslik,
     color: Brand.text,
   },
   user: {
     fontFamily: BrandFonts.body,
-    fontSize: Yazi.metin,
+    fontSize: Yazi.govde,
     color: Brand.textMuted,
     marginTop: Bosluk.b2,
   },
@@ -324,12 +324,12 @@ const styles = StyleSheet.create({
     paddingVertical: Bosluk.b8,
     paddingHorizontal: Bosluk.b10,
   },
-  scoreN: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, color: Brand.yellow },
+  scoreN: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, color: Brand.yellow },
   scoreL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   bio: {
     fontFamily: BrandFonts.body,
-    fontSize: Yazi.metin,
-    lineHeight: 20,
+    fontSize: Yazi.govde,
+    lineHeight: YaziSatir.govde,
     color: Brand.text,
     marginTop: Bosluk.b12,
   },
@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
   },
-  requestText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
+  requestText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.govde, color: Brand.text },
   tag: {
     fontFamily: BrandFonts.body,
     fontSize: Yazi.kucuk,
@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Brand.line,
   },
-  statN: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.text },
+  statN: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.altBaslik, color: Brand.text },
   statL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   item: {
     flexDirection: 'row',
@@ -374,17 +374,17 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Brand.line,
   },
-  emoji: { fontSize: Yazi.sayfa, width: 32, textAlign: 'center' },
-  title: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
+  emoji: { fontSize: Yazi.altBaslik, width: 32, textAlign: 'center' },
+  title: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.vurgu, color: Brand.text },
   sub: {
     fontFamily: BrandFonts.body,
-    fontSize: Yazi.metin,
+    fontSize: Yazi.govde,
     color: Brand.textMuted,
     marginTop: Bosluk.b2,
   },
   status: {
     fontFamily: BrandFonts.bodySemiBold,
-    fontSize: Yazi.metin,
+    fontSize: Yazi.govde,
     maxWidth: 120,
     textAlign: 'right',
   },
