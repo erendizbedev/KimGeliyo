@@ -12,6 +12,9 @@ import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
 import { BadgeRow } from '@/components/kimgeliyo/badge-row';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
+import { SatirKarti, SatirIkonu } from '@/components/ana-sayfa/ortak';
+import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
+import type { BadgeRule } from '@/lib/badges';
 import { PremiumTag } from '@/components/kimgeliyo/premium-lock';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { KlavyeGuvenliAlan } from '@/components/klavye-alani';
@@ -259,7 +262,7 @@ export default function ProfileScreen() {
                 {/* 315: sarı kimlik kartı (300 odak kartı dili), ferah */}
                 <View style={styles.sariKart}>
                   <View style={styles.sariUst}>
-                    {avatar}
+                    <View style={styles.siyahHalka}>{avatar}</View>
                     <View style={styles.sariMetin}>
                       <Text style={styles.sariAd} numberOfLines={2}>{profile?.full_name}</Text>
                       <Text style={styles.sariKullanici} numberOfLines={1}>@{profile?.username}</Text>
@@ -332,8 +335,6 @@ export default function ProfileScreen() {
                   <SayiKutu n={myCounts.following} ad="takip" koyu />
                   <SayiKutu n={stats.organized + stats.kept} ad="etkinlik" koyu />
                 </View>
-                <Bolum title="SOSYAL PUAN" link="Ayrıntı ›" onPress={() => router.push('/sosyal-puan')} testID="profil-puan-ayrinti" />
-                <PuanKarti stats={myStats ? stats : null} />
               </>
             ) : V === '317' ? (
               <>
@@ -451,30 +452,36 @@ export default function ProfileScreen() {
               </>
             )}
 
-            <Bolum title="ROZETLER" onPress={() => router.push('/sosyal-puan')} testID="profil-rozetler-baslik" />
-            {myStats ? <BadgeRow earned={myStats.badges} testID="profil-rozetler" /> : <Text style={styles.muted}>Yükleniyor…</Text>}
-
-            <Bolum title={`${ozet.yil} ÖZETİN`} onPress={() => router.push('/sosyal-puan')} testID="profil-ozet-baslik" />
-            <OzetListesi ozet={ozet} yukleniyor={eventsStatus === 'loading'} />
-
-            {/* Geçmiş: son 8, ana sayfa dilinde kartlar; tümü kişi sayfasında */}
-            <Bolum title="GEÇMİŞ" link={recent.length ? 'Tümü ›' : undefined} onPress={() => openPerson(selfId)} testID="profil-gecmis-tumu" />
-            {!recent.length ? <Text style={styles.muted}>Henüz etkinlik yok.</Text> : null}
-            <GecmisKartlari items={recent} onOpen={(id) => router.push({ pathname: '/etkinlik/[id]', params: { id } })} />
-
-            {/* Gizlilik özeti: değişiklik Ayarlar'da */}
-            <Pressable
-              testID="profil-gizlilik-ozet"
-              onPress={() => router.push('/ayarlar')}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.card, styles.privacyRow, pressed && { opacity: 0.8 }]}>
-              <ProfilIkon ad={myPrivacy === 'public' ? 'goz' : 'kilit'} size={18} />
-              <Text style={styles.privacyText}>
-                Profilin: <Text style={{ color: Brand.yellow, fontFamily: BrandFonts.bodySemiBold }}>{PRIVACY_SUMMARY[myPrivacy]}</Text>
-              </Text>
-              <Text style={styles.muted}>Değiştir ›</Text>
-            </Pressable>
-
+            {V ? (
+              <KisaOzet stats={stats} siradaki={myStats?.nextBadge ?? null} kazanilan={myStats?.badges.length ?? 0} ozet={ozet} gecmisSayi={personHistory(selfId, events, now).length} yaklasan={events.filter((e) => new Date(e.startsAt).getTime() > now && (e.ownerId === selfId || e.attendees[selfId]?.rsvp === 'going')).sort((x, y) => x.startsAt.localeCompare(y.startsAt))[0] ?? null} />
+            ) : (
+              <>
+              <Bolum title="ROZETLER" onPress={() => router.push('/sosyal-puan')} testID="profil-rozetler-baslik" />
+              {myStats ? <BadgeRow earned={myStats.badges} testID="profil-rozetler" /> : <Text style={styles.muted}>Yükleniyor…</Text>}
+  
+              <Bolum title={`${ozet.yil} ÖZETİN`} onPress={() => router.push('/sosyal-puan')} testID="profil-ozet-baslik" />
+              <OzetListesi ozet={ozet} yukleniyor={eventsStatus === 'loading'} />
+  
+              {/* Geçmiş: son 8, ana sayfa dilinde kartlar; tümü kişi sayfasında */}
+              <Bolum title="GEÇMİŞ" link={recent.length ? 'Tümü ›' : undefined} onPress={() => openPerson(selfId)} testID="profil-gecmis-tumu" />
+              {!recent.length ? <Text style={styles.muted}>Henüz etkinlik yok.</Text> : null}
+              <GecmisKartlari items={recent} onOpen={(id) => router.push({ pathname: '/etkinlik/[id]', params: { id } })} />
+  
+              {/* Gizlilik özeti: değişiklik Ayarlar'da */}
+              <Pressable
+                testID="profil-gizlilik-ozet"
+                onPress={() => router.push('/ayarlar')}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.card, styles.privacyRow, pressed && { opacity: 0.8 }]}>
+                <ProfilIkon ad={myPrivacy === 'public' ? 'goz' : 'kilit'} size={18} />
+                <Text style={styles.privacyText}>
+                  Profilin: <Text style={{ color: Brand.yellow, fontFamily: BrandFonts.bodySemiBold }}>{PRIVACY_SUMMARY[myPrivacy]}</Text>
+                </Text>
+                <Text style={styles.muted}>Değiştir ›</Text>
+              </Pressable>
+  
+              </>
+            )}
             <View style={{ marginTop: Bosluk.b12 }}>
               <ErrorText>{error}</ErrorText>
               <InfoText>{info}</InfoText>
@@ -483,6 +490,56 @@ export default function ProfileScreen() {
         )}
       </ScrollView>
     </KlavyeGuvenliAlan>
+  );
+}
+
+/** Seçenek 315-317: uzun liste yerine ilk ekranda hedef, sıradaki buluşma ve iki kısa satır. */
+function KisaOzet({ stats, siradaki, kazanilan, ozet, gecmisSayi, yaklasan }: { stats: PersonStats; siradaki: BadgeRule | null; kazanilan: number; ozet: YilOzeti; gecmisSayi: number; yaklasan: KimGeliyoEvent | null }) {
+  const puanKalan = siradaki ? Math.max(0, siradaki.minScore - stats.score) : 0;
+  const gelKalan = siradaki ? Math.max(0, siradaki.minKept - stats.kept) : 0;
+  const oran = siradaki && siradaki.minScore ? Math.min(1, stats.score / siradaki.minScore) : 1;
+  const gun = yaklasan ? Math.max(0, Math.ceil((new Date(yaklasan.startsAt).getTime() - Date.now()) / 86_400_000)) : 0;
+  return (
+    <View style={{ marginTop: Bosluk.b24 }}>
+      {siradaki ? (
+        <Pressable onPress={() => router.push('/sosyal-puan')} style={[styles.card, styles.hedefKart]} testID="profil-hedef">
+          <View style={styles.hedefUst}>
+            <Text style={styles.hedefEtiket}>SIRADAKİ ROZET · {kazanilan}/4</Text>
+            <Text style={styles.hedefPuan}>{stats.score} puan</Text>
+          </View>
+          <Text style={styles.hedefAd} numberOfLines={1}>{siradaki.name}</Text>
+          <View style={styles.puanBar}>
+            <View style={[styles.puanBarDolu, { width: `${Math.round(oran * 100)}%` }]} />
+          </View>
+          <Text style={styles.hedefAlt} numberOfLines={1}>
+            {[puanKalan ? `${puanKalan} puan` : '', gelKalan ? `${gelKalan} buluşma` : ''].filter(Boolean).join(' · ')} kaldı
+          </Text>
+        </Pressable>
+      ) : null}
+      {yaklasan ? (
+        <SatirKarti
+          testID="profil-yaklasan"
+          sol={<SatirIkonu><ReasonBadge reason={yaklasan.reason} size={28} /></SatirIkonu>}
+          baslik={yaklasan.title}
+          alt={gun === 0 ? 'Bugün · geliyorsun' : `${gun} gün kaldı · geliyorsun`}
+          onPress={() => router.push({ pathname: '/etkinlik/[id]', params: { id: yaklasan.id } })}
+        />
+      ) : null}
+      <SatirKarti
+        testID="profil-ozet-satir"
+        sol={<SatirIkonu><Icon name="calendar-days" size={22} /></SatirIkonu>}
+        baslik={`${ozet.yil} özetin`}
+        alt={`${ozet.katildigin} buluşma${ozet.enCokBulustugun ? ` · en çok ${ozet.enCokBulustugun.kisi.full_name.split(' ')[0]}` : ''}`}
+        onPress={() => router.push('/sosyal-puan')}
+      />
+      <SatirKarti
+        testID="profil-gecmis-satir"
+        sol={<SatirIkonu><Icon name="house" size={22} /></SatirIkonu>}
+        baslik="Geçmiş"
+        alt={`${gecmisSayi} etkinlik`}
+        onPress={() => router.push('/sosyal-puan')}
+      />
+    </View>
   );
 }
 
@@ -600,7 +657,14 @@ const PEMBE_YAZI = Brand.pinkText;
 const HALKA = 96;
 
 const styles = StyleSheet.create({
+  hedefKart: { padding: Bosluk.b16, gap: Bosluk.b8, marginTop: 0 },
+  hedefUst: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  hedefEtiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1, color: Brand.textMuted },
+  hedefPuan: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.yellow },
+  hedefAd: { fontFamily: BrandFonts.display, fontSize: Yazi.altBaslik, lineHeight: YaziSatir.altBaslik, color: Brand.text },
+  hedefAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted },
   sariKart: { backgroundColor: Brand.yellow, borderRadius: Kose.k24, padding: Bosluk.b20, gap: Bosluk.b16, marginTop: Bosluk.b8 },
+  siyahHalka: { borderRadius: 999, backgroundColor: Brand.black },
   sariUst: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b16 },
   sariMetin: { flex: 1, minWidth: 0, gap: Bosluk.b4 },
   sariAd: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, lineHeight: YaziSatir.dev, color: Brand.black },
