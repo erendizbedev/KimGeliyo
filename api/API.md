@@ -569,4 +569,4 @@ Uygulamadaki "Bize ulaşın" ekranı gönderir (`src/lib/iletisim.ts`). Oturum z
 - `ek`: tek ekran görüntüsü, JPEG, en çok 400 KB (değilse `400 invalid_image`). Gövde büyükse `413 payload_too_large`.
   Ek ayrı tabloda (`geri_bildirim_ekleri`) saklanır; herkese açık adresi yoktur.
 - Kullanıcı başına günde 20 (`429`). Başarıda `201` ve `{ "id": "…", "konu": "hata", "ek": true }`.
-  Kayıtlar D1 `geri_bildirimler` tablosunda (göç 0010).
+  Kayıtlar D1 `geri_bildirimler` tablosunda (göç 0011).
