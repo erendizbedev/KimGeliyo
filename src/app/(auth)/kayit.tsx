@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BirthDateField } from '@/components/burc/birth-date-picker';
-import { AuthScreen, Brand, ErrorText, Field, FormFrame, InfoText, PrimaryButton, SocialButtons, type TextInputRef } from '@/components/auth-ui';
+import { AltBaglanti, AuthScreen, Brand, ErrorText, Field, FormFrame, InfoText, PrimaryButton, SocialButtons, type TextInputRef } from '@/components/auth-ui';
 import { useSocialSignIn } from '@/components/use-social-sign-in';
 import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
@@ -86,7 +86,7 @@ export default function SignUpScreen() {
   }
 
   return (
-    <AuthScreen title="Hesap oluştur" subtitle="Profilini oluştur, hemen başla.">
+    <AuthScreen title="Kayıt ol" subtitle="Profilini oluştur, hemen başla." onGeri={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
       <Pressable onPress={onPick} style={styles.avatarWrap} accessibilityRole="button" accessibilityLabel="Fotoğraf ekle">
         {photo ? (
           <Image source={{ uri: photo.uri }} style={styles.avatar} />
@@ -171,17 +171,17 @@ export default function SignUpScreen() {
       </FormFrame>
       <ErrorText>{error || (submitted && hasErrors ? 'Kırmızı işaretli alanları düzelt.' : '')}</ErrorText>
       <PrimaryButton testID="kayit-gonder" title="Hesap oluştur" onPress={onSubmit} loading={loading} />
-      <SocialButtons action="üye ol" onPress={social.start} busy={social.busy} />
+      <SocialButtons action="devam et" onPress={social.start} busy={social.busy} />
       <InfoText>{social.info}</InfoText>
       <ErrorText>{social.error}</ErrorText>
-      <PrimaryButton title="Zaten hesabın var mı? Giriş yap" variant="text" onPress={() => router.replace('/giris')} />
+      <AltBaglanti soru="Zaten hesabın var mı?" eylem="Giriş yap" onPress={() => router.replace('/giris')} />
     </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  avatarWrap: { alignItems: 'center', gap: Bosluk.b8 },
-  avatar: { width: 104, height: 104, borderRadius: 52 },
+  avatarWrap: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
+  avatar: { width: 64, height: 64, borderRadius: 32 },
   avatarEmpty: {
     backgroundColor: Brand.panel,
     borderWidth: 2,

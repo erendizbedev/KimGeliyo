@@ -32,7 +32,6 @@ export function StoryCard({ reason, seed }: { reason: string; seed: string }) {
     <Pressable onPress={() => setOffset((n) => n + 1)} accessibilityRole="button" accessibilityHint="Yeni söz göster" style={styles.story}>
       <View style={styles.row}>
         <Text style={[styles.tag, { flex: 1 }]}>BUGÜNÜN SÖZÜ · SANA ÖZEL</Text>
-        <Text style={styles.pill}>+{reasonPoints(reason)} puan</Text>
       </View>
       <Text style={styles.line}>“{pickLine(story.lines, seed, offset)}”</Text>
       {story.tips ? <Text style={styles.muted}>{story.tips}</Text> : null}

@@ -73,6 +73,7 @@ export default function SettingsScreen() {
   return (
     <Screen header={<AppHeader />}>
       <SayfaBasligi>Ayarlar</SayfaBasligi>
+      <Text style={styles.alt}>Hesabını, gizliliğini ve seslerini yönet.</Text>
       <Section title="Hesap">
         <Row
           testID="ayar-profil-duzenle"
@@ -161,17 +162,18 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: BrandFonts.bodySemiBold,
     fontSize: Yazi.kucuk,
-    letterSpacing: 1.6,
-    color: Brand.yellow,
+    letterSpacing: 0.9,
+    color: Brand.textFaint,
     marginBottom: Bosluk.b8,
     marginLeft: Bosluk.b4,
   },
-  card: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k20, paddingHorizontal: Bosluk.b16 },
+  card: { backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line, borderRadius: Kose.k16, paddingHorizontal: Bosluk.b14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: TOUCH_MIN + 8 },
   sesSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingVertical: Bosluk.b12 },
-  ic: { width: 36, height: 36, borderRadius: 11, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
+  ic: { width: 32, height: 32, borderRadius: Kose.k8, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   icDanger: { backgroundColor: Brand.dangerSoft },
   rowText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
   not: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.warning, paddingTop: Bosluk.b12 },
-  chev: { fontFamily: BrandFonts.body, fontSize: Yazi.sayfa, color: Brand.textMuted },
+  chev: { fontFamily: BrandFonts.body, fontSize: Yazi.sayfa, color: Brand.textFaint },
+  alt: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted, marginTop: Bosluk.b4 },
 });

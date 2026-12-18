@@ -53,8 +53,8 @@ export function ListeKarti({ children, testID }: { children: ReactNode; testID?:
 const styles = StyleSheet.create({
   title: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
   group: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b8, marginTop: Bosluk.b24, marginBottom: Bosluk.b10, marginHorizontal: Bosluk.b2 },
-  groupText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.textMuted },
+  groupText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.4, color: Brand.textMuted },
   groupRight: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
-  card: { borderRadius: Kose.k20, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface, overflow: 'hidden' },
+  card: { borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface, overflow: 'hidden' },
   divider: { height: 1, backgroundColor: Brand.line, marginHorizontal: Bosluk.b14 },
 });

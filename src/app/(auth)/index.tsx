@@ -5,8 +5,8 @@ import { KarsilamaEkrani } from '@/components/giris';
 export default function WelcomeScreen() {
   return (
     <KarsilamaEkrani
-      onGirisYap={() => router.push('/giris')}
-      onHesapOlustur={() => router.push('/kayit')}
+      onKayitOl={() => router.push('/kayit')}
+      onSifremiUnuttum={() => router.push('/sifremi-unuttum')}
     />
   );
 }
