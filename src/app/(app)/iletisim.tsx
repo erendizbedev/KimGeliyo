@@ -85,7 +85,7 @@ export default function IletisimScreen() {
 
   if (bitti) {
     return (
-      <Screen
+      <Screen sigdir
         header={<AppHeader />}
         footer={
           <>
@@ -107,7 +107,7 @@ export default function IletisimScreen() {
   }
 
   return (
-    <Screen
+    <Screen sigdir
       header={<AppHeader />}
       footer={
         <>

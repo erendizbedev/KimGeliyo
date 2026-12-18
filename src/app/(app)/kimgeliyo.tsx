@@ -19,7 +19,7 @@ const STEPS = [
 /** KimGeliyo? nedir (tasarım yeni-1 / 18): başlık, kısa tanım, 4 adım, tek sarı düğme. */
 export default function KimGeliyoScreen() {
   return (
-    <Screen
+    <Screen sigdir
       header={<AppHeader />}
       footer={
         <>

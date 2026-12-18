@@ -73,7 +73,7 @@ export default function SettingsScreen() {
   }
 
   return (
-    <Screen
+    <Screen sigdir
       header={<AppHeader />}
       footer={
         <>
@@ -208,7 +208,7 @@ function Row({
         <Text style={styles.rowText} numberOfLines={1}>
           {label}
         </Text>
-        <Text style={[styles.rowSub, uyari && { color: Brand.warning }]} numberOfLines={1}>
+        <Text style={[styles.rowSub, uyari && { color: Brand.warning }]} numberOfLines={2}>
           {sub}
         </Text>
       </View>

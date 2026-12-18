@@ -30,7 +30,7 @@ export default function SssScreen() {
   };
 
   return (
-    <Screen
+    <Screen sigdir
       header={<AppHeader />}
       footer={
         <>

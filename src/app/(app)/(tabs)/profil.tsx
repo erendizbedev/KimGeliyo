@@ -13,6 +13,7 @@ import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
+import { OlcekliAlan } from '@/components/kimgeliyo/olcekli-alan';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { KlavyeGuvenliAlan } from '@/components/klavye-alani';
 import { ProfilIkon } from '@/components/profil/profil-ikon';
@@ -20,6 +21,7 @@ import { GecmisKartlari } from '@/components/profil/zaman-cizelgesi';
 
 import { ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { olcekli } from '@/lib/arayuz-olcegi';
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { useNow } from '@/hooks/use-now';
 import { personHistory } from '@/lib/activity';
@@ -200,13 +202,13 @@ export default function ProfileScreen() {
   return (
     <KlavyeGuvenliAlan style={styles.safe}>
       <AppHeader back={false} right={<>{share}{gear}<ZilDugmesi /></>} />
-      <ScrollView
-        ref={kaydirmaRef}
-        onScroll={onScroll}
-        scrollEventThrottle={scrollEventThrottle}
-        contentContainerStyle={[styles.scroll, altMenu ? { paddingBottom: altMenu + 24 } : null]}
-        keyboardShouldPersistTaps="handled">
-        {editing ? (
+      {editing ? (
+        <ScrollView
+          ref={kaydirmaRef}
+          onScroll={onScroll}
+          scrollEventThrottle={scrollEventThrottle}
+          contentContainerStyle={[styles.scroll, altMenu ? { paddingBottom: altMenu + 24 } : null]}
+          keyboardShouldPersistTaps="handled">
           <>
             <View style={{ alignItems: 'center', gap: Bosluk.b6 }}>
               {avatar}
@@ -245,7 +247,14 @@ export default function ProfileScreen() {
               <PrimaryButton title="Vazgeç" variant="text" onPress={() => setEditing(false)} />
             </View>
           </>
-        ) : (
+        </ScrollView>
+      ) : (
+        // Yerel ölçek: tasarımdaki boy, ekranı doldurur, kaydırma yok (genel küçültme diğer ekranlarda aynı).
+        <OlcekliAlan
+          icerikStili={olcekli({ paddingHorizontal: Bosluk.b24, paddingTop: Bosluk.b4 })}
+          alt={<SiteYazisi />}
+          altStili={olcekli({ paddingHorizontal: Bosluk.b24 })}
+          altBosluk={altMenu ? altMenu + 12 : 16}>
           <>
             {/* Tasarım yeni-1 / 9: kimlik, hakkında, sayılar, sosyal puan (odak), son geçmiş, Profili düzenle. */}
             <View style={styles.hero} testID="profil-kimlik">
@@ -316,11 +325,9 @@ export default function ProfileScreen() {
               <ErrorText>{error}</ErrorText>
               <InfoText>{info}</InfoText>
             </View>
-            <View style={{ flex: 1 }} />
-            <SiteYazisi />
           </>
-        )}
-      </ScrollView>
+        </OlcekliAlan>
+      )}
     </KlavyeGuvenliAlan>
   );
 }

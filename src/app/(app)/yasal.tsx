@@ -82,7 +82,7 @@ export default function YasalScreen() {
   }
 
   return (
-    <Screen header={<AppHeader />} footer={<SiteYazisi />}>
+    <Screen sigdir header={<AppHeader />} footer={<SiteYazisi />}>
       <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.15}>
         Yasal metinler
       </Text>

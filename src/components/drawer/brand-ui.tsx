@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
 import { LogoYazi } from '@/components/kimgeliyo/logo';
+import { OlcekliAlan } from '@/components/kimgeliyo/olcekli-alan';
 import { useAltMenuBoslugu } from '@/components/kimgeliyo/yuzen-menu';
 import { Dugme, DugmeRenk, IkonDugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
@@ -130,8 +131,11 @@ export function Screen({
   footer,
   bareFooter,
   onRefresh,
+  sigdir,
 }: {
   header: ReactNode;
+  /** Yerel ölçek (yeni-1): içerik ekranı doldurur, kaydırma yok; footer alana dahil (bkz. OlcekliAlan). */
+  sigdir?: boolean;
   children: ReactNode;
   footer?: ReactNode;
   bareFooter?: boolean;
@@ -187,7 +191,27 @@ export function Screen({
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: Brand.black, paddingTop: insets.top }}>
       {header}
-      <ScrollView
+      {sigdir ? (
+        <ScrollView
+          ref={ref}
+          onScroll={onScroll}
+          scrollEventThrottle={scrollEventThrottle}
+          scrollEnabled={klavyeAcik}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ flexGrow: 1 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          <OlcekliAlan
+            dondur={klavyeAcik}
+            icerikStili={olcekli({ paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b8 })}
+            alt={footer}
+            altStili={olcekli({ paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b12 })}
+            altBosluk={altMenu ? altMenu + 12 : (klavyeAcik ? 0 : insets.bottom) + 14}>
+            <SonaYakinContext value={abone}>{children}</SonaYakinContext>
+          </OlcekliAlan>
+        </ScrollView>
+      ) : (
+        <ScrollView
         ref={ref}
         onScroll={onScroll}
         scrollEventThrottle={scrollEventThrottle}
@@ -216,9 +240,10 @@ export function Screen({
           ) : undefined
         }>
         <SonaYakinContext value={abone}>{children}</SonaYakinContext>
-      </ScrollView>
+        </ScrollView>
+      )}
       {/* Alt buton sabit şeritte: listenin üstüne binmez. */}
-      {footer ? bareFooter ? footer : <View style={[styles.footer, { paddingBottom: (klavyeAcik ? 0 : insets.bottom) + 14 }]}>{footer}</View> : null}
+      {footer && !sigdir ? bareFooter ? footer : <View style={[styles.footer, { paddingBottom: (klavyeAcik ? 0 : insets.bottom) + 14 }]}>{footer}</View> : null}
     </KeyboardAvoidingView>
   );
 }

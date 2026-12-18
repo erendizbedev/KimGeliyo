@@ -66,7 +66,7 @@ export default function PremiumScreen() {
   const detay = PREMIUM_FEATURES.find((f) => f.title === featureOpen) ?? null;
 
   return (
-    <Screen
+    <Screen sigdir
       header={<AppHeader />}
       footer={
         <>
