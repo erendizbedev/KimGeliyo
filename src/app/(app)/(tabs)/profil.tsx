@@ -526,7 +526,7 @@ const styles = StyleSheet.create({
   count: { flex: 1, textAlign: 'center', fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, paddingHorizontal: Bosluk.b4 },
   countN: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b10, marginTop: Bosluk.b24, marginBottom: Bosluk.b10 },
-  sectionTitle: { flexShrink: 1, fontFamily: BrandFonts.display, fontSize: Yazi.sayfa, lineHeight: 28, letterSpacing: 0.6, color: Brand.text },
+  sectionTitle: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.8, color: Brand.textMuted },
   // Yıl özeti kutuları (2x2).
   grid: { gap: Bosluk.b10 },
   gridRow: { flexDirection: 'row', gap: Bosluk.b10 },
