@@ -5,14 +5,14 @@
 <h3 align="center">Herkesi tek tek arama. Davet et, kim geliyor gör.</h3>
 
 <p align="center">
-  <a href="https://kimgeliyo.com/indir/KimGeliyo.apk"><b>📱 Android APK indir (v0.21)</b></a>
+  <a href="https://kimgeliyo.com/indir/KimGeliyo.apk"><b>📱 APK indir (v0.21)</b></a>
   &nbsp;·&nbsp;
   <a href="https://kimgeliyo.com"><b>🌐 kimgeliyo.com</b></a>
 </p>
 
 # Kim Geliyo!
 
-Sosyal buluşma ve organizasyon uygulaması. Buluşmayı kur, arkadaşlarını çağır; kim geliyor, kim gelemiyor, hepsini tek ekranda gör.
+Etkinlik ve davet uygulaması. Kim geliyor! Buluşmayı kur, kimin geldiğini gör. Herkesi tek tek arama: doğum günü, düğün, parti için davet linkini paylaş, sosyal puan ve rozet kazan.
 
 Uygulamanın içinde adı "KimGeliyo?" olarak görünür. Android 7 ve üstü telefonlarda çalışır.
 
