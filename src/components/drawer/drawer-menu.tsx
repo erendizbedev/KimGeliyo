@@ -223,13 +223,13 @@ const styles = StyleSheet.create({
   odak: { padding: Bosluk.b16 },
   odakAlt: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginTop: Bosluk.b8, marginBottom: Bosluk.b8 },
   avatar: { width: 40, height: 40, borderRadius: Kose.k20, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: BrandFonts.display, fontSize: Yazi.bolum, color: Brand.yellow },
-  odakLink: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.black },
+  avatarText: { fontFamily: BrandFonts.display, fontSize: Yazi.vurgu, color: Brand.yellow },
+  odakLink: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.black },
   nav: { paddingHorizontal: Bosluk.b16, paddingBottom: Bosluk.b16 },
   group: { marginTop: Bosluk.b24, marginBottom: 0 },
   // Tasarım 28: ikon kutusunun üstü kapı gibi kemerli.
   iconWrap: { width: 40, height: 44, borderTopLeftRadius: Kose.k16, borderTopRightRadius: Kose.k16, borderBottomLeftRadius: Kose.k4, borderBottomRightRadius: Kose.k4, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  premiumHint: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
+  premiumHint: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.yellow },
   foot: {
     marginTop: 'auto',
     borderTopWidth: 1,
@@ -240,5 +240,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  footText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
+  footText: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted },
 });

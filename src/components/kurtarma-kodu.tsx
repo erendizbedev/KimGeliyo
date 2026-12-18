@@ -3,7 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/auth-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
 import { Bosluk, Kose } from '@/constants/olcu';
 
@@ -40,8 +40,8 @@ export function KurtarmaKoduModal() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.black },
   scroll: { flexGrow: 1, padding: Bosluk.b24, justifyContent: 'center', gap: Bosluk.b20 },
-  title: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
-  text: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.text, lineHeight: 24 },
+  title: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: YaziSatir.baslik, letterSpacing: 0.3, color: Brand.text },
+  text: { fontFamily: BrandFonts.body, fontSize: Yazi.vurgu, color: Brand.text, lineHeight: YaziSatir.vurgu },
   box: {
     borderWidth: 1.5,
     borderColor: Brand.line,
@@ -51,5 +51,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Bosluk.b12,
     alignItems: 'center',
   },
-  code: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, letterSpacing: 1.5, color: Brand.text, textAlign: 'center' },
+  code: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, letterSpacing: 1.5, color: Brand.text, textAlign: 'center' },
 });

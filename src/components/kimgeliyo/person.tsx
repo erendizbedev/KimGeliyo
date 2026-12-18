@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
 import { BADGES, type BadgeRule } from '@/lib/badges';
 import { useFollow } from '@/lib/follow-context';
@@ -106,11 +106,11 @@ const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingVertical: Bosluk.b10, paddingLeft: Bosluk.b8, paddingRight: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface },
   // Madalyon kendi renginde; alınan rozetin kartı yalnızca biraz yükselir.
   badgeOn: { backgroundColor: Brand.surfaceRaised },
-  badgeName: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  cond: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  badgeName: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text },
+  cond: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.textMuted, marginTop: Bosluk.b2 },
   rank: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 60, borderBottomWidth: 1, borderBottomColor: Brand.line },
-  rankN: { width: 22, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.textMuted, textAlign: 'center' },
-  rankName: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
-  rankCount: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.yellow },
+  rankN: { width: 22, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.textMuted, textAlign: 'center' },
+  rankName: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.vurgu, color: Brand.text },
+  rankCount: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.yellow },
   rankUnit: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
 });

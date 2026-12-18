@@ -11,7 +11,7 @@ import { AnaSayfaIskelet } from '@/components/kimgeliyo/iskelet-kart';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
 import { useFollow } from '@/lib/follow-context';
@@ -132,7 +132,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  hello: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
+  hello: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: YaziSatir.baslik, letterSpacing: 0.3, color: Brand.text },
   // "Başladı" kartı (Doktor seçti, 15 Ara 2026, tasarım 4 "Parlayan kart": tasarim/ana-sayfa/4-baslandi-parlayan-kart.png).
   live: {
     marginTop: Bosluk.b18,
@@ -148,8 +148,8 @@ const styles = StyleSheet.create({
   liveTagRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b6 },
   liveDot: { width: 8, height: 8, borderRadius: Kose.k4, backgroundColor: Brand.danger },
   liveTag: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.8, color: Brand.danger },
-  liveTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text, marginTop: Bosluk.b2 },
-  liveSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b12 },
+  liveTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text, marginTop: Bosluk.b2 },
+  liveSub: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted, marginTop: Bosluk.b12 },
   liveBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -160,5 +160,5 @@ const styles = StyleSheet.create({
     borderRadius: Kose.k12,
     backgroundColor: Brand.yellow,
   },
-  liveBtnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.black },
+  liveBtnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.black },
 });

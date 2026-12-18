@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { reasonPoints, reasonTier, TIER_LABELS, type OrganizerSummary } from '@/lib/event-points';
 import { pickLine, storyFor } from '@/lib/event-story';
 import { Bosluk, Kose } from '@/constants/olcu';
@@ -91,12 +91,12 @@ const styles = StyleSheet.create({
   },
   story: { backgroundColor: Brand.surface, borderColor: Brand.line, borderWidth: 1.5, borderRadius: Kose.k16, padding: Bosluk.b14, gap: Bosluk.b6, marginTop: Bosluk.b10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8 },
-  tag: { color: Brand.textMuted, fontSize: Yazi.etiket, fontFamily: BrandFonts.bodySemiBold, letterSpacing: 0.6 },
-  muted: { color: Brand.textMuted, fontSize: Yazi.metin, fontFamily: BrandFonts.body },
-  hint: { color: Brand.textMuted, fontSize: Yazi.etiket, fontFamily: BrandFonts.body },
-  big: { color: Brand.yellow, fontSize: Yazi.sayac, fontFamily: BrandFonts.display },
-  line: { color: Brand.text, fontSize: Yazi.bolum, lineHeight: 24, fontFamily: BrandFonts.bodySemiBold },
+  tag: { color: Brand.textMuted, fontSize: Yazi.kucuk, fontFamily: BrandFonts.bodySemiBold, letterSpacing: 0.6 },
+  muted: { color: Brand.textMuted, fontSize: Yazi.govde, fontFamily: BrandFonts.body },
+  hint: { color: Brand.textMuted, fontSize: Yazi.kucuk, fontFamily: BrandFonts.body },
+  big: { color: Brand.yellow, fontSize: Yazi.baslik, fontFamily: BrandFonts.display },
+  line: { color: Brand.text, fontSize: Yazi.vurgu, lineHeight: YaziSatir.vurgu, fontFamily: BrandFonts.bodySemiBold },
   pill: { color: Brand.yellow, fontSize: Yazi.kucuk, fontFamily: BrandFonts.bodySemiBold },
-  rowK: { flex: 1, color: Brand.text, fontSize: Yazi.metin, fontFamily: BrandFonts.body },
-  rowV: { color: Brand.text, fontSize: Yazi.metin, fontFamily: BrandFonts.bodySemiBold },
+  rowK: { flex: 1, color: Brand.text, fontSize: Yazi.govde, fontFamily: BrandFonts.body },
+  rowV: { color: Brand.text, fontSize: Yazi.govde, fontFamily: BrandFonts.bodySemiBold },
 });

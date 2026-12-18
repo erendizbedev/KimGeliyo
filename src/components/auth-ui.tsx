@@ -16,7 +16,7 @@ import Svg, { Path, SvgXml } from 'react-native-svg';
 import { Dugme } from '@/components/ui/dugme';
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import type { SocialProvider } from '@/lib/auth-service';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { Brand as Renk } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { KAPI_SANAT_ORAN, KAPI_SANAT_SVG } from '@/components/giris/kapi-svg';
@@ -256,18 +256,18 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.black },
   scroll: { flexGrow: 1, paddingHorizontal: Bosluk.b24, paddingTop: Bosluk.b16, paddingBottom: Bosluk.b24, gap: Bosluk.b6 },
   geri: { alignSelf: 'flex-start', paddingVertical: Bosluk.b8, marginBottom: Bosluk.b8 },
-  geriYazi: { color: Brand.muted, fontSize: Yazi.kart, fontWeight: '600' },
+  geriYazi: { color: Brand.muted, fontSize: Yazi.vurgu, fontWeight: '600' },
   logo: { marginBottom: Bosluk.b12 },
-  title: { fontFamily: 'Anton', fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.cream },
-  subtitle: { fontSize: Yazi.kart, color: Brand.muted, marginBottom: Bosluk.b8 },
+  title: { fontFamily: 'Anton', fontSize: Yazi.baslik, lineHeight: YaziSatir.baslik, letterSpacing: 0.3, color: Brand.cream },
+  subtitle: { fontSize: Yazi.vurgu, color: Brand.muted, marginBottom: Bosluk.b8 },
   body: { flexGrow: 1, gap: Bosluk.b16, marginTop: Bosluk.b16 },
-  label: { color: Brand.muted, fontSize: Yazi.metin, fontWeight: '600' },
+  label: { color: Brand.muted, fontSize: Yazi.govde, fontWeight: '600' },
   frame: { gap: Bosluk.b16 },
   altBaglanti: { alignSelf: 'center', paddingVertical: Bosluk.b12, marginTop: 'auto' },
-  altSoru: { color: Brand.muted, fontSize: Yazi.metin },
+  altSoru: { color: Brand.muted, fontSize: Yazi.govde },
   altEylem: { color: Brand.yellow, fontWeight: '700' },
   sagBaglanti: { alignSelf: 'flex-end', marginTop: -Bosluk.b6 },
-  sagBaglantiYazi: { color: Brand.yellow, fontSize: Yazi.metin, fontWeight: '600' },
+  sagBaglantiYazi: { color: Brand.yellow, fontSize: Yazi.govde, fontWeight: '600' },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -279,20 +279,20 @@ const styles = StyleSheet.create({
   },
   inputBoxFocused: { borderColor: Brand.yellow },
   inputBoxError: { borderColor: Brand.error },
-  fieldError: { color: Brand.error, fontSize: Yazi.metin },
-  fieldHint: { color: Brand.muted, fontSize: Yazi.metin },
+  fieldError: { color: Brand.error, fontSize: Yazi.govde },
+  fieldHint: { color: Brand.muted, fontSize: Yazi.govde },
   input: {
     flex: 1,
     minWidth: 0,
     paddingHorizontal: Bosluk.b16,
     paddingVertical: Bosluk.b14,
-    fontSize: Yazi.kart,
+    fontSize: Yazi.vurgu,
     color: Brand.cream,
   },
   eye: { paddingHorizontal: Bosluk.b14, paddingVertical: Bosluk.b12 },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginVertical: Bosluk.b4 },
   dividerLine: { flex: 1, height: 1, backgroundColor: Brand.border },
-  dividerText: { color: Renk.textFaint, fontSize: Yazi.metin - 1 },
+  dividerText: { color: Renk.textFaint, fontSize: Yazi.kucuk },
   social: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
     borderColor: Brand.border,
     backgroundColor: Brand.panel,
   },
-  socialLabel: { color: Brand.cream, fontSize: Yazi.kart, fontWeight: '700' },
-  error: { color: Brand.error, fontSize: Yazi.metin },
-  info: { color: Brand.muted, fontSize: Yazi.metin },
+  socialLabel: { color: Brand.cream, fontSize: Yazi.vurgu, fontWeight: '700' },
+  error: { color: Brand.error, fontSize: Yazi.govde },
+  info: { color: Brand.muted, fontSize: Yazi.govde },
 });

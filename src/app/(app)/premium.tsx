@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppHeader, Body, H1, H2, Label, PrimaryButton, Screen } from '@/components/drawer/brand-ui';
 import { PremiumCodeCard } from '@/components/kimgeliyo/premium-code-card';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import {
   PREMIUM_FEATURES,
@@ -99,7 +99,7 @@ export default function PremiumScreen() {
           <View style={styles.dot} />
           <View style={{ flex: 1 }}>
             <Text style={styles.featureTitle}>{f.title}</Text>
-            <Body style={{ fontSize: Yazi.metin, lineHeight: 20 }}>{f.text}</Body>
+            <Body style={{ fontSize: Yazi.govde, lineHeight: YaziSatir.govde }}>{f.text}</Body>
           </View>
         </View>
       ))}
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   },
   feature: { flexDirection: 'row', gap: Bosluk.b14, paddingVertical: Bosluk.b12, borderBottomWidth: 1, borderBottomColor: Brand.line },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Brand.yellow, marginTop: 7 },
-  featureTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, marginBottom: Bosluk.b4 },
+  featureTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text, marginBottom: Bosluk.b4 },
   plan: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   radioOn: { borderColor: Brand.yellow },
   radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: Brand.yellow },
   planHead: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
-  planTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.text },
+  planTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.altBaslik, color: Brand.text },
   save: {
     fontFamily: BrandFonts.bodySemiBold,
     fontSize: Yazi.kucuk,
@@ -192,9 +192,9 @@ const styles = StyleSheet.create({
     borderRadius: Kose.tam,
     overflow: 'hidden',
   },
-  price: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, color: Brand.yellow, marginTop: Bosluk.b4 },
-  per: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
-  planSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  price: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, color: Brand.yellow, marginTop: Bosluk.b4 },
+  per: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted },
+  planSub: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted, marginTop: Bosluk.b2 },
   active: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     paddingVertical: Bosluk.b10,
     marginBottom: Bosluk.b14,
   },
-  activeText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.black },
-  activeSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.black, marginTop: Bosluk.b2 },
+  activeText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.black },
+  activeSub: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.black, marginTop: Bosluk.b2 },
   notice: { borderWidth: 1.5, borderColor: Brand.yellow, borderRadius: Kose.k16, padding: Bosluk.b14, backgroundColor: Brand.premiumSurface },
 });

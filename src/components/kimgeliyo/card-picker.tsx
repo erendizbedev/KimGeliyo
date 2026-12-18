@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { InviteCard, InviteCardOption } from '@/components/kimgeliyo/invite-card';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { cardsForReason, findCard, type CardTextInput } from '@/lib/invite-cards';
 import { Bosluk } from '@/constants/olcu';
 
@@ -51,7 +51,7 @@ export function CardPicker({
 }
 
 const styles = StyleSheet.create({
-  body: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
+  body: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.textMuted },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Bosluk.b10, marginTop: Bosluk.b16 },
-  clear: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.textMuted, textAlign: 'center', paddingVertical: Bosluk.b14 },
+  clear: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.textMuted, textAlign: 'center', paddingVertical: Bosluk.b14 },
 });

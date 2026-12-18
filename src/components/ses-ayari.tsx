@@ -1,7 +1,7 @@
 import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { sesCal } from '@/lib/ses';
 import { useUygulamaSesleri } from '@/lib/use-ses-tercihi';
 import { Bosluk } from '@/constants/olcu';
@@ -37,7 +37,7 @@ export function SesAyari() {
 
 const styles = StyleSheet.create({
   satir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
-  baslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  ipucu: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 18, color: Brand.textMuted, marginTop: Bosluk.b2 },
-  hata: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 18, color: Brand.danger, marginTop: Bosluk.b4 },
+  baslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text },
+  ipucu: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  hata: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.danger, marginTop: Bosluk.b4 },
 });

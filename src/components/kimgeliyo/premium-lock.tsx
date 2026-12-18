@@ -5,7 +5,7 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import { InviteCardOption } from '@/components/kimgeliyo/invite-card';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { FREE_MONTHLY_EVENT_LIMIT } from '@/lib/entitlements';
 import { findReason } from '@/lib/event-reasons';
 import { cardsForReason } from '@/lib/invite-cards';
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     marginTop: Bosluk.b4,
     marginBottom: Bosluk.b14,
   },
-  body: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 24, color: Brand.textMuted },
-  sub: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text, marginTop: Bosluk.b18, marginBottom: Bosluk.b10 },
+  body: { fontFamily: BrandFonts.body, fontSize: Yazi.vurgu, lineHeight: YaziSatir.vurgu, color: Brand.textMuted },
+  sub: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.text, marginTop: Bosluk.b18, marginBottom: Bosluk.b10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Bosluk.b10 },
 });

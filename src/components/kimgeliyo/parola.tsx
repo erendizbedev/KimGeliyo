@@ -5,7 +5,7 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import { FORM_YAZI_SINIRI } from '@/components/kimgeliyo/form-row';
 import { Dugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { errorToMessage } from '@/lib/errors';
 import { MAX_PAROLA } from '@/lib/kimgeliyo-service';
 import { Bosluk, Kose } from '@/constants/olcu';
@@ -196,8 +196,8 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   checkOn: { backgroundColor: Brand.yellow },
-  toggleTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  toggleSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  toggleTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text },
+  toggleSub: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.textMuted, marginTop: Bosluk.b2 },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -212,8 +212,8 @@ const styles = StyleSheet.create({
   },
   fieldIcon: { width: 34, height: 34, borderRadius: Kose.k12, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   fieldLabel: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.9, textTransform: 'uppercase', color: Brand.yellow },
-  input: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text, paddingVertical: Bosluk.b2, paddingHorizontal: 0, marginTop: Bosluk.b2 },
+  input: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.text, paddingVertical: Bosluk.b2, paddingHorizontal: 0, marginTop: Bosluk.b2 },
   eye: { width: 40, height: 40, borderRadius: Kose.k12, backgroundColor: Brand.surface, alignItems: 'center', justifyContent: 'center' },
-  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: -4 },
+  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted, marginTop: -4 },
   hintErr: { color: Brand.danger },
 });

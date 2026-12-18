@@ -6,7 +6,7 @@ import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { etkinligiAc } from '@/components/kimgeliyo/etkinlik-listesi';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { countdownParts, formatShortDate } from '@/lib/date-utils';
 import { errorToMessage } from '@/lib/errors';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
@@ -103,7 +103,7 @@ export function EtkinlikSatiri({ e, me }: { e: KimGeliyoEvent; me: string | unde
         <Text style={styles.satirBaslik} numberOfLines={1}>
           {e.title}
         </Text>
-        <Text style={styles.satirMeta} numberOfLines={1}>
+        <Text style={styles.satirMeta} numberOfLines={2}>
           {formatShortDate(e.startsAt)}
           {e.location?.name ? ` · ${e.location.name}` : ''}
         </Text>
@@ -258,7 +258,7 @@ export function SatirKarti({
           {baslik}
         </Text>
         {typeof alt === 'string' ? (
-          <Text style={styles.satirMeta} numberOfLines={1}>
+          <Text style={styles.satirMeta} numberOfLines={2}>
             {alt}
           </Text>
         ) : (
@@ -281,8 +281,8 @@ export function BosYazi({ children }: { children: string }) {
 }
 
 export const ortakStil = StyleSheet.create({
-  merhaba: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
-  hata: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.danger, marginTop: Bosluk.b8 },
+  merhaba: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: YaziSatir.baslik, letterSpacing: 0.3, color: Brand.text },
+  hata: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.danger, marginTop: Bosluk.b8 },
 });
 
 const styles = StyleSheet.create({
@@ -296,12 +296,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: Bosluk.b8,
   },
-  sayacSayi: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, lineHeight: 34, color: Brand.yellow },
+  sayacSayi: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: YaziSatir.baslik, color: Brand.yellow },
   sayacAd: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.text },
   bolum: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Bosluk.b32, marginBottom: Bosluk.b8 },
-  bolumYazi: { fontFamily: BrandFonts.display, fontSize: Yazi.sayfa, lineHeight: 28, letterSpacing: 0.3, color: Brand.text },
+  bolumYazi: { fontFamily: BrandFonts.display, fontSize: Yazi.altBaslik, lineHeight: YaziSatir.altBaslik, letterSpacing: 0.3, color: Brand.text },
   tumu: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b4, minHeight: 44 },
-  tumuYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
+  tumuYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.yellow },
   satir: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -313,16 +313,16 @@ const styles = StyleSheet.create({
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
   },
-  satirBaslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  satirMeta: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  satirBaslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text },
+  satirMeta: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted, marginTop: Bosluk.b2 },
   satirDurum: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: Bosluk.b2 },
   satirSecili: { borderColor: Brand.yellow },
   satirIkon: { width: 48, height: 48, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   odak: { marginTop: Bosluk.b16, padding: Bosluk.b24, borderRadius: Kose.k24, backgroundColor: Brand.yellow },
   odakEtiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1, color: Brand.black },
-  odakBaslik: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, lineHeight: 48, letterSpacing: 0.3, color: Brand.black, marginTop: Bosluk.b8 },
+  odakBaslik: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, lineHeight: YaziSatir.dev, letterSpacing: 0.3, color: Brand.black, marginTop: Bosluk.b8 },
   metaSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b8 },
-  meta: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.black },
+  meta: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.vurgu, color: Brand.black },
   sayacAlan: { marginTop: Bosluk.b24 },
   kutular: { flexDirection: 'row', gap: Bosluk.b8, marginTop: Bosluk.b8 },
   kutu: {
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     paddingVertical: Bosluk.b8,
     paddingHorizontal: Bosluk.b4,
   },
-  kutuDeger: { fontFamily: BrandFonts.display, fontSize: Yazi.sayfa, lineHeight: 28, color: Brand.black },
+  kutuDeger: { fontFamily: BrandFonts.display, fontSize: Yazi.altBaslik, lineHeight: YaziSatir.altBaslik, color: Brand.black },
   kutuAd: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.black },
-  bos: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b8 },
+  bos: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted, marginTop: Bosluk.b8 },
 });

@@ -172,8 +172,8 @@ const styles = StyleSheet.create({
   sesSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingVertical: Bosluk.b12 },
   ic: { width: 32, height: 32, borderRadius: Kose.k8, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   icDanger: { backgroundColor: Brand.dangerSoft },
-  rowText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
-  not: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.warning, paddingTop: Bosluk.b12 },
-  chev: { fontFamily: BrandFonts.body, fontSize: Yazi.sayfa, color: Brand.textFaint },
-  alt: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted, marginTop: Bosluk.b4 },
+  rowText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.vurgu, color: Brand.text },
+  not: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.warning, paddingTop: Bosluk.b12 },
+  chev: { fontFamily: BrandFonts.body, fontSize: Yazi.altBaslik, color: Brand.textFaint },
+  alt: { fontFamily: BrandFonts.body, fontSize: Yazi.vurgu, color: Brand.textMuted, marginTop: Bosluk.b4 },
 });

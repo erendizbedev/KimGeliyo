@@ -6,7 +6,7 @@ import { brandStyles } from '@/components/drawer/brand-ui';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Dugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { bildirimKartiGorunsunMu, type BildirimIzni } from '@/lib/bildirim-izni';
 import { bildirimIzniDurumu, bildirimIzniIste, bildirimKartiKapatildiMi, bildirimKartiniKapat } from '@/lib/bildirim-izni-native';
 import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
@@ -84,9 +84,9 @@ const styles = StyleSheet.create({
   kart: { marginTop: Bosluk.b18 },
   ust: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
   ikon: { width: 52, height: 52, borderRadius: Kose.k16, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  baslik: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, lineHeight: 24, color: Brand.text },
-  alt: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: Bosluk.b14 },
+  baslik: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, lineHeight: YaziSatir.vurgu, color: Brand.text },
+  alt: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.textMuted, marginTop: Bosluk.b14 },
   dugme: { marginTop: Bosluk.b16, borderRadius: Kose.tam },
   simdiDegil: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: Bosluk.b16, marginTop: Bosluk.b4 },
-  simdiDegilYazi: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted },
+  simdiDegilYazi: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.govde, color: Brand.textMuted },
 });

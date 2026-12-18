@@ -185,7 +185,7 @@ export function IkonDugme({
 const stil = StyleSheet.create({
   dugme: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b10, paddingHorizontal: Bosluk.b18 },
   metin: { paddingHorizontal: Bosluk.b10 },
-  etiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, flexShrink: 1 },
+  etiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, flexShrink: 1 },
   ikonKutu: { width: TOUCH_MIN, height: TOUCH_MIN, alignItems: 'center', justifyContent: 'center' },
   nokta: {
     position: 'absolute',
@@ -200,5 +200,5 @@ const stil = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: DugmeRenk.tehlike,
   },
-  noktaYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.minik, lineHeight: 12, color: Brand.black },
+  noktaYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, lineHeight: 14, color: Brand.black },
 });

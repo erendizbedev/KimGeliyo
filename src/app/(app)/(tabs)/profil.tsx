@@ -35,7 +35,7 @@ import type { ProfilePrivacy } from '@/lib/follow-service';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { yilOzeti, type YilOzeti } from '@/lib/yil-ozeti';
 import { BIO_MAX, isValidUsername, normalizeBio, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Profil ekranındaki gizlilik satırı (Ayarlar'da değişir). */
@@ -461,14 +461,14 @@ const HALKA = 96;
 const styles = StyleSheet.create({
   ikiDugme: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b16 },
   griDugme: { flex: 1, minHeight: 48, borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.line, alignItems: 'center', justifyContent: 'center' },
-  griDugmeYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  griDugmeYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.text },
   puanKart: { padding: Bosluk.b16, gap: Bosluk.b10 },
   puanSatir: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: Bosluk.b8 },
   ozetKart: { paddingHorizontal: Bosluk.b14 },
   ozetSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 56 },
   ozetIkon: { width: 32, height: 32, borderRadius: Kose.k8, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  ozetLabel: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
-  ozetDeger: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.textMuted, maxWidth: '45%' },
+  ozetLabel: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.vurgu, color: Brand.text },
+  ozetDeger: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.textMuted, maxWidth: '45%' },
   ozetCizgi: { height: 1, backgroundColor: Brand.line },
   safe: { flex: 1, backgroundColor: Brand.black },
   scroll: { flexGrow: 1, paddingHorizontal: Bosluk.b18, paddingTop: Bosluk.b4, paddingBottom: Bosluk.b32 },
@@ -506,10 +506,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, lineHeight: 46, letterSpacing: 0.4, color: Brand.text },
+  name: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, lineHeight: YaziSatir.dev, letterSpacing: 0.4, color: Brand.text },
   userRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Bosluk.b8, rowGap: Bosluk.b4 },
-  username: { flexShrink: 1, fontSize: Yazi.metin, color: Brand.yellow, fontFamily: BrandFonts.bodySemiBold },
-  bio: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text, marginTop: Bosluk.b14 },
+  username: { flexShrink: 1, fontSize: Yazi.govde, color: Brand.yellow, fontFamily: BrandFonts.bodySemiBold },
+  bio: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.text, marginTop: Bosluk.b14 },
   // Sayılar şeridi: üç eşit bölme, aralarında ince çizgi.
   counts: {
     flexDirection: 'row',
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
   },
   countLine: { width: 1, height: 20, backgroundColor: Brand.line },
   count: { flex: 1, textAlign: 'center', fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, paddingHorizontal: Bosluk.b4 },
-  countN: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
+  countN: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b10, marginTop: Bosluk.b24, marginBottom: Bosluk.b10 },
   sectionTitle: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.8, color: Brand.textMuted },
   // Yıl özeti kutuları (2x2).
@@ -539,10 +539,10 @@ const styles = StyleSheet.create({
   tileGreen: { borderColor: Brand.greenLine, backgroundColor: Brand.greenSurface },
   tileKicker: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.4 },
   kickerSmall: { fontSize: Yazi.kucuk, letterSpacing: 1 },
-  tileEmpty: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, lineHeight: 17, color: Brand.textMuted, marginTop: Bosluk.b10 },
+  tileEmpty: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, lineHeight: YaziSatir.kucuk, color: Brand.textMuted, marginTop: Bosluk.b10 },
   bigRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Bosluk.b8 },
-  bigN: { fontFamily: BrandFonts.display, fontSize: Yazi.devSayi, lineHeight: 58, color: Brand.black },
-  bigLabel: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.goldInk, marginBottom: Bosluk.b10 },
+  bigN: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, lineHeight: YaziSatir.dev, color: Brand.black },
+  bigLabel: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.goldInk, marginBottom: Bosluk.b10 },
   pill: { alignSelf: 'flex-start', marginTop: 'auto', paddingHorizontal: Bosluk.b12, minHeight: 24, justifyContent: 'center', borderRadius: Kose.k12, backgroundColor: Brand.black },
   pillText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.yellow },
   puanN: { alignSelf: 'flex-start', fontFamily: BrandFonts.display, fontSize: Yazi.baslik, color: Brand.yellow, marginTop: Bosluk.b6 },
@@ -552,12 +552,12 @@ const styles = StyleSheet.create({
   rateText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.success, marginTop: Bosluk.b4 },
   tileBody: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, marginTop: Bosluk.b10 },
   personRing: { borderWidth: 2, borderColor: PEMBE_YAZI, borderRadius: Kose.k20, padding: 1 },
-  tileName: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.kart, lineHeight: 21, color: Brand.text },
+  tileName: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.vurgu, lineHeight: YaziSatir.vurgu, color: Brand.text },
   tileSub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: Bosluk.b2 },
-  muted: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  muted: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted, marginTop: Bosluk.b2 },
   link: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.yellow },
   privacyRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingHorizontal: Bosluk.b16, minHeight: TOUCH_MIN + 4, marginTop: Bosluk.b20 },
-  privacyText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text },
+  privacyText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.text },
   form: { gap: Bosluk.b16, marginTop: Bosluk.b20 },
   bioInput: { minHeight: 96, textAlignVertical: 'top' },
   actions: { marginTop: 'auto', gap: Bosluk.b12, paddingTop: Bosluk.b24 },

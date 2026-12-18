@@ -8,7 +8,7 @@ import { LoadError } from '@/components/kimgeliyo/load-error';
 import { BadgeList, RankRow, usePeople } from '@/components/kimgeliyo/person';
 import { SayfaBasligi } from '@/components/kimgeliyo/sayfa-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { topAttendees, topOrganizers, type Ranked } from '@/lib/activity';
 import { useNow } from '@/hooks/use-now';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
@@ -83,7 +83,7 @@ export default function SosyalPuanScreen() {
             {earned.length ? <BadgeIcon badgeKey={earned[earned.length - 1].key} earned size={44} /> : null}
             <Text style={[styles.level, { flexShrink: 1 }]}>{level}</Text>
           </View>
-          <Body style={{ fontSize: Yazi.metin, lineHeight: 20 }}>
+          <Body style={{ fontSize: Yazi.govde, lineHeight: YaziSatir.govde }}>
             {next ? `Sıradaki rozet: ${next.name}` : 'Bütün rozetler sende!'}
           </Body>
         </View>
@@ -92,7 +92,7 @@ export default function SosyalPuanScreen() {
         <View style={[styles.fill, { width: `${progress * 100}%` }]} />
       </View>
       {next ? (
-        <Body style={{ fontSize: Yazi.metin, marginTop: Bosluk.b6 }}>
+        <Body style={{ fontSize: Yazi.govde, marginTop: Bosluk.b6 }}>
           {next.minScore > stats.score ? `${next.name} için ${next.minScore - stats.score} puan daha.` : `Puan yeterli; ${next.name} için diğer koşul eksik.`}
         </Body>
       ) : null}
@@ -108,7 +108,7 @@ export default function SosyalPuanScreen() {
       <BadgeList earned={earned} showConditions />
 
       <H2>En çok düzenleyenler</H2>
-      <Body style={{ fontSize: Yazi.metin, marginBottom: Bosluk.b4 }}>Birlikte olduğun etkinliklerden.</Body>
+      <Body style={{ fontSize: Yazi.govde, marginBottom: Bosluk.b4 }}>Birlikte olduğun etkinliklerden.</Body>
       {rankList(topOrganizers(events), 'etkinlik')}
 
       <H2>En çok katılanlar</H2>
@@ -151,14 +151,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  score: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, lineHeight: 40, color: Brand.yellow },
+  score: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: YaziSatir.baslik, color: Brand.yellow },
   scoreMax: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
-  level: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, lineHeight: 37, color: Brand.text, marginTop: Bosluk.b4 },
+  level: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: YaziSatir.baslik, color: Brand.text, marginTop: Bosluk.b4 },
   track: { height: 8, borderRadius: Kose.k4, backgroundColor: Brand.surfaceRaised, marginTop: Bosluk.b18, overflow: 'hidden' },
   fill: { height: 8, borderRadius: Kose.k4, backgroundColor: Brand.yellow },
   stats: { flexDirection: 'row', gap: Bosluk.b8, marginTop: Bosluk.b18 },
   stat: { flex: 1, alignItems: 'center', paddingVertical: Bosluk.b10, borderRadius: Kose.k12, backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line },
-  statN: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.text },
+  statN: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.altBaslik, color: Brand.text },
   statL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   rule: {
     minHeight: 56,
@@ -169,6 +169,6 @@ const styles = StyleSheet.create({
     borderBottomColor: Brand.line,
     gap: Bosluk.b12,
   },
-  ruleText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.text },
-  pts: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart },
+  ruleText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.vurgu, color: Brand.text },
+  pts: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu },
 });

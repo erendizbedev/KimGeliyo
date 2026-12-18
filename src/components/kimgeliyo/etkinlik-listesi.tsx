@@ -7,7 +7,7 @@ import { BolumSatiri, BosYazi, EtkinlikOdakKarti, SatirIkonu, SatirKarti, YeniBu
 import { SegmentTabs } from '@/components/kimgeliyo/segment-tabs';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { useArtimliListe } from '@/hooks/use-artimli-liste';
 import { formatShortDate } from '@/lib/date-utils';
 import { errorToMessage } from '@/lib/errors';
@@ -257,7 +257,7 @@ function EtkinlikKarti({ e, sub, testID, children }: { e: KimGeliyoEvent; sub: s
         <Text style={styles.cardTitle} numberOfLines={1}>
           {e.title}
         </Text>
-        <Text style={styles.cardSub} numberOfLines={1}>
+        <Text style={styles.cardSub} numberOfLines={2}>
           {sub}
         </Text>
         {children}
@@ -290,7 +290,7 @@ function CanliKart({ e, now }: { e: KimGeliyoEvent; now: number }) {
           <Text style={styles.liveTitle} numberOfLines={2}>
             {e.title}
           </Text>
-          <Text style={styles.rowSub} numberOfLines={1}>
+          <Text style={styles.rowSub} numberOfLines={2}>
             {kisaAlt(e)}
           </Text>
         </View>
@@ -358,8 +358,8 @@ const styles = StyleSheet.create({
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
   },
-  cardTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, lineHeight: 21, color: Brand.text },
-  cardSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  cardTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, lineHeight: YaziSatir.vurgu, color: Brand.text },
+  cardSub: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted, marginTop: Bosluk.b2 },
   rowSub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: 3 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b8 },
   face: { borderWidth: 2, borderColor: Brand.surface },
@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     maxWidth: '62%',
   },
   hapText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk },
-  inviteSub: { marginTop: Bosluk.b2, fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
+  inviteSub: { marginTop: Bosluk.b2, fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.textMuted },
   inviteSubOn: { fontFamily: BrandFonts.bodyMedium, color: Brand.yellow },
   // CANLI kart: ana sayfadaki parlayan kart.
   live: {
@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
   liveTagRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b6 },
   liveDot: { width: 8, height: 8, borderRadius: Kose.k4, backgroundColor: Brand.danger },
   liveTag: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.8, color: Brand.danger },
-  liveTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text, marginTop: Bosluk.b2 },
+  liveTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text, marginTop: Bosluk.b2 },
   divider: { height: 1, backgroundColor: Brand.line, marginTop: Bosluk.b14 },
   going: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, marginTop: Bosluk.b12 },
   goingNames: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.text },
@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
     borderRadius: Kose.k12,
     backgroundColor: Brand.yellow,
   },
-  liveBtnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.black },
+  liveBtnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.black },
   // Davetler: hızlı yanıt düğmeleri.
   answers: { flexDirection: 'row', gap: Bosluk.b8, marginTop: Bosluk.b8 },
   answer: { flex: 1, minHeight: 40, borderRadius: Kose.k12, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b6, paddingHorizontal: Bosluk.b6 },
@@ -414,5 +414,5 @@ const styles = StyleSheet.create({
   answerNo: { backgroundColor: GELMIYOR_ZEMIN, borderColor: Brand.danger },
   answerNoOn: { backgroundColor: Brand.danger, borderColor: Brand.danger },
   answerText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk },
-  err: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.danger },
+  err: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, color: Brand.danger },
 });

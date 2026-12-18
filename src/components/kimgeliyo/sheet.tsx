@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Dugme } from '@/components/ui/dugme';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { useKlavyeAcik } from '@/hooks/use-klavye';
 import { Bosluk, Kose } from '@/constants/olcu';
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   },
   grip: { alignSelf: 'center', width: 36, height: 4, borderRadius: Kose.k4, backgroundColor: Brand.line, marginTop: Bosluk.b8 },
   head: { flexDirection: 'row', alignItems: 'center', paddingLeft: Bosluk.b20, paddingRight: Bosluk.b8, paddingTop: Bosluk.b4, paddingBottom: Bosluk.b8 },
-  title: { flex: 1, fontFamily: BrandFonts.display, fontSize: Yazi.sayac, lineHeight: 34, letterSpacing: 0.3, color: Brand.text },
+  title: { flex: 1, fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: YaziSatir.baslik, letterSpacing: 0.3, color: Brand.text },
   close: { width: TOUCH_MIN, height: TOUCH_MIN, alignItems: 'center', justifyContent: 'center' },
   closeDot: { width: 32, height: 32, borderRadius: Kose.k16, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
 });

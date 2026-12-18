@@ -5,7 +5,7 @@ import { ReasonBadge } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { HISTORY_LABELS, type HistoryItem, type HistoryStatus } from '@/lib/activity';
 import { formatShortDate } from '@/lib/date-utils';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Durum renkleri: geldi yeşil, gelmedi kırmızı, düzenledi vurgu; diğerleri soluk. */
@@ -45,7 +45,7 @@ export function GecmisKartlari({ items, onOpen }: { items: readonly HistoryItem[
               </Text>
               <View style={styles.alt}>
                 <Hap text={HISTORY_LABELS[status]} color={color} bg={`${color}29`} />
-                <Text style={styles.meta} numberOfLines={1}>
+                <Text style={styles.meta} numberOfLines={2}>
                   {meta}
                 </Text>
               </View>
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   serit: { position: 'absolute', left: 0, top: 16, bottom: 16, width: 4, borderRadius: Kose.k4 },
-  baslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, lineHeight: 20, color: Brand.text },
-  alt: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b6 },
-  meta: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
+  baslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, lineHeight: YaziSatir.vurgu, color: Brand.text },
+  alt: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Bosluk.b6, marginTop: Bosluk.b6 },
+  meta: { flexShrink: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
 });

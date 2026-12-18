@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     paddingTop: Bosluk.b10,
   },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: Kose.k4, backgroundColor: Brand.line, marginBottom: Bosluk.b14 },
-  title: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, letterSpacing: 0.3, color: Brand.text, marginBottom: Bosluk.b18 },
+  title: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, letterSpacing: 0.3, color: Brand.text, marginBottom: Bosluk.b18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: Bosluk.b18 },
   item: { width: '33.333%', alignItems: 'center', minHeight: TOUCH_MIN, gap: Bosluk.b8, paddingHorizontal: Bosluk.b4 },
   circle: {
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   },
   noticeText: {
     fontFamily: BrandFonts.bodyMedium,
-    fontSize: Yazi.metin,
+    fontSize: Yazi.govde,
     color: Brand.text,
     backgroundColor: Brand.surfaceRaised,
     borderWidth: 1.5,

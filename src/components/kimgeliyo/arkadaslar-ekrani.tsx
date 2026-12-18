@@ -14,7 +14,7 @@ import { confirmAction } from '@/components/takip/onay';
 import { FollowButton } from '@/components/takip/takip-ui';
 import { KucukButon, UyeSatiri, useFollowPress } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
+import { Yazi, YaziSatir } from '@/constants/yazi';
 import { useArtimliListe } from '@/hooks/use-artimli-liste';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
@@ -275,12 +275,12 @@ const styles = StyleSheet.create({
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
   },
-  at: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.yellow },
-  input: { flex: 1, minHeight: TOUCH_MIN - 2, fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.text },
+  at: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.yellow },
+  input: { flex: 1, minHeight: TOUCH_MIN - 2, fontFamily: BrandFonts.body, fontSize: Yazi.vurgu, color: Brand.text },
   clear: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  clearText: { fontSize: Yazi.kart, color: Brand.textMuted },
-  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, lineHeight: 15, color: Brand.textMuted, marginTop: Bosluk.b8, marginLeft: Bosluk.b2 },
+  clearText: { fontSize: Yazi.vurgu, color: Brand.textMuted },
+  hint: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, lineHeight: YaziSatir.kucuk, color: Brand.textMuted, marginTop: Bosluk.b8, marginLeft: Bosluk.b2 },
   results: { marginTop: Bosluk.b12 },
   tabs: { marginTop: Bosluk.b8, marginBottom: Bosluk.b8 },
-  self: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.textMuted, paddingHorizontal: Bosluk.b8 },
+  self: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.textMuted, paddingHorizontal: Bosluk.b8 },
 });

@@ -49,5 +49,5 @@ const styles = StyleSheet.create({
   btn: { flex: 1, minHeight: 52, borderRadius: Kose.k16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b8 },
   wa: { backgroundColor: Brand.surfaceRaised, borderWidth: 1.5, borderColor: Brand.line },
   other: { backgroundColor: Brand.surfaceRaised, borderWidth: 1.5, borderColor: Brand.line },
-  text: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
+  text: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, color: Brand.text },
 });
