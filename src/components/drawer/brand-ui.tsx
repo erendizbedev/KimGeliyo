@@ -249,9 +249,9 @@ export function Screen({
 }
 
 /** Marka başlığı (Bricolage Grotesque). Kapı Girişi stili: iki satır da beyaz. */
-export function H1({ children, accent, compact, sari }: { children: ReactNode; accent?: string; compact?: boolean; /** Vurgu satırı sarı (yeni-1 tasarımı). */ sari?: boolean }) {
+export function H1({ children, accent, compact, sari, ikiSatir }: { children: ReactNode; accent?: string; compact?: boolean; /** Vurgu satırı sarı (yeni-1 tasarımı). */ sari?: boolean; /** Başlık iki satıra sığsın diye biraz küçük (Premium, yeni-1). */ ikiSatir?: boolean }) {
   return (
-    <Text style={[styles.h1, compact && styles.h1Compact]} accessibilityRole="header" maxFontSizeMultiplier={1.15}>
+    <Text style={[styles.h1, compact && styles.h1Compact, ikiSatir && styles.h1IkiSatir]} accessibilityRole="header" maxFontSizeMultiplier={1.15}>
       {children}
       {accent ? (
         <>
@@ -323,6 +323,7 @@ const styles = StyleSheet.create({
   logoBox: { flex: 1, marginLeft: Bosluk.b6, justifyContent: 'center' },
   h1: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
   h1Compact: { fontSize: Yazi.baslik, lineHeight: 38 },
+  h1IkiSatir: { fontSize: 28, lineHeight: 34, letterSpacing: 0 },
   h2: { fontFamily: BrandFonts.display, fontSize: Yazi.sayfa, letterSpacing: 0.3, color: Brand.text, marginTop: 26, marginBottom: Bosluk.b10 },
   body: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.textMuted },
   lead: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.text, marginTop: Bosluk.b12 },

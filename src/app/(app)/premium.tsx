@@ -84,7 +84,7 @@ export default function PremiumScreen() {
           <SiteYazisi />
         </>
       }>
-      <H1 accent="daha çok buluş." sari>
+      <H1 accent="daha çok buluş." sari ikiSatir>
         Arkadaşlığın hakkını ver,
       </H1>
 
