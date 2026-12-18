@@ -40,16 +40,16 @@ export function KurtarmaKoduModal() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.black },
   scroll: { flexGrow: 1, padding: Bosluk.b24, justifyContent: 'center', gap: Bosluk.b20 },
-  title: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, color: Brand.yellow },
+  title: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
   text: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.text, lineHeight: 24 },
   box: {
-    borderWidth: 2,
-    borderColor: Brand.yellow,
+    borderWidth: 1.5,
+    borderColor: Brand.line,
     borderRadius: Kose.k16,
+    backgroundColor: Brand.surface,
     paddingVertical: Bosluk.b20,
     paddingHorizontal: Bosluk.b12,
-    backgroundColor: Brand.yellowSoft,
     alignItems: 'center',
   },
-  code: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.bolum, letterSpacing: 1.5, color: Brand.text, textAlign: 'center' },
+  code: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, letterSpacing: 1.5, color: Brand.text, textAlign: 'center' },
 });

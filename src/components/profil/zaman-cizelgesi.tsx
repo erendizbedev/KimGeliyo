@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   serit: { position: 'absolute', left: 0, top: 16, bottom: 16, width: 4, borderRadius: Kose.k4 },
-  baslik: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.kart, lineHeight: 20, color: Brand.text },
+  baslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, lineHeight: 20, color: Brand.text },
   alt: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b6 },
   meta: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
 });

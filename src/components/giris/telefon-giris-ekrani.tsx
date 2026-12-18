@@ -48,7 +48,7 @@ export function TelefonGirisEkrani({ onGeri, onKodGonder, onHesapOlustur, gonder
 
         <Text style={stil.baslik}>
           Telefonumla{'\n'}
-          <Text style={{ color: Marka.sari }}>giriş yap</Text>
+          giriş yap
         </Text>
         <Text style={stil.alt}>Numarana 6 haneli bir doğrulama kodu göndereceğiz.</Text>
 
@@ -100,10 +100,10 @@ const stil = StyleSheet.create({
   kapsayici: { flexGrow: 1, paddingHorizontal: Bosluk.b24 },
   ust: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   geri: { width: 48, height: 48, borderRadius: Kose.k12, backgroundColor: Marka.kanat, alignItems: 'center', justifyContent: 'center' },
-  baslik: { fontFamily: MarkaFont.baslik, fontSize: Yazi.sayac, lineHeight: 40, color: Marka.krem, marginTop: Bosluk.b12 },
+  baslik: { fontFamily: 'Anton', fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Marka.krem, marginTop: Bosluk.b12 },
   alt: { fontFamily: MarkaFont.normal, fontSize: Yazi.kart, lineHeight: 23, color: Marka.gri, marginTop: Bosluk.b14 },
   etiket: { fontFamily: MarkaFont.kalin, fontSize: Yazi.metin, color: Marka.gri, marginTop: Bosluk.b28, marginBottom: Bosluk.b8 },
-  alan: { height: 64, overflow: 'hidden', borderRadius: Kose.k16, backgroundColor: Marka.kanat, borderWidth: 2, borderColor: Marka.sari, flexDirection: 'row', alignItems: 'center' },
+  alan: { height: 56, overflow: 'hidden', borderRadius: Kose.k12, backgroundColor: Marka.kanat, borderWidth: 1.5, borderColor: Marka.ayrac, flexDirection: 'row', alignItems: 'center' },
   onek: { height: '100%', justifyContent: 'center', paddingLeft: Bosluk.b16, paddingRight: Bosluk.b14, borderRightWidth: 1, borderRightColor: Marka.ayrac },
   onekYazi: { fontFamily: MarkaFont.kalin, fontSize: Yazi.bolum, color: Marka.krem },
   girdi: { flex: 1, minWidth: 0, width: '100%', height: '100%', borderWidth: 0, paddingHorizontal: Bosluk.b14, fontFamily: MarkaFont.kalin, fontSize: Yazi.bolum, letterSpacing: 0.6, color: Marka.krem },

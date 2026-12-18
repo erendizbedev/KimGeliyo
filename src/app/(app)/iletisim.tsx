@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: Bosluk.b8,
   },
-  kartBaslik: { fontFamily: BrandFonts.heading, fontSize: Yazi.bolum, color: Brand.text },
+  kartBaslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text },
   kartAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
   yazKutu: { marginTop: Bosluk.b8, backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line, borderRadius: Kose.k16, padding: Bosluk.b12 },
   input: {
@@ -480,6 +480,6 @@ const styles = StyleSheet.create({
     gap: Bosluk.b8,
   },
   tesekkurIkon: { width: 60, height: 60, borderRadius: Kose.k24, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  tesekkurBaslik: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: Bosluk.b6 },
+  tesekkurBaslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.text, marginTop: Bosluk.b6 },
   tesekkurAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 21, color: Brand.textMuted, textAlign: 'center', marginBottom: Bosluk.b6 },
 });

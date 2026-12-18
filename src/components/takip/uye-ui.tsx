@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   smallOn: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
   smallOff: { backgroundColor: Brand.surfaceRaised, borderColor: Brand.line },
   smallText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin },
-  hap: { minHeight: 36, borderRadius: Kose.k16, paddingHorizontal: 13, borderWidth: 1 },
-  hapOff: { minHeight: 36, borderRadius: Kose.k16, paddingHorizontal: 13, borderWidth: 1, backgroundColor: 'transparent' },
+  hap: { minHeight: 36, borderRadius: Kose.k16, paddingHorizontal: 13, borderWidth: 1.5 },
+  hapOff: { minHeight: 36, borderRadius: Kose.k16, paddingHorizontal: 13, borderWidth: 1.5, backgroundColor: 'transparent' },
   hapText: { fontSize: Yazi.kucuk },
 });

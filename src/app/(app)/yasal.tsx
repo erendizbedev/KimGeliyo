@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   },
   draftText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 19, color: Brand.text },
   summary: { marginTop: Bosluk.b16, backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line, borderRadius: Kose.k16, padding: Bosluk.b18, gap: Bosluk.b12 },
-  summaryTitle: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.yellow },
+  summaryTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.yellow },
   summaryRow: { flexDirection: 'row', gap: Bosluk.b12, alignItems: 'flex-start' },
   summaryIcon: { width: 30, height: 30, borderRadius: Kose.k12, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   summaryText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text },

@@ -99,15 +99,15 @@ export function LocationSheet({
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b6 },
-  chip: { paddingHorizontal: Bosluk.b14, height: 40, borderRadius: Kose.k20, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
+  chip: { paddingHorizontal: Bosluk.b14, height: 40, borderRadius: Kose.k16, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
   chipText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
-  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow, marginBottom: -4 },
+  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.textMuted, marginBottom: -4 },
   input: {
-    height: 46,
+    height: 52,
     borderRadius: Kose.k12,
-    borderWidth: 1,
-    borderColor: Brand.yellowA45,
+    borderWidth: 1.5,
+    borderColor: Brand.line,
     backgroundColor: Brand.black,
     paddingHorizontal: Bosluk.b12,
     color: Brand.text,
@@ -115,6 +115,6 @@ const styles = StyleSheet.create({
     fontSize: Yazi.metin,
   },
   inputMulti: { height: 76, textAlignVertical: 'top', paddingTop: Bosluk.b10 },
-  map: { height: 46, borderRadius: Kose.k12, borderWidth: 1, borderColor: Brand.line, flexDirection: 'row', gap: Bosluk.b8, alignItems: 'center', justifyContent: 'center' },
+  map: { height: 46, borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.line, flexDirection: 'row', gap: Bosluk.b8, alignItems: 'center', justifyContent: 'center' },
   mapText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
 });

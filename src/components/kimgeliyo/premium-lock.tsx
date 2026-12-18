@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Bosluk.b4,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: Brand.yellow,
     borderRadius: Kose.tam,
     paddingHorizontal: Bosluk.b8,

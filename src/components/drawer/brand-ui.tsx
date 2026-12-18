@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   logoBox: { flex: 1, marginLeft: Bosluk.b6, justifyContent: 'center' },
   h1: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
   h1Compact: { fontSize: Yazi.baslik, lineHeight: 38 },
-  h2: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: 26, marginBottom: Bosluk.b10 },
+  h2: { fontFamily: BrandFonts.display, fontSize: Yazi.sayfa, letterSpacing: 0.3, color: Brand.text, marginTop: 26, marginBottom: Bosluk.b10 },
   body: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.textMuted },
   lead: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.text, marginTop: Bosluk.b12 },
   label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.textMuted },

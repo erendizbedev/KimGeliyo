@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   radioOn: { borderColor: Brand.yellow },
   radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: Brand.yellow },
   planHead: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
-  planTitle: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text },
+  planTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.text },
   save: {
     fontFamily: BrandFonts.bodySemiBold,
     fontSize: Yazi.kucuk,
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     borderRadius: Kose.tam,
     overflow: 'hidden',
   },
-  price: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac, color: Brand.yellow, marginTop: Bosluk.b4 },
+  price: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, color: Brand.yellow, marginTop: Bosluk.b4 },
   per: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
   planSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b2 },
   active: {
