@@ -224,14 +224,14 @@ export function Screen({
 }
 
 /** Marka başlığı (Bricolage Grotesque). Kapı Girişi stili: iki satır da beyaz. */
-export function H1({ children, accent, compact }: { children: ReactNode; accent?: string; compact?: boolean }) {
+export function H1({ children, accent, compact, sari }: { children: ReactNode; accent?: string; compact?: boolean; /** Vurgu satırı sarı (yeni-1 tasarımı). */ sari?: boolean }) {
   return (
     <Text style={[styles.h1, compact && styles.h1Compact]} accessibilityRole="header" maxFontSizeMultiplier={1.15}>
       {children}
       {accent ? (
         <>
           {'\n'}
-          <Text style={{ color: Brand.text }}>{accent}</Text>
+          <Text style={{ color: sari ? Brand.yellow : Brand.text }}>{accent}</Text>
         </>
       ) : null}
     </Text>

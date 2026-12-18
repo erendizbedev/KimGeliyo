@@ -50,7 +50,17 @@ export function ListeKarti({ children, testID }: { children: ReactNode; testID?:
   );
 }
 
+/** Köşedeki küçük "kimgeliyo.com" (yeni-1 tasarımı: her ekranın sağ alt köşesi). */
+export function SiteYazisi() {
+  return (
+    <Text style={styles.site} maxFontSizeMultiplier={1.1} accessibilityElementsHidden importantForAccessibility="no">
+      kimgeliyo.com
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create({
+  site: { alignSelf: 'flex-end', fontFamily: BrandFonts.body, fontSize: Yazi.etiket, letterSpacing: 0.6, color: Brand.textFaint, marginTop: Bosluk.b6 },
   title: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
   group: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b8, marginTop: Bosluk.b24, marginBottom: Bosluk.b10, marginHorizontal: Bosluk.b2 },
   groupText: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.4, color: Brand.textMuted },

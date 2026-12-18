@@ -1,23 +1,22 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 
 import { BirthDateField } from '@/components/burc/birth-date-picker';
 import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader } from '@/components/drawer/brand-ui';
 import { useAltMenuBoslugu } from '@/components/kimgeliyo/yuzen-menu';
 import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
-import { BadgeRow } from '@/components/kimgeliyo/badge-row';
+import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
-import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
-import { PremiumTag } from '@/components/kimgeliyo/premium-lock';
+import { Icon } from '@/components/kimgeliyo/icon';
+import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { KlavyeGuvenliAlan } from '@/components/klavye-alani';
 import { ProfilIkon } from '@/components/profil/profil-ikon';
 import { GecmisKartlari } from '@/components/profil/zaman-cizelgesi';
-import { UyeAvatar } from '@/components/takip/uye-ui';
 
 import { ErrorText, Field, InfoText, PrimaryButton } from '@/components/auth-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
@@ -27,23 +26,13 @@ import { personHistory } from '@/lib/activity';
 import { profilBaglantisi } from '@/lib/paylasim-baglantisi';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
-import type { PersonStats } from '@/lib/badges';
+import type { PersonStats, StatsView } from '@/lib/badges';
 import { errorToMessage } from '@/lib/errors';
-import { findReason } from '@/lib/event-reasons';
 import { useFollow } from '@/lib/follow-context';
-import type { ProfilePrivacy } from '@/lib/follow-service';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
-import { yilOzeti, type YilOzeti } from '@/lib/yil-ozeti';
 import { BIO_MAX, isValidUsername, normalizeBio, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
 import { Yazi } from '@/constants/yazi';
 import { Bosluk, Kose } from '@/constants/olcu';
-
-/** Profil ekranındaki gizlilik satırı (Ayarlar'da değişir). */
-const PRIVACY_SUMMARY: Record<ProfilePrivacy, string> = {
-  public: 'Herkese açık',
-  followers: 'Takipçilere açık',
-  private: 'Gizli',
-};
 
 const EMPTY_STATS: PersonStats = {
   score: 0,
@@ -67,8 +56,8 @@ export default function ProfileScreen() {
   // Klavye açılınca odaktaki kutu klavyenin üstüne kayar.
   const { ref: kaydirmaRef, onScroll, scrollEventThrottle } = useKlavyeKaydirma();
   const altMenu = useAltMenuBoslugu();
-  const { myCounts, myPrivacy } = useFollow();
-  const { events, eventsStatus, selfId: rawSelfId, myStats, myStatsError, refreshStats, premium } = useKimGeliyo();
+  const { myCounts } = useFollow();
+  const { events, selfId: rawSelfId, myStats, myStatsError, refreshStats, premium } = useKimGeliyo();
   useFocusEffect(
     useCallback(() => {
       void refreshStats();
@@ -155,8 +144,7 @@ export default function ProfileScreen() {
 
   const initial = (profile?.full_name ?? profile?.username ?? '?').charAt(0).toLocaleUpperCase('tr');
   const stats = myStats?.stats ?? EMPTY_STATS;
-  const recent = personHistory(selfId, events, now).slice(0, 8);
-  const ozet = yilOzeti(selfId, events, now);
+  const history = personHistory(selfId, events, now);
 
   const avatar = (
     <Pressable
@@ -166,16 +154,9 @@ export default function ProfileScreen() {
       accessibilityRole="button"
       accessibilityLabel="Fotoğrafı değiştir"
       style={styles.avatarWrap}>
-      {/* Sarıdan pembeye halka (tasarım 30) */}
+      {/* Premium halkası: sarı 2 dp; ücretsizde sade gri halka. */}
       <Svg style={StyleSheet.absoluteFill} width={HALKA} height={HALKA}>
-        <Defs>
-          <LinearGradient id="halka" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={Brand.yellow} />
-            <Stop offset="1" stopColor={PEMBE} />
-          </LinearGradient>
-        </Defs>
-        {/* Premium vurgusu: sarı-pembe halka yalnız Premium üyede; ücretsizde sade gri halka. */}
-        <Circle cx={HALKA / 2} cy={HALKA / 2} r={HALKA / 2 - 2} stroke={premium.isPremium ? 'url(#halka)' : Brand.line} strokeWidth={premium.isPremium ? 3.5 : 2} fill="none" />
+        <Circle cx={HALKA / 2} cy={HALKA / 2} r={HALKA / 2 - 1.5} stroke={premium.isPremium ? Brand.yellow : Brand.line} strokeWidth={premium.isPremium ? 2.5 : 1.5} fill="none" />
       </Svg>
       {profile?.avatar_url ? (
         <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
@@ -187,6 +168,20 @@ export default function ProfileScreen() {
       <View style={styles.camera}>
         <ProfilIkon ad="kamera" size={16} color={Brand.black} />
       </View>
+    </Pressable>
+  );
+
+  const share = (
+    <Pressable
+      testID="profil-paylas"
+      onPress={() => {
+        if (selfId) void Share.share({ message: profilBaglantisi(selfId) }).catch(() => {});
+      }}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityLabel="Profili paylaş"
+      style={({ pressed }) => [styles.iconBtn, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+      <Icon name="link" size={22} color={Brand.text} />
     </Pressable>
   );
 
@@ -204,7 +199,7 @@ export default function ProfileScreen() {
 
   return (
     <KlavyeGuvenliAlan style={styles.safe}>
-      <AppHeader back={false} right={<>{gear}<ZilDugmesi /></>} />
+      <AppHeader back={false} right={<>{share}{gear}<ZilDugmesi /></>} />
       <ScrollView
         ref={kaydirmaRef}
         onScroll={onScroll}
@@ -252,101 +247,77 @@ export default function ProfileScreen() {
           </>
         ) : (
           <>
-            {/* Tasarım 21 (Kapı, Fambo 18 Ara): sade kimlik, iki gri buton, küçük puan kartı, rozetler, özet listesi. */}
+            {/* Tasarım yeni-1 / 9: kimlik, hakkında, sayılar, sosyal puan (odak), son geçmiş, Profili düzenle. */}
             <View style={styles.hero} testID="profil-kimlik">
               {avatar}
               <View style={styles.heroText}>
-                <Text style={styles.name} numberOfLines={2} maxFontSizeMultiplier={1.15}>
+                <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={1.15}>
                   {profile?.full_name}
                 </Text>
-                <View style={styles.userRow}>
-                  <Text style={styles.username} numberOfLines={1}>
-                    @{profile?.username}
-                  </Text>
+                <Text style={styles.username} numberOfLines={1}>
+                  @{profile?.username}
+                </Text>
+                <View style={styles.cipler}>
                   {premium.isPremium ? (
-                    <Pressable onPress={() => router.push('/premium')} accessibilityRole="button" testID="profil-premium" hitSlop={12}>
-                      <PremiumTag />
+                    <Pressable onPress={() => router.push('/premium')} accessibilityRole="button" testID="profil-premium" hitSlop={8} style={styles.premiumCip}>
+                      <Text style={styles.premiumCipYazi}>Premium</Text>
                     </Pressable>
                   ) : (
-                    <Pressable onPress={() => router.push('/premium')} accessibilityRole="link" testID="profil-premium-kesfet" hitSlop={10}>
+                    <Pressable onPress={() => router.push('/premium')} accessibilityRole="link" testID="profil-premium-kesfet" hitSlop={8}>
                       <Text style={styles.premiumLink}>Premium ›</Text>
                     </Pressable>
                   )}
+                  <ZodiacBadge birthDate={profile?.birth_date} align="flex-start" />
                 </View>
-                {/* Burç: adın ve kullanıcı adının hemen altında */}
-                <ZodiacBadge birthDate={profile?.birth_date} align="flex-start" />
               </View>
             </View>
             {profile?.bio ? (
-              <Text style={styles.bio} testID="profil-bio-metin">
+              <Text style={styles.bio} testID="profil-bio-metin" numberOfLines={2}>
                 {profile.bio}
               </Text>
             ) : null}
 
-            <View style={styles.ikiDugme}>
-              <Pressable
-                testID="profil-duzenle"
-                onPress={startEdit}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.griDugme, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-                <Text style={styles.griDugmeYazi}>Profili düzenle</Text>
-              </Pressable>
-              <Pressable
-                testID="profil-paylas"
-                onPress={() => {
-                  if (selfId) void Share.share({ message: profilBaglantisi(selfId) }).catch(() => {});
-                }}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.griDugme, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-                <Text style={styles.griDugmeYazi}>Paylaş</Text>
-              </Pressable>
-            </View>
-
             <View style={styles.counts} testID="takip-sayilari">
+              <Count n={myStats ? stats.organized + stats.kept : null} label="etkinlik" />
+              <View style={styles.countLine} />
               <Count n={myCounts.followers} label="takipçi" />
               <View style={styles.countLine} />
               <Count n={myCounts.following} label="takip" />
-              {myStats ? (
-                <>
-                  <View style={styles.countLine} />
-                  <Count n={stats.organized + stats.kept} label="etkinlik" />
-                </>
-              ) : null}
             </View>
 
             {myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="profil-puan-hata" /> : null}
 
-            <Bolum title="SOSYAL PUAN" link="Ayrıntı ›" onPress={() => router.push('/sosyal-puan')} testID="profil-puan-ayrinti" />
-            <PuanKarti stats={myStats ? stats : null} />
+            <PuanKarti view={myStats ?? null} />
 
-            <Bolum title="ROZETLER" onPress={() => router.push('/sosyal-puan')} testID="profil-rozetler-baslik" />
-            {myStats ? <BadgeRow earned={myStats.badges} testID="profil-rozetler" /> : <Text style={styles.muted}>Yükleniyor…</Text>}
-
-            <Bolum title={`${ozet.yil} ÖZETİN`} onPress={() => router.push('/sosyal-puan')} testID="profil-ozet-baslik" />
-            <OzetListesi ozet={ozet} yukleniyor={eventsStatus === 'loading'} />
-
-            {/* Geçmiş: son 8, ana sayfa dilinde kartlar; tümü kişi sayfasında */}
-            <Bolum title="GEÇMİŞ" link={recent.length ? 'Tümü ›' : undefined} onPress={() => openPerson(selfId)} testID="profil-gecmis-tumu" />
-            {!recent.length ? <Text style={styles.muted}>Henüz etkinlik yok.</Text> : null}
-            <GecmisKartlari items={recent} onOpen={(id) => router.push({ pathname: '/etkinlik/[id]', params: { id } })} />
-
-            {/* Gizlilik özeti: değişiklik Ayarlar'da */}
-            <Pressable
-              testID="profil-gizlilik-ozet"
-              onPress={() => router.push('/ayarlar')}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.card, styles.privacyRow, pressed && { opacity: 0.8 }]}>
-              <ProfilIkon ad={myPrivacy === 'public' ? 'goz' : 'kilit'} size={18} />
-              <Text style={styles.privacyText}>
-                Profilin: <Text style={{ color: Brand.yellow, fontFamily: BrandFonts.bodySemiBold }}>{PRIVACY_SUMMARY[myPrivacy]}</Text>
+            {/* Geçmiş: son 1; tümü kişi sayfasında */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle} accessibilityRole="header">
+                Geçmiş
               </Text>
-              <Text style={styles.muted}>Değiştir ›</Text>
+              {history.length ? (
+                <Pressable testID="profil-gecmis-tumu" onPress={() => openPerson(selfId)} hitSlop={12} accessibilityRole="button">
+                  <Text style={styles.link}>Tümü ({history.length})</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {!history.length ? <Text style={styles.muted}>Henüz etkinlik yok.</Text> : null}
+            <GecmisKartlari items={history.slice(0, 1)} onOpen={(id) => router.push({ pathname: '/etkinlik/[id]', params: { id } })} />
+
+            <Pressable
+              testID="profil-duzenle"
+              onPress={startEdit}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.griDugme, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+              <Icon name="notebook-pen" size={20} color={Brand.text} />
+              <Text style={styles.griDugmeYazi}>Profili düzenle</Text>
             </Pressable>
 
-            <View style={{ marginTop: Bosluk.b12 }}>
+            <View style={{ marginTop: Bosluk.b4 }}>
               <ErrorText>{error}</ErrorText>
               <InfoText>{info}</InfoText>
             </View>
+            <View style={{ flex: 1 }} />
+            <SiteYazisi />
           </>
         )}
       </ScrollView>
@@ -354,32 +325,22 @@ export default function ProfileScreen() {
   );
 }
 
-function Count({ n, label }: { n: number; label: string }) {
+function Count({ n, label }: { n: number | null; label: string }) {
   return (
-    <Text style={styles.count} numberOfLines={1} accessibilityLabel={`${n} ${label}`}>
-      <Text style={styles.countN}>{n}</Text> {label}
-    </Text>
-  );
-}
-
-/** Kahramanın arkasındaki iki yumuşak ışık (sarı solda, pembe sağda); dokunmaları geçirir. */
-function Bolum({ title, link, onPress, testID }: { title: string; link?: string; onPress: () => void; testID: string }) {
-  return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle} numberOfLines={1} maxFontSizeMultiplier={1.15} accessibilityRole="header">
-        {title}
+    <View style={styles.count} accessible accessibilityLabel={`${n ?? '-'} ${label}`}>
+      <Text style={styles.countN} numberOfLines={1}>
+        {n ?? '–'}
       </Text>
-      {link ? (
-        <Pressable testID={testID} onPress={onPress} hitSlop={10} accessibilityRole="button">
-          <Text style={styles.link}>{link}</Text>
-        </Pressable>
-      ) : null}
+      <Text style={styles.countLabel} numberOfLines={1}>
+        {label}
+      </Text>
     </View>
   );
 }
 
-/** Yıl özeti: katıldığın, sosyal puan halkası, en çok buluştuğun kişi, en sevdiğin tür (2x2). */
-function PuanKarti({ stats }: { stats: PersonStats | null }) {
+/** Sosyal puan odak kartı: puan, gelme oranı çubuğu, kazanılan rozetler ve sıradaki rozet. */
+function PuanKarti({ view }: { view: StatsView | null }) {
+  const stats = view?.stats ?? null;
   const promised = stats ? stats.kept + stats.broke : 0;
   const rate = stats ? Math.round(stats.keepRate * 100) : 0;
   return (
@@ -388,11 +349,17 @@ function PuanKarti({ stats }: { stats: PersonStats | null }) {
       onPress={() => router.push('/sosyal-puan')}
       accessibilityRole="button"
       accessibilityLabel={stats ? `Sosyal puan ${stats.score}${promised ? `, gelme oranı yüzde ${rate}` : ''}` : 'Sosyal puan'}
-      style={({ pressed }) => [styles.card, styles.puanKart, pressed && { opacity: 0.85 }]}>
+      style={({ pressed }) => [styles.puanKart, pressed && { opacity: 0.85 }]}>
+      <View style={styles.puanSerit} />
+      <View style={styles.puanUst}>
+        <Text style={styles.puanEtiket}>SOSYAL PUAN</Text>
+        <Text testID="profil-puan-ayrinti" style={styles.detay}>
+          Detay ›
+        </Text>
+      </View>
       {stats ? (
         <>
           <View style={styles.puanSatir}>
-            {/* Küçük puan barı (Fambo, 18 Ara): puan yalnız profilde. */}
             <Text testID="profil-puan" style={styles.puanN} maxFontSizeMultiplier={1.1} numberOfLines={1}>
               {stats.score}
             </Text>
@@ -401,7 +368,15 @@ function PuanKarti({ stats }: { stats: PersonStats | null }) {
             </Text>
           </View>
           <View style={styles.puanBar}>
-            <View style={[styles.puanBarDolu, { width: `${Math.round((promised ? stats.keepRate : 0) * 100)}%` }]} />
+            <View style={[styles.puanBarDolu, { width: `${promised ? rate : 0}%` }]} />
+          </View>
+          <View style={styles.rozetSatir} testID="profil-rozetler">
+            {view?.badges.slice(0, 3).map((b) => (
+              <BadgeIcon key={b.key} badgeKey={b.key} earned size={32} />
+            ))}
+            <Text style={styles.rozetYazi} numberOfLines={1}>
+              {view?.nextBadge ? `Sonraki rozet: ${view.nextBadge.name}` : view?.badges.length ? 'Bütün rozetler senin' : 'İlk rozetin yolda'}
+            </Text>
           </View>
         </>
       ) : (
@@ -411,153 +386,72 @@ function PuanKarti({ stats }: { stats: PersonStats | null }) {
   );
 }
 
-function OzetSatir({ ikon, label, deger, testID, onPress }: { ikon: ReactNode; label: string; deger: string; testID: string; onPress?: () => void }) {
-  return (
-    <Pressable testID={testID} disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} style={styles.ozetSatir}>
-      <View style={styles.ozetIkon}>{ikon}</View>
-      <Text style={styles.ozetLabel} numberOfLines={1}>
-        {label}
-      </Text>
-      <Text style={styles.ozetDeger} numberOfLines={1}>
-        {deger}
-      </Text>
-    </Pressable>
-  );
-}
-
-function OzetListesi({ ozet, yukleniyor }: { ozet: YilOzeti; yukleniyor: boolean }) {
-  const kisi = ozet.enCokBulustugun;
-  const tur = ozet.enSevdiginTur;
-  const bos = yukleniyor ? '…' : '–';
-  return (
-    <View style={[styles.card, styles.ozetKart]} testID="profil-yil-ozeti">
-      <OzetSatir testID="profil-ozet-katildigin" ikon={<Icon name="calendar-days" size={18} />} label="Katıldığın" deger={String(ozet.katildigin)} />
-      <View style={styles.ozetCizgi} />
-      <OzetSatir testID="profil-ozet-duzenledigin" ikon={<Icon name="house" size={18} />} label="Düzenlediğin" deger={String(ozet.duzenledigin)} />
-      <View style={styles.ozetCizgi} />
-      <OzetSatir
-        testID="profil-ozet-kisi"
-        ikon={kisi ? <UyeAvatar person={kisi.kisi} size={26} /> : <Icon name="users-round" size={18} />}
-        label="En çok buluştuğun"
-        deger={kisi ? kisi.kisi.full_name.split(' ')[0] || kisi.kisi.full_name : bos}
-        onPress={kisi ? () => openPerson(kisi.kisi.id) : undefined}
-      />
-      <View style={styles.ozetCizgi} />
-      <OzetSatir
-        testID="profil-ozet-tur"
-        ikon={tur ? <ReasonBadge reason={tur.reason} size={26} /> : <Icon name="sparkles" size={18} />}
-        label="En sevdiğin tür"
-        deger={tur ? (findReason(tur.reason)?.label ?? tur.reason) : bos}
-      />
-    </View>
-  );
-}
-
-/** Tasarım 30 renkleri: pembe ışık ve halka, kutu yazıları. */
-const PEMBE = Brand.pink;
-const PEMBE_YAZI = Brand.pinkText;
-const HALKA = 96;
+/** Premium halkası (sarı 2 dp, tasarım yeni-1). */
+const HALKA = 80;
 
 const styles = StyleSheet.create({
-  ikiDugme: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b16 },
-  griDugme: { flex: 1, minHeight: 48, borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.line, alignItems: 'center', justifyContent: 'center' },
-  griDugmeYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
-  puanKart: { padding: Bosluk.b16, gap: Bosluk.b10 },
-  puanSatir: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: Bosluk.b8 },
-  ozetKart: { paddingHorizontal: Bosluk.b14 },
-  ozetSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 56 },
-  ozetIkon: { width: 32, height: 32, borderRadius: Kose.k8, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  ozetLabel: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
-  ozetDeger: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.textMuted, maxWidth: '45%' },
-  ozetCizgi: { height: 1, backgroundColor: Brand.line },
   safe: { flex: 1, backgroundColor: Brand.black },
-  scroll: { flexGrow: 1, paddingHorizontal: Bosluk.b18, paddingTop: Bosluk.b4, paddingBottom: Bosluk.b32 },
+  scroll: { flexGrow: 1, paddingHorizontal: Bosluk.b24, paddingTop: Bosluk.b4, paddingBottom: Bosluk.b12 },
   iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: Kose.k12, alignItems: 'center', justifyContent: 'center' },
-  card: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k20, overflow: 'hidden', marginTop: Bosluk.b14 },
-  glow: { position: 'absolute', top: -40, left: -18, pointerEvents: 'none' },
-  // Kahraman: halkalı fotoğraf, ad / @kullanıcı adı / burç, sağ üstte kalem.
-  hero: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, marginTop: Bosluk.b6 },
-  heroText: { flex: 1, minWidth: 0 },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b16, marginTop: Bosluk.b8 },
+  heroText: { flex: 1, minWidth: 0, marginLeft: Bosluk.b4 },
   avatarWrap: { width: HALKA, height: HALKA },
-  avatar: { position: 'absolute', top: 8, left: 8, width: HALKA - 16, height: HALKA - 16, borderRadius: (HALKA - 16) / 2 },
-  avatarEmpty: { backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, color: Brand.black },
+  avatar: { position: 'absolute', top: 6, left: 6, width: HALKA - 12, height: HALKA - 12, borderRadius: (HALKA - 12) / 2 },
+  avatarEmpty: { backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  initial: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.baslik, color: Brand.text },
   camera: {
     position: 'absolute',
-    right: 2,
-    bottom: 4,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    right: 0,
+    bottom: 0,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: Brand.yellow,
     borderWidth: 2,
     borderColor: Brand.black,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  editBtn: {
-    alignSelf: 'flex-start',
-    width: 44,
-    height: 44,
-    borderRadius: Kose.k20,
-    borderWidth: 1,
+  name: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum + 1, color: Brand.text },
+  username: { fontFamily: BrandFonts.body, fontSize: Yazi.metin + 1, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  cipler: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b8 },
+  premiumCip: { minHeight: 28, paddingHorizontal: Bosluk.b12, borderRadius: Kose.tam, backgroundColor: Brand.yellowSoft, justifyContent: 'center' },
+  premiumCipYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk + 1, color: Brand.yellow },
+  premiumLink: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk + 1, color: Brand.yellow },
+  bio: { fontFamily: BrandFonts.body, fontSize: Yazi.metin + 1, lineHeight: 21, color: Brand.textMuted, marginTop: Bosluk.b14 },
+  counts: { flexDirection: 'row', alignItems: 'center', marginTop: Bosluk.b16, paddingVertical: Bosluk.b10, borderRadius: Kose.k20, backgroundColor: Brand.surface },
+  countLine: { width: 1, height: 36, backgroundColor: Brand.line },
+  count: { flex: 1, alignItems: 'center' },
+  countN: { fontFamily: BrandFonts.display, fontSize: Yazi.sayfa, color: Brand.text },
+  countLabel: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.textMuted },
+  puanKart: { marginTop: Bosluk.b16, padding: Bosluk.b16, paddingLeft: Bosluk.b20, borderRadius: Kose.k20, backgroundColor: Brand.surfaceRaised, overflow: 'hidden', gap: Bosluk.b8 },
+  puanSerit: { position: 'absolute', left: 0, top: 16, bottom: 16, width: 4, borderRadius: Kose.k4, backgroundColor: Brand.yellow },
+  puanUst: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  puanEtiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, color: Brand.textMuted },
+  detay: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.textMuted },
+  puanSatir: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: Bosluk.b8 },
+  puanN: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, lineHeight: 46, color: Brand.text },
+  rateText: { flexShrink: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, marginBottom: Bosluk.b6 },
+  puanBar: { height: 6, borderRadius: Kose.k4, backgroundColor: Brand.line, overflow: 'hidden' },
+  puanBarDolu: { height: '100%', borderRadius: Kose.k4, backgroundColor: Brand.yellow },
+  rozetSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b4 },
+  rozetYazi: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.textMuted, marginLeft: Bosluk.b4 },
+  section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b10, marginTop: Bosluk.b16, marginBottom: Bosluk.b8 },
+  sectionTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum - 1, color: Brand.text },
+  griDugme: {
+    flexDirection: 'row',
+    gap: Bosluk.b10,
+    minHeight: TOUCH_MIN,
+    marginTop: Bosluk.b16,
+    borderRadius: Kose.k16,
+    borderWidth: 1.5,
     borderColor: Brand.line,
-    backgroundColor: Brand.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, lineHeight: 46, letterSpacing: 0.4, color: Brand.text },
-  userRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Bosluk.b8, rowGap: Bosluk.b4 },
-  username: { flexShrink: 1, fontSize: Yazi.metin, color: Brand.yellow, fontFamily: BrandFonts.bodySemiBold },
-  bio: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text, marginTop: Bosluk.b14 },
-  // Sayılar şeridi: üç eşit bölme, aralarında ince çizgi.
-  counts: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 44,
-    marginTop: Bosluk.b14,
-    paddingHorizontal: Bosluk.b8,
-    borderRadius: Kose.k20,
-    borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: Brand.surface,
-  },
-  countLine: { width: 1, height: 20, backgroundColor: Brand.line },
-  count: { flex: 1, textAlign: 'center', fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, paddingHorizontal: Bosluk.b4 },
-  countN: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b10, marginTop: Bosluk.b24, marginBottom: Bosluk.b10 },
-  sectionTitle: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.8, color: Brand.textMuted },
-  // Yıl özeti kutuları (2x2).
-  grid: { gap: Bosluk.b10 },
-  gridRow: { flexDirection: 'row', gap: Bosluk.b10 },
-  tile: { flex: 1, minHeight: 116, borderRadius: Kose.k20, borderWidth: 1, padding: Bosluk.b14, paddingTop: 13, overflow: 'hidden' },
-  tileSmall: { minHeight: 86 },
-  tileYellow: { borderColor: Brand.goldDeep, boxShadow: `0 4px 14px ${Brand.yellowA35}` },
-  tilePlain: { borderColor: Brand.line, backgroundColor: Brand.surface },
-  tileCenter: { alignItems: 'center' },
-  tilePink: { borderColor: Brand.pinkLine, backgroundColor: Brand.pinkSurface },
-  tileGreen: { borderColor: Brand.greenLine, backgroundColor: Brand.greenSurface },
-  tileKicker: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.4 },
-  kickerSmall: { fontSize: Yazi.kucuk, letterSpacing: 1 },
-  tileEmpty: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, lineHeight: 17, color: Brand.textMuted, marginTop: Bosluk.b10 },
-  bigRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Bosluk.b8 },
-  bigN: { fontFamily: BrandFonts.display, fontSize: Yazi.devSayi, lineHeight: 58, color: Brand.black },
-  bigLabel: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.goldInk, marginBottom: Bosluk.b10 },
-  pill: { alignSelf: 'flex-start', marginTop: 'auto', paddingHorizontal: Bosluk.b12, minHeight: 24, justifyContent: 'center', borderRadius: Kose.k12, backgroundColor: Brand.black },
-  pillText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.yellow },
-  puanN: { alignSelf: 'flex-start', fontFamily: BrandFonts.display, fontSize: Yazi.baslik, color: Brand.yellow, marginTop: Bosluk.b6 },
-  puanBar: { alignSelf: 'stretch', height: 8, borderRadius: Kose.k4, backgroundColor: Brand.surfaceRaised, overflow: 'hidden', marginTop: Bosluk.b8 },
-  puanBarDolu: { height: '100%', borderRadius: Kose.k4, backgroundColor: Brand.yellow },
-  premiumLink: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.yellow },
-  rateText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.success, marginTop: Bosluk.b4 },
-  tileBody: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, marginTop: Bosluk.b10 },
-  personRing: { borderWidth: 2, borderColor: PEMBE_YAZI, borderRadius: Kose.k20, padding: 1 },
-  tileName: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.kart, lineHeight: 21, color: Brand.text },
-  tileSub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  griDugmeYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin + 1, color: Brand.text },
   muted: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b2 },
-  link: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.yellow },
-  privacyRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingHorizontal: Bosluk.b16, minHeight: TOUCH_MIN + 4, marginTop: Bosluk.b20 },
-  privacyText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.text },
+  link: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin + 1, color: Brand.yellow },
   form: { gap: Bosluk.b16, marginTop: Bosluk.b20 },
   bioInput: { minHeight: 96, textAlignVertical: 'top' },
   actions: { marginTop: 'auto', gap: Bosluk.b12, paddingTop: Bosluk.b24 },

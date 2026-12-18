@@ -44,13 +44,15 @@ appId: com.kimgeliyo.app
 - tapOn:
     id: "menu-yasal"
 - extendedWaitUntil:
-    visible: "Kısaca"
+    visible: "Yasal metinler"
     timeout: 5000
 - takeScreenshot: 93-yasal
 - tapOn:
     id: "yasal-kvkk"
 - waitForAnimationToEnd
 - takeScreenshot: 94-yasal-kvkk
+- tapOn:
+    id: "yasal-liste"
 - tapOn:
     id: "yasal-kullanicilar-arasi"
 - waitForAnimationToEnd

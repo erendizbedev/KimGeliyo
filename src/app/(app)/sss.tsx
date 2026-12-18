@@ -1,9 +1,12 @@
-import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader, Body, H1, Screen } from '@/components/drawer/brand-ui';
-import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { AppHeader, Screen } from '@/components/drawer/brand-ui';
+import { Icon } from '@/components/kimgeliyo/icon';
+import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
+import { Dugme } from '@/components/ui/dugme';
+import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { Bosluk, Kose } from '@/constants/olcu';
 
@@ -27,52 +30,57 @@ export default function SssScreen() {
   };
 
   return (
-    <Screen header={<AppHeader />}>
-      <H1 accent="sorular">Sık sorulan</H1>
-      <View style={{ marginTop: Bosluk.b14 }}>
+    <Screen
+      header={<AppHeader />}
+      footer={
+        <>
+          <Text style={styles.help}>Cevabını bulamadın mı?</Text>
+          <Dugme
+            testID="sss-bize-yaz"
+            etiket="Bize yaz"
+            yukseklik={56}
+            ikon={<Icon name="message-circle" size={20} color={Brand.onAccent} />}
+            onPress={() => router.push('/iletisim')}
+          />
+          <SiteYazisi />
+        </>
+      }>
+      <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.15}>
+        Sık sorulan <Text style={{ color: Brand.yellow }}>sorular</Text>
+      </Text>
+      <View style={styles.card}>
         {FAQ.map(([q, a], i) => {
           const open = openIdx === i;
           return (
-            <View key={q} style={styles.item}>
+            <View key={q} style={i ? styles.item : null}>
               <Pressable
                 onPress={() => toggle(i)}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: open }}
                 style={styles.q}>
-                <Text style={styles.qText}>{q}</Text>
-                <Image
-                  source={require('@/assets/images/menu-icons/down.png')}
-                  style={{ width: 24, height: 24, transform: [{ rotate: open ? '180deg' : '0deg' }] }}
-                  tintColor={Brand.yellow}
-                />
+                <Text style={styles.qText} numberOfLines={2}>
+                  {q}
+                </Text>
+                <View style={open ? styles.ters : null}>
+                  <Icon name="chevron-down" size={20} color={open ? Brand.yellow : Brand.textMuted} />
+                </View>
               </Pressable>
-              {open ? <Body style={{ paddingBottom: Bosluk.b18 }}>{a}</Body> : null}
+              {open ? <Text style={styles.a}>{a}</Text> : null}
             </View>
           );
         })}
-      </View>
-      <View style={styles.help}>
-        <Body style={{ fontSize: Yazi.metin }}>Cevabını bulamadın mı?</Body>
-        <Pressable accessibilityRole="button" style={styles.ghost}>
-          <Text style={styles.ghostText}>Bize yaz</Text>
-        </Pressable>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  item: { borderBottomWidth: 1, borderBottomColor: Brand.line },
-  q: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b12 },
-  qText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
-  help: { marginTop: Bosluk.b22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  ghost: {
-    minHeight: TOUCH_MIN + 4,
-    paddingHorizontal: Bosluk.b18,
-    borderRadius: Kose.k12,
-    borderWidth: 1.5,
-    borderColor: Brand.line,
-    justifyContent: 'center',
-  },
-  ghostText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  title: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
+  card: { marginTop: Bosluk.b20, backgroundColor: Brand.surface, borderRadius: Kose.k20, paddingHorizontal: Bosluk.b16 },
+  item: { borderTopWidth: 1, borderTopColor: Brand.line },
+  q: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b12 },
+  qText: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin + 1, color: Brand.text },
+  a: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, lineHeight: 19, color: Brand.textMuted, paddingBottom: Bosluk.b14, marginTop: -Bosluk.b4 },
+  ters: { transform: [{ rotate: '180deg' }] },
+  help: { fontFamily: BrandFonts.body, fontSize: Yazi.metin + 1, color: Brand.textMuted, textAlign: 'center', marginBottom: Bosluk.b12 },
 });

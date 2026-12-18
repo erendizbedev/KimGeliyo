@@ -1,20 +1,21 @@
 import { router } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ErrorText, InfoText } from '@/components/auth-ui';
 import { AppHeader, Screen } from '@/components/drawer/brand-ui';
 import { ProfilIkon, type ProfilIkonAdi } from '@/components/profil/profil-ikon';
-import { SesAyari } from '@/components/ses-ayari';
 import { confirmAction } from '@/components/takip/onay';
-import { PrivacyPicker } from '@/components/takip/takip-ui';
-import { SayfaBasligi } from '@/components/kimgeliyo/sayfa-ui';
+import { Icon } from '@/components/kimgeliyo/icon';
+import { SayfaBasligi, SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
-import { PRIVACY_LABELS, type ProfilePrivacy } from '@/lib/follow-service';
+import { PRIVACY_HINTS, PRIVACY_LABELS, PRIVACY_LEVELS, type ProfilePrivacy } from '@/lib/follow-service';
+import { sesCal } from '@/lib/ses';
+import { useUygulamaSesleri } from '@/lib/use-ses-tercihi';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Ayarlar: hesap, gizlilik (3 seviye), ses, oturum. Profil ekranındaki ⚙ ile açılır. */
@@ -25,6 +26,7 @@ export default function SettingsScreen() {
   const [info, setInfo] = useState('');
   const [hasCode, setHasCode] = useState<boolean | null>(null);
   const [codeBusy, setCodeBusy] = useState(false);
+  const [sesAcik, sesAyarla, sesHata] = useUygulamaSesleri();
 
   // Kod ekranı kapanınca (ya da açılışta) kodun olup olmadığı sunucudan okunur.
   useEffect(() => {
@@ -71,45 +73,97 @@ export default function SettingsScreen() {
   }
 
   return (
-    <Screen header={<AppHeader />}>
+    <Screen
+      header={<AppHeader />}
+      footer={
+        <>
+          <Pressable
+            testID="profil-cikis"
+            onPress={signOut}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.cikis, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+            <ProfilIkon ad="cikis" size={18} color={Brand.danger} />
+            <Text style={styles.cikisYazi}>Çıkış yap</Text>
+          </Pressable>
+          <SiteYazisi />
+        </>
+      }>
       <SayfaBasligi>Ayarlar</SayfaBasligi>
       <Text style={styles.alt}>Hesabını, gizliliğini ve seslerini yönet.</Text>
-      <Section title="Hesap">
+
+      <Etiket>Hesap</Etiket>
+      <View style={styles.card}>
         <Row
           testID="ayar-profil-duzenle"
           icon="kisi"
           label="Profili düzenle"
+          sub="Ad, kullanıcı adı, fotoğraf"
           onPress={() => router.navigate({ pathname: '/profil', params: { duzenle: '1' } })}
         />
-      </Section>
+        <View style={styles.cizgi} />
+        <Row
+          testID="ayar-kurtarma-kodu"
+          icon="kilit"
+          label="Yeni kurtarma kodu oluştur"
+          sub={hasCode === false ? 'Kurtarma kodun yok, şimdi oluştur.' : 'Eski kod geçersiz olur'}
+          uyari={hasCode === false}
+          onPress={onNewCode}
+        />
+      </View>
 
-      <Section title="Kurtarma kodu">
-        {hasCode === false ? <Text style={styles.not}>Kurtarma kodun yok, şimdi oluştur.</Text> : null}
-        <Row testID="ayar-kurtarma-kodu" icon="kilit" label="Yeni kurtarma kodu oluştur" onPress={onNewCode} />
-      </Section>
+      <Etiket>Gizlilik</Etiket>
+      <View style={styles.segment} accessibilityRole="radiogroup">
+        {PRIVACY_LEVELS.map((p) => {
+          const on = myPrivacy === p;
+          return (
+            <Pressable
+              key={p}
+              testID={`gizlilik-${p}`}
+              onPress={() => void onPrivacy(p)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              style={[styles.segBtn, on && styles.segOn]}>
+              <Text style={[styles.segText, on && styles.segTextOn]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                {PRIVACY_LABELS[p]}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={styles.ipucu}>
+        <ProfilIkon ad="goz" size={16} color={Brand.textMuted} />
+        <Text style={styles.ipucuYazi} testID="gizlilik-aciklama">
+          {PRIVACY_HINTS[myPrivacy]}
+        </Text>
+      </View>
 
-      <Section title="Gizlilik">
-        <View style={{ paddingVertical: Bosluk.b12 }}>
-          <PrivacyPicker value={myPrivacy} onChange={onPrivacy} bare />
-        </View>
-      </Section>
-
-      <Section title="Ses ve bildirim">
-        <View style={styles.sesSatir}>
+      <Etiket>Ses</Etiket>
+      <View style={styles.card}>
+        <View style={styles.row}>
           <View style={styles.ic}>
-            <ProfilIkon ad="ses" size={18} />
+            <ProfilIkon ad="ses" size={20} color={Brand.text} />
           </View>
           <View style={{ flex: 1 }}>
-            <SesAyari />
+            <Text style={styles.rowText}>Uygulama sesleri</Text>
+            <Text style={styles.rowSub}>Dokunuşta küçük sesler</Text>
+            {sesHata ? <Text style={[styles.rowSub, { color: Brand.danger }]}>Ayar kaydedilemedi. Tekrar dene.</Text> : null}
           </View>
+          <Switch
+            testID="ayar-uygulama-sesleri"
+            value={sesAcik}
+            onValueChange={(v) => {
+              sesAyarla(v);
+              if (v) sesCal('ayar_anahtari');
+            }}
+            trackColor={{ false: Brand.line, true: Brand.yellow }}
+            thumbColor={Brand.black}
+            {...{ activeThumbColor: Brand.black }}
+            accessibilityLabel="Uygulama sesleri"
+          />
         </View>
-      </Section>
+      </View>
 
-      <Section title="Oturum">
-        <Row testID="profil-cikis" icon="cikis" label="Çıkış yap" danger onPress={signOut} />
-      </Section>
-
-      <View style={{ marginTop: Bosluk.b12 }}>
+      <View style={{ marginTop: Bosluk.b8 }}>
         <ErrorText>{error}</ErrorText>
         <InfoText>{info}</InfoText>
       </View>
@@ -117,31 +171,29 @@ export default function SettingsScreen() {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Etiket({ children }: { children: string }) {
   return (
-    <View style={{ marginTop: Bosluk.b18 }}>
-      <Text style={styles.label} accessibilityRole="header">
-        {title.toLocaleUpperCase('tr')}
-      </Text>
-      <View style={styles.card}>{children}</View>
-    </View>
+    <Text style={styles.label} accessibilityRole="header">
+      {children.toLocaleUpperCase('tr')}
+    </Text>
   );
 }
 
 function Row({
   icon,
   label,
+  sub,
+  uyari,
   onPress,
-  danger,
   testID,
 }: {
   icon: ProfilIkonAdi;
   label: string;
+  sub: string;
+  uyari?: boolean;
   onPress: () => void;
-  danger?: boolean;
   testID?: string;
 }) {
-  const color = danger ? Brand.danger : Brand.yellow;
   return (
     <Pressable
       testID={testID}
@@ -149,31 +201,38 @@ function Row({
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
-      <View style={[styles.ic, danger && styles.icDanger]}>
-        <ProfilIkon ad={icon} size={18} color={color} />
+      <View style={styles.ic}>
+        <ProfilIkon ad={icon} size={20} color={Brand.text} />
       </View>
-      <Text style={[styles.rowText, danger && { color: Brand.danger }]}>{label}</Text>
-      <Text style={styles.chev}>›</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.rowText} numberOfLines={1}>
+          {label}
+        </Text>
+        <Text style={[styles.rowSub, uyari && { color: Brand.warning }]} numberOfLines={1}>
+          {sub}
+        </Text>
+      </View>
+      <Icon name="chevron-right" size={18} color={Brand.textFaint} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  label: {
-    fontFamily: BrandFonts.bodySemiBold,
-    fontSize: Yazi.kucuk,
-    letterSpacing: 0.9,
-    color: Brand.textFaint,
-    marginBottom: Bosluk.b8,
-    marginLeft: Bosluk.b4,
-  },
-  card: { backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line, borderRadius: Kose.k16, paddingHorizontal: Bosluk.b14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: TOUCH_MIN + 8 },
-  sesSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingVertical: Bosluk.b12 },
-  ic: { width: 32, height: 32, borderRadius: Kose.k8, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  icDanger: { backgroundColor: Brand.dangerSoft },
-  rowText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
-  not: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.warning, paddingTop: Bosluk.b12 },
-  chev: { fontFamily: BrandFonts.body, fontSize: Yazi.sayfa, color: Brand.textFaint },
-  alt: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted, marginTop: Bosluk.b4 },
+  alt: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.textMuted, marginTop: Bosluk.b4 },
+  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1, color: Brand.textFaint, marginTop: Bosluk.b20, marginBottom: Bosluk.b8 },
+  card: { backgroundColor: Brand.surface, borderRadius: Kose.k20, paddingHorizontal: Bosluk.b16 },
+  cizgi: { height: 1, backgroundColor: Brand.line },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 64 },
+  ic: { width: 40, height: 40, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  rowText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin + 1, color: Brand.text },
+  rowSub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  segment: { flexDirection: 'row', backgroundColor: Brand.surface, borderRadius: Kose.k12, padding: Bosluk.b4, minHeight: TOUCH_MIN },
+  segBtn: { flex: 1, minHeight: 40, borderRadius: Kose.k8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Bosluk.b4 },
+  segOn: { backgroundColor: Brand.surfaceRaised },
+  segText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk + 1, color: Brand.textMuted },
+  segTextOn: { fontFamily: BrandFonts.bodySemiBold, color: Brand.text },
+  ipucu: { flexDirection: 'row', gap: Bosluk.b8, marginTop: Bosluk.b8, alignItems: 'flex-start' },
+  ipucuYazi: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, lineHeight: 18, color: Brand.textMuted },
+  cikis: { minHeight: TOUCH_MIN, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b10 },
+  cikisYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin + 1, color: Brand.danger },
 });
