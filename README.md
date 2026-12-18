@@ -12,7 +12,7 @@
 
 # Kim Geliyo!
 
-Etkinlik ve davet uygulaması. Kim geliyor? Herkesi tek tek arama: doğum günü, düğün, parti ya da buluşma için etkinlik kur, davet linkini paylaş, sosyal puan ve rozet kazan.
+Etkinlik ve davet uygulaması. Kim geliyor! Buluşmayı kur, kimin geldiğini gör. Herkesi tek tek arama: doğum günü, düğün, parti için davet linkini paylaş, sosyal puan ve rozet kazan.
 
 Uygulamanın içinde adı "KimGeliyo?" olarak görünür. Android 7 ve üstü telefonlarda çalışır.
 
