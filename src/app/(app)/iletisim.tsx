@@ -10,10 +10,15 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import { SayfaBasligi } from '@/components/kimgeliyo/sayfa-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
+import { API_BASE_URL } from '@/lib/api-config';
 import { useAuth } from '@/lib/auth';
+import { getToken } from '@/lib/auth-backend';
+import { ekHazirla } from '@/lib/geri-bildirim-ek';
 import {
   GONDERIM_ACIK,
   KONULAR,
+  geriBildirimGonder,
+  onayMetni,
   MESAJ_EN_COK,
   cihazMetni,
   konuBul,
@@ -45,6 +50,9 @@ export default function IletisimScreen() {
   const [mesaj, setMesaj] = useState('');
   const [hata, setHata] = useState<string | null>(null);
   const [foto, setFoto] = useState<string | null>(null);
+  const [fotoBoyut, setFotoBoyut] = useState<{ width?: number; height?: number }>({});
+  const [gonderiliyor, setGonderiliyor] = useState(false);
+  const [gonderHata, setGonderHata] = useState<string | null>(null);
 
   const secili = konuBul(konu);
   const asagi = () => setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
@@ -66,14 +74,35 @@ export default function IletisimScreen() {
 
   const fotoSec = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
-    if (!r.canceled && r.assets[0]) setFoto(r.assets[0].uri);
+    if (!r.canceled && r.assets[0]) {
+      setFoto(r.assets[0].uri);
+      setFotoBoyut({ width: r.assets[0].width, height: r.assets[0].height });
+    }
     setAdim('ozet');
     asagi();
   };
 
-  // Şimdilik yalnızca tasarım: sunucu bağlanınca burada gönderilecek (GONDERIM_ACIK).
-  const gonder = () => {
-    if (!konu) return;
+  const gonder = async () => {
+    if (!konu || gonderiliyor) return;
+    if (GONDERIM_ACIK) {
+      setGonderiliyor(true);
+      setGonderHata(null);
+      const ek = foto ? await ekHazirla({ uri: foto, ...fotoBoyut }) : null;
+      if (foto && !ek) {
+        setGonderiliyor(false);
+        setGonderHata('Ekran görüntüsü hazırlanamadı. Kaldırıp tekrar dene.');
+        return;
+      }
+      const h = await geriBildirimGonder(
+        { baseUrl: API_BASE_URL, fetch, getToken },
+        { konu, mesaj, ek, platform: Platform.OS, osVersion: String(Platform.Version ?? ''), appVersion: CIHAZ.uygulama },
+      );
+      setGonderiliyor(false);
+      if (h) {
+        setGonderHata(h);
+        return;
+      }
+    }
     setAdim('bitti');
     asagi();
   };
@@ -85,6 +114,7 @@ export default function IletisimScreen() {
     setMesaj('');
     setFoto(null);
     setHata(null);
+    setGonderHata(null);
   };
 
   const sonra = (a: Adim) => ['konu', 'mesaj', 'ekran', 'ozet', 'bitti'].indexOf(adim) > ['konu', 'mesaj', 'ekran', 'ozet', 'bitti'].indexOf(a);
@@ -213,11 +243,13 @@ export default function IletisimScreen() {
                 <Pressable
                   testID="iletisim-gonder"
                   onPress={gonder}
+                  disabled={gonderiliyor}
                   accessibilityRole="button"
-                  style={({ pressed }) => [styles.gonder, pressed && { opacity: 0.75 }]}>
+                  style={({ pressed }) => [styles.gonder, (pressed || gonderiliyor) && { opacity: 0.75 }]}>
                   <Icon name="send" size={20} color={Brand.black} />
                   <Text style={styles.gonderYazi}>Gönder</Text>
                 </Pressable>
+                {gonderHata ? <Text style={styles.yakinda}>{gonderHata}</Text> : null}
                 {!GONDERIM_ACIK ? <Text style={styles.yakinda}>Önizleme: mesaj gönderme yakında açılıyor.</Text> : null}
               </View>
             </>
@@ -227,7 +259,7 @@ export default function IletisimScreen() {
             <>
               <Bot>
                 {GONDERIM_ACIK
-                  ? 'Mesajın bize ulaştı. Teşekkürler!'
+                  ? onayMetni(konu ?? 'diger', Boolean(foto))
                   : 'Teşekkürler! Mesaj gönderme çok yakında açılıyor. Şu an mesajın hiçbir yere gönderilmedi.'}
               </Bot>
               <View style={styles.tesekkur} testID="iletisim-bitti">
