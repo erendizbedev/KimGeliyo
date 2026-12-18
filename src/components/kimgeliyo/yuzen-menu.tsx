@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { createContext, useContext, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
-import { Icon } from '@/components/kimgeliyo/icon';
+import { MenuIkon } from '@/components/kimgeliyo/menu-ikon';
 import { Brand } from '@/constants/brand';
 import { Marka } from '@/constants/marka';
 import { useKlavyeAcik } from '@/hooks/use-klavye';
@@ -13,7 +13,7 @@ import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
  * Alt menü, Kapı Girişi stili (Fambo, 18 Ara 2026): ekranın altına sabit, ince gri üst çizgi,
- * yalnız ikon (yazı çıkmaz, Fambo 18 Ara); seçili sekme sarı ikon + üstte sarı çizgi. Eski yüzen menü: dal claude/yedek-onceki-tasarim.
+ * yalnız ikon (yazı çıkmaz, Fambo 18 Ara); seçili sekme sarı ikon + kapı biçimli sarı çerçeve (Tasarım 28). Eski yüzen menü: dal claude/yedek-onceki-tasarim.
  * KURAL (Doktor, 14 Ara 2026): ortadaki sarı "etkinlik oluştur" zili asla kaldırılmaz; menü değişse de ortada durur.
  */
 export const MENU_YUKSEKLIK = 64;
@@ -22,13 +22,6 @@ export const MENU_ALT_BOSLUK = 0;
 /** Yüzen menünün kapladığı alt alan (güvenli alan dahil); sayfalar içeriğin altına bu kadar boşluk bırakır. */
 export const AltMenuBoslukContext = createContext(0);
 export const useAltMenuBoslugu = () => useContext(AltMenuBoslukContext);
-
-const ProfilIkonu = (color: string, size: number) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round">
-    <Circle cx={12} cy={8} r={4} />
-    <Path d="M4 21c0-4 4-7 8-7s8 3 8 7" />
-  </Svg>
-);
 
 const ZIL = 56;
 
@@ -54,10 +47,10 @@ function OrtaZil() {
 }
 
 const SEKMELER: Record<string, { label: string; icon: (color: string, size: number) => ReactNode }> = {
-  index: { label: 'Ana sayfa', icon: (c, s) => <Icon name="house" size={s} color={c} /> },
-  etkinlikler: { label: 'Etkinlikler', icon: (c, s) => <Icon name="calendar-days" size={s} color={c} /> },
-  arkadaslar: { label: 'Arkadaşlar', icon: (c, s) => <Icon name="users" size={s} color={c} /> },
-  profil: { label: 'Profil', icon: ProfilIkonu },
+  index: { label: 'Ana sayfa', icon: (c, s) => <MenuIkon ad="ev" renk={c} boyut={s} /> },
+  etkinlikler: { label: 'Etkinlikler', icon: (c, s) => <MenuIkon ad="takvim" renk={c} boyut={s} /> },
+  arkadaslar: { label: 'Arkadaşlar', icon: (c, s) => <MenuIkon ad="arkadaslar" renk={c} boyut={s} /> },
+  profil: { label: 'Profil', icon: (c, s) => <MenuIkon ad="profil" renk={c} boyut={s} /> },
 };
 
 export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
@@ -88,8 +81,7 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
               accessibilityState={{ selected: secili }}
               accessibilityLabel={t.label}
               style={({ pressed }) => [styles.sekme, pressed && { opacity: 0.7 }]}>
-              {t.icon(renk, 26)}
-              <View style={[styles.cizgi, secili && styles.cizgiSecili]} />
+              <View style={[styles.kapi, secili && styles.kapiSecili]}>{t.icon(renk, 26)}</View>
             </Pressable>
           );
           // Zil, Etkinlikler ile Arkadaşlar arasında (ortada) durur.
@@ -111,8 +103,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: Bosluk.b4,
   },
   sekme: { flex: 1, height: MENU_YUKSEKLIK, alignItems: 'center', justifyContent: 'center', gap: Bosluk.b4 },
-  cizgi: { position: 'absolute', top: 0, width: 28, height: 3, borderRadius: Kose.k4, backgroundColor: 'transparent' },
-  cizgiSecili: { backgroundColor: Brand.yellow },
+  // Tasarım 28: seçili sekmenin çevresinde üstü kemerli, altı açık sarı kapı çerçevesi.
+  kapi: {
+    width: 52,
+    height: 50,
+    marginTop: Bosluk.b14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderBottomWidth: 0,
+    borderColor: 'transparent',
+    borderTopLeftRadius: Kose.k24,
+    borderTopRightRadius: Kose.k24,
+  },
+  kapiSecili: { borderColor: Brand.yellow },
   zil: {
     width: ZIL,
     height: ZIL,
