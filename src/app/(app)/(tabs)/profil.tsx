@@ -173,7 +173,8 @@ export default function ProfileScreen() {
             <Stop offset="1" stopColor={PEMBE} />
           </LinearGradient>
         </Defs>
-        <Circle cx={HALKA / 2} cy={HALKA / 2} r={HALKA / 2 - 2} stroke="url(#halka)" strokeWidth={3.5} fill="none" />
+        {/* Premium vurgusu: sarı-pembe halka yalnız Premium üyede; ücretsizde sade gri halka. */}
+        <Circle cx={HALKA / 2} cy={HALKA / 2} r={HALKA / 2 - 2} stroke={premium.isPremium ? 'url(#halka)' : Brand.line} strokeWidth={premium.isPremium ? 3.5 : 2} fill="none" />
       </Svg>
       {profile?.avatar_url ? (
         <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
@@ -266,7 +267,11 @@ export default function ProfileScreen() {
                     <Pressable onPress={() => router.push('/premium')} accessibilityRole="button" testID="profil-premium" hitSlop={12}>
                       <PremiumTag />
                     </Pressable>
-                  ) : null}
+                  ) : (
+                    <Pressable onPress={() => router.push('/premium')} accessibilityRole="link" testID="profil-premium-kesfet" hitSlop={10}>
+                      <Text style={styles.premiumLink}>Premium ›</Text>
+                    </Pressable>
+                  )}
                 </View>
                 {/* Burç: adın ve kullanıcı adının hemen altında */}
                 <ZodiacBadge birthDate={profile?.birth_date} align="flex-start" />
@@ -441,25 +446,12 @@ function OzetKutulari({ ozet, stats, yukleniyor }: { ozet: YilOzeti; stats: Pers
           <Text style={[styles.tileKicker, { color: Brand.yellow, alignSelf: 'flex-start' }]}>SOSYAL PUAN</Text>
           {stats ? (
             <>
-              <View style={styles.ring}>
-                <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
-                  <Circle cx={RING / 2} cy={RING / 2} r={RING_R} stroke={promised ? Brand.danger : Brand.surfaceRaised} strokeWidth={7} fill="none" />
-                  {promised ? (
-                    <Circle
-                      cx={RING / 2}
-                      cy={RING / 2}
-                      r={RING_R}
-                      stroke={Brand.success}
-                      strokeWidth={7}
-                      fill="none"
-                      strokeDasharray={`${RING_C * stats.keepRate} ${RING_C}`}
-                      transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
-                    />
-                  ) : null}
-                </Svg>
-                <Text testID="profil-puan" style={styles.ringN} maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit>
-                  {stats.score}
-                </Text>
+              {/* Küçük puan barı (Fambo, 18 Ara): sayı + gelme oranı çubuğu. */}
+              <Text testID="profil-puan" style={styles.puanN} maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit>
+                {stats.score}
+              </Text>
+              <View style={styles.puanBar}>
+                <View style={[styles.puanBarDolu, { width: `${Math.round((promised ? stats.keepRate : 0) * 100)}%` }]} />
               </View>
               <Text style={styles.rateText} numberOfLines={1}>
                 {promised ? `Gelme oranı %${rate}` : 'Henüz kapanmış etkinlik yok'}
@@ -530,9 +522,6 @@ const PEMBE = Brand.pink;
 const PEMBE_YAZI = Brand.pinkText;
 const YESIL_YAZI = Brand.greenText;
 const HALKA = 96;
-const RING = 72;
-const RING_R = 30;
-const RING_C = 2 * Math.PI * RING_R;
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.black },
@@ -610,8 +599,10 @@ const styles = StyleSheet.create({
   bigLabel: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.goldInk, marginBottom: Bosluk.b10 },
   pill: { alignSelf: 'flex-start', marginTop: 'auto', paddingHorizontal: Bosluk.b12, minHeight: 24, justifyContent: 'center', borderRadius: Kose.k12, backgroundColor: Brand.black },
   pillText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.etiket, color: Brand.yellow },
-  ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center', marginTop: Bosluk.b6 },
-  ringN: { fontFamily: BrandFonts.display, fontSize: Yazi.bolum, color: Brand.text, maxWidth: RING - 18, textAlign: 'center' },
+  puanN: { alignSelf: 'flex-start', fontFamily: BrandFonts.display, fontSize: Yazi.baslik, color: Brand.yellow, marginTop: Bosluk.b6 },
+  puanBar: { alignSelf: 'stretch', height: 8, borderRadius: Kose.k4, backgroundColor: Brand.surfaceRaised, overflow: 'hidden', marginTop: Bosluk.b8 },
+  puanBarDolu: { height: '100%', borderRadius: Kose.k4, backgroundColor: Brand.yellow },
+  premiumLink: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.yellow },
   rateText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.etiket, color: Brand.success, marginTop: Bosluk.b4 },
   tileBody: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, marginTop: Bosluk.b10 },
   personRing: { borderWidth: 2, borderColor: PEMBE_YAZI, borderRadius: Kose.k20, padding: 1 },

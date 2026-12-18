@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { router, usePathname, type Href } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,13 +23,16 @@ export const useDrawer = () => useContext(DrawerContext);
 
 export const PREMIUM_HREF: Href = '/premium';
 
-export const MENU_ITEMS: { label: string; href: Href; icon: number; badge?: string }[] = [
-  { label: 'KimGeliyo?', href: '/kimgeliyo', icon: require('@/assets/images/menu-icons/door.png') },
-  { label: 'Arkadaşlar', href: '/arkadaslar', icon: require('@/assets/images/menu-icons/users.png') },
-  { label: 'Sosyal Puan', href: '/sosyal-puan', icon: require('@/assets/images/menu-icons/star.png'), badge: '780' },
-  { label: 'S.S.S.', href: '/sss', icon: require('@/assets/images/menu-icons/help.png') },
-  { label: 'Sorumluluk Reddi', href: '/yasal', icon: require('@/assets/images/menu-icons/scale.png') },
-  { label: 'Bize ulaşın', href: '/iletisim', icon: require('@/assets/images/menu-icons/chat.png') },
+type MenuItem = { label: string; href: Href; icon: number; group: 'menu' | 'yardim' };
+
+/** Kapı stili (Tasarım 20): iki grup, ikonlu satırlar. Puan sayısı menüde görünmez (yalnız Profil'de). */
+export const MENU_ITEMS: MenuItem[] = [
+  { label: 'KimGeliyo?', href: '/kimgeliyo', icon: require('@/assets/images/menu-icons/door.png'), group: 'menu' },
+  { label: 'Arkadaşlar', href: '/arkadaslar', icon: require('@/assets/images/menu-icons/users.png'), group: 'menu' },
+  { label: 'Sosyal Puan', href: '/sosyal-puan', icon: require('@/assets/images/menu-icons/star.png'), group: 'menu' },
+  { label: 'S.S.S.', href: '/sss', icon: require('@/assets/images/menu-icons/help.png'), group: 'yardim' },
+  { label: 'Sorumluluk Reddi', href: '/yasal', icon: require('@/assets/images/menu-icons/scale.png'), group: 'yardim' },
+  { label: 'Bize ulaşın', href: '/iletisim', icon: require('@/assets/images/menu-icons/chat.png'), group: 'yardim' },
 ];
 
 /** Uygulamayı saran çekmece: sol üstteki menü düğmesiyle açılır. */
@@ -124,51 +127,36 @@ function DrawerPanel({ progress, onClose }: { progress: SharedValue<number>; onC
           </Pressable>
         </View>
 
-        <Pressable
-          testID="menu-premium"
-          onPress={() => go(PREMIUM_HREF)}
-          accessibilityRole="menuitem"
-          accessibilityLabel="Kim Geliyo Premium, ayrıcalıkları keşfet"
-          accessibilityState={{ selected: pathname === PREMIUM_HREF }}
-          style={({ pressed }) => [styles.premium, pressed && { opacity: 0.85 }]}>
-          <View style={styles.premiumIconWrap}>
-            <Image source={require('@/assets/images/menu-icons/crown.png')} style={styles.premiumIcon} tintColor={Brand.yellow} />
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.nav}>
+          <Text style={styles.group}>MENÜ</Text>
+          <View style={styles.card}>
+            {MENU_ITEMS.filter((i) => i.group === 'menu').map((item, i) => (
+              <MenuRow key={item.label} item={item} first={i === 0} active={pathname === item.href} onPress={() => go(item.href)} />
+            ))}
+            <Pressable
+              testID="menu-premium"
+              onPress={() => go(PREMIUM_HREF)}
+              accessibilityRole="menuitem"
+              accessibilityLabel="Kim Geliyo Premium, ayrıcalıkları keşfet"
+              accessibilityState={{ selected: pathname === PREMIUM_HREF }}
+              style={({ pressed }) => [styles.row, styles.rowLine, pressed && styles.rowPressed]}>
+              <View style={styles.iconWrap}>
+                <Image source={require('@/assets/images/menu-icons/crown.png')} style={styles.icon} tintColor={Brand.yellow} />
+              </View>
+              <Text style={styles.rowText} numberOfLines={1}>
+                Premium
+              </Text>
+              <Text style={styles.premiumHint}>Keşfet</Text>
+              <Text style={styles.chev}>›</Text>
+            </Pressable>
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.premiumTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-              Kim Geliyo Premium
-            </Text>
-            <Text style={styles.premiumSub} numberOfLines={1}>
-              Ayrıcalıkları keşfet
-            </Text>
+          <Text style={styles.group}>YARDIM</Text>
+          <View style={styles.card}>
+            {MENU_ITEMS.filter((i) => i.group === 'yardim').map((item, i) => (
+              <MenuRow key={item.label} item={item} first={i === 0} active={pathname === item.href} onPress={() => go(item.href)} />
+            ))}
           </View>
-          <Text style={styles.premiumArrow}>›</Text>
-        </Pressable>
-
-        <View style={styles.nav}>
-          {MENU_ITEMS.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Pressable
-                key={item.label}
-                testID={`menu-${String(item.href).slice(1)}`}
-                onPress={() => go(item.href)}
-                accessibilityRole="menuitem"
-                accessibilityState={{ selected: active }}
-                style={({ pressed }) => [styles.item, active && styles.itemOn, pressed && !active && styles.itemPressed]}>
-                <Image source={item.icon} style={styles.icon} tintColor={active ? Brand.black : Brand.yellow} />
-                <Text
-                  style={[styles.itemText, active && { color: Brand.black }]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.8}>
-                  {item.label}
-                </Text>
-                {item.badge && !active && <Text style={styles.badge}>{item.badge}</Text>}
-              </Pressable>
-            );
-          })}
-        </View>
+        </ScrollView>
 
         <View style={styles.foot}>
           <Dugme
@@ -186,6 +174,25 @@ function DrawerPanel({ progress, onClose }: { progress: SharedValue<number>; onC
         </View>
       </Animated.View>
     </View>
+  );
+}
+
+function MenuRow({ item, first, active, onPress }: { item: MenuItem; first: boolean; active: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      testID={`menu-${String(item.href).slice(1)}`}
+      onPress={onPress}
+      accessibilityRole="menuitem"
+      accessibilityState={{ selected: active }}
+      style={({ pressed }) => [styles.row, !first && styles.rowLine, active && styles.rowOn, pressed && !active && styles.rowPressed]}>
+      <View style={styles.iconWrap}>
+        <Image source={item.icon} style={styles.icon} tintColor={Brand.yellow} />
+      </View>
+      <Text style={styles.rowText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        {item.label}
+      </Text>
+      <Text style={styles.chev}>›</Text>
+    </Pressable>
   );
 }
 
@@ -208,47 +215,18 @@ const styles = StyleSheet.create({
   avatarText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.black },
   meName: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
   meSub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: Bosluk.b2 },
-  premium: {
-    marginHorizontal: Bosluk.b14,
-    marginTop: Bosluk.b14,
-    minHeight: 68,
-    borderRadius: Kose.k16,
-    backgroundColor: Brand.yellow,
-    borderWidth: 1,
-    borderColor: Brand.goldEdge,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Bosluk.b12,
-    paddingLeft: Bosluk.b12,
-    paddingRight: Bosluk.b14,
-    shadowColor: Brand.yellow,
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 4,
-  },
-  premiumIconWrap: { width: 40, height: 40, borderRadius: Kose.k20, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center' },
-  premiumIcon: { width: 22, height: 22 },
-  premiumTitle: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.kart, color: Brand.black },
-  premiumSub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.goldInkDrawer, marginTop: 1 },
-  premiumArrow: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayac, lineHeight: 30, color: Brand.black },
-  nav: { padding: Bosluk.b12, gap: Bosluk.b4 },
-  item: { height: 48, borderRadius: Kose.k12, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, paddingHorizontal: Bosluk.b14 },
-  itemOn: { backgroundColor: Brand.yellow },
-  itemPressed: { backgroundColor: Brand.surfaceRaised },
-  icon: { width: 22, height: 22 },
-  itemText: { flexShrink: 1, fontFamily: BrandFonts.heading, fontSize: Yazi.bolum, color: Brand.text },
-  badge: {
-    marginLeft: 'auto',
-    fontFamily: BrandFonts.bodySemiBold,
-    fontSize: Yazi.metin,
-    color: Brand.yellow,
-    backgroundColor: Brand.yellowSoft,
-    paddingHorizontal: 9,
-    paddingVertical: Bosluk.b4,
-    borderRadius: Kose.tam,
-    overflow: 'hidden',
-  },
+  nav: { paddingHorizontal: Bosluk.b14, paddingBottom: Bosluk.b16 },
+  group: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.9, color: Brand.textFaint, marginTop: Bosluk.b18, marginBottom: Bosluk.b8, marginLeft: Bosluk.b4 },
+  card: { borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface, overflow: 'hidden' },
+  row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingHorizontal: Bosluk.b12 },
+  rowLine: { borderTopWidth: 1, borderTopColor: Brand.line },
+  rowOn: { backgroundColor: Brand.yellowSoft },
+  rowPressed: { backgroundColor: Brand.surfaceRaised },
+  iconWrap: { width: 32, height: 32, borderRadius: Kose.k8, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 18, height: 18 },
+  rowText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
+  premiumHint: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
+  chev: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.textFaint },
   foot: {
     marginTop: 'auto',
     borderTopWidth: 1,
