@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 
-import { AuthScreen, ErrorText, Field, FormFrame, InfoText, PrimaryButton, SocialButtons, type TextInputRef } from '@/components/auth-ui';
+import { AltBaglanti, AuthScreen, ErrorText, Field, FormFrame, InfoText, PrimaryButton, SagBaglanti, SocialButtons, type TextInputRef } from '@/components/auth-ui';
 import { useSocialSignIn } from '@/components/use-social-sign-in';
 import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
@@ -34,7 +34,7 @@ export default function SignInScreen() {
   }
 
   return (
-    <AuthScreen title="Giriş yap" subtitle="Tekrar hoş geldin.">
+    <AuthScreen title="Giriş yap" subtitle="Tekrar hoş geldin." onGeri={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
       <FormFrame>
       <Field
         testID="giris-kullanici"
@@ -62,13 +62,13 @@ export default function SignInScreen() {
         onSubmitEditing={onSubmit}
       />
       </FormFrame>
+      <SagBaglanti testID="giris-sifremi-unuttum" title="Şifremi unuttum" onPress={() => router.push('/sifremi-unuttum')} />
       <ErrorText>{error}</ErrorText>
       <PrimaryButton testID="giris-gonder" title="Giriş yap" onPress={onSubmit} loading={loading} />
-      <PrimaryButton testID="giris-sifremi-unuttum" title="Şifremi unuttum" variant="text" onPress={() => router.push('/sifremi-unuttum')} />
-      <SocialButtons action="giriş yap" onPress={social.start} busy={social.busy} />
+      <SocialButtons action="devam et" onPress={social.start} busy={social.busy} />
       <InfoText>{social.info}</InfoText>
       <ErrorText>{social.error}</ErrorText>
-      <PrimaryButton title="Hesabın yok mu? Hesap oluştur" variant="text" onPress={() => router.replace('/kayit')} />
+      <AltBaglanti soru="Hesabın yok mu?" eylem="Kayıt ol" onPress={() => router.replace('/kayit')} />
     </AuthScreen>
   );
 }

@@ -11,7 +11,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, SvgXml } from 'react-native-svg';
 
 import { Dugme } from '@/components/ui/dugme';
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
@@ -19,6 +19,7 @@ import type { SocialProvider } from '@/lib/auth-service';
 import { Yazi } from '@/constants/yazi';
 import { Brand as Renk } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
+import { KAPI_SANAT_ORAN, KAPI_SANAT_SVG } from '@/components/giris/kapi-svg';
 
 export const Brand = {
   black: Renk.black,
@@ -32,7 +33,18 @@ export const Brand = {
   display: 'BricolageGrotesque-Medium',
 } as const;
 
-export function AuthScreen({ title, subtitle, children }: PropsWithChildren<{ title: string; subtitle?: string }>) {
+const KUCUK_LOGO = 84;
+
+/**
+ * Giriş/kayıt ekranlarının ortak iskeleti (Tasarım 16): üstte "‹ Geri" (onGeri verilirse) ve küçük logo,
+ * beyaz başlık, gri alt başlık; içerik yukarıdan aşağı akar.
+ */
+export function AuthScreen({
+  title,
+  subtitle,
+  onGeri,
+  children,
+}: PropsWithChildren<{ title: string; subtitle?: string; onGeri?: () => void }>) {
   // Klavye açılınca odaktaki kutu klavyenin üstüne kaysın.
   const { ref: kaydirmaRef, onScroll, scrollEventThrottle } = useKlavyeKaydirma();
   return (
@@ -44,6 +56,12 @@ export function AuthScreen({ title, subtitle, children }: PropsWithChildren<{ ti
           scrollEventThrottle={scrollEventThrottle}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled">
+          {onGeri ? (
+            <Pressable onPress={onGeri} accessibilityRole="button" accessibilityLabel="Geri" hitSlop={12} style={styles.geri}>
+              <Text style={styles.geriYazi}>‹  Geri</Text>
+            </Pressable>
+          ) : null}
+          <SvgXml xml={KAPI_SANAT_SVG} width={KUCUK_LOGO * KAPI_SANAT_ORAN} height={KUCUK_LOGO} style={styles.logo} accessibilityLabel="Kim Geliyo?" />
           <Text style={styles.title}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
           <View style={styles.body}>{children}</View>
@@ -56,7 +74,7 @@ export function AuthScreen({ title, subtitle, children }: PropsWithChildren<{ ti
 /** Field'a verilecek ref türü (odak için .focus()). */
 export type TextInputRef = ComponentRef<typeof TextInput>;
 
-/** Yazı alanlarını saran sarı çizgili pencere: nereye ne yazılacağı belli olsun. */
+/** Yazı alanlarını alt alta dizen sade grup (Tasarım 16: çerçeve yok, alanlar kendi çizgisiyle). */
 export function FormFrame({ children }: PropsWithChildren) {
   return <View style={styles.frame}>{children}</View>;
 }
@@ -123,11 +141,31 @@ export function Field({
 
 function GozIkon({ acik }: { acik: boolean }) {
   return (
-    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={Brand.yellow} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={Brand.muted} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
       <Path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
       {acik ? null : <Path d="M3 3l18 18" />}
     </Svg>
+  );
+}
+
+/** Alt bağlantı: gri soru + sarı eylem, örn. "Hesabın yok mu? Kayıt ol". */
+export function AltBaglanti({ soru, eylem, onPress, testID }: { soru: string; eylem: string; onPress: () => void; testID?: string }) {
+  return (
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="link" accessibilityLabel={`${soru} ${eylem}`} hitSlop={8} style={styles.altBaglanti}>
+      <Text style={styles.altSoru}>
+        {soru} <Text style={styles.altEylem}>{eylem}</Text>
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Sağa yaslı küçük sarı bağlantı, örn. şifre alanının altındaki "Şifremi unuttum". */
+export function SagBaglanti({ title, onPress, testID }: { title: string; onPress: () => void; testID?: string }) {
+  return (
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="link" hitSlop={10} style={styles.sagBaglanti}>
+      <Text style={styles.sagBaglantiYazi}>{title}</Text>
+    </Pressable>
   );
 }
 
@@ -199,7 +237,7 @@ export function PrimaryButton({
       tur={variant === 'solid' ? 'ana' : variant === 'outline' ? 'ikinci' : 'metin'}
       yukleniyor={loading}
       onPress={onPress}
-      yukseklik={variant === 'text' ? 44 : 54}
+      yukseklik={variant === 'text' ? 44 : 56}
     />
   );
 }
@@ -216,25 +254,27 @@ export function InfoText({ children }: PropsWithChildren) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.black },
-  scroll: { flexGrow: 1, padding: Bosluk.b24, justifyContent: 'center', gap: Bosluk.b8 },
-  title: { fontFamily: Brand.display, fontSize: Yazi.sayac, color: Brand.yellow },
+  scroll: { flexGrow: 1, paddingHorizontal: Bosluk.b24, paddingTop: Bosluk.b16, paddingBottom: Bosluk.b24, gap: Bosluk.b6 },
+  geri: { alignSelf: 'flex-start', paddingVertical: Bosluk.b8, marginBottom: Bosluk.b8 },
+  geriYazi: { color: Brand.muted, fontSize: Yazi.kart, fontWeight: '600' },
+  logo: { marginBottom: Bosluk.b12 },
+  title: { fontFamily: Brand.display, fontSize: Yazi.sayac, color: Brand.cream },
   subtitle: { fontSize: Yazi.kart, color: Brand.muted, marginBottom: Bosluk.b8 },
-  body: { gap: Bosluk.b16, marginTop: Bosluk.b16 },
-  label: { color: Brand.cream, fontSize: Yazi.metin, fontWeight: '600' },
-  frame: {
-    borderWidth: 2,
-    borderColor: Brand.yellow,
-    borderRadius: Kose.k16,
-    padding: Bosluk.b16,
-    gap: Bosluk.b16,
-    backgroundColor: Renk.yellowA05,
-  },
+  body: { flexGrow: 1, gap: Bosluk.b16, marginTop: Bosluk.b16 },
+  label: { color: Brand.muted, fontSize: Yazi.metin, fontWeight: '600' },
+  frame: { gap: Bosluk.b16 },
+  altBaglanti: { alignSelf: 'center', paddingVertical: Bosluk.b12, marginTop: 'auto' },
+  altSoru: { color: Brand.muted, fontSize: Yazi.metin },
+  altEylem: { color: Brand.yellow, fontWeight: '700' },
+  sagBaglanti: { alignSelf: 'flex-end', marginTop: -Bosluk.b6 },
+  sagBaglantiYazi: { color: Brand.yellow, fontSize: Yazi.metin, fontWeight: '600' },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Brand.panel,
-    borderColor: Renk.yellowA55,
-    borderWidth: 2,
+    borderColor: Brand.border,
+    borderWidth: 1.5,
+    minHeight: 52,
     borderRadius: Kose.k12,
   },
   inputBoxFocused: { borderColor: Brand.yellow },
@@ -250,15 +290,15 @@ const styles = StyleSheet.create({
     color: Brand.cream,
   },
   eye: { paddingHorizontal: Bosluk.b14, paddingVertical: Bosluk.b12 },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginTop: Bosluk.b4 },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginVertical: Bosluk.b4 },
   dividerLine: { flex: 1, height: 1, backgroundColor: Brand.border },
-  dividerText: { color: Brand.muted, fontSize: Yazi.metin },
+  dividerText: { color: Renk.textFaint, fontSize: Yazi.metin - 1 },
   social: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Bosluk.b10,
-    minHeight: 52,
+    minHeight: 56,
     borderRadius: Kose.k12,
     borderWidth: 1.5,
     borderColor: Brand.border,
