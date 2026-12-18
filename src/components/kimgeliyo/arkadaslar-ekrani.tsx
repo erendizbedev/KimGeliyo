@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -11,6 +11,7 @@ import { ListeKarti, SayfaBasligi, Sayfalayici, SiteYazisi } from '@/components/
 import { openPerson } from '@/components/kimgeliyo/person';
 import { SegmentTabs } from '@/components/kimgeliyo/segment-tabs';
 import { confirmAction } from '@/components/takip/onay';
+import { Dugme } from '@/components/ui/dugme';
 import { FollowButton } from '@/components/takip/takip-ui';
 import { KucukButon, UyeAvatar, UyeSatiri, useFollowPress } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
@@ -19,6 +20,7 @@ import { errorToMessage } from '@/lib/errors';
 import { useNow } from '@/hooks/use-now';
 import { useFollow } from '@/lib/follow-context';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
+import { goBackOrHome } from '@/lib/navigation';
 import { peopleService } from '@/lib/kimgeliyo-backend';
 import { isSearchableQuery, normalizeSearchQuery, SEARCH_MIN_LENGTH, type PersonSummary } from '@/lib/people-service';
 import { Bosluk, Kose } from '@/constants/olcu';
@@ -105,7 +107,7 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
     p.id === selfId ? (
       <Text style={styles.self}>Sen</Text>
     ) : (
-      <FollowButton compact status={person(p.id)?.status ?? p.follow_status} onPress={() => pressFollow(p.id, p.full_name)} testID={testID} />
+      <FollowButton compact cizgili={back} status={person(p.id)?.status ?? p.follow_status} onPress={() => pressFollow(p.id, p.full_name)} testID={testID} />
     );
 
   async function answer(r: PersonSummary, accept: boolean) {
@@ -166,16 +168,21 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
     // Yeni-1 tasarımı 8: yerel ölçek, kaydırma yok (liste sayfalanır); sağ üstte kişi ekle (aramaya odaklanır).
     <Screen
       sigdir
-      header={<AppHeader back={back} right={ekle} />}
+      header={<AppHeader back={back} right={back ? undefined : ekle} />}
       footer={
         <View style={{ gap: Bosluk.b4 }}>
-          {kimseYok || araniyor ? null : <ArkadasDavetDugmesi />}
+          {back ? (
+            // Yeni-1 tasarım 12: formdan açılan Kişi bul; geri dönünce formun durumu korunur.
+            <Dugme etiket="Etkinliğe dön" testID="kisi-bul-don" ikon={<Icon name="arrow-right" size={20} strokeWidth={2.4} color={Brand.black} />} onPress={() => goBackOrHome(router)} />
+          ) : kimseYok || araniyor ? null : (
+            <ArkadasDavetDugmesi />
+          )}
           <SiteYazisi />
         </View>
       }>
-      <SayfaBasligi alt={ozet}>Arkadaşlar</SayfaBasligi>
+      {back ? <SayfaBasligi alt="Kullanıcı adıyla bul, takip et.">Kişi bul</SayfaBasligi> : <SayfaBasligi alt={ozet}>Arkadaşlar</SayfaBasligi>}
 
-      <View style={styles.searchBox}>
+      <View style={[styles.searchBox, back && query ? { borderColor: Brand.yellow } : null]}>
         <Icon name="search" size={20} color={Brand.textMuted} strokeWidth={2.2} />
         <TextInput
           ref={aramaRef}
@@ -200,7 +207,7 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
           </Pressable>
         ) : null}
       </View>
-      {buAy.length || araniyor ? <Text style={styles.hint}>Kişiler yalnızca kullanıcı adıyla bulunur.</Text> : null}
+      {back || buAy.length || araniyor ? <Text style={styles.hint}>Kişiler yalnızca kullanıcı adıyla bulunur.</Text> : null}
 
       {search.kind === 'short' ? <Body>En az {SEARCH_MIN_LENGTH} harf yaz.</Body> : null}
       {search.kind === 'loading' ? <Body>Aranıyor…</Body> : null}
@@ -209,7 +216,7 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
       {search.kind === 'done' && search.ids.length ? (
         <View style={styles.results}>
           <ListeKarti testID="arama-sonuclari">
-            {search.ids.slice(0, 5).map((id) => {
+            {search.ids.slice(0, back ? 4 : 5).map((id) => {
               const p = serverPerson(id);
               return p ? <UyeSatiri key={id} person={p} testID={`arama-${id}`} right={followBtn(p, `arama-takip-${id}`)} /> : null;
             })}
@@ -218,7 +225,12 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
       ) : null}
 
       <ErrorText>{actionError}</ErrorText>
-      {araniyor ? null : listStatus === 'error' ? (
+      {back && !araniyor ? (
+        <View style={styles.bos}>
+          <Icon name="search" size={56} color={Brand.textFaint} />
+          <Text style={styles.bosYazi}>Kullanıcı adını yaz, kişiyi bul.</Text>
+        </View>
+      ) : araniyor ? null : listStatus === 'error' ? (
         <LoadError message={listError} onRetry={refresh} testID="arkadaslar-hata" />
       ) : kimseYok ? (
         <ArkadasDavetBos />
@@ -349,5 +361,7 @@ const styles = StyleSheet.create({
   clearText: { fontSize: Yazi.kart, color: Brand.textMuted },
   hint: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, lineHeight: 15, color: Brand.textMuted, marginTop: Bosluk.b8, marginLeft: Bosluk.b2 },
   results: { marginTop: Bosluk.b12 },
+  bos: { alignItems: 'center', gap: Bosluk.b12, marginTop: Bosluk.b48 },
+  bosYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, textAlign: 'center' },
   self: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.textMuted, paddingHorizontal: Bosluk.b8 },
 });
