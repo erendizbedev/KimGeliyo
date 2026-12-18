@@ -36,7 +36,7 @@ export const Brand = {
 const KUCUK_LOGO = 84;
 
 /**
- * Giriş/kayıt ekranlarının ortak iskeleti (Tasarım 16): üstte "‹ Geri" (onGeri verilirse) ve küçük logo,
+ * "Kapı Girişi" stili — giriş/kayıt ekranlarının ortak iskeleti (Tasarım 16-17): üstte "‹ Geri" (onGeri verilirse) ve küçük logo,
  * beyaz başlık, gri alt başlık; içerik yukarıdan aşağı akar.
  */
 export function AuthScreen({
