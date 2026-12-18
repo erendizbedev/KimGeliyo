@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   hero: {
     width: 72,
     height: 72,
-    borderRadius: Kose.k20,
+    borderRadius: Kose.k16,
     backgroundColor: Brand.yellowSoft,
     alignItems: 'center',
     justifyContent: 'center',
@@ -171,9 +171,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Bosluk.b16,
     backgroundColor: Brand.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: Brand.line,
-    borderRadius: Kose.k20,
+    borderRadius: Kose.k16,
     padding: Bosluk.b18,
   },
   planOn: { borderColor: Brand.yellow, borderWidth: 2, backgroundColor: Brand.surfaceRaised },
@@ -207,5 +207,5 @@ const styles = StyleSheet.create({
   },
   activeText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.black },
   activeSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.black, marginTop: Bosluk.b2 },
-  notice: { borderWidth: 1, borderColor: Brand.yellow, borderRadius: Kose.k16, padding: Bosluk.b14, backgroundColor: Brand.premiumSurface },
+  notice: { borderWidth: 1.5, borderColor: Brand.yellow, borderRadius: Kose.k16, padding: Bosluk.b14, backgroundColor: Brand.premiumSurface },
 });

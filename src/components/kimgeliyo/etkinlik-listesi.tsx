@@ -353,8 +353,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Bosluk.b14,
     padding: Bosluk.b16,
-    borderRadius: Kose.k20,
-    borderWidth: 1,
+    borderRadius: Kose.k16,
+    borderWidth: 1.5,
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
   },
@@ -382,7 +382,7 @@ const styles = StyleSheet.create({
     padding: Bosluk.b12,
     paddingRight: Bosluk.b14,
     borderRadius: Kose.k16,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
   },
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
   // CANLI kart: ana sayfadaki parlayan kart.
   live: {
     padding: Bosluk.b18,
-    borderRadius: Kose.k20,
+    borderRadius: Kose.k16,
     borderWidth: 2,
     borderColor: Brand.yellow,
     backgroundColor: Brand.surface,

@@ -223,7 +223,7 @@ export function Screen({
   );
 }
 
-/** Marka başlığı (Bricolage Grotesque). İkinci satır sarı yazılır. */
+/** Marka başlığı (Bricolage Grotesque). Kapı Girişi stili: iki satır da beyaz. */
 export function H1({ children, accent, compact }: { children: ReactNode; accent?: string; compact?: boolean }) {
   return (
     <Text style={[styles.h1, compact && styles.h1Compact]} accessibilityRole="header" maxFontSizeMultiplier={compact ? 1.1 : undefined}>
@@ -231,7 +231,7 @@ export function H1({ children, accent, compact }: { children: ReactNode; accent?
       {accent ? (
         <>
           {'\n'}
-          <Text style={{ color: Brand.yellow }}>{accent}</Text>
+          <Text style={{ color: Brand.text }}>{accent}</Text>
         </>
       ) : null}
     </Text>
@@ -276,7 +276,7 @@ export function PrimaryButton({
       etiket={label}
       onPress={onPress}
       kapali={disabled}
-      yukseklik={compact ? 52 : 58}
+      yukseklik={compact ? 52 : 56}
       maxFontSizeMultiplier={compact ? 1.15 : 1.3}
       ikon={icon ? <Image source={icon} style={{ width: 22, height: 22 }} tintColor={disabled ? DugmeRenk.kapaliYazi : Brand.black} /> : null}
       sagIkon={trailing}
@@ -285,7 +285,7 @@ export function PrimaryButton({
 }
 
 export const brandStyles = StyleSheet.create({
-  card: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k20, padding: Bosluk.b18 },
+  card: { backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line, borderRadius: Kose.k16, padding: Bosluk.b18 },
 });
 
 const styles = StyleSheet.create({
@@ -297,6 +297,6 @@ const styles = StyleSheet.create({
   h2: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: 26, marginBottom: Bosluk.b10 },
   body: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.textMuted },
   lead: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.text, marginTop: Bosluk.b12 },
-  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow },
+  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.textMuted },
   footer: { paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b12, borderTopWidth: 1, borderTopColor: Brand.line, backgroundColor: Brand.black },
 });

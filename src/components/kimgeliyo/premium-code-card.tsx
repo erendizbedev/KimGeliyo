@@ -102,9 +102,9 @@ export function PremiumCodeCard({ onRedeemed }: { onRedeemed: () => Promise<void
 const styles = StyleSheet.create({
   card: {
     backgroundColor: Brand.premiumSurface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: Brand.yellow,
-    borderRadius: Kose.k20,
+    borderRadius: Kose.k16,
     padding: Bosluk.b16,
     gap: Bosluk.b12,
     marginTop: Bosluk.b16,
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minHeight: 48,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: Brand.line,
     borderRadius: Kose.k12,
     backgroundColor: Brand.surface,

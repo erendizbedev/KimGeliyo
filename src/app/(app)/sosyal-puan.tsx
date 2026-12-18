@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   track: { height: 8, borderRadius: Kose.k4, backgroundColor: Brand.surfaceRaised, marginTop: Bosluk.b18, overflow: 'hidden' },
   fill: { height: 8, borderRadius: Kose.k4, backgroundColor: Brand.yellow },
   stats: { flexDirection: 'row', gap: Bosluk.b8, marginTop: Bosluk.b18 },
-  stat: { flex: 1, alignItems: 'center', paddingVertical: Bosluk.b10, borderRadius: Kose.k12, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: Bosluk.b10, borderRadius: Kose.k12, backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line },
   statN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayfa, color: Brand.text },
   statL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   rule: {

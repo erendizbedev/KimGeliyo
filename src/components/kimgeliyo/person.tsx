@@ -103,7 +103,7 @@ export function RankRow({ rank, person, count, unit }: { rank: number; person: P
 }
 
 const styles = StyleSheet.create({
-  badge: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingVertical: Bosluk.b10, paddingLeft: Bosluk.b8, paddingRight: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingVertical: Bosluk.b10, paddingLeft: Bosluk.b8, paddingRight: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface },
   // Madalyon kendi renginde; alınan rozetin kartı yalnızca biraz yükselir.
   badgeOn: { backgroundColor: Brand.surfaceRaised },
   badgeName: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
