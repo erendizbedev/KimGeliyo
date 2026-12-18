@@ -570,7 +570,8 @@ const styles = StyleSheet.create({
   cellName: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, maxWidth: '90%' },
   gridNote: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b12, opacity: 0.8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b8 },
-  chip: { minHeight: 40, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
+  // 53 × ARAYUZ_OLCEGI (0.9) = 48dp: Android en küçük dokunma alanı.
+  chip: { minHeight: 53, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
   chipDanger: { backgroundColor: Brand.danger },
   chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
