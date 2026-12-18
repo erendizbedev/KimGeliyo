@@ -37,9 +37,15 @@ export function KarsilamaEkrani({ onGirisYap, onHesapOlustur, zilCalsin = true }
       </View>
       {fontlar && (
         <View style={[stil.butonlar, { paddingBottom: Math.max(alt, 12) + 8 }]}>
-          <MarkaButon etiket="Giriş yap" onPress={onGirisYap} />
-          <MarkaButon etiket="Hesap oluştur" tur="cerceve" onPress={onHesapOlustur} />
-          <Text style={stil.slogan}>Tek tek arama, Kim geliyo gör!</Text>
+          <Text style={stil.slogan}>Tek tek arama, kim geliyo gör!</Text>
+          <View style={stil.sira}>
+            <View style={stil.yarim}>
+              <MarkaButon etiket="Giriş yap" tur="cerceve" onPress={onGirisYap} />
+            </View>
+            <View style={stil.yarim}>
+              <MarkaButon etiket="Kayıt ol" onPress={onHesapOlustur} />
+            </View>
+          </View>
         </View>
       )}
     </View>
@@ -49,6 +55,8 @@ export function KarsilamaEkrani({ onGirisYap, onHesapOlustur, zilCalsin = true }
 const stil = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: Marka.siyah },
   sanatAlani: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 48, paddingBottom: 8 },
-  butonlar: { paddingHorizontal: 24, gap: 10 },
-  slogan: { fontFamily: MarkaFont.orta, fontSize: Yazi.metin, color: Marka.gri, textAlign: 'center', marginTop: 6 },
+  butonlar: { paddingHorizontal: 24 },
+  slogan: { fontFamily: MarkaFont.kalin, fontSize: Yazi.metin, color: Marka.sari, textAlign: 'center', marginBottom: 24 },
+  sira: { flexDirection: 'row', gap: 12 },
+  yarim: { flex: 1 },
 });

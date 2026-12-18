@@ -1,6 +1,6 @@
 appId: com.kimgeliyo.app
 ---
-- tapOn: "Hesap oluştur"
+- tapOn: "Kayıt ol"
 - extendedWaitUntil:
     visible:
       id: "kayit-ad"
