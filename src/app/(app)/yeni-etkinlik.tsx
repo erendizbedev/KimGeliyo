@@ -19,7 +19,6 @@ import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
 import { formatEventDate, formatTrDay } from '@/lib/date-utils';
 import { isPerkEnabled, isReasonLocked } from '@/lib/entitlements';
-import { reasonPoints } from '@/lib/event-points';
 import { findReason } from '@/lib/event-reasons';
 import { cardsForReason, findCard } from '@/lib/invite-cards';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
@@ -140,7 +139,7 @@ export default function NewEventScreen() {
           </View>
           <PrimaryButton
             compact
-            label={limitReached ? "Bu ayın hakkı doldu · Premium'a bak" : saving ? 'Kaydediliyor…' : reason ? `Kimler geliyor, gönder · +${reasonPoints(reason)} puan` : 'Kimler geliyor, gönder'}
+            label={limitReached ? "Bu ayın hakkı doldu · Premium'a bak" : saving ? 'Kaydediliyor…' : 'Kimler geliyor, gönder'}
             onPress={onSave}
             disabled={saving}
             trailing={
