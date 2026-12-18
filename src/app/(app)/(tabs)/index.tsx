@@ -25,6 +25,10 @@ import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { needsParola, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 import { haftaBasi, haftaGunleri } from '@/lib/zaman-secici';
 import { Bosluk, Kose } from '@/constants/olcu';
+import { ANA_SAYFA_SECENEK, type AnaSayfaSecenek } from '@/constants/ana-sayfa-secenek';
+import { AnaSayfaDavetlerOnde } from '@/components/ana-sayfa/davetler-onde';
+import { AnaSayfaOdakKarti } from '@/components/ana-sayfa/odak-karti';
+import { AnaSayfaSeninHaftan } from '@/components/ana-sayfa/senin-haftan';
 
 /** "Başladı" kartındaki zil kutusu (sıcak mercan tonu). */
 const CANLI_ZEMIN = Brand.coralSurface;
@@ -32,7 +36,12 @@ const CANLI_IKON = Brand.coral;
 /** Halka sayacın çapı: StyleSheet ölçeğiyle aynı küçülür. */
 const HALKA = 64 * ARAYUZ_OLCEGI;
 
+/** Ana sayfa: seçenek src/constants/ana-sayfa-secenek.ts içindeki sabitle seçilir ('bugun' = şu anki ekran). */
 export default function HomeScreen() {
+  return ANA_SAYFA_SECENEK === 'bugun' ? <AnaSayfaBugun /> : <AnaSayfaSecenekli secenek={ANA_SAYFA_SECENEK} />;
+}
+
+function AnaSayfaBugun() {
   const now = useNow();
   const { profile, session } = useAuth();
   const { events, eventsStatus, eventsError, refreshEvents } = useKimGeliyo();
@@ -67,6 +76,63 @@ export default function HomeScreen() {
         <>
       <BildirimIzniKarti events={events} />
 
+      <CanliKartlar toClose={toClose} parolaBekleyen={parolaBekleyen} now={now} />
+
+      {next ? (
+        <Pressable onPress={() => open(next)} accessibilityRole="button" style={({ pressed }) => [brandStyles.card, styles.nextCard, pressed && { opacity: 0.85 }]}>
+          <View style={styles.nextHead}>
+            <Halka target={Date.parse(next.startsAt)} now={now} />
+            <View style={{ flex: 1 }}>
+              <Label>Yaklaşan buluşma</Label>
+              <Text style={styles.cardTitle} numberOfLines={2}>
+                {next.title}
+              </Text>
+              <Text style={styles.meta} numberOfLines={1}>
+                {formatShortDate(next.startsAt)}
+                {next.location?.name ? ` · ${next.location.name}` : ''}
+              </Text>
+            </View>
+            <ReasonBadge reason={next.reason} size={48} />
+          </View>
+          <View style={styles.divider} />
+          <Going event={next} />
+        </Pressable>
+      ) : (
+        <Pressable
+          onPress={() => {
+            sesCal('etkinlik_olustur');
+            router.push('/yeni-etkinlik');
+          }}
+          accessibilityRole="button"
+          testID="ana-yeni-etkinlik"
+          style={({ pressed }) => [brandStyles.card, styles.nextCard, styles.empty, pressed && { opacity: 0.85 }]}>
+          <View style={styles.emptyIcon}>
+            <Icon name="plus" size={26} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Label>Yaklaşan buluşma yok</Label>
+            <Text style={styles.emptyText}>Bir sebep seç, arkadaşlarını çağır.</Text>
+          </View>
+        </Pressable>
+      )}
+
+      <Text style={styles.weekLabel} maxFontSizeMultiplier={1.15}>
+        Bu hafta
+      </Text>
+      <HaftaSeridi events={events} now={now} />
+
+      <TumEtkinlikler davet={invites.length} siradaki={siradaki.length} />
+        </>
+      )}
+      {eventsStatus === 'loading' ? <AnaSayfaIskelet /> : null}
+    </Screen>
+  );
+}
+
+/** "Başladı" ve "Parolayı gir" kartları: bütün ana sayfa seçeneklerinde aynı. */
+function CanliKartlar({ toClose, parolaBekleyen, now }: { toClose: KimGeliyoEvent[]; parolaBekleyen: KimGeliyoEvent[]; now: number }) {
+  return (
+    <>
       {toClose.map((e) => (
         <View key={e.id} style={styles.live}>
           <View style={styles.liveHead}>
@@ -130,51 +196,39 @@ export default function HomeScreen() {
           </Pressable>
         </View>
       ))}
+    </>
+  );
+}
 
-      {next ? (
-        <Pressable onPress={() => open(next)} accessibilityRole="button" style={({ pressed }) => [brandStyles.card, styles.nextCard, pressed && { opacity: 0.85 }]}>
-          <View style={styles.nextHead}>
-            <Halka target={Date.parse(next.startsAt)} now={now} />
-            <View style={{ flex: 1 }}>
-              <Label>Yaklaşan buluşma</Label>
-              <Text style={styles.cardTitle} numberOfLines={2}>
-                {next.title}
-              </Text>
-              <Text style={styles.meta} numberOfLines={1}>
-                {formatShortDate(next.startsAt)}
-                {next.location?.name ? ` · ${next.location.name}` : ''}
-              </Text>
-            </View>
-            <ReasonBadge reason={next.reason} size={48} />
-          </View>
-          <View style={styles.divider} />
-          <Going event={next} />
-        </Pressable>
-      ) : (
-        <Pressable
-          onPress={() => {
-            sesCal('etkinlik_olustur');
-            router.push('/yeni-etkinlik');
-          }}
-          accessibilityRole="button"
-          testID="ana-yeni-etkinlik"
-          style={({ pressed }) => [brandStyles.card, styles.nextCard, styles.empty, pressed && { opacity: 0.85 }]}>
-          <View style={styles.emptyIcon}>
-            <Icon name="plus" size={26} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Label>Yaklaşan buluşma yok</Label>
-            <Text style={styles.emptyText}>Bir sebep seç, arkadaşlarını çağır.</Text>
-          </View>
-        </Pressable>
-      )}
-
-      <Text style={styles.weekLabel} maxFontSizeMultiplier={1.15}>
-        Bu hafta
+/** Ana sayfa seçenekleri (300, 301, 302): üst kısım ortak, gövde seçeneğin bileşeni. */
+function AnaSayfaSecenekli({ secenek }: { secenek: Exclude<AnaSayfaSecenek, 'bugun'> }) {
+  const now = useNow();
+  const { profile, session } = useAuth();
+  const { events, eventsStatus, eventsError, refreshEvents } = useKimGeliyo();
+  const { refreshNotifications } = useFollow();
+  useFocusEffect(
+    useCallback(() => {
+      refreshNotifications();
+      void refreshEvents();
+    }, [refreshNotifications, refreshEvents]),
+  );
+  const firstName = (profile?.full_name || profile?.username || '').split(' ')[0];
+  const me = session?.userId;
+  const { live: toClose } = etkinlikKumeleri(events, me, now);
+  const parolaBekleyen = events.filter((e) => needsParola(e, now));
+  const yenile = useCallback(() => Promise.all([refreshEvents(), refreshNotifications()]), [refreshEvents, refreshNotifications]);
+  const Govde = secenek === 300 ? AnaSayfaOdakKarti : secenek === 301 ? AnaSayfaSeninHaftan : AnaSayfaDavetlerOnde;
+  return (
+    <Screen header={<AppHeader right={<ZilDugmesi />} />} onRefresh={yenile}>
+      <Text style={styles.hello} maxFontSizeMultiplier={1.15} accessibilityRole="header">
+        {firstName ? `Merhaba ${firstName},` : 'Merhaba,'}
       </Text>
-      <HaftaSeridi events={events} now={now} />
-
-      <TumEtkinlikler davet={invites.length} siradaki={siradaki.length} />
+      {eventsStatus === 'error' ? <LoadError message={eventsError ?? ''} onRetry={refreshEvents} testID="ana-sayfa-hata" /> : null}
+      {eventsStatus !== 'ready' ? null : (
+        <>
+          <BildirimIzniKarti events={events} />
+          <CanliKartlar toClose={toClose} parolaBekleyen={parolaBekleyen} now={now} />
+          <Govde events={events} now={now} me={me} />
         </>
       )}
       {eventsStatus === 'loading' ? <AnaSayfaIskelet /> : null}
