@@ -36,6 +36,7 @@ Siyah `#0B0B0B`, koyu sarı `#F2B705`. Başlık: Anton, metin: Inter.
 - Arayüz metinleri Türkçe.
 - Alt menünün ortasındaki sarı "etkinlik oluştur" zili ASLA kaldırılmaz (Doktor, 14 Ara 2026); menü tasarımı değişse de ortada durur ve resepsiyon zili sesi (`etkinlik_olustur`) çalar.
 - Dört ana sekme (Ana sayfa, Etkinlikler, Arkadaşlar, Profil) arası geçişte ses çalmaz (Doktor, 14 Ara 2026).
+- Alt menü ve zil Kapı Girişi stilinde (Fambo, 18 Ara 2026): ekranın altına sabit çubuk, her sekmede ikon + ad, ortada sarı zil. Menüler sabit kalır (yüzen menüye dönülmez). Menü, zil ya da herhangi bir ekranın görünümü değişince Fambo'ya ekran görüntüsü gönderilir (web önizlemesi, numaralı).
 
 ## Jeton tasarrufu
 - Bütün depoyu tarama; önce ilgili dosyayı hedefle, gerekeni oku.

@@ -13,12 +13,12 @@ import { sesCal } from '@/lib/ses';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
- * Yüzen alt menü (tasarım 3, /mnt/project-files/tasarim/alt-menu/3-yuzen-menu.png):
- * kenarlardan ayrık, yuvarlak çubuk; seçili sayfa sarı daire + yanında adı. İçerik altından kayar.
+ * Alt menü, Kapı Girişi stili (Fambo, 18 Ara 2026): ekranın altına sabit, ince gri üst çizgi,
+ * her sekmede ikon + ad; seçili sekme sarı (üstte sarı çizgi). Eski yüzen menü: dal claude/yedek-onceki-tasarim.
  * KURAL (Doktor, 14 Ara 2026): ortadaki sarı "etkinlik oluştur" zili asla kaldırılmaz; menü değişse de ortada durur.
  */
 export const MENU_YUKSEKLIK = 64;
-export const MENU_ALT_BOSLUK = 10;
+export const MENU_ALT_BOSLUK = 0;
 
 /** Yüzen menünün kapladığı alt alan (güvenli alan dahil); sayfalar içeriğin altına bu kadar boşluk bırakır. */
 export const AltMenuBoslukContext = createContext(0);
@@ -31,7 +31,7 @@ const ProfilIkonu = (color: string, size: number) => (
   </Svg>
 );
 
-const ZIL = 58;
+const ZIL = 56;
 
 /** Ortadaki sarı zil: yeni etkinlik oluşturur (resepsiyon zili sesi). Asla kaldırılmaz. */
 function OrtaZil() {
@@ -66,12 +66,13 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
   if (klavyeAcik) return null;
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + MENU_ALT_BOSLUK }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: insets.bottom }]}>
       <View style={styles.bar} accessibilityRole="tablist">
         {state.routes.flatMap((route, i) => {
           const t = SEKMELER[route.name];
           if (!t) return [];
           const secili = i === state.index;
+          const renk = secili ? Brand.yellow : Brand.textMuted;
           const bas = () => {
             const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
             if (!secili && !e.defaultPrevented) {
@@ -87,17 +88,12 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
               accessibilityRole="tab"
               accessibilityState={{ selected: secili }}
               accessibilityLabel={t.label}
-              style={({ pressed }) => [secili ? styles.secili : styles.sekme, pressed && { opacity: 0.7 }]}>
-              {secili ? (
-                <>
-                  <View style={styles.daire}>{t.icon(Brand.onAccent, 22)}</View>
-                  <Text style={styles.etiket} numberOfLines={1} maxFontSizeMultiplier={1.15}>
-                    {t.label}
-                  </Text>
-                </>
-              ) : (
-                t.icon(Brand.textMuted, 24)
-              )}
+              style={({ pressed }) => [styles.sekme, pressed && { opacity: 0.7 }]}>
+              {t.icon(renk, 24)}
+              <Text style={[styles.etiket, { color: renk }]} numberOfLines={1} maxFontSizeMultiplier={1.1}>
+                {t.label}
+              </Text>
+              <View style={[styles.cizgi, secili && styles.cizgiSecili]} />
             </Pressable>
           );
           // Zil, Etkinlikler ile Arkadaşlar arasında (ortada) durur.
@@ -109,48 +105,25 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 16, right: 16 },
+  // Kapı Girişi stili (Fambo, 18 Ara 2026): ekranın altına sabit çubuk, ince gri üst çizgi, her sekmede ikon + ad.
+  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: Brand.black, borderTopWidth: 1.5, borderTopColor: Brand.line },
   bar: {
     height: MENU_YUKSEKLIK,
-    borderRadius: MENU_YUKSEKLIK / 2,
-    backgroundColor: Brand.surface,
-    borderWidth: 1,
-    borderColor: Brand.line,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    paddingHorizontal: Bosluk.b8,
-    shadowColor: Brand.shadow,
-    shadowOpacity: 0.45,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 12,
+    paddingHorizontal: Bosluk.b4,
   },
-  sekme: { width: 48, height: 48, borderRadius: Kose.k24, alignItems: 'center', justifyContent: 'center' },
-  secili: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Bosluk.b8,
-    height: 48,
-    borderRadius: Kose.k24,
-    paddingLeft: Bosluk.b4,
-    paddingRight: Bosluk.b16,
-    backgroundColor: Brand.yellowSoft,
-    flexShrink: 1,
-  },
-  daire: {
-    width: 40,
-    height: 40,
-    borderRadius: Kose.k20,
-    backgroundColor: Brand.yellow,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  sekme: { flex: 1, height: MENU_YUKSEKLIK, alignItems: 'center', justifyContent: 'center', gap: Bosluk.b4 },
+  etiket: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk },
+  cizgi: { position: 'absolute', top: 0, width: 28, height: 3, borderRadius: Kose.k4, backgroundColor: 'transparent' },
+  cizgiSecili: { backgroundColor: Brand.yellow },
   zil: {
     width: ZIL,
     height: ZIL,
     borderRadius: ZIL / 2,
     marginTop: -ZIL / 2,
+    marginHorizontal: Bosluk.b4,
     backgroundColor: Marka.sari,
     borderWidth: 4,
     borderColor: Marka.siyah,
@@ -158,5 +131,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     elevation: 14,
   },
-  etiket: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.yellow, flexShrink: 1 },
 });
