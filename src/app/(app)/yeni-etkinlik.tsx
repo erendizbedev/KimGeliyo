@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { BolumSatiri, OdakKart, OdakKutulari } from '@/components/ana-sayfa/ortak';
+import { BolumSatiri } from '@/components/ana-sayfa/ortak';
 import { AppHeader, PrimaryButton, Screen } from '@/components/drawer/brand-ui';
 import { CardPicker } from '@/components/kimgeliyo/card-picker';
 import { DateTimePicker } from '@/components/kimgeliyo/date-time-picker';
@@ -104,7 +104,6 @@ export default function NewEventScreen() {
   const [gun, setGun] = useState<number | null>(null);
   const [saat, setSaat] = useState<number | null>(null);
   const [ozelZaman, setOzelZaman] = useState<string | null>(null);
-  const [baslikAcik, setBaslikAcik] = useState(false);
   const [detayAcik, setDetayAcik] = useState(false);
   const [simdi] = useState(() => Date.now());
 
@@ -204,25 +203,42 @@ export default function NewEventScreen() {
           />
         </View>
       }>
-      {/* Tasarım 308: üstte seçilen sebep/başlığın özeti tek sarı odak kartında. */}
-      <OdakKart
-        testID="yeni-odak-karti"
-        etiket={r ? `YENİ BULUŞMA · ${r.label.toLocaleUpperCase('tr')}` : 'YENİ BULUŞMA'}
-        baslik={title.trim() || r?.label || 'Buluşma kur, kim geliyor?'}
-        style={styles.odak}>
-        <Text style={styles.odakAlt} maxFontSizeMultiplier={FORM_YAZI_SINIRI} numberOfLines={1}>
-          {location?.name || 'Sebebi seç, kişileri ekle, gerisi kolay.'}
+      {/* Tasarım 314: kompakt sarı odak kartı (tek satır başlık + küçük kutular); başlık girişi hemen altında. */}
+      <View testID="yeni-odak-karti" style={styles.odak}>
+        <Text style={styles.odakEtiket} maxFontSizeMultiplier={1.15} numberOfLines={1}>
+          {r ? `YENİ BULUŞMA · ${r.label.toLocaleUpperCase('tr')}` : 'YENİ BULUŞMA'}
         </Text>
-        <OdakKutulari
-          kutular={[
+        <Text style={styles.odakBaslik} maxFontSizeMultiplier={1.1} numberOfLines={1}>
+          {title.trim() || r?.label || 'Kim geliyor?'}
+        </Text>
+        <View style={styles.odakKutular}>
+          {([
             [inviteeIds.length, 'kişi'],
             [ozetGun, 'gün'],
             [ozetSaat, 'saat'],
-          ]}
-        />
-      </OdakKart>
+          ] as const).map(([deger, ad]) => (
+            <View key={ad} style={styles.odakKutu}>
+              <Text style={styles.odakDeger} maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                {deger}
+              </Text>
+              <Text style={styles.odakAd} maxFontSizeMultiplier={1.1} numberOfLines={1}>
+                {ad}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      <TextRow
+        testID="etkinlik-baslik"
+        icon="type"
+        label="Başlık (isteğe bağlı)"
+        value={title}
+        onChangeText={setTitle}
+        placeholder={r ? `Örn. ${r.label}` : 'Örn. Cumartesi halı saha'}
+        maxLength={MAX_TITLE}
+      />
 
-      {!quota.isPremium && quota.limit !== null ? (
+      {limitReached && !quota.isPremium && quota.limit !== null ? (
         <View testID="aylik-hak" style={[styles.quota, limitReached && styles.quotaFull]} accessibilityLiveRegion="polite">
           <Icon name={limitReached ? 'lock' : 'calendar-days'} size={20} color={limitReached ? Brand.black : Brand.yellow} />
           <View style={{ flex: 1 }}>
@@ -364,22 +380,6 @@ export default function NewEventScreen() {
           deger={location ? [location.name, location.address].filter(Boolean).join(' · ') : 'Ekle'}
           onPress={() => setSheet('where')}
         />
-        <MenuSatir ikon="type" etiket="Başlık" deger={title.trim() || 'Ekle'} acik={baslikAcik} onPress={() => setBaslikAcik((a) => !a)}>
-        {baslikAcik ? (
-          <View style={styles.menuIci}>
-            <TextRow
-              testID="etkinlik-baslik"
-              icon="type"
-              label="Başlık"
-              value={title}
-              onChangeText={setTitle}
-              placeholder={r ? `Örn. ${r.label}` : 'Örn. Cumartesi halı saha'}
-              maxLength={MAX_TITLE}
-              autoFocus
-            />
-          </View>
-        ) : null}
-        </MenuSatir>
         <MenuSatir
           ikon="align-left"
           etiket="Detay ve notlar"
@@ -399,6 +399,20 @@ export default function NewEventScreen() {
           <MenuSatir ikon="ticket" etiket="Davet kartı" deger="Premium" kilitli onPress={() => setLock({ kind: 'card', reason: reason ?? '' })} />
         ) : null}
       </View>
+
+      {!limitReached && !quota.isPremium && quota.limit !== null ? (
+        <View testID="aylik-hak" style={[styles.quota, limitReached && styles.quotaFull]} accessibilityLiveRegion="polite">
+          <Icon name={limitReached ? 'lock' : 'calendar-days'} size={20} color={limitReached ? Brand.black : Brand.yellow} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.quotaTitle, limitReached && { color: Brand.black }]}>
+              {limitReached ? 'Bu ayki buluşma hakkın doldu' : `Bu ay ${quota.remaining} buluşma hakkın kaldı`}
+            </Text>
+            <Text style={[styles.quotaText, limitReached && { color: Brand.black }]}>
+              Ücretsiz planda ayda {quota.limit} buluşma. Yeni hakkın {quota.resetsAt ? `${formatTrDay(quota.resetsAt)} tarihinde` : 'ayın 1\'inde'} gelir. Katılmak hep ücretsiz.
+            </Text>
+          </View>
+        </View>
+      ) : null}
 
       <EtkinlikParolaSecimi
         acik={parolaAcik}
@@ -506,8 +520,14 @@ function MenuSatir({
 
 const styles = StyleSheet.create({
   // Tasarım 308 (Fambo, 18 Ara 2026): sarı odak kartı, Anton adım başlıkları, 300 satır kartları; 8 px düzen.
-  odak: { marginTop: Bosluk.b8, marginBottom: Bosluk.b16 },
-  odakAlt: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.vurgu, color: Brand.black, marginTop: Bosluk.b8, marginBottom: Bosluk.b16 },
+  // Tasarım 314: ilk ekranda adımlar görünsün diye kompakt odak kartı.
+  odak: { marginTop: Bosluk.b8, marginBottom: Bosluk.b8, paddingHorizontal: Bosluk.b16, paddingVertical: Bosluk.b14, borderRadius: Kose.k24, backgroundColor: Brand.yellow },
+  odakEtiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, lineHeight: YaziSatir.kucuk, letterSpacing: 1, color: Brand.black },
+  odakBaslik: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: YaziSatir.baslik, letterSpacing: 0.3, color: Brand.black, marginTop: Bosluk.b2 },
+  odakKutular: { flexDirection: 'row', gap: Bosluk.b8, marginTop: Bosluk.b8 },
+  odakKutu: { flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: Bosluk.b4, minHeight: 40, borderRadius: Kose.k12, borderWidth: 2, borderColor: Brand.black, paddingVertical: Bosluk.b6, paddingHorizontal: Bosluk.b4 },
+  odakDeger: { flexShrink: 1, fontFamily: BrandFonts.display, fontSize: Yazi.vurgu, lineHeight: YaziSatir.vurgu, color: Brand.black },
+  odakAd: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, lineHeight: YaziSatir.kucuk, color: Brand.black },
   progress: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
   bars: { flexDirection: 'row', gap: Bosluk.b4 },
   bar: { width: 18, height: 4, borderRadius: Kose.k4, backgroundColor: Brand.line },
@@ -516,14 +536,14 @@ const styles = StyleSheet.create({
   faces: { flexDirection: 'row', alignItems: 'center', marginTop: Bosluk.b8 },
   face: { borderRadius: Kose.k16, borderWidth: 2, borderColor: Brand.surface },
   more: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.yellow, marginLeft: Bosluk.b6 },
-  adim: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginTop: Bosluk.b24, marginBottom: Bosluk.b12, minHeight: 32 },
+  adim: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginTop: Bosluk.b16, marginBottom: Bosluk.b8, minHeight: 32 },
   adimNo: { width: 32, height: 32, borderRadius: Kose.k16, backgroundColor: Brand.yellow, borderWidth: 1.5, borderColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   adimNoBos: { backgroundColor: Brand.surfaceRaised, borderColor: Brand.line },
   adimNoYazi: { fontFamily: BrandFonts.display, fontSize: Yazi.vurgu, lineHeight: YaziSatir.vurgu, color: Brand.black },
   adimBaslik: { flex: 1, fontFamily: BrandFonts.display, fontSize: Yazi.altBaslik, lineHeight: YaziSatir.altBaslik, letterSpacing: 0.3, color: Brand.text },
   adimSag: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.yellow },
   izgara: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b8 },
-  kutu: { width: '23%', flexGrow: 1, minHeight: 76, borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface, alignItems: 'center', justifyContent: 'center', gap: Bosluk.b4, paddingHorizontal: Bosluk.b4, paddingVertical: Bosluk.b8 },
+  kutu: { width: '23%', flexGrow: 1, minHeight: 60, borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface, alignItems: 'center', justifyContent: 'center', gap: Bosluk.b4, paddingHorizontal: Bosluk.b4, paddingVertical: Bosluk.b6 },
   kutuSecili: { borderColor: Brand.yellow, backgroundColor: Brand.yellowSoft },
   kutuYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, lineHeight: YaziSatir.kucuk, color: Brand.textMuted, textAlign: 'center' },
   kutuIsaret: { position: 'absolute', top: 5, right: 6 },
