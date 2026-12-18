@@ -77,8 +77,8 @@ export default function ProfileScreen() {
   const selfId = rawSelfId ?? session?.userId ?? '';
   const now = useNow(60_000);
   const { duzenle, v: secenek } = useLocalSearchParams<{ duzenle?: string; v?: string }>();
-  // Görsel seçenek (303/304/305): yalnız tasarım önizlemesi için, seçim gelene kadar main'e girmez.
-  const V = secenek === '303' || secenek === '304' || secenek === '305' ? secenek : null;
+  // Görsel seçenek (315/316/317): yalnız tasarım önizlemesi; seçim gelene kadar main'e girmez.
+  const V = secenek === '315' || secenek === '316' || secenek === '317' ? secenek : null;
   // Ayarlar > Profili düzenle: sayfa düzenleme kipinde açılır.
   const [editing, setEditing] = useState(duzenle === '1');
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
@@ -204,57 +204,6 @@ export default function ProfileScreen() {
     </Pressable>
   );
 
-  const kimlik = (
-    <>
-      <View style={styles.hero} testID="profil-kimlik">
-              {avatar}
-              <View style={styles.heroText}>
-                <Text style={styles.name} numberOfLines={2} maxFontSizeMultiplier={1.15}>
-                  {profile?.full_name}
-                </Text>
-                <View style={styles.userRow}>
-                  <Text style={styles.username} numberOfLines={1}>
-                    @{profile?.username}
-                  </Text>
-                  {premium.isPremium ? (
-                    <Pressable onPress={() => router.push('/premium')} accessibilityRole="button" testID="profil-premium" hitSlop={12}>
-                      <PremiumTag />
-                    </Pressable>
-                  ) : (
-                    <Pressable onPress={() => router.push('/premium')} accessibilityRole="link" testID="profil-premium-kesfet" hitSlop={10}>
-                      <Text style={styles.premiumLink}>Premium ›</Text>
-                    </Pressable>
-                  )}
-                </View>
-                {/* Burç: adın ve kullanıcı adının hemen altında */}
-                <ZodiacBadge birthDate={profile?.birth_date} align="flex-start" />
-              </View>
-            </View>
-      {profile?.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
-    </>
-  );
-
-  const ikiDugme = (
-    <View style={styles.ikiDugme}>
-              <Pressable
-                testID="profil-duzenle"
-                onPress={startEdit}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.griDugme, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-                <Text style={styles.griDugmeYazi}>Profili düzenle</Text>
-              </Pressable>
-              <Pressable
-                testID="profil-paylas"
-                onPress={() => {
-                  if (selfId) void Share.share({ message: profilBaglantisi(selfId) }).catch(() => {});
-                }}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.griDugme, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-                <Text style={styles.griDugmeYazi}>Paylaş</Text>
-              </Pressable>
-            </View>
-  );
-
   return (
     <KlavyeGuvenliAlan style={styles.safe}>
       <AppHeader back={false} right={<>{gear}<ZilDugmesi /></>} />
@@ -305,79 +254,130 @@ export default function ProfileScreen() {
           </>
         ) : (
           <>
-            {V === '303' ? (
+            {V === '315' ? (
               <>
-                {/* Seçenek 303: ortalı kimlik, kutusuz büyük sayılar */}
-                <View style={styles.ortaKimlik} testID="profil-kimlik">
-                  {avatar}
-                  <Text style={[styles.name, styles.ortaAd]} numberOfLines={2} maxFontSizeMultiplier={1.15}>
-                    {profile?.full_name}
-                  </Text>
-                  <View style={[styles.userRow, { justifyContent: 'center' }]}>
-                    <Text style={styles.username} numberOfLines={1}>@{profile?.username}</Text>
+                {/* 315: sarı kimlik kartı (300 odak kartı dili), ferah */}
+                <View style={styles.sariKart}>
+                  <View style={styles.sariUst}>
+                    {avatar}
+                    <View style={styles.sariMetin}>
+                      <Text style={styles.sariAd} numberOfLines={2}>{profile?.full_name}</Text>
+                      <Text style={styles.sariKullanici} numberOfLines={1}>@{profile?.username}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.etiketSatir}>
+                    <ZodiacBadge birthDate={profile?.birth_date} align="flex-start" />
                     {premium.isPremium ? <PremiumTag /> : null}
                   </View>
-                  <ZodiacBadge birthDate={profile?.birth_date} align="center" />
-                  {profile?.bio ? <Text style={[styles.bio, { textAlign: 'center' }]}>{profile.bio}</Text> : null}
+                  <View style={styles.sayac}>
+                    <SayiKutu n={stats.score} ad="puan" sari />
+                    <SayiKutu n={myCounts.followers} ad="takipçi" />
+                    <SayiKutu n={myCounts.following} ad="takip" />
+                    <SayiKutu n={stats.organized + stats.kept} ad="etkinlik" />
+                  </View>
                 </View>
-                <View style={styles.buyukSayilar}>
-                  <BuyukSayi n={myCounts.followers} label="takipçi" />
-                  <BuyukSayi n={myCounts.following} label="takip" />
-                  <BuyukSayi n={stats.organized + stats.kept} label="etkinlik" />
+                {profile?.bio ? <Text style={styles.ferahBio}>{profile.bio}</Text> : null}
+                <View style={styles.ikiDugme}>
+              <Pressable
+                testID="profil-duzenle"
+                onPress={startEdit}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.griDugme, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+                <Text style={styles.griDugmeYazi}>Profili düzenle</Text>
+              </Pressable>
+              <Pressable
+                testID="profil-paylas"
+                onPress={() => {
+                  if (selfId) void Share.share({ message: profilBaglantisi(selfId) }).catch(() => {});
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.griDugme, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+                <Text style={styles.griDugmeYazi}>Paylaş</Text>
+              </Pressable>
+            </View>
+              </>
+            ) : V === '316' ? (
+              <>
+                {/* 316: ortalı, büyük boşluklu kimlik; her bilgi kendi satırında */}
+                <View style={styles.ortaKimlik}>
+                  {avatar}
+                  <Text style={[styles.buyukAd, { textAlign: 'center' }]} numberOfLines={2}>{profile?.full_name}</Text>
+                  <Text style={styles.username} numberOfLines={1}>@{profile?.username}</Text>
+                  <View style={styles.etiketSatir}>
+                    {premium.isPremium ? <PremiumTag /> : null}
+                    <ZodiacBadge birthDate={profile?.birth_date} align="center" />
+                  </View>
+                  {profile?.bio ? <Text style={[styles.ferahBio, { textAlign: 'center' }]}>{profile.bio}</Text> : null}
                 </View>
-                {ikiDugme}
+                <View style={styles.ikiDugme}>
+              <Pressable
+                testID="profil-duzenle"
+                onPress={startEdit}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.griDugme, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+                <Text style={styles.griDugmeYazi}>Profili düzenle</Text>
+              </Pressable>
+              <Pressable
+                testID="profil-paylas"
+                onPress={() => {
+                  if (selfId) void Share.share({ message: profilBaglantisi(selfId) }).catch(() => {});
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.griDugme, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+                <Text style={styles.griDugmeYazi}>Paylaş</Text>
+              </Pressable>
+            </View>
+                <View style={[styles.sayac, { marginTop: Bosluk.b24 }]}>
+                  <SayiKutu n={myCounts.followers} ad="takipçi" koyu />
+                  <SayiKutu n={myCounts.following} ad="takip" koyu />
+                  <SayiKutu n={stats.organized + stats.kept} ad="etkinlik" koyu />
+                </View>
                 <Bolum title="SOSYAL PUAN" link="Ayrıntı ›" onPress={() => router.push('/sosyal-puan')} testID="profil-puan-ayrinti" />
                 <PuanKarti stats={myStats ? stats : null} />
               </>
-            ) : V === '304' ? (
+            ) : V === '317' ? (
               <>
-                {/* Seçenek 304: puan sayılarla tek şeritte, ayrı puan kutusu yok */}
-                {kimlik}
-                {ikiDugme}
-                <Pressable onPress={() => router.push('/sosyal-puan')} style={[styles.card, styles.puanSerit]} testID="profil-puan-serit">
-                  <View style={styles.seritUst}>
-                    <View style={styles.seritHucre}>
-                      <Text style={[styles.seritN, { color: Brand.yellow }]}>{stats.score}</Text>
-                      <Text style={styles.seritL}>puan</Text>
-                    </View>
-                    <View style={styles.seritHucre}>
-                      <Text style={styles.seritN}>{myCounts.followers}</Text>
-                      <Text style={styles.seritL}>takipçi</Text>
-                    </View>
-                    <View style={styles.seritHucre}>
-                      <Text style={styles.seritN}>{myCounts.following}</Text>
-                      <Text style={styles.seritL}>takip</Text>
-                    </View>
-                    <View style={styles.seritHucre}>
-                      <Text style={styles.seritN}>{stats.organized + stats.kept}</Text>
-                      <Text style={styles.seritL}>etkinlik</Text>
-                    </View>
+                {/* 317: ad sayfa başlığı gibi; altında satırlar, sarı puan kartı */}
+                <Text style={styles.buyukAd} numberOfLines={2}>{profile?.full_name}</Text>
+                <View style={styles.yanKimlik}>
+                  {avatar}
+                  <View style={styles.yanMetin}>
+                    <Text style={styles.username} numberOfLines={1}>@{profile?.username}</Text>
+                    {premium.isPremium ? <PremiumTag /> : null}
+                    <ZodiacBadge birthDate={profile?.birth_date} align="flex-start" />
                   </View>
-                  <View style={styles.puanBar}>
-                    <View style={[styles.puanBarDolu, { width: `${Math.round(stats.keepRate * 100)}%` }]} />
-                  </View>
-                  <Text style={styles.rateText}>
+                </View>
+                {profile?.bio ? <Text style={styles.ferahBio}>{profile.bio}</Text> : null}
+                <View style={styles.ikiDugme}>
+              <Pressable
+                testID="profil-duzenle"
+                onPress={startEdit}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.griDugme, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+                <Text style={styles.griDugmeYazi}>Profili düzenle</Text>
+              </Pressable>
+              <Pressable
+                testID="profil-paylas"
+                onPress={() => {
+                  if (selfId) void Share.share({ message: profilBaglantisi(selfId) }).catch(() => {});
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.griDugme, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+                <Text style={styles.griDugmeYazi}>Paylaş</Text>
+              </Pressable>
+            </View>
+                <Pressable onPress={() => router.push('/sosyal-puan')} style={[styles.sariKart, { marginTop: Bosluk.b24 }]}>
+                  <Text style={styles.sariEtiket}>SOSYAL PUAN</Text>
+                  <Text style={styles.sariPuan}>{stats.score}</Text>
+                  <Text style={styles.sariKullanici}>
                     {stats.kept + stats.broke ? `Gelme oranı %${Math.round(stats.keepRate * 100)}` : 'Henüz kapanmış etkinlik yok'}
                   </Text>
-                </Pressable>
-              </>
-            ) : V === '305' ? (
-              <>
-                {/* Seçenek 305: kimlik, sayılar ve düğmeler tek kartta */}
-                <View style={[styles.card, styles.kimlikKart]}>
-                  {kimlik}
-                  <View style={styles.kartCizgi} />
-                  <View style={styles.kartSayilar}>
-                    <Count n={myCounts.followers} label="takipçi" />
-                    <View style={styles.countLine} />
-                    <Count n={myCounts.following} label="takip" />
-                    <View style={styles.countLine} />
-                    <Count n={stats.organized + stats.kept} label="etkinlik" />
+                  <View style={styles.sayac}>
+                    <SayiKutu n={myCounts.followers} ad="takipçi" />
+                    <SayiKutu n={myCounts.following} ad="takip" />
+                    <SayiKutu n={stats.organized + stats.kept} ad="etkinlik" />
                   </View>
-                  {ikiDugme}
-                </View>
-                <Bolum title="SOSYAL PUAN" link="Ayrıntı ›" onPress={() => router.push('/sosyal-puan')} testID="profil-puan-ayrinti" />
-                <PuanKarti stats={myStats ? stats : null} />
+                </Pressable>
               </>
             ) : (
               <>
@@ -486,11 +486,11 @@ export default function ProfileScreen() {
   );
 }
 
-function BuyukSayi({ n, label }: { n: number; label: string }) {
+function SayiKutu({ n, ad, sari, koyu }: { n: number; ad: string; sari?: boolean; koyu?: boolean }) {
   return (
-    <View style={styles.buyukHucre}>
-      <Text style={styles.buyukN}>{n}</Text>
-      <Text style={styles.seritL}>{label}</Text>
+    <View style={[styles.sayiKutu, koyu && styles.sayiKutuKoyu]}>
+      <Text style={[styles.sayiN, sari && { color: Brand.yellow }]} numberOfLines={1}>{n}</Text>
+      <Text style={styles.sayiAd} numberOfLines={1}>{ad}</Text>
     </View>
   );
 }
@@ -600,19 +600,24 @@ const PEMBE_YAZI = Brand.pinkText;
 const HALKA = 96;
 
 const styles = StyleSheet.create({
-  ortaKimlik: { alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b8 },
-  ortaAd: { textAlign: 'center', marginTop: Bosluk.b8 },
-  buyukSayilar: { flexDirection: 'row', marginTop: Bosluk.b24 },
-  buyukHucre: { flex: 1, alignItems: 'center', gap: Bosluk.b4 },
-  buyukN: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, color: Brand.text },
-  puanSerit: { padding: Bosluk.b16, gap: Bosluk.b8, marginTop: Bosluk.b16 },
-  seritUst: { flexDirection: 'row' },
-  seritHucre: { flex: 1, alignItems: 'center', gap: Bosluk.b4 },
-  seritN: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, color: Brand.text },
-  seritL: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
-  kimlikKart: { padding: Bosluk.b16, marginTop: Bosluk.b8 },
-  kartCizgi: { height: 1, backgroundColor: Brand.line, marginTop: Bosluk.b16 },
-  kartSayilar: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginTop: Bosluk.b8 },
+  sariKart: { backgroundColor: Brand.yellow, borderRadius: Kose.k24, padding: Bosluk.b20, gap: Bosluk.b16, marginTop: Bosluk.b8 },
+  sariUst: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b16 },
+  sariMetin: { flex: 1, minWidth: 0, gap: Bosluk.b4 },
+  sariAd: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, lineHeight: YaziSatir.dev, color: Brand.black },
+  sariKullanici: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.vurgu, lineHeight: YaziSatir.vurgu, color: Brand.black },
+  sariEtiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1, color: Brand.black },
+  sariPuan: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, lineHeight: YaziSatir.dev, color: Brand.black },
+  etiketSatir: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Bosluk.b8 },
+  sayac: { flexDirection: 'row', gap: Bosluk.b8 },
+  sayiKutu: { flex: 1, minHeight: 72, borderRadius: Kose.k12, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center', paddingVertical: Bosluk.b8 },
+  sayiKutuKoyu: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line },
+  sayiN: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: YaziSatir.baslik, color: Brand.text },
+  sayiAd: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted },
+  ferahBio: { fontFamily: BrandFonts.body, fontSize: Yazi.govde, lineHeight: YaziSatir.govde, color: Brand.text, marginTop: Bosluk.b16 },
+  ortaKimlik: { alignItems: 'center', gap: Bosluk.b12, marginTop: Bosluk.b16 },
+  buyukAd: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, lineHeight: YaziSatir.dev, color: Brand.text, marginTop: Bosluk.b8 },
+  yanKimlik: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b20, marginTop: Bosluk.b20 },
+  yanMetin: { flex: 1, minWidth: 0, gap: Bosluk.b8, alignItems: 'flex-start' },
   ikiDugme: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b16 },
   griDugme: { flex: 1, minHeight: 48, borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.line, alignItems: 'center', justifyContent: 'center' },
   griDugmeYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.govde, color: Brand.text },
