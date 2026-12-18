@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import { StyleSheet } from 'react-native';
 
-import { ARAYUZ_OLCEGI, MIN_DOKUNMA, MIN_YAZI, olcekDeger, olcekStiller } from '@/constants/olcek';
-import { arayuzOlceginiUygula } from '@/lib/arayuz-olcegi';
+import { ARAYUZ_OLCEGI, ekranaGoreOlcek, MIN_DOKUNMA, MIN_YAZI, olcekDeger, olcekStiller } from '@/constants/olcek';
+import { arayuzOlceginiUygula, ETKIN_OLCEK, olcekli } from '@/lib/arayuz-olcegi';
 
 describe('arayüz ölçeği', () => {
   it('%8-12 arası küçültür', () => {
@@ -63,6 +63,17 @@ describe('arayüz ölçeği', () => {
     arayuzOlceginiUygula();
     arayuzOlceginiUygula();
     const s = StyleSheet.create({ baslik: { fontSize: 40, minHeight: 48 } });
-    expect(StyleSheet.flatten(s.baslik)).toEqual({ fontSize: Math.round(40 * ARAYUZ_OLCEGI), minHeight: Math.max(Math.round(48 * ARAYUZ_OLCEGI), MIN_DOKUNMA) });
+    expect(StyleSheet.flatten(s.baslik)).toEqual({ fontSize: Math.round(40 * ETKIN_OLCEK), minHeight: Math.max(Math.round(48 * ETKIN_OLCEK), MIN_DOKUNMA) });
+  });
+
+  it('telefona göre ölçek: tasarım genişliğinde ARAYUZ_OLCEGI, dar/geniş ekranda sınırlı', () => {
+    expect(ekranaGoreOlcek(390)).toBe(ARAYUZ_OLCEGI);
+    expect(ekranaGoreOlcek(320)).toBeCloseTo(ARAYUZ_OLCEGI * 0.9, 3);
+    expect(ekranaGoreOlcek(1200)).toBeCloseTo(ARAYUZ_OLCEGI * 1.08, 3);
+    expect(ekranaGoreOlcek(0)).toBe(ARAYUZ_OLCEGI);
+  });
+
+  it('satır içi stil de aynı ölçekle küçülür', () => {
+    expect(olcekli({ fontSize: 20 })).toEqual({ fontSize: Math.max(Math.round(20 * ETKIN_OLCEK), MIN_YAZI) });
   });
 });

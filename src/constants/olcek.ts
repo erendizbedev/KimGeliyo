@@ -6,6 +6,19 @@
 export const ARAYUZ_OLCEGI = 0.9;
 
 /** Küçültmeden sonra dokunma alanı bunun altına inmez (dp). */
+/** Tasarımın çizildiği ekran genişliği (dp). */
+export const TASARIM_GENISLIGI = 390;
+
+/**
+ * Telefona göre ölçek (Fambo, 18 Ara 2026): dar ekranda biraz küçülür, geniş ekranda biraz büyür.
+ * Sınırlar: tasarımın %90'ı ile %108'i arası; sonuç ARAYUZ_OLCEGI ile çarpılır.
+ */
+export function ekranaGoreOlcek(genislik: number, olcek: number = ARAYUZ_OLCEGI): number {
+  if (!genislik || !Number.isFinite(genislik)) return olcek;
+  const oran = Math.min(1.08, Math.max(0.9, genislik / TASARIM_GENISLIGI));
+  return Math.round(olcek * oran * 1000) / 1000;
+}
+
 export const MIN_DOKUNMA = 44;
 /** Küçültmeden sonra yazı bunun altına inmez (okunurluk). */
 export const MIN_YAZI = 11;

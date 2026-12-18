@@ -1,20 +1,19 @@
 import { router } from 'expo-router';
 import { createContext, useContext, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
 import { Icon } from '@/components/kimgeliyo/icon';
-import { Brand, BrandFonts } from '@/constants/brand';
+import { Brand } from '@/constants/brand';
 import { Marka } from '@/constants/marka';
-import { Yazi } from '@/constants/yazi';
 import { useKlavyeAcik } from '@/hooks/use-klavye';
 import { sesCal } from '@/lib/ses';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
  * Alt menü, Kapı Girişi stili (Fambo, 18 Ara 2026): ekranın altına sabit, ince gri üst çizgi,
- * her sekmede ikon + ad; seçili sekme sarı (üstte sarı çizgi). Eski yüzen menü: dal claude/yedek-onceki-tasarim.
+ * yalnız ikon (yazı çıkmaz, Fambo 18 Ara); seçili sekme sarı ikon + üstte sarı çizgi. Eski yüzen menü: dal claude/yedek-onceki-tasarim.
  * KURAL (Doktor, 14 Ara 2026): ortadaki sarı "etkinlik oluştur" zili asla kaldırılmaz; menü değişse de ortada durur.
  */
 export const MENU_YUKSEKLIK = 64;
@@ -89,10 +88,7 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
               accessibilityState={{ selected: secili }}
               accessibilityLabel={t.label}
               style={({ pressed }) => [styles.sekme, pressed && { opacity: 0.7 }]}>
-              {t.icon(renk, 24)}
-              <Text style={[styles.etiket, { color: renk }]} numberOfLines={1} maxFontSizeMultiplier={1.1}>
-                {t.label}
-              </Text>
+              {t.icon(renk, 26)}
               <View style={[styles.cizgi, secili && styles.cizgiSecili]} />
             </Pressable>
           );
@@ -115,7 +111,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Bosluk.b4,
   },
   sekme: { flex: 1, height: MENU_YUKSEKLIK, alignItems: 'center', justifyContent: 'center', gap: Bosluk.b4 },
-  etiket: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk },
   cizgi: { position: 'absolute', top: 0, width: 28, height: 3, borderRadius: Kose.k4, backgroundColor: 'transparent' },
   cizgiSecili: { backgroundColor: Brand.yellow },
   zil: {

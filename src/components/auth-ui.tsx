@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   geri: { alignSelf: 'flex-start', paddingVertical: Bosluk.b8, marginBottom: Bosluk.b8 },
   geriYazi: { color: Brand.muted, fontSize: Yazi.kart, fontWeight: '600' },
   logo: { marginBottom: Bosluk.b12 },
-  title: { fontFamily: Brand.display, fontSize: Yazi.sayac, color: Brand.cream },
+  title: { fontFamily: 'Anton', fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.cream },
   subtitle: { fontSize: Yazi.kart, color: Brand.muted, marginBottom: Bosluk.b8 },
   body: { flexGrow: 1, gap: Bosluk.b16, marginTop: Bosluk.b16 },
   label: { color: Brand.muted, fontSize: Yazi.metin, fontWeight: '600' },
