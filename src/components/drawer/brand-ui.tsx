@@ -24,6 +24,7 @@ import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { SONA_YAKIN_PX, SonaYakinContext, type SonaYakinDinleyici } from '@/hooks/use-artimli-liste';
 import { useKlavyeAcik, useKlavyeKaydirma } from '@/hooks/use-klavye';
+import { olcekli } from '@/lib/arayuz-olcegi';
 import { goBackOrHome, handleHardwareBack, isHomeRoute } from '@/lib/navigation';
 import { Bosluk, Kose } from '@/constants/olcu';
 
@@ -93,7 +94,7 @@ export function AppHeader({ right, back }: { right?: ReactNode; back?: boolean }
 /** Üst çubuktaki logo yazısının yüksekliği (dp). */
 const LOGO_YUKSEKLIK = 28;
 
-/** Üst çubuk zil düğmesi (tasarım 5): sarı yuvarlak; `badge` > 0 ise sağ üstte yeni bildirim noktası (sayıyla). */
+/** Üst çubuk zil düğmesi, Kapı stili (Fambo 18 Ara): gri yuvarlak, açık ikon; `badge` > 0 ise sağ üstte yeni bildirim noktası (sayıyla). */
 export function IconButton({
   icon,
   label,
@@ -114,9 +115,8 @@ export function IconButton({
       noktaTestID={testID ? `${testID}-rozet` : undefined}
       etiket={count ? `${label}, ${count} okunmamış` : label}
       onPress={onPress}
-      vurgu
       nokta={count}
-      ikon={<Image source={icon} style={{ width: 22, height: 22 }} tintColor={Brand.black} />}
+      ikon={<Image source={icon} style={{ width: 22, height: 22 }} tintColor={Brand.text} />}
     />
   );
 }
@@ -223,15 +223,15 @@ export function Screen({
   );
 }
 
-/** Marka başlığı (Bricolage Grotesque). İkinci satır sarı yazılır. */
+/** Marka başlığı (Bricolage Grotesque). Kapı Girişi stili: iki satır da beyaz. */
 export function H1({ children, accent, compact }: { children: ReactNode; accent?: string; compact?: boolean }) {
   return (
-    <Text style={[styles.h1, compact && styles.h1Compact]} accessibilityRole="header" maxFontSizeMultiplier={compact ? 1.1 : undefined}>
+    <Text style={[styles.h1, compact && styles.h1Compact]} accessibilityRole="header" maxFontSizeMultiplier={1.15}>
       {children}
       {accent ? (
         <>
           {'\n'}
-          <Text style={{ color: Brand.yellow }}>{accent}</Text>
+          <Text style={{ color: Brand.text }}>{accent}</Text>
         </>
       ) : null}
     </Text>
@@ -247,7 +247,11 @@ export function H2({ children }: { children: ReactNode }) {
 }
 
 export function Body({ children, style, lead }: { children: ReactNode; style?: TextStyle; lead?: boolean }) {
-  return <Text style={[lead ? styles.lead : styles.body, style]}>{children}</Text>;
+  return (
+    <Text style={[lead ? styles.lead : styles.body, style ? olcekli(style as Record<string, unknown>) : null]} maxFontSizeMultiplier={1.3}>
+      {children}
+    </Text>
+  );
 }
 
 export function Label({ children }: { children: ReactNode }) {
@@ -276,7 +280,7 @@ export function PrimaryButton({
       etiket={label}
       onPress={onPress}
       kapali={disabled}
-      yukseklik={compact ? 52 : 58}
+      yukseklik={compact ? 52 : 56}
       maxFontSizeMultiplier={compact ? 1.15 : 1.3}
       ikon={icon ? <Image source={icon} style={{ width: 22, height: 22 }} tintColor={disabled ? DugmeRenk.kapaliYazi : Brand.black} /> : null}
       sagIkon={trailing}
@@ -285,18 +289,18 @@ export function PrimaryButton({
 }
 
 export const brandStyles = StyleSheet.create({
-  card: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k20, padding: Bosluk.b18 },
+  card: { backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line, borderRadius: Kose.k16, padding: Bosluk.b18 },
 });
 
 const styles = StyleSheet.create({
   bar: { height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Bosluk.b8, gap: Bosluk.b4 },
   iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: Kose.k12, alignItems: 'center', justifyContent: 'center' },
   logoBox: { flex: 1, marginLeft: Bosluk.b6, justifyContent: 'center' },
-  h1: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayac, lineHeight: 40, color: Brand.text },
-  h1Compact: { fontSize: Yazi.sayac, lineHeight: 39 },
-  h2: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text, marginTop: 26, marginBottom: Bosluk.b10 },
+  h1: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
+  h1Compact: { fontSize: Yazi.baslik, lineHeight: 38 },
+  h2: { fontFamily: BrandFonts.display, fontSize: Yazi.sayfa, letterSpacing: 0.3, color: Brand.text, marginTop: 26, marginBottom: Bosluk.b10 },
   body: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.textMuted },
   lead: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.text, marginTop: Bosluk.b12 },
-  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow },
+  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.textMuted },
   footer: { paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b12, borderTopWidth: 1, borderTopColor: Brand.line, backgroundColor: Brand.black },
 });

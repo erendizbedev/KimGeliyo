@@ -305,7 +305,7 @@ function Stat({ n, label }: { n: number; label: string }) {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, marginTop: Bosluk.b12 },
   name: {
-    fontFamily: BrandFonts.heading,
+    fontFamily: BrandFonts.bodySemiBold,
     fontSize: Yazi.sayfa,
     lineHeight: 31,
     color: Brand.text,
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
     paddingVertical: Bosluk.b8,
     paddingHorizontal: Bosluk.b10,
   },
-  scoreN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac, color: Brand.yellow },
+  scoreN: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, color: Brand.yellow },
   scoreL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   bio: {
     fontFamily: BrandFonts.body,
@@ -339,9 +339,9 @@ const styles = StyleSheet.create({
     marginTop: Bosluk.b14,
     padding: Bosluk.b14,
     borderRadius: Kose.k16,
-    borderWidth: 1,
-    borderColor: Brand.yellow,
-    backgroundColor: Brand.yellowSoft,
+    borderWidth: 1.5,
+    borderColor: Brand.line,
+    backgroundColor: Brand.surface,
   },
   requestText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
   tag: {
@@ -360,10 +360,10 @@ const styles = StyleSheet.create({
     paddingVertical: Bosluk.b10,
     borderRadius: Kose.k12,
     backgroundColor: Brand.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: Brand.line,
   },
-  statN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayfa, color: Brand.text },
+  statN: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.text },
   statL: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   item: {
     flexDirection: 'row',

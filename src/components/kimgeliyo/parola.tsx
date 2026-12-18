@@ -181,9 +181,9 @@ export function ParolaGirKarti({ tamam, onGonder }: { tamam: boolean; onGonder: 
 }
 
 const styles = StyleSheet.create({
-  box: { marginTop: Bosluk.b18, padding: Bosluk.b16, gap: Bosluk.b12, borderRadius: Kose.k16, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
-  askBox: { borderWidth: 1.5, borderColor: Brand.yellow },
-  okBox: { borderColor: Brand.yellow },
+  box: { marginTop: Bosluk.b18, padding: Bosluk.b16, gap: Bosluk.b12, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface },
+  askBox: { borderWidth: 1.5, borderColor: Brand.line },
+  okBox: { borderColor: Brand.success },
   toggleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Bosluk.b12 },
   check: {
     width: 26,
@@ -202,9 +202,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Bosluk.b12,
-    minHeight: 60,
-    borderWidth: 1,
-    borderColor: Brand.yellow,
+    minHeight: 56,
+    borderWidth: 1.5,
+    borderColor: Brand.line,
     borderRadius: Kose.k12,
     paddingHorizontal: Bosluk.b12,
     paddingVertical: Bosluk.b8,

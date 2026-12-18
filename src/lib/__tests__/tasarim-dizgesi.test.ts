@@ -92,7 +92,7 @@ describe('tasarım dizgesi', () => {
 
   it('ölçekler v0.20 görünümünü korur', () => {
     expect([Yazi.kucuk, Yazi.metin, Yazi.kart, Yazi.bolum, Yazi.sayfa, Yazi.sayac]).toEqual([12, 14, 16, 18, 22, 28]);
-    expect(Brand.yellow).toBe('#E8B64C');
+    expect(Brand.yellow).toBe('#F2B705'); // Kapı sarısı (Tasarım 26, Fambo 18 Ara 2026)
     expect(Brand.coral).toBe('#FF8A6B');
   });
 });

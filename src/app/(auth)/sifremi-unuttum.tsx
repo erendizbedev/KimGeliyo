@@ -43,7 +43,11 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <AuthScreen title="Şifremi unuttum" subtitle="Kurtarma kodunla yeni şifre belirle.">
+    <AuthScreen
+      title="Şifremi unuttum"
+      subtitle="Kurtarma kodunla yeni şifre belirle."
+      onGeri={() => (router.canGoBack() ? router.back() : router.replace('/giris'))}
+    >
       <FormFrame>
         <Field
           testID="sifirla-kullanici"

@@ -1,6 +1,7 @@
 /**
  * KimGeliyo? marka renkleri ve yazı tipleri.
- * Renkler: "Yumuşak gece" paleti (Fambo seçti, 12 Aralık 2026; docs/tasarim/tema-yumusak-gece/).
+ * Renkler: "Yumuşak gece" paleti (12 Aralık 2026), Kapı renkleriyle güncellendi (Tasarım 26, Fambo 18 Aralık 2026):
+ * sarı #F2B705, zemin #0B0B0B. Rozet ve logo renkleri kendi dosyalarında, değişmedi.
  * Başlıklar: Bricolage Grotesque (Fambo seçti, 12 Aralık 2026). Açıklamalar: Inter (ince, rahat okunan).
  * Yazı boyları: src/constants/yazi.ts. Köşe ve boşluk: src/constants/olcu.ts.
  * Kural: ekranlarda renk, yazı boyu, köşe ve boşluk elle yazılmaz; bu dosyalardan alınır
@@ -8,36 +9,36 @@
  * Android'de yazı tipleri APK'ya gömülüdür (app.json > expo-font); aile adı = dosya adı.
  */
 export const Brand = {
-  /** Vurgu (eski sarı) */
-  yellow: '#E8B64C',
-  /** Zemin */
-  black: '#1A1816',
-  surface: '#24211E',
-  surfaceRaised: '#2E2A26',
-  drawer: '#1F1C1A',
-  line: '#3B3631',
+  /** Vurgu: Kapı sarısı (Tasarım 26, Fambo onayı 18 Ara 2026) */
+  yellow: '#F2B705',
+  /** Zemin: Kapı siyahı (Tasarım 26) */
+  black: '#0B0B0B',
+  surface: '#161412',
+  surfaceRaised: '#221F1B',
+  drawer: '#121010',
+  line: '#34302B',
   text: '#EDE6D6',
   textMuted: '#B3AB9B',
   danger: '#F0907E',
-  yellowSoft: 'rgba(232,182,76,0.16)',
+  yellowSoft: 'rgba(242,183,5,0.16)',
   scrim: 'rgba(0,0,0,0.62)',
   /** Vurgu dolgusunun üstündeki yazı */
-  onAccent: '#1A1816',
+  onAccent: '#0B0B0B',
   secondary: '#9DB59A',
   success: '#93C99E',
   warning: '#EFA46B',
 
   /** Basılı vurgu düğmesi, koyu sarı */
-  yellowDark: '#C9963A',
+  yellowDark: '#C99604',
   /** Vurgu saydamlıkları (çerçeve, parıltı, gölge) */
-  yellowA05: 'rgba(232,182,76,0.05)',
-  yellowA20: 'rgba(232,182,76,0.2)',
-  yellowA28: 'rgba(232,182,76,0.28)',
-  yellowA35: 'rgba(232,182,76,0.35)',
-  yellowA45: 'rgba(232,182,76,0.45)',
-  yellowA55: 'rgba(232,182,76,0.55)',
+  yellowA05: 'rgba(242,183,5,0.05)',
+  yellowA20: 'rgba(242,183,5,0.2)',
+  yellowA28: 'rgba(242,183,5,0.28)',
+  yellowA35: 'rgba(242,183,5,0.35)',
+  yellowA45: 'rgba(242,183,5,0.45)',
+  yellowA55: 'rgba(242,183,5,0.55)',
   /** Kapı kanadı, yan yüzey */
-  wing: '#211E1B',
+  wing: '#1A1714',
   /** En soluk yazı */
   textFaint: '#8A8278',
   gray: '#6B665A',

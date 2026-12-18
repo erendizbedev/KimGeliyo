@@ -21,9 +21,6 @@ import {
   adimla,
   cetveldenDakika,
   cetvelKonumu,
-  haftaBasi,
-  haftaGunleri,
-  haftaninAyi,
   HIZLI_SAATLER,
   saatYazisi,
   SON_DAKIKA,
@@ -58,8 +55,8 @@ export function DateTimePicker({
 }) {
   const now = useNow(15_000);
   const [s, setS] = useState(() => initial(value, now));
-  const [hafta, setHafta] = useState(() => haftaBasi(new Date(s.y, s.m, s.day)));
-  const [ay, setAy] = useState(false);
+  // Tasarım 23 (Fambo onayı 18 Ara 2026): ay her zaman tam görünür; saat hazır düğmelerle, "Diğer" ile ince ayar.
+  const [ozelSaat, setOzelSaat] = useState(false);
   const [view, setView] = useState({ y: s.y, m: s.m });
   const [wasVisible, setWasVisible] = useState(visible);
   if (visible !== wasVisible) {
@@ -67,9 +64,8 @@ export function DateTimePicker({
     if (visible) {
       const n = initial(value, now);
       setS(n);
-      setHafta(haftaBasi(new Date(n.y, n.m, n.day)));
       setView({ y: n.y, m: n.m });
-      setAy(false);
+      setOzelSaat(!HIZLI_SAATLER.includes(n.dk));
     }
   }
 
@@ -80,21 +76,10 @@ export function DateTimePicker({
   const setDk = (dk: number) => setS((p) => ({ ...p, dk }));
   const pick = (d: Date) => setS((p) => ({ ...p, y: d.getFullYear(), m: d.getMonth(), day: d.getDate() }));
 
-  const baslik = ay ? view : haftaninAyi(hafta);
-  const canBack = ay
-    ? new Date(view.y, view.m, 1) > new Date(today.getFullYear(), today.getMonth(), 1)
-    : hafta > haftaBasi(today);
+  const canBack = new Date(view.y, view.m, 1) > new Date(today.getFullYear(), today.getMonth(), 1);
   const shift = (k: number) => {
-    if (ay) {
-      const d = new Date(view.y, view.m + k, 1);
-      setView({ y: d.getFullYear(), m: d.getMonth() });
-    } else {
-      setHafta((h) => new Date(h.getFullYear(), h.getMonth(), h.getDate() + 7 * k));
-    }
-  };
-  const toggleAy = () => {
-    if (!ay) setView(haftaninAyi(hafta));
-    setAy(!ay);
+    const d = new Date(view.y, view.m + k, 1);
+    setView({ y: d.getFullYear(), m: d.getMonth() });
   };
 
   return (
@@ -119,29 +104,16 @@ export function DateTimePicker({
       }>
       <ScrollView contentContainerStyle={{ paddingHorizontal: Bosluk.b20, paddingBottom: Bosluk.b4 }} keyboardShouldPersistTaps="handled">
         <View style={styles.monthBar}>
-          <Pressable
-            onPress={toggleAy}
-            style={styles.monthBtn}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: ay }}
-            accessibilityLabel={ay ? 'Sadece haftayı göster' : 'Tüm ayı göster'}>
-            <Text style={styles.month} maxFontSizeMultiplier={1.15}>
-              {MONTHS_TR[baslik.m]} {baslik.y}
-            </Text>
-            <Text style={styles.monthToggle} maxFontSizeMultiplier={1.15}>
-              {ay ? 'Hafta' : 'Tüm ay'}
-            </Text>
-            <View style={ay && { transform: [{ rotate: '180deg' }] }}>
-              <Icon name="chevron-down" size={14} strokeWidth={2.4} />
-            </View>
-          </Pressable>
+          <Text style={styles.month} maxFontSizeMultiplier={1.15} accessibilityRole="header">
+            {MONTHS_TR[view.m]} {view.y}
+          </Text>
           <View style={styles.navs}>
-            <Pressable onPress={() => shift(-1)} disabled={!canBack} style={styles.nav} accessibilityLabel={ay ? 'Önceki ay' : 'Önceki hafta'}>
+            <Pressable onPress={() => shift(-1)} disabled={!canBack} style={styles.nav} accessibilityLabel="Önceki ay">
               <View style={[styles.navDot, !canBack && { opacity: 0.3 }]}>
                 <Icon name="chevron-left" size={18} strokeWidth={2.4} />
               </View>
             </Pressable>
-            <Pressable onPress={() => shift(1)} style={styles.nav} accessibilityLabel={ay ? 'Sonraki ay' : 'Sonraki hafta'}>
+            <Pressable onPress={() => shift(1)} style={styles.nav} accessibilityLabel="Sonraki ay">
               <View style={styles.navDot}>
                 <Icon name="chevron-right" size={18} strokeWidth={2.4} />
               </View>
@@ -155,42 +127,20 @@ export function DateTimePicker({
               {w}
             </Text>
           ))}
-          {ay
-            ? monthGrid(view.y, view.m).map((d, i) =>
-                d === null ? (
-                  <View key={`e${i}`} style={styles.cell} />
-                ) : (
-                  <Day
-                    key={d}
-                    date={new Date(view.y, view.m, d)}
-                    s={s}
-                    today={today}
-                    onPress={(dt) => {
-                      pick(dt);
-                      setHafta(haftaBasi(dt));
-                      setAy(false);
-                    }}
-                  />
-                ),
-              )
-            : haftaGunleri(hafta).map((dt) => <Day key={dt.getTime()} date={dt} s={s} today={today} onPress={pick} />)}
+          {monthGrid(view.y, view.m).map((d, i) =>
+            d === null ? (
+              <View key={`e${i}`} style={styles.cell} />
+            ) : (
+              <Day key={d} date={new Date(view.y, view.m, d)} s={s} today={today} onPress={pick} />
+            ),
+          )}
         </View>
 
         <View style={styles.line} />
 
-        <View style={styles.timeRow}>
-          <Stepper label="−" yon={-1} onPress={() => setDk(adimla(s.dk, -1))} />
-          <Text
-            style={[styles.big, past && { color: Brand.danger }]}
-            maxFontSizeMultiplier={1.15}
-            accessibilityLabel={`Saat ${saatYazisi(s.dk)}`}>
-            {saatYazisi(s.dk)}
-          </Text>
-          <Stepper label="+" yon={1} onPress={() => setDk(adimla(s.dk, 1))} />
-        </View>
-
-        <Cetvel visible={visible} dk={s.dk} onChange={setDk} />
-
+        <Text style={styles.saatEtiket} maxFontSizeMultiplier={1.15}>
+          SAAT
+        </Text>
         <View style={styles.quick}>
           {HIZLI_SAATLER.map((q) => {
             const on = q === s.dk;
@@ -209,7 +159,35 @@ export function DateTimePicker({
               </Pressable>
             );
           })}
+          <Pressable
+            onPress={() => setOzelSaat((o) => !o)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: ozelSaat }}
+            style={styles.quickCell}>
+            <View style={[styles.chip, ozelSaat && !HIZLI_SAATLER.includes(s.dk) && styles.chipOn]}>
+              <Text style={[styles.chipText, ozelSaat && !HIZLI_SAATLER.includes(s.dk) && { color: Brand.black }]} maxFontSizeMultiplier={1.1}>
+                {ozelSaat && !HIZLI_SAATLER.includes(s.dk) ? saatYazisi(s.dk) : 'Diğer'}
+              </Text>
+            </View>
+          </Pressable>
         </View>
+        {ozelSaat ? (
+          <>
+            <View style={styles.timeRow}>
+              <Stepper label="−" yon={-1} onPress={() => setDk(adimla(s.dk, -1))} />
+              <Text
+                style={[styles.big, past && { color: Brand.danger }]}
+                maxFontSizeMultiplier={1.15}
+                accessibilityLabel={`Saat ${saatYazisi(s.dk)}`}>
+                {saatYazisi(s.dk)}
+              </Text>
+              <Stepper label="+" yon={1} onPress={() => setDk(adimla(s.dk, 1))} />
+            </View>
+
+            <Cetvel visible={visible} dk={s.dk} onChange={setDk} />
+
+          </>
+        ) : null}
       </ScrollView>
     </Sheet>
   );
@@ -341,6 +319,7 @@ function Cetvel({ visible, dk, onChange }: { visible: boolean; dk: number; onCha
 }
 
 const styles = StyleSheet.create({
+  saatEtiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.8, color: Brand.textMuted, marginBottom: Bosluk.b8 },
   monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   monthBtn: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, minHeight: 44 },
   month: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
@@ -360,7 +339,7 @@ const styles = StyleSheet.create({
   step: { width: 52, height: 52, borderRadius: 26, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   stepSign: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, lineHeight: 24, color: Brand.yellow },
   stepHint: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted },
-  big: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayac, color: Brand.text },
+  big: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, color: Brand.text },
   ruler: { height: 48, marginTop: Bosluk.b6, justifyContent: 'center' },
   tick: { width: 1.5, height: 10, backgroundColor: Brand.line, marginTop: Bosluk.b4 },
   tickMajor: { height: 18, backgroundColor: Brand.textMuted },
@@ -368,7 +347,7 @@ const styles = StyleSheet.create({
   indicator: { position: 'absolute', left: '50%', top: 0, width: 3, height: 28, marginLeft: -1.5, borderRadius: Kose.k4, backgroundColor: Brand.yellow },
   quick: { flexDirection: 'row', marginHorizontal: -4, marginTop: Bosluk.b8 },
   quickCell: { flex: 1, height: 48, padding: Bosluk.b4 },
-  chip: { flex: 1, borderRadius: Kose.k20, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  chip: { flex: 1, borderRadius: Kose.k16, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
   chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
   summary: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, textAlign: 'center' },

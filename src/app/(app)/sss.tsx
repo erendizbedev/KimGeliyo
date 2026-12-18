@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     minHeight: TOUCH_MIN + 4,
     paddingHorizontal: Bosluk.b18,
     borderRadius: Kose.k12,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: Brand.line,
     justifyContent: 'center',
   },

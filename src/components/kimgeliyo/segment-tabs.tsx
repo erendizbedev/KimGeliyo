@@ -92,7 +92,7 @@ export function SegmentTabs<K extends string>({
 export const withCount = (label: string, n: number) => (n ? `${label} (${n})` : label);
 
 const styles = StyleSheet.create({
-  segment: { flexDirection: 'row', backgroundColor: Brand.surface, borderRadius: Kose.k16, borderWidth: 1, borderColor: Brand.line, padding: Bosluk.b4, gap: Bosluk.b4, marginTop: Bosluk.b18, marginBottom: Bosluk.b8 },
+  segment: { flexDirection: 'row', backgroundColor: Brand.surface, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, padding: Bosluk.b4, gap: Bosluk.b4, marginTop: Bosluk.b18, marginBottom: Bosluk.b8 },
   segBtn: { flex: 1, minHeight: TOUCH_MIN - 4, borderRadius: Kose.k12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Bosluk.b4 },
   segOn: { backgroundColor: Brand.yellow },
   line: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Brand.line, marginTop: Bosluk.b12, marginBottom: Bosluk.b4 },
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     gap: 7,
     paddingHorizontal: Bosluk.b4,
     borderRadius: Kose.k12,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
   },

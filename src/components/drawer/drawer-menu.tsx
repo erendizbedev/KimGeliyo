@@ -7,6 +7,7 @@ import Animated, { Easing, interpolate, ReduceMotion, useAnimatedStyle, useShare
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { MenuIkon, type MenuIkonAdi } from '@/components/kimgeliyo/menu-ikon';
 import { Dugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
@@ -23,16 +24,16 @@ export const useDrawer = () => useContext(DrawerContext);
 
 export const PREMIUM_HREF: Href = '/premium';
 
-type MenuItem = { label: string; href: Href; icon: number; group: 'menu' | 'yardim' };
+type MenuItem = { label: string; href: Href; icon: MenuIkonAdi; group: 'menu' | 'yardim' };
 
 /** Kapı stili (Tasarım 20): iki grup, ikonlu satırlar. Puan sayısı menüde görünmez (yalnız Profil'de). */
 export const MENU_ITEMS: MenuItem[] = [
-  { label: 'KimGeliyo?', href: '/kimgeliyo', icon: require('@/assets/images/menu-icons/door.png'), group: 'menu' },
-  { label: 'Arkadaşlar', href: '/arkadaslar', icon: require('@/assets/images/menu-icons/users.png'), group: 'menu' },
-  { label: 'Sosyal Puan', href: '/sosyal-puan', icon: require('@/assets/images/menu-icons/star.png'), group: 'menu' },
-  { label: 'S.S.S.', href: '/sss', icon: require('@/assets/images/menu-icons/help.png'), group: 'yardim' },
-  { label: 'Sorumluluk Reddi', href: '/yasal', icon: require('@/assets/images/menu-icons/scale.png'), group: 'yardim' },
-  { label: 'Bize ulaşın', href: '/iletisim', icon: require('@/assets/images/menu-icons/chat.png'), group: 'yardim' },
+  { label: 'KimGeliyo?', href: '/kimgeliyo', icon: 'kapi', group: 'menu' },
+  { label: 'Arkadaşlar', href: '/arkadaslar', icon: 'arkadaslar', group: 'menu' },
+  { label: 'Sosyal Puan', href: '/sosyal-puan', icon: 'yildiz', group: 'menu' },
+  { label: 'S.S.S.', href: '/sss', icon: 'soru', group: 'yardim' },
+  { label: 'Sorumluluk Reddi', href: '/yasal', icon: 'terazi', group: 'yardim' },
+  { label: 'Bize ulaşın', href: '/iletisim', icon: 'sohbet', group: 'yardim' },
 ];
 
 /** Uygulamayı saran çekmece: sol üstteki menü düğmesiyle açılır. */
@@ -141,7 +142,7 @@ function DrawerPanel({ progress, onClose }: { progress: SharedValue<number>; onC
               accessibilityState={{ selected: pathname === PREMIUM_HREF }}
               style={({ pressed }) => [styles.row, styles.rowLine, pressed && styles.rowPressed]}>
               <View style={styles.iconWrap}>
-                <Image source={require('@/assets/images/menu-icons/crown.png')} style={styles.icon} tintColor={Brand.yellow} />
+                <MenuIkon ad="tac" renk={Brand.yellow} boyut={20} />
               </View>
               <Text style={styles.rowText} numberOfLines={1}>
                 Premium
@@ -168,7 +169,7 @@ function DrawerPanel({ progress, onClose }: { progress: SharedValue<number>; onC
               onClose();
               signOut();
             }}
-            ikon={<Image source={require('@/assets/images/menu-icons/logout.png')} style={styles.footIcon} tintColor={Brand.black} />}
+            ikon={<MenuIkon ad="cikis" renk={Brand.black} boyut={20} />}
           />
           <Text style={styles.footText}>v{APP_VERSION}</Text>
         </View>
@@ -186,7 +187,7 @@ function MenuRow({ item, first, active, onPress }: { item: MenuItem; first: bool
       accessibilityState={{ selected: active }}
       style={({ pressed }) => [styles.row, !first && styles.rowLine, active && styles.rowOn, pressed && !active && styles.rowPressed]}>
       <View style={styles.iconWrap}>
-        <Image source={item.icon} style={styles.icon} tintColor={Brand.yellow} />
+        <MenuIkon ad={item.icon} renk={Brand.yellow} boyut={20} />
       </View>
       <Text style={styles.rowText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {item.label}
@@ -222,8 +223,8 @@ const styles = StyleSheet.create({
   rowLine: { borderTopWidth: 1, borderTopColor: Brand.line },
   rowOn: { backgroundColor: Brand.yellowSoft },
   rowPressed: { backgroundColor: Brand.surfaceRaised },
-  iconWrap: { width: 32, height: 32, borderRadius: Kose.k8, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  icon: { width: 18, height: 18 },
+  // Tasarım 28: ikon kutusunun üstü kapı gibi kemerli.
+  iconWrap: { width: 34, height: 36, borderTopLeftRadius: Kose.k16, borderTopRightRadius: Kose.k16, borderBottomLeftRadius: Kose.k4, borderBottomRightRadius: Kose.k4, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
   premiumHint: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
   chev: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.textFaint },
@@ -237,6 +238,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  footIcon: { width: 20, height: 20 },
   footText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
 });

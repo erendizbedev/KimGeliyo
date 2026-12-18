@@ -69,7 +69,7 @@ export function Dugme({
   yukleniyor,
   ikon,
   sagIkon,
-  yukseklik = 52,
+  yukseklik = 56,
   testID,
   accessibilityLabel,
   maxFontSizeMultiplier = 1.3,

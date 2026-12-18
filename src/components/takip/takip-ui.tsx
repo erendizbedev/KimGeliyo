@@ -57,7 +57,7 @@ export function FollowButton({
         (pressed || busy) && { opacity: 0.75 },
       ]}>
       <Text
-        style={[styles.btnText, compact && styles.btnTextCompact, { color: filled ? Brand.black : status === 'requested' ? Brand.text : Brand.yellow }]}
+        style={[styles.btnText, compact && styles.btnTextCompact, { color: filled ? Brand.black : status === 'requested' ? Brand.text : Brand.text }]}
         numberOfLines={1}
         maxFontSizeMultiplier={1.3}>
         {compact && status === 'following' ? 'Takiptesin' : FOLLOW_BUTTON_LABELS[status]}
@@ -147,25 +147,25 @@ export function PrivateNotice({ privacy = 'private' }: { privacy?: ProfilePrivac
 const styles = StyleSheet.create({
   btn: { minHeight: TOUCH_MIN, minWidth: 160, borderRadius: Kose.k16, paddingHorizontal: Bosluk.b28, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   btnOff: { backgroundColor: Brand.yellow, borderColor: Brand.yellow },
-  btnOn: { backgroundColor: Brand.black, borderColor: Brand.yellow },
+  btnOn: { backgroundColor: 'transparent', borderColor: Brand.line },
   btnReq: { backgroundColor: Brand.surfaceRaised, borderColor: Brand.line },
-  btnCompact: { minWidth: 0, minHeight: 36, borderRadius: Kose.k16, paddingHorizontal: 13, borderWidth: 1, flexDirection: 'row', gap: 5 },
+  btnCompact: { minWidth: 0, minHeight: 36, borderRadius: Kose.k16, paddingHorizontal: 13, borderWidth: 1.5, flexDirection: 'row', gap: 5 },
   btnOnCompact: { backgroundColor: Brand.yellowSoft },
   btnTextCompact: { fontSize: Yazi.kucuk },
   btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart },
   stats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b20, marginTop: Bosluk.b4 },
   stat: { alignItems: 'center', minWidth: 72 },
-  statN: { fontFamily: BrandFonts.headingBold, fontSize: Yazi.sayfa, color: Brand.text },
+  statN: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.text },
   statL: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
   divider: { width: 1, height: 32, backgroundColor: Brand.line },
-  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.yellow, marginBottom: Bosluk.b8 },
-  segment: { flexDirection: 'row', backgroundColor: Brand.surface, borderRadius: Kose.k16, borderWidth: 1, borderColor: Brand.line, padding: Bosluk.b4, gap: Bosluk.b4 },
+  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.textMuted, marginBottom: Bosluk.b8 },
+  segment: { flexDirection: 'row', backgroundColor: Brand.surface, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, padding: Bosluk.b4, gap: Bosluk.b4 },
   segBtn: { flex: 1, minHeight: TOUCH_MIN - 4, borderRadius: Kose.k12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Bosluk.b4 },
   segOn: { backgroundColor: Brand.yellow },
   segText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin },
   hint: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: Bosluk.b8 },
-  notice: { alignItems: 'center', gap: Bosluk.b6, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k20, padding: Bosluk.b22, marginTop: Bosluk.b24 },
+  notice: { alignItems: 'center', gap: Bosluk.b6, backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line, borderRadius: Kose.k16, padding: Bosluk.b22, marginTop: Bosluk.b24 },
   lock: { fontSize: Yazi.sayac },
-  noticeTitle: { fontFamily: BrandFonts.heading, fontSize: Yazi.sayfa, color: Brand.text },
+  noticeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.text },
   noticeText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, textAlign: 'center' },
 });
