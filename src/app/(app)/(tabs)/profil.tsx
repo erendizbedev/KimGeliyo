@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { useCallback, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 import { BirthDateField } from '@/components/burc/birth-date-picker';
 import { ZodiacBadge } from '@/components/burc/zodiac-badge';
@@ -11,7 +11,7 @@ import { useAltMenuBoslugu } from '@/components/kimgeliyo/yuzen-menu';
 import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
 import { BadgeRow } from '@/components/kimgeliyo/badge-row';
 import { LoadError } from '@/components/kimgeliyo/load-error';
-import { ReasonBadge } from '@/components/kimgeliyo/icon';
+import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { PremiumTag } from '@/components/kimgeliyo/premium-lock';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { KlavyeGuvenliAlan } from '@/components/klavye-alani';
@@ -24,6 +24,7 @@ import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { useNow } from '@/hooks/use-now';
 import { personHistory } from '@/lib/activity';
+import { profilBaglantisi } from '@/lib/paylasim-baglantisi';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
 import type { PersonStats } from '@/lib/badges';
@@ -251,8 +252,7 @@ export default function ProfileScreen() {
           </>
         ) : (
           <>
-            {/* Kahramanın arkasında yumuşak sarı / pembe parıltı */}
-            <Parilti />
+            {/* Tasarım 21 (Kapı, Fambo 18 Ara): sade kimlik, iki gri buton, küçük puan kartı, rozetler, özet listesi. */}
             <View style={styles.hero} testID="profil-kimlik">
               {avatar}
               <View style={styles.heroText}>
@@ -276,26 +276,31 @@ export default function ProfileScreen() {
                 {/* Burç: adın ve kullanıcı adının hemen altında */}
                 <ZodiacBadge birthDate={profile?.birth_date} align="flex-start" />
               </View>
-              <Pressable
-                testID="profil-duzenle"
-                onPress={startEdit}
-                hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel="Profili düzenle"
-                style={({ pressed }) => [styles.editBtn, pressed && { opacity: 0.7 }]}>
-                <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={Brand.yellow} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-                  <Path d="M12 20h9" />
-                  <Path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                </Svg>
-              </Pressable>
             </View>
             {profile?.bio ? (
               <Text style={styles.bio} testID="profil-bio-metin">
                 {profile.bio}
               </Text>
             ) : null}
-            {/* Rozetler: hakkında yazısının hemen altında */}
-            {myStats ? <BadgeRow earned={myStats.badges} testID="profil-rozetler" /> : null}
+
+            <View style={styles.ikiDugme}>
+              <Pressable
+                testID="profil-duzenle"
+                onPress={startEdit}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.griDugme, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+                <Text style={styles.griDugmeYazi}>Profili düzenle</Text>
+              </Pressable>
+              <Pressable
+                testID="profil-paylas"
+                onPress={() => {
+                  if (selfId) void Share.share({ message: profilBaglantisi(selfId) }).catch(() => {});
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.griDugme, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+                <Text style={styles.griDugmeYazi}>Paylaş</Text>
+              </Pressable>
+            </View>
 
             <View style={styles.counts} testID="takip-sayilari">
               <Count n={myCounts.followers} label="takipçi" />
@@ -311,16 +316,17 @@ export default function ProfileScreen() {
 
             {myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="profil-puan-hata" /> : null}
 
-            <Bolum
-              title={`${ozet.yil} ÖZETİN`}
-              link="Puan ayrıntısı ›"
-              onPress={() => router.push('/sosyal-puan')}
-              testID="profil-puan-ayrinti"
-            />
-            <OzetKutulari ozet={ozet} stats={myStats ? stats : null} yukleniyor={eventsStatus === 'loading'} />
+            <Bolum title="SOSYAL PUAN" link="Ayrıntı ›" onPress={() => router.push('/sosyal-puan')} testID="profil-puan-ayrinti" />
+            <PuanKarti stats={myStats ? stats : null} />
+
+            <Bolum title="ROZETLER" onPress={() => router.push('/sosyal-puan')} testID="profil-rozetler-baslik" />
+            {myStats ? <BadgeRow earned={myStats.badges} testID="profil-rozetler" /> : <Text style={styles.muted}>Yükleniyor…</Text>}
+
+            <Bolum title={`${ozet.yil} ÖZETİN`} onPress={() => router.push('/sosyal-puan')} testID="profil-ozet-baslik" />
+            <OzetListesi ozet={ozet} yukleniyor={eventsStatus === 'loading'} />
 
             {/* Geçmiş: son 8, ana sayfa dilinde kartlar; tümü kişi sayfasında */}
-            <Bolum title="Geçmiş" link={recent.length ? 'Tümü ›' : undefined} onPress={() => openPerson(selfId)} testID="profil-gecmis-tumu" />
+            <Bolum title="GEÇMİŞ" link={recent.length ? 'Tümü ›' : undefined} onPress={() => openPerson(selfId)} testID="profil-gecmis-tumu" />
             {!recent.length ? <Text style={styles.muted}>Henüz etkinlik yok.</Text> : null}
             <GecmisKartlari items={recent} onOpen={(id) => router.push({ pathname: '/etkinlik/[id]', params: { id } })} />
 
@@ -357,29 +363,6 @@ function Count({ n, label }: { n: number; label: string }) {
 }
 
 /** Kahramanın arkasındaki iki yumuşak ışık (sarı solda, pembe sağda); dokunmaları geçirir. */
-function Parilti() {
-  const { width } = useWindowDimensions();
-  return (
-    <View style={styles.glow}>
-      <Svg width={width} height={380}>
-        <Defs>
-          <RadialGradient id="isikSari" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={Brand.yellow} stopOpacity={0.3} />
-            <Stop offset="1" stopColor={Brand.yellow} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id="isikPembe" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={PEMBE} stopOpacity={0.2} />
-            <Stop offset="1" stopColor={PEMBE} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Ellipse cx={width * 0.2} cy={150} rx={width * 0.55} ry={200} fill="url(#isikSari)" />
-        <Ellipse cx={width * 0.92} cy={190} rx={width * 0.5} ry={180} fill="url(#isikPembe)" />
-      </Svg>
-    </View>
-  );
-}
-
-/** Anton bölüm başlığı; sağda sarı bağlantı. */
 function Bolum({ title, link, onPress, testID }: { title: string; link?: string; onPress: () => void; testID: string }) {
   return (
     <View style={styles.section}>
@@ -396,123 +379,76 @@ function Bolum({ title, link, onPress, testID }: { title: string; link?: string;
 }
 
 /** Yıl özeti: katıldığın, sosyal puan halkası, en çok buluştuğun kişi, en sevdiğin tür (2x2). */
-function OzetKutulari({ ozet, stats, yukleniyor }: { ozet: YilOzeti; stats: PersonStats | null; yukleniyor: boolean }) {
-  const bos = (t: string) => <Text style={styles.tileEmpty}>{yukleniyor ? 'Yükleniyor…' : t}</Text>;
+function PuanKarti({ stats }: { stats: PersonStats | null }) {
   const promised = stats ? stats.kept + stats.broke : 0;
   const rate = stats ? Math.round(stats.keepRate * 100) : 0;
+  return (
+    <Pressable
+      testID="profil-puan-kutusu"
+      onPress={() => router.push('/sosyal-puan')}
+      accessibilityRole="button"
+      accessibilityLabel={stats ? `Sosyal puan ${stats.score}${promised ? `, gelme oranı yüzde ${rate}` : ''}` : 'Sosyal puan'}
+      style={({ pressed }) => [styles.card, styles.puanKart, pressed && { opacity: 0.85 }]}>
+      {stats ? (
+        <>
+          <View style={styles.puanSatir}>
+            {/* Küçük puan barı (Fambo, 18 Ara): puan yalnız profilde. */}
+            <Text testID="profil-puan" style={styles.puanN} maxFontSizeMultiplier={1.1} numberOfLines={1}>
+              {stats.score}
+            </Text>
+            <Text style={styles.rateText} numberOfLines={1}>
+              {promised ? `Gelme oranı %${rate}` : 'Henüz kapanmış etkinlik yok'}
+            </Text>
+          </View>
+          <View style={styles.puanBar}>
+            <View style={[styles.puanBarDolu, { width: `${Math.round((promised ? stats.keepRate : 0) * 100)}%` }]} />
+          </View>
+        </>
+      ) : (
+        <Text style={styles.muted}>Yükleniyor…</Text>
+      )}
+    </Pressable>
+  );
+}
+
+function OzetSatir({ ikon, label, deger, testID, onPress }: { ikon: ReactNode; label: string; deger: string; testID: string; onPress?: () => void }) {
+  return (
+    <Pressable testID={testID} disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} style={styles.ozetSatir}>
+      <View style={styles.ozetIkon}>{ikon}</View>
+      <Text style={styles.ozetLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text style={styles.ozetDeger} numberOfLines={1}>
+        {deger}
+      </Text>
+    </Pressable>
+  );
+}
+
+function OzetListesi({ ozet, yukleniyor }: { ozet: YilOzeti; yukleniyor: boolean }) {
   const kisi = ozet.enCokBulustugun;
   const tur = ozet.enSevdiginTur;
+  const bos = yukleniyor ? '…' : '–';
   return (
-    <View style={styles.grid} testID="profil-yil-ozeti">
-      <View style={styles.gridRow}>
-        <View style={[styles.tile, styles.tileYellow]} testID="profil-ozet-katildigin">
-          <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
-            <Defs>
-              <LinearGradient id="katildigin" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor={Brand.goldLight} />
-                <Stop offset="1" stopColor={Brand.goldDeep} />
-              </LinearGradient>
-            </Defs>
-            <Rect x="0" y="0" width="100%" height="100%" fill="url(#katildigin)" />
-          </Svg>
-          <Text style={[styles.tileKicker, { color: Brand.goldInkSoft }]}>KATILDIĞIN</Text>
-          {ozet.katildigin || ozet.duzenledigin ? (
-            <>
-              <View style={styles.bigRow}>
-                <Text style={styles.bigN} maxFontSizeMultiplier={1.1}>
-                  {ozet.katildigin}
-                </Text>
-                <Text style={styles.bigLabel}>etkinlik</Text>
-              </View>
-              {ozet.duzenledigin ? (
-                <View style={styles.pill}>
-                  <Text style={styles.pillText} numberOfLines={1}>
-                    +{ozet.duzenledigin} düzenledin
-                  </Text>
-                </View>
-              ) : null}
-            </>
-          ) : (
-            <Text style={[styles.tileEmpty, { color: Brand.goldInk }]}>{yukleniyor ? 'Yükleniyor…' : 'Bu yıl ilk buluşmanı bekliyoruz.'}</Text>
-          )}
-        </View>
-
-        <Pressable
-          testID="profil-puan-kutusu"
-          onPress={() => router.push('/sosyal-puan')}
-          accessibilityRole="button"
-          accessibilityLabel={stats ? `Sosyal puan ${stats.score}${promised ? `, gelme oranı yüzde ${rate}` : ''}` : 'Sosyal puan'}
-          style={({ pressed }) => [styles.tile, styles.tilePlain, styles.tileCenter, pressed && { opacity: 0.85 }]}>
-          <Text style={[styles.tileKicker, { color: Brand.yellow, alignSelf: 'flex-start' }]}>SOSYAL PUAN</Text>
-          {stats ? (
-            <>
-              {/* Küçük puan barı (Fambo, 18 Ara): sayı + gelme oranı çubuğu. */}
-              <Text testID="profil-puan" style={styles.puanN} maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit>
-                {stats.score}
-              </Text>
-              <View style={styles.puanBar}>
-                <View style={[styles.puanBarDolu, { width: `${Math.round((promised ? stats.keepRate : 0) * 100)}%` }]} />
-              </View>
-              <Text style={styles.rateText} numberOfLines={1}>
-                {promised ? `Gelme oranı %${rate}` : 'Henüz kapanmış etkinlik yok'}
-              </Text>
-            </>
-          ) : (
-            <Text style={styles.tileEmpty}>Yükleniyor…</Text>
-          )}
-        </Pressable>
-      </View>
-
-      <View style={styles.gridRow}>
-        <Pressable
-          testID="profil-ozet-kisi"
-          disabled={!kisi}
-          onPress={() => kisi && openPerson(kisi.kisi.id)}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.tile, styles.tileSmall, styles.tilePink, pressed && { opacity: 0.85 }]}>
-          <Text style={[styles.tileKicker, styles.kickerSmall, { color: PEMBE_YAZI }]} numberOfLines={1}>
-            EN ÇOK BULUŞTUĞUN
-          </Text>
-          {kisi ? (
-            <View style={styles.tileBody}>
-              <View style={styles.personRing}>
-                <UyeAvatar person={kisi.kisi} size={38} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.tileName} numberOfLines={1}>
-                  {kisi.kisi.full_name.split(' ')[0] || kisi.kisi.full_name}
-                </Text>
-                <Text style={styles.tileSub} numberOfLines={1}>
-                  {kisi.sayi} buluşma
-                </Text>
-              </View>
-            </View>
-          ) : (
-            bos('Birlikte gittiğin ilk buluşmada burada.')
-          )}
-        </Pressable>
-
-        <View style={[styles.tile, styles.tileSmall, styles.tileGreen]} testID="profil-ozet-tur">
-          <Text style={[styles.tileKicker, styles.kickerSmall, { color: YESIL_YAZI }]} numberOfLines={1}>
-            EN SEVDİĞİN TÜR
-          </Text>
-          {tur ? (
-            <View style={styles.tileBody}>
-              <ReasonBadge reason={tur.reason} size={42} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.tileName} numberOfLines={1}>
-                  {findReason(tur.reason)?.label ?? tur.reason}
-                </Text>
-                <Text style={styles.tileSub} numberOfLines={1}>
-                  {tur.sayi} kez
-                </Text>
-              </View>
-            </View>
-          ) : (
-            bos('Buluştukça en sevdiğin tür çıkar.')
-          )}
-        </View>
-      </View>
+    <View style={[styles.card, styles.ozetKart]} testID="profil-yil-ozeti">
+      <OzetSatir testID="profil-ozet-katildigin" ikon={<Icon name="calendar-days" size={18} />} label="Katıldığın" deger={String(ozet.katildigin)} />
+      <View style={styles.ozetCizgi} />
+      <OzetSatir testID="profil-ozet-duzenledigin" ikon={<Icon name="house" size={18} />} label="Düzenlediğin" deger={String(ozet.duzenledigin)} />
+      <View style={styles.ozetCizgi} />
+      <OzetSatir
+        testID="profil-ozet-kisi"
+        ikon={kisi ? <UyeAvatar person={kisi.kisi} size={26} /> : <Icon name="users-round" size={18} />}
+        label="En çok buluştuğun"
+        deger={kisi ? kisi.kisi.full_name.split(' ')[0] || kisi.kisi.full_name : bos}
+        onPress={kisi ? () => openPerson(kisi.kisi.id) : undefined}
+      />
+      <View style={styles.ozetCizgi} />
+      <OzetSatir
+        testID="profil-ozet-tur"
+        ikon={tur ? <ReasonBadge reason={tur.reason} size={26} /> : <Icon name="sparkles" size={18} />}
+        label="En sevdiğin tür"
+        deger={tur ? (findReason(tur.reason)?.label ?? tur.reason) : bos}
+      />
     </View>
   );
 }
@@ -520,10 +456,20 @@ function OzetKutulari({ ozet, stats, yukleniyor }: { ozet: YilOzeti; stats: Pers
 /** Tasarım 30 renkleri: pembe ışık ve halka, kutu yazıları. */
 const PEMBE = Brand.pink;
 const PEMBE_YAZI = Brand.pinkText;
-const YESIL_YAZI = Brand.greenText;
 const HALKA = 96;
 
 const styles = StyleSheet.create({
+  ikiDugme: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b16 },
+  griDugme: { flex: 1, minHeight: 48, borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.line, alignItems: 'center', justifyContent: 'center' },
+  griDugmeYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  puanKart: { padding: Bosluk.b16, gap: Bosluk.b10 },
+  puanSatir: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: Bosluk.b8 },
+  ozetKart: { paddingHorizontal: Bosluk.b14 },
+  ozetSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 56 },
+  ozetIkon: { width: 32, height: 32, borderRadius: Kose.k8, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  ozetLabel: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
+  ozetDeger: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.textMuted, maxWidth: '45%' },
+  ozetCizgi: { height: 1, backgroundColor: Brand.line },
   safe: { flex: 1, backgroundColor: Brand.black },
   scroll: { flexGrow: 1, paddingHorizontal: Bosluk.b18, paddingTop: Bosluk.b4, paddingBottom: Bosluk.b32 },
   iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: Kose.k12, alignItems: 'center', justifyContent: 'center' },
