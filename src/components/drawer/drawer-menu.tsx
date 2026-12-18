@@ -7,11 +7,13 @@ import Animated, { Easing, interpolate, ReduceMotion, useAnimatedStyle, useShare
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BolumSatiri, OdakKart, OdakKutulari, SatirKarti } from '@/components/ana-sayfa/ortak';
 import { MenuIkon, type MenuIkonAdi } from '@/components/kimgeliyo/menu-ikon';
 import { Dugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
+import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '';
@@ -82,8 +84,19 @@ function DrawerPanel({ progress, onClose }: { progress: SharedValue<number>; onC
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const { profile, signOut } = useAuth();
+  const { premium, quota } = useKimGeliyo();
   const name = profile?.full_name || profile?.username || '';
   const initial = (name || '?').charAt(0).toLocaleUpperCase('tr');
+  // Tasarım 309: Premium durumu sarı kartın kutularında (puan menüde görünmez).
+  const planKutulari: [string | number, string][] = premium.isPremium
+    ? [
+        ['Premium', 'plan'],
+        ['∞', 'buluşma hakkı'],
+      ]
+    : [
+        ['Ücretsiz', 'plan'],
+        [quota.remaining ?? '∞', 'bu ay kalan hak'],
+      ];
   const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
   const panelStyle = useAnimatedStyle(() => ({ transform: [{ translateX: interpolate(progress.get(), [0, 1], [-DRAWER_WIDTH, 0]) }] }));
 
@@ -104,59 +117,56 @@ function DrawerPanel({ progress, onClose }: { progress: SharedValue<number>; onC
           <Pressable onPress={() => go('/')} accessibilityRole="button" accessibilityLabel="Ana sayfa" style={styles.logoHit}>
             <Image source={require('@/assets/logo/logo-horizontal-transparent.png')} style={styles.logo} contentFit="contain" />
           </Pressable>
-          <Pressable
+          <OdakKart
             testID="menu-profil"
             onPress={() => go('/profil')}
-            accessibilityRole="button"
             accessibilityLabel="Profilini gör"
-            style={({ pressed }) => [styles.me, pressed && { opacity: 0.7 }]}>
-            {profile?.avatar_url ? (
-              <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
-            ) : (
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{initial}</Text>
-              </View>
-            )}
-            <View style={{ flex: 1 }}>
-              <Text style={styles.meName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                {name}
-              </Text>
-              <Text style={styles.meSub} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {profile?.username ? `@${profile.username} · ` : ''}Profili gör
+            etiket={profile?.username ? `@${profile.username}` : 'PROFİLİN'}
+            baslik={name}
+            style={styles.odak}>
+            <View style={styles.odakAlt}>
+              {profile?.avatar_url ? (
+                <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
+              ) : (
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>{initial}</Text>
+                </View>
+              )}
+              <Text style={styles.odakLink} numberOfLines={1}>
+                Profili gör ›
               </Text>
             </View>
-          </Pressable>
+            <OdakKutulari kutular={planKutulari} />
+          </OdakKart>
         </View>
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.nav}>
-          <Text style={styles.group}>MENÜ</Text>
-          <View style={styles.card}>
-            {MENU_ITEMS.filter((i) => i.group === 'menu').map((item, i) => (
-              <MenuRow key={item.label} item={item} first={i === 0} active={pathname === item.href} onPress={() => go(item.href)} />
-            ))}
-            <Pressable
-              testID="menu-premium"
-              onPress={() => go(PREMIUM_HREF)}
-              accessibilityRole="menuitem"
-              accessibilityLabel="Kim Geliyo Premium, ayrıcalıkları keşfet"
-              accessibilityState={{ selected: pathname === PREMIUM_HREF }}
-              style={({ pressed }) => [styles.row, styles.rowLine, pressed && styles.rowPressed]}>
+          <BolumSatiri baslik="Menü" tumu={false} style={styles.group} />
+          {MENU_ITEMS.filter((i) => i.group === 'menu').map((item) => (
+            <MenuRow key={item.label} item={item} active={pathname === item.href} onPress={() => go(item.href)} />
+          ))}
+          <SatirKarti
+            testID="menu-premium"
+            onPress={() => go(PREMIUM_HREF)}
+            accessibilityRole="menuitem"
+            accessibilityLabel="Kim Geliyo Premium, ayrıcalıkları keşfet"
+            secili={pathname === PREMIUM_HREF}
+            sol={
               <View style={styles.iconWrap}>
                 <MenuIkon ad="tac" renk={Brand.yellow} boyut={20} />
               </View>
-              <Text style={styles.rowText} numberOfLines={1}>
-                Premium
+            }
+            baslik="Premium"
+            sag={
+              <Text style={styles.premiumHint} numberOfLines={1}>
+                {premium.isPremium ? 'Açık ›' : 'Keşfet ›'}
               </Text>
-              <Text style={styles.premiumHint}>Keşfet</Text>
-              <Text style={styles.chev}>›</Text>
-            </Pressable>
-          </View>
-          <Text style={styles.group}>YARDIM</Text>
-          <View style={styles.card}>
-            {MENU_ITEMS.filter((i) => i.group === 'yardim').map((item, i) => (
-              <MenuRow key={item.label} item={item} first={i === 0} active={pathname === item.href} onPress={() => go(item.href)} />
-            ))}
-          </View>
+            }
+          />
+          <BolumSatiri baslik="Yardım" tumu={false} style={styles.group} />
+          {MENU_ITEMS.filter((i) => i.group === 'yardim').map((item) => (
+            <MenuRow key={item.label} item={item} active={pathname === item.href} onPress={() => go(item.href)} />
+          ))}
         </ScrollView>
 
         <View style={styles.foot}>
@@ -178,22 +188,20 @@ function DrawerPanel({ progress, onClose }: { progress: SharedValue<number>; onC
   );
 }
 
-function MenuRow({ item, first, active, onPress }: { item: MenuItem; first: boolean; active: boolean; onPress: () => void }) {
+function MenuRow({ item, active, onPress }: { item: MenuItem; active: boolean; onPress: () => void }) {
   return (
-    <Pressable
+    <SatirKarti
       testID={`menu-${String(item.href).slice(1)}`}
       onPress={onPress}
       accessibilityRole="menuitem"
-      accessibilityState={{ selected: active }}
-      style={({ pressed }) => [styles.row, !first && styles.rowLine, active && styles.rowOn, pressed && !active && styles.rowPressed]}>
-      <View style={styles.iconWrap}>
-        <MenuIkon ad={item.icon} renk={Brand.yellow} boyut={20} />
-      </View>
-      <Text style={styles.rowText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-        {item.label}
-      </Text>
-      <Text style={styles.chev}>›</Text>
-    </Pressable>
+      secili={active}
+      sol={
+        <View style={styles.iconWrap}>
+          <MenuIkon ad={item.icon} renk={Brand.yellow} boyut={20} />
+        </View>
+      }
+      baslik={item.label}
+    />
   );
 }
 
@@ -208,31 +216,25 @@ const styles = StyleSheet.create({
     borderRightWidth: 1,
     borderRightColor: Brand.line,
   },
-  head: { paddingHorizontal: Bosluk.b22, paddingBottom: Bosluk.b22, borderBottomWidth: 1, borderBottomColor: Brand.line },
+  head: { paddingHorizontal: Bosluk.b16, paddingBottom: Bosluk.b16, borderBottomWidth: 1, borderBottomColor: Brand.line },
   logoHit: { alignSelf: 'flex-start', minHeight: TOUCH_MIN, justifyContent: 'center' },
   logo: { width: 154, height: 46 },
-  me: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginTop: Bosluk.b18, minHeight: 56 },
-  avatar: { width: 48, height: 48, borderRadius: Kose.k24, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.black },
-  meName: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  meSub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: Bosluk.b2 },
-  nav: { paddingHorizontal: Bosluk.b14, paddingBottom: Bosluk.b16 },
-  group: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.9, color: Brand.textFaint, marginTop: Bosluk.b18, marginBottom: Bosluk.b8, marginLeft: Bosluk.b4 },
-  card: { borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface, overflow: 'hidden' },
-  row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingHorizontal: Bosluk.b12 },
-  rowLine: { borderTopWidth: 1, borderTopColor: Brand.line },
-  rowOn: { backgroundColor: Brand.yellowSoft },
-  rowPressed: { backgroundColor: Brand.surfaceRaised },
+  // Tasarım 309 (Fambo, 18 Ara 2026): sarı odak kartı + 300 satır kartları; 8 px düzen.
+  odak: { padding: Bosluk.b16 },
+  odakAlt: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginTop: Bosluk.b8, marginBottom: Bosluk.b8 },
+  avatar: { width: 40, height: 40, borderRadius: Kose.k20, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: BrandFonts.display, fontSize: Yazi.bolum, color: Brand.yellow },
+  odakLink: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.black },
+  nav: { paddingHorizontal: Bosluk.b16, paddingBottom: Bosluk.b16 },
+  group: { marginTop: Bosluk.b24, marginBottom: 0 },
   // Tasarım 28: ikon kutusunun üstü kapı gibi kemerli.
-  iconWrap: { width: 34, height: 36, borderTopLeftRadius: Kose.k16, borderTopRightRadius: Kose.k16, borderBottomLeftRadius: Kose.k4, borderBottomRightRadius: Kose.k4, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  rowText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
+  iconWrap: { width: 40, height: 44, borderTopLeftRadius: Kose.k16, borderTopRightRadius: Kose.k16, borderBottomLeftRadius: Kose.k4, borderBottomRightRadius: Kose.k4, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   premiumHint: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
-  chev: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.textFaint },
   foot: {
     marginTop: 'auto',
     borderTopWidth: 1,
     borderTopColor: Brand.line,
-    paddingHorizontal: Bosluk.b22,
+    paddingHorizontal: Bosluk.b16,
     paddingTop: Bosluk.b8,
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import { etkinligiAc } from '@/components/kimgeliyo/etkinlik-listesi';
@@ -13,7 +13,7 @@ import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { myInvite, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 import { sesCal } from '@/lib/ses';
 
-/** Ana sayfa seçeneklerinin (300, 301, 302) ortak parçaları. Süs, gölge, renk geçişi yok; boşluk 8'in katları. */
+/** Tasarım 300 dilinin ortak parçaları (ana sayfa, Etkinlikler, yeni etkinlik, menü). Süs, gölge, renk geçişi yok; boşluk 8'in katları. */
 
 /** Bakanın bu etkinlikteki durumu, kısa yazı. */
 export function durumYazisi(e: KimGeliyoEvent, me: string | undefined): { yazi: string; vurgu: boolean } {
@@ -71,9 +71,9 @@ export function SayacKutulari({ target, now }: { target: number; now: number }) 
 }
 
 /** Bölüm başlığı ve sağda "Tümü" bağlantısı (Etkinlikler sekmesine geçer). */
-export function BolumSatiri({ baslik, tumu = true }: { baslik: string; tumu?: boolean }) {
+export function BolumSatiri({ baslik, tumu = true, style }: { baslik: string; tumu?: boolean; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={styles.bolum}>
+    <View style={[styles.bolum, style]}>
       <Text style={styles.bolumYazi} maxFontSizeMultiplier={1.15} accessibilityRole="header">
         {baslik}
       </Text>
@@ -116,6 +116,166 @@ export function EtkinlikSatiri({ e, me }: { e: KimGeliyoEvent; me: string | unde
   );
 }
 
+/** Tek büyük düz sarı odak kartı: küçük etiket, Anton başlık, altında bilgi. Dokununca `onPress`. */
+export function OdakKart({
+  etiket,
+  baslik,
+  children,
+  onPress,
+  testID,
+  accessibilityLabel,
+  style,
+}: {
+  etiket: string;
+  baslik: string;
+  children?: ReactNode;
+  onPress?: () => void;
+  testID?: string;
+  accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={accessibilityLabel}
+      testID={testID}
+      style={({ pressed }) => [styles.odak, style, pressed && { opacity: 0.9 }]}>
+      <Text style={styles.odakEtiket} maxFontSizeMultiplier={1.15} numberOfLines={1}>
+        {etiket}
+      </Text>
+      <Text style={styles.odakBaslik} numberOfLines={2}>
+        {baslik}
+      </Text>
+      {children}
+    </Pressable>
+  );
+}
+
+/** Sarı kartın içindeki siyah çerçeveli bilgi kutuları: büyük değer, altında kısa ad. */
+export function OdakKutulari({ kutular }: { kutular: readonly (readonly [string | number, string])[] }) {
+  return (
+    <View style={styles.kutular}>
+      {kutular.map(([deger, ad]) => (
+        <View key={ad} style={styles.kutu}>
+          <Text style={styles.kutuDeger} maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {deger}
+          </Text>
+          <Text style={styles.kutuAd} maxFontSizeMultiplier={1.1} numberOfLines={1}>
+            {ad}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** En yakın buluşmanın odak kartı: tarih, yer, geri sayım ve geliyor / gelmiyor / bekliyor. */
+export function EtkinlikOdakKarti({ e, now, etiket = 'EN YAKIN BULUŞMA', testID = 'ana-odak-karti' }: { e: KimGeliyoEvent; now: number; etiket?: string; testID?: string }) {
+  const c = e.counts;
+  return (
+    <OdakKart etiket={etiket} baslik={e.title} onPress={() => etkinligiAc(e)} testID={testID}>
+      <View style={styles.metaSatir}>
+        <Icon name="clock" size={18} color={Brand.black} />
+        <Text style={styles.meta} numberOfLines={1}>
+          {formatShortDate(e.startsAt)}
+        </Text>
+      </View>
+      {e.location?.name ? (
+        <View style={styles.metaSatir}>
+          <Icon name="map-pin" size={18} color={Brand.black} />
+          <Text style={styles.meta} numberOfLines={1}>
+            {e.location.name}
+          </Text>
+        </View>
+      ) : null}
+      <View style={styles.sayacAlan}>
+        <SayacKutulari target={Date.parse(e.startsAt)} now={now} />
+      </View>
+      <OdakKutulari
+        kutular={[
+          [c.going, 'geliyor'],
+          [c.notGoing, 'gelmiyor'],
+          [c.pending, 'bekliyor'],
+        ]}
+      />
+    </OdakKart>
+  );
+}
+
+/** Yaklaşan buluşma yokken: sarı kart yeni etkinlik oluşturur (zil sesiyle). */
+export function YeniBulusmaKarti({ testID = 'ana-yeni-etkinlik' }: { testID?: string }) {
+  return (
+    <OdakKart
+      etiket="YAKLAŞAN BULUŞMA YOK"
+      baslik="Bir sebep seç, arkadaşlarını çağır."
+      testID={testID}
+      onPress={() => {
+        sesCal('etkinlik_olustur');
+        router.push('/yeni-etkinlik');
+      }}
+    />
+  );
+}
+
+/** 300 satır kartı: solda ikon, başlık, alt yazı; sağda ok ya da verilen öğe. */
+export function SatirKarti({
+  sol,
+  baslik,
+  alt,
+  sag,
+  children,
+  onPress,
+  testID,
+  accessibilityLabel,
+  accessibilityRole = 'button',
+  secili,
+}: {
+  sol?: ReactNode;
+  baslik: string;
+  alt?: ReactNode;
+  sag?: ReactNode;
+  children?: ReactNode;
+  onPress?: () => void;
+  testID?: string;
+  accessibilityLabel?: string;
+  accessibilityRole?: 'button' | 'menuitem';
+  secili?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={secili === undefined ? undefined : { selected: secili }}
+      testID={testID}
+      style={({ pressed }) => [styles.satir, secili && styles.satirSecili, pressed && { opacity: 0.85 }]}>
+      {sol}
+      <View style={{ flex: 1 }}>
+        <Text style={styles.satirBaslik} numberOfLines={1}>
+          {baslik}
+        </Text>
+        {typeof alt === 'string' ? (
+          <Text style={styles.satirMeta} numberOfLines={1}>
+            {alt}
+          </Text>
+        ) : (
+          alt
+        )}
+        {children}
+      </View>
+      {sag === undefined ? <Icon name="chevron-right" size={20} color={Brand.textMuted} /> : sag}
+    </Pressable>
+  );
+}
+
+/** Satır kartının solundaki kare ikon kutusu (48). */
+export function SatirIkonu({ children }: { children: ReactNode }) {
+  return <View style={styles.satirIkon}>{children}</View>;
+}
+
 export function BosYazi({ children }: { children: string }) {
   return <Text style={styles.bos}>{children}</Text>;
 }
@@ -156,5 +316,27 @@ const styles = StyleSheet.create({
   satirBaslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
   satirMeta: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b2 },
   satirDurum: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  satirSecili: { borderColor: Brand.yellow },
+  satirIkon: { width: 48, height: 48, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  odak: { marginTop: Bosluk.b16, padding: Bosluk.b24, borderRadius: Kose.k24, backgroundColor: Brand.yellow },
+  odakEtiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1, color: Brand.black },
+  odakBaslik: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, lineHeight: 48, letterSpacing: 0.3, color: Brand.black, marginTop: Bosluk.b8 },
+  metaSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b8 },
+  meta: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.black },
+  sayacAlan: { marginTop: Bosluk.b24 },
+  kutular: { flexDirection: 'row', gap: Bosluk.b8, marginTop: Bosluk.b8 },
+  kutu: {
+    flex: 1,
+    minHeight: 64,
+    borderRadius: Kose.k12,
+    borderWidth: 2,
+    borderColor: Brand.black,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: Bosluk.b8,
+    paddingHorizontal: Bosluk.b4,
+  },
+  kutuDeger: { fontFamily: BrandFonts.display, fontSize: Yazi.sayfa, lineHeight: 28, color: Brand.black },
+  kutuAd: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.black },
   bos: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b8 },
 });
