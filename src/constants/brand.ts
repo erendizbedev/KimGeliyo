@@ -19,9 +19,13 @@ export const Brand = {
   surface: '#131317',
   surfaceRaised: '#1C1C22',
   drawer: '#0E0E11',
-  line: '#26262C',
+  /** Kart ve ayraç kenarı (süs; kontrast şartı yok). */
+  line: '#34343C',
+  /** Giriş kutusu, aç/kapa, ikincil düğme kenarı: siyah ve kart üstünde ≥3:1 (WCAG 1.4.11). */
+  kenarGuclu: '#6E6B78',
   text: '#F3EDE2',
-  textMuted: '#A9A6B2',
+  /** İkincil yazı, ipucu, placeholder: siyahta 10.3:1, kartta 9.1:1 (WCAG AA). */
+  textMuted: '#B8B4C2',
   danger: '#F5A9C8',
   yellowSoft: 'rgba(205,184,245,0.16)',
   scrim: 'rgba(0,0,0,0.66)',
@@ -47,10 +51,10 @@ export const Brand = {
   zilIkon: '#141218',
   /** Yan yüzey */
   wing: '#16161B',
-  /** En soluk yazı */
-  textFaint: '#77747F',
-  gray: '#5F5C68',
-  checkboxLine: '#4A4852',
+  /** En soluk yazı (tarih, sayaç altı): koyu lavanta zeminde bile ≥4.5:1 */
+  textFaint: '#9C99A6',
+  gray: '#8A8794',
+  checkboxLine: '#6E6B78',
   /** Kapalı düğme */
   disabledText: '#6A6773',
   disabledLine: '#3A3842',
@@ -107,6 +111,41 @@ export const Brand = {
   pariltiSeftali: 'rgba(248,198,168,0.18)',
   beyaz: '#FFFFFF',
 } as const;
+
+/**
+ * Yüksek kontrast (Ayarlar > Yüksek kontrast): ikincil yazılar beyaza yakın, kenarlar belirgin.
+ * Değerler normal paletteki hiçbir renkle aynı değil (iki yönlü çeviri için; bkz. kontrastRengi).
+ */
+export const YUKSEK_KONTRAST_RENK = {
+  textMuted: '#ECE8F2',
+  textFaint: '#DCD8E4',
+  gray: '#D8D4E0',
+  line: '#8E8B98',
+  kenarGuclu: '#C4C0CE',
+  checkboxLine: '#C4C0CE',
+  disabledText: '#A5A2AE',
+} as const satisfies Partial<Record<keyof typeof Brand, string>>;
+
+type KontrastAnahtar = keyof typeof YUKSEK_KONTRAST_RENK;
+const KONTRAST_ANAHTARLARI = Object.keys(YUKSEK_KONTRAST_RENK) as KontrastAnahtar[];
+/** Normal paletin ilk hali (yüksek kontrast kapatılınca geri yüklenir). */
+const NORMAL_RENK: Record<KontrastAnahtar, string> = Object.fromEntries(KONTRAST_ANAHTARLARI.map((k) => [k, Brand[k]])) as Record<KontrastAnahtar, string>;
+const NORMALDEN_YUKSEGE = new Map<string, string>(KONTRAST_ANAHTARLARI.map((k) => [NORMAL_RENK[k].toUpperCase(), YUKSEK_KONTRAST_RENK[k]]));
+const YUKSEKTEN_NORMALE = new Map<string, string>(KONTRAST_ANAHTARLARI.map((k) => [YUKSEK_KONTRAST_RENK[k].toUpperCase(), NORMAL_RENK[k]]));
+
+/**
+ * Brand'deki ikincil yazı ve kenar değerlerini yüksek kontrasta (ya da geri normale) çevirir.
+ * Ekranlar `Brand.textMuted` gibi değerleri çizim anında okuduğu için yeniden çizilince yeni renk görünür.
+ */
+export function markaKontrastiniUygula(acik: boolean): void {
+  const yazilabilir = Brand as unknown as Record<string, string>;
+  for (const k of KONTRAST_ANAHTARLARI) yazilabilir[k] = acik ? YUKSEK_KONTRAST_RENK[k] : NORMAL_RENK[k];
+}
+
+/** Stil içindeki bir rengi seçili kontrasta çevirir (StyleSheet'e yüklenirken yakalanmış eski değerler için). */
+export function kontrastRengi(deger: string, acik: boolean): string {
+  return (acik ? NORMALDEN_YUKSEGE : YUKSEKTEN_NORMALE).get(deger.toUpperCase()) ?? deger;
+}
 
 /** Ana vurgu gradyanı: lavanta → şeftali → nane (soldan sağa). */
 export const PASTEL_GRADYAN = [Brand.lavanta, Brand.seftali, Brand.nane] as const;

@@ -16,10 +16,13 @@ export const TOKEN_KEY = 'kimgeliyo.remote.token';
 /** Ana sayfadaki "Bildirimleri aç" kartı kapatıldı mı ("1"). Küçük bir telefon tercihi; açılışta silinmez. */
 export const BILDIRIM_KARTI_KEY = 'kimgeliyo.bildirim-karti.kapali';
 
-/** Açılış temizliğinde kalan anahtarlar. */
-const KALAN_ANAHTARLAR: readonly string[] = [TOKEN_KEY, BILDIRIM_KARTI_KEY];
+/** Erişilebilirlik tercihi (yazı boyutu, yüksek kontrast; JSON). Telefona özgü; açılışta silinmez. Bkz. src/lib/erisilebilirlik.ts. */
+export const ERISILEBILIRLIK_KEY = 'kimgeliyo.erisilebilirlik';
 
-/** Depoda oturum anahtarı (ve bildirim kartı tercihi) dışında kalan (eski sürümlerden) anahtarlar: hepsi silinir. */
+/** Açılış temizliğinde kalan anahtarlar. */
+const KALAN_ANAHTARLAR: readonly string[] = [TOKEN_KEY, BILDIRIM_KARTI_KEY, ERISILEBILIRLIK_KEY];
+
+/** Depoda oturum anahtarı (ve bildirim kartı, erişilebilirlik tercihi) dışında kalan (eski sürümlerden) anahtarlar: hepsi silinir. */
 export function staleKeys(keys: readonly string[]): string[] {
   return keys.filter((k) => !KALAN_ANAHTARLAR.includes(k));
 }

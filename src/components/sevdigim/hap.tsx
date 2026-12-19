@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient } from 'react-native-svg';
 
 import { pastelDuraklar, useSvgId } from '@/components/sevdigim/arka-plan';
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
@@ -41,7 +41,7 @@ export function Hap({
   return (
     <View
       testID={testID}
-      style={[styles.hap, { backgroundColor: dolu ? t.renk : t.zemin }, tur === 'cerceve' && { borderWidth: 1.5, borderColor: t.renk }, style]}>
+      style={[styles.hap, { backgroundColor: dolu ? t.renk : t.zemin }, tur === 'cerceve' && { borderWidth: 1, borderColor: t.renk }, style]}>
       {nokta ? <View style={[styles.nokta, { backgroundColor: yazi }]} /> : null}
       {ikon ? <Icon name={ikon} size={16 * ETKIN_OLCEK} color={yazi} strokeWidth={2.6} /> : null}
       <Text style={[styles.hapYazi, { color: yazi }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
@@ -53,9 +53,8 @@ export function Hap({
 
 export type SegmentSecenek = { anahtar: string; etiket: string; /** Pembe okunmamış noktası */ nokta?: boolean; /** Pembe sayı rozeti */ sayi?: number; testID?: string };
 
-/** Bölümlü seçici (Etkinlikler 46, Arkadaşlar 50): koyu hap zemin, seçili parça pastel gradyan + koyu yazı. */
+/** Bölümlü seçici (Etkinlikler 46, Arkadaşlar 50): koyu hap zemin, seçili parça düz lavanta + koyu yazı (gradyansız). */
 export function SegmentHap({ secenekler, secili, onSec }: { secenekler: SegmentSecenek[]; secili: string; onSec: (anahtar: string) => void }) {
-  const id = useSvgId('segment');
   return (
     <View style={styles.segment} accessibilityRole="tablist">
       {secenekler.map((s) => {
@@ -68,17 +67,7 @@ export function SegmentHap({ secenekler, secili, onSec }: { secenekler: SegmentS
             accessibilityRole="tab"
             accessibilityState={{ selected: acik }}
             accessibilityLabel={s.sayi ? `${s.etiket}, ${s.sayi}` : s.etiket}
-            style={[styles.parca, acik && styles.parcaSecili]}>
-            {acik ? (
-              <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
-                <Defs>
-                  <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-                    {pastelDuraklar()}
-                  </LinearGradient>
-                </Defs>
-                <Rect x={0} y={0} width="100%" height="100%" rx={22 * ETKIN_OLCEK} ry={22 * ETKIN_OLCEK} fill={`url(#${id})`} />
-              </Svg>
-            ) : null}
+            style={({ pressed }) => [styles.parca, acik && styles.parcaSecili, pressed && !acik && styles.parcaBasili]}>
             <Text style={[styles.parcaYazi, { color: acik ? Brand.koyuYazi : Brand.text }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
               {s.etiket}
             </Text>
@@ -264,7 +253,8 @@ const styles = StyleSheet.create({
   nokta: { width: 8, height: 8, borderRadius: Kose.k4 },
   segment: { flexDirection: 'row', padding: Bosluk.b4, borderRadius: Kose.tam, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, gap: Bosluk.b4 },
   parca: { flex: 1, minHeight: TOUCH_MIN, borderRadius: Kose.tam, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b6, paddingHorizontal: Bosluk.b8, overflow: 'hidden' },
-  parcaSecili: { boxShadow: `0px 0px 14px 0px ${Brand.parilti}` },
+  parcaSecili: { backgroundColor: Brand.lavanta },
+  parcaBasili: { backgroundColor: Brand.surfaceRaised },
   parcaYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart + 1 },
   segmentNokta: { width: 8, height: 8, borderRadius: Kose.k4, backgroundColor: Brand.pembe, marginTop: -Bosluk.b12 },
   sayi: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: Bosluk.b4, backgroundColor: Brand.pembe, alignItems: 'center', justifyContent: 'center' },

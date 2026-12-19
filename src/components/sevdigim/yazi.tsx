@@ -6,7 +6,7 @@ import { pastelDuraklar, useSvgId } from '@/components/sevdigim/arka-plan';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Bosluk } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
-import { olcekli } from '@/lib/arayuz-olcegi';
+import { olcekli, YUKSEK_KONTRAST } from '@/lib/arayuz-olcegi';
 
 /** Logo yazısı "KimGeliyo?": Inter Bold; Kim krem, Geliyo sarı, ? krem. */
 export function LogoYazi({ boyut = Yazi.sayfa, style }: { boyut?: number; style?: StyleProp<ViewStyle> }) {
@@ -25,7 +25,7 @@ const tabanCizgisi = (satir: number, boyut: number) => satir / 2 + 0.363 * boyut
 
 /**
  * Pastel gradyanla dolu yazı (büyük sayılar, geri sayım "2 gün 4 saat", "1.240").
- * Görünmez bir Text ile ölçülür, üstüne aynı boyda SVG yazı çizilir.
+ * Görünmez bir Text ile ölçülür, üstüne aynı boyda SVG yazı çizilir. Yüksek kontrastta düz açık renk.
  */
 export function GradyanYazi({
   children,
@@ -44,6 +44,15 @@ export function GradyanYazi({
   const id = useSvgId('gyazi');
   const { fontSize, lineHeight } = olcekli({ fontSize: boyut, lineHeight: Math.round(boyut * 1.2) });
   const [olcu, setOlcu] = useState({ w: 0, h: 0 });
+  // Yüksek kontrastta gradyan yazı yerine düz açık renk.
+  if (YUKSEK_KONTRAST)
+    return (
+      <View style={style} testID={testID}>
+        <Text allowFontScaling={false} style={{ fontFamily: font, fontSize, lineHeight, color: Brand.text }}>
+          {children}
+        </Text>
+      </View>
+    );
   return (
     <View style={style} testID={testID} accessible accessibilityLabel={children}>
       <Text
@@ -96,7 +105,7 @@ export function BolumBasligi({ baslik, tumu = 'Tümü', onTumu, testID }: { basl
         {baslik}
       </Text>
       {onTumu ? (
-        <Pressable testID={testID} onPress={onTumu} hitSlop={8} accessibilityRole="link" style={styles.tumu}>
+        <Pressable testID={testID} onPress={onTumu} hitSlop={8} accessibilityRole="link" accessibilityLabel={`${baslik}: ${tumu}`} style={styles.tumu}>
           <Text style={styles.tumuYazi}>{tumu}</Text>
         </Pressable>
       ) : null}

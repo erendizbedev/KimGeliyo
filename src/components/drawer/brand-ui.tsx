@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
 import { OlcekliAlan } from '@/components/kimgeliyo/olcekli-alan';
-import { useAltMenuBoslugu } from '@/components/kimgeliyo/yuzen-menu';
+import { useAltMenuBoslugu, useListeAltBoslugu } from '@/components/kimgeliyo/yuzen-menu';
 import { AuroraArkaPlan, LogoYazi, YuvarlakIkonDugme } from '@/components/sevdigim';
 import { Dugme, DugmeRenk, IkonDugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts } from '@/constants/brand';
@@ -25,21 +25,25 @@ import { Yazi } from '@/constants/yazi';
 import { SONA_YAKIN_PX, SonaYakinContext, type SonaYakinDinleyici } from '@/hooks/use-artimli-liste';
 import { useKlavyeAcik, useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { olcekli } from '@/lib/arayuz-olcegi';
+import { useFollow } from '@/lib/follow-context';
 import { goBackOrHome, handleHardwareBack, isHomeRoute } from '@/lib/navigation';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
- * Sabit üst çubuk (Sevdiğim Tasarım, Fambo 19 Ara 2026). Kaydırılan içeriğin dışında, her sayfada aynı yerde.
- * - Ana sekmeler: solda "KimGeliyo?" logo yazısı, sağda `right` + yuvarlak menü düğmesi.
- * - İç sayfalar: solda yuvarlak geri, ortada logo, sağda `right` (yoksa menü düğmesi).
+ * Sabit üst çubuk (Sevdiğim Tasarım; iyileştirme Madde 6). Kaydırılan içeriğin dışında, her sayfada aynı yerde ve aynı ölçüde.
+ * - Ana sekmeler: solda "KimGeliyo?" logo yazısı; sağda `right` (varsa), bildirim zili (okunmamışsa pembe nokta), menü.
+ * - İç sayfalar: solda yuvarlak geri, ortada logo, sağda `right` (sayfanın eylemi; yoksa boş yer, logo ortada kalır).
+ * `zil`: zil düğmesi; sekmelerde varsayılan açık, iç sayfalarda kapalı.
  * Geri tuşu: geçmiş varsa bir önceki sayfa, yoksa ana ekran. Android geri tuşu da aynı kurala uyar.
  * `back` verilmezse ana ekran olup olmadığına bakılarak kendiliğinden seçilir.
  */
-export function AppHeader({ right, back }: { right?: ReactNode; back?: boolean }) {
+export function AppHeader({ right, back, zil }: { right?: ReactNode; back?: boolean; zil?: boolean }) {
   const { open } = useDrawer();
+  const { unread } = useFollow();
   // Ekranın kendi rotası: arkada bekleyen ana ekran da doğru çizilir.
   const route = useRoute();
   const showBack = back ?? !isHomeRoute(route.name);
+  const zilGoster = zil ?? !showBack;
 
   // Sistem geri tuşu: iç sayfa linkle doğrudan açıldıysa uygulamadan çıkmak yerine ana ekrana dön.
   useFocusEffect(
@@ -50,14 +54,15 @@ export function AppHeader({ right, back }: { right?: ReactNode; back?: boolean }
     }, [showBack]),
   );
 
-  const menuBtn = (
+  const zilBtn = zilGoster ? (
     <YuvarlakIkonDugme
-      testID="menu-ac"
-      onPress={open}
-      etiket="Menüyü aç"
-      ikon={<Image source={require('@/assets/images/menu-icons/menu.png')} style={olcekli({ width: 22, height: 22 })} tintColor={Brand.text} />}
+      testID="ust-bildirimler"
+      onPress={() => router.push('/bildirimler')}
+      etiket={unread > 0 ? `Bildirimler, ${unread} okunmamış` : 'Bildirimler'}
+      ikon="bell"
+      nokta={unread}
     />
-  );
+  ) : null;
 
   if (!showBack)
     return (
@@ -66,17 +71,33 @@ export function AppHeader({ right, back }: { right?: ReactNode; back?: boolean }
           <LogoYazi boyut={LOGO_BOYU} />
         </View>
         {right}
-        {menuBtn}
+        {zilBtn}
+        <YuvarlakIkonDugme
+          testID="menu-ac"
+          onPress={open}
+          etiket="Menüyü aç"
+          ikon={
+            <Image
+              source={require('@/assets/images/menu-icons/menu.png')}
+              style={olcekli({ width: 22, height: 22 })}
+              tintColor={Brand.text}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            />
+          }
+        />
       </View>
     );
 
   return (
     <View style={styles.bar}>
-      <YuvarlakIkonDugme testID="geri" onPress={() => goBackOrHome(router)} etiket="Geri" ikon="chevron-left" />
-      <View style={styles.logoOrta}>
+      <View style={styles.logoOrta} pointerEvents="none">
         <LogoYazi boyut={LOGO_BOYU} />
       </View>
-      {right ?? menuBtn}
+      <YuvarlakIkonDugme testID="geri" onPress={() => goBackOrHome(router)} etiket="Geri" ikon="chevron-left" />
+      <View style={styles.bosluk} />
+      {right}
+      {zilBtn}
     </View>
   );
 }
@@ -151,6 +172,8 @@ export function Screen({
     }
   }, [onRefresh]);
   const altMenu = useAltMenuBoslugu();
+  // Alt boşluk: sekmede menü + güvenli alan + "+" taşması + pay (son satır menünün altında kalmaz).
+  const listeAlt = useListeAltBoslugu();
   const klavyeAcik = useKlavyeAcik();
   const [dinleyiciler] = useState(() => new Set<SonaYakinDinleyici>());
   const [abone] = useState(() => (fn: SonaYakinDinleyici) => {
@@ -196,7 +219,7 @@ export function Screen({
             icerikStili={olcekli({ paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b8 })}
             alt={footer}
             altStili={olcekli({ paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b12 })}
-            altBosluk={altMenu ? altMenu + 12 : (klavyeAcik ? 0 : insets.bottom) + 14}>
+            altBosluk={altMenu ? listeAlt : (klavyeAcik ? 0 : insets.bottom) + 14}>
             <SonaYakinContext value={abone}>{children}</SonaYakinContext>
           </OlcekliAlan>
         </ScrollView>
@@ -215,7 +238,7 @@ export function Screen({
           sonaYakinMi();
         }}
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b8, paddingBottom: footer ? 20 : altMenu ? altMenu + 24 : insets.bottom + 32 }}
+        contentContainerStyle={{ paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b8, paddingBottom: footer ? 20 : listeAlt }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -310,7 +333,9 @@ export const brandStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   bar: { height: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Bosluk.b16, gap: Bosluk.b8 },
   logoSol: { flex: 1, justifyContent: 'center', marginLeft: Bosluk.b4 },
-  logoOrta: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  // İç sayfada logo tam ortada: iki yandaki düğmelerden bağımsız (sağda eylem olsa da kaymaz).
+  logoOrta: { position: 'absolute', top: 0, bottom: 0, left: 72, right: 72, alignItems: 'center', justifyContent: 'center' },
+  bosluk: { flex: 1 },
   h1: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: -0.5, color: Brand.text },
   h1Compact: { fontSize: Yazi.baslik, lineHeight: 38 },
   h1IkiSatir: { fontSize: Yazi.sayac, lineHeight: 34, letterSpacing: 0 },
