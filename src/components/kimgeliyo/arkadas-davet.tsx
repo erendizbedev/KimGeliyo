@@ -4,7 +4,8 @@ import { Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native'
 import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { useNotice } from '@/components/kimgeliyo/share-sheet';
-import { Dugme } from '@/components/ui/dugme';
+import { DugmeIkonu } from '@/components/profil/sevdigim-profil';
+import { CizgiDugme, GradyanDugme } from '@/components/sevdigim';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
@@ -28,7 +29,7 @@ async function uygulamaylaPaylas(adres: string, message: string) {
   }
 }
 
-/** Yeni-1 tasarımı 8: listenin altındaki sarı "Arkadaşını davet et" (sistem paylaşım sayfası açılır). */
+/** Sevdiğim Tasarım: listenin altındaki gradyan kenarlı "Arkadaşını davet et" (sistem paylaşım sayfası açılır). */
 export function ArkadasDavetDugmesi() {
   const { profile, session } = useAuth();
   const metin = davetMetni(
@@ -36,12 +37,7 @@ export function ArkadasDavetDugmesi() {
     session?.userId ? profilBaglantisi(session.userId) : DAVET_INDIRME_ADRESI,
   );
   return (
-    <Dugme
-      testID="arkadas-davet-et"
-      etiket="Arkadaşını davet et"
-      onPress={() => void sistemPaylas(metin)}
-      ikon={<Icon name="user-plus" size={22} color={Brand.black} strokeWidth={2.2} />}
-    />
+    <CizgiDugme testID="arkadas-davet-et" etiket="Arkadaşını davet et" gradyanKenar onPress={() => void sistemPaylas(metin)} ikon={<DugmeIkonu ad="user-plus" renk={Brand.lavanta} />} />
   );
 }
 
@@ -82,14 +78,7 @@ export function ArkadasDavetBos() {
         Henüz kimse yok
       </Text>
       <Text style={styles.aciklama}>Arkadaşlarını davet et, buluşmalara birlikte katılın.</Text>
-      <Dugme
-        etiket="Davet bağlantısı paylaş"
-        onPress={() => void sistemPaylas(metin)}
-        ikon={<Icon name="link" size={22} color={Brand.black} strokeWidth={2.2} />}
-        yukseklik={56}
-        testID="davet-paylas"
-        style={styles.anaDugme}
-      />
+      <GradyanDugme etiket="Davet bağlantısı paylaş" onPress={() => void sistemPaylas(metin)} ikon={<DugmeIkonu ad="link" />} testID="davet-paylas" style={styles.anaDugme} />
       <View style={styles.satir}>
         {notice.node}
         {kisayollar.map((k) => (
@@ -131,7 +120,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     maxWidth: 280,
   },
-  anaDugme: { alignSelf: 'stretch', marginTop: Bosluk.b24, marginHorizontal: Bosluk.b16, borderRadius: 28 },
+  anaDugme: { alignSelf: 'stretch', marginTop: Bosluk.b24, marginHorizontal: Bosluk.b16 },
   satir: { flexDirection: 'row', justifyContent: 'center', gap: Bosluk.b24, marginTop: Bosluk.b24, position: 'relative' },
   kisayol: { alignItems: 'center', gap: Bosluk.b8, minWidth: TOUCH_MIN + 16 },
   daire: {
