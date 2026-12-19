@@ -3,7 +3,7 @@ import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AuthScreen, AuthSus, FormKarti, PrimaryButton } from '@/components/auth-ui';
 import { Icon } from '@/components/kimgeliyo/icon';
-import { Dugme } from '@/components/ui/dugme';
+import { CizgiDugme } from '@/components/sevdigim';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
@@ -55,7 +55,7 @@ export function TelefonGirisEkrani({ onGeri, onKodGonder, onKullaniciAdiyla, gon
               keyboardType="phone-pad"
               textContentType="telephoneNumber"
               autoComplete="tel"
-              selectionColor={Brand.yellow}
+              selectionColor={Brand.lavanta}
               accessibilityLabel="Telefon numarası"
               style={[stil.girdi, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
               maxLength={13}
@@ -68,19 +68,17 @@ export function TelefonGirisEkrani({ onGeri, onKodGonder, onKullaniciAdiyla, gon
         </View>
       </FormKarti>
       <View style={stil.yakinda}>
-        <Icon name="clock" size={16} color={Brand.warning} />
+        <Icon name="clock" size={16} color={Brand.seftali} />
         <Text style={stil.yakindaYazi} numberOfLines={1} adjustsFontSizeToFit>
           Yakında açılıyor, şimdilik kullanıcı adıyla gir.
         </Text>
       </View>
-      <Dugme
-        tur="ikinci"
+      <CizgiDugme
         etiket={gonderiliyor ? 'Gönderiliyor…' : 'Kod gönder'}
-        yukseklik={48}
         kapali={!gecerli || gonderiliyor}
-        ikon={<Icon name="send" size={18} color={gecerli ? Brand.text : Brand.textFaint} />}
+        ikon="send"
+        ikonRengi={gecerli ? Brand.lavanta : Brand.textFaint}
         onPress={() => onKodGonder(`+90${rakamlar}`)}
-        style={stil.kod}
       />
     </AuthScreen>
   );
@@ -94,7 +92,6 @@ const stil = StyleSheet.create({
   girdi: { flex: 1, minWidth: 0, height: '100%', borderWidth: 0, fontFamily: BrandFonts.body, fontSize: Yazi.kart, letterSpacing: 0.4, color: Brand.text },
   ipucu: { flexDirection: 'row', gap: Bosluk.b8, alignItems: 'flex-start', paddingHorizontal: Bosluk.b4 },
   ipucuYazi: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textFaint },
-  yakinda: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b6, paddingHorizontal: Bosluk.b8, paddingVertical: Bosluk.b10, borderRadius: Kose.k20, borderWidth: 1, borderColor: Brand.warning, backgroundColor: Brand.surface },
-  yakindaYazi: { flexShrink: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.warning },
-  kod: { borderStyle: 'dashed' },
+  yakinda: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b6, paddingHorizontal: Bosluk.b8, paddingVertical: Bosluk.b10, borderRadius: Kose.k20, borderWidth: 1, borderColor: Brand.seftali, backgroundColor: Brand.seftaliZemin },
+  yakindaYazi: { flexShrink: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.seftali },
 });

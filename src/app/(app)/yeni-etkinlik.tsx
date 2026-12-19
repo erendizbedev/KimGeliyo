@@ -1,12 +1,13 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect } from 'react-native-svg';
 
 import { AppHeader, Screen } from '@/components/drawer/brand-ui';
 import { CardPicker } from '@/components/kimgeliyo/card-picker';
 import { DateTimePicker } from '@/components/kimgeliyo/date-time-picker';
 import { FriendPicker } from '@/components/kimgeliyo/friend-picker';
-import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
+import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { FORM_YAZI_SINIRI, TextRow } from '@/components/kimgeliyo/form-row';
 import { LocationSheet } from '@/components/kimgeliyo/location-sheet';
@@ -15,8 +16,20 @@ import { EtkinlikParolaSecimi } from '@/components/kimgeliyo/parola';
 import { ReasonPicker } from '@/components/kimgeliyo/reason-picker';
 import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
-import { AvatarYigini, IlerlemeHalkasi, KartEtiketi, YeniKart } from '@/components/kimgeliyo/yeni-ui';
-import { Dugme } from '@/components/ui/dugme';
+import {
+  BolumBasligi,
+  CizgiDugme,
+  EtkinlikIkonu,
+  GradyanDugme,
+  GradyanKenarKart,
+  Hap,
+  IkonKutu,
+  Kart,
+  pastelDuraklar,
+  Satir,
+  useSvgId,
+  YuvarlakIkonDugme,
+} from '@/components/sevdigim';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
@@ -28,18 +41,30 @@ import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { EVENT_ERROR_MESSAGES, MAX_TITLE, validateEvent, type EventFieldError, type EventLocation } from '@/lib/kimgeliyo-service';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
+import { goBackOrHome } from '@/lib/navigation';
 import { sesCal } from '@/lib/ses';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 /** bulusma_olustu (0,21 s) bitince davet_gitti başlasın. */
 const DAVET_SES_GECIKME_MS = 300;
 
-/** Hazır duran sebepler (yeni-1 tasarım 10); geri kalanı "Tümü" ile açılır. */
-const HIZLI_SEBEPLER = ['hali-saha', 'kahve', 'dogum-gunu', 'aksam-yemegi'];
+/** Tasarım 48 tür ızgarası (sekiz tür); geri kalanı "Tümü" ile açılır. */
+const TURLER = ['kahvalti', 'dogum-gunu', 'hali-saha', 'sinema', 'konser', 'aksam-yemegi', 'kahve', 'parti'];
+/** Izgarada kısa etiket (tasarımdaki gibi). */
+const TUR_ETIKET: Record<string, string> = {
+  kahvalti: 'Kahvaltı',
+  'dogum-gunu': 'Doğum Günü',
+  'hali-saha': 'Halı Saha',
+  sinema: 'Sinema',
+  konser: 'Konser',
+  'aksam-yemegi': 'Yemek',
+  kahve: 'Kahve',
+  parti: 'Parti',
+};
 /** Saat penceresindeki hazır saatler; başka saat takvimden seçilir. */
 const SAATLER = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
 const KISA_GUN = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
-const KISA_AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const UZUN_AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const GUN_ADLARI = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
 function gunBasi(ms: number): number {
@@ -78,7 +103,7 @@ export function zamanBirlestir(gun: number, saat: number): string {
   return d.toISOString();
 }
 
-type SheetName = 'reason' | 'people' | 'when' | 'where' | 'card' | 'saat' | 'ekstra' | null;
+type SheetName = 'reason' | 'people' | 'when' | 'where' | 'card' | 'gun' | 'saat' | 'ekstra' | null;
 
 /** "Kim Geliyo?" — yeni buluşma oluşturma. */
 export default function NewEventScreen() {
@@ -96,7 +121,9 @@ export default function NewEventScreen() {
   const [lock, setLock] = useState<LockTopic | null>(null);
   const [reason, setReasonState] = useState<string | null>(null);
   const [cardId, setCardId] = useState<string | null>(null);
-  const [inviteeIds, setInviteeIds] = useState<string[]>([]);
+  // Arkadaşlar'daki "Davet et" bu formu ?davetli=<id> ile açar: kişi baştan seçili gelir.
+  const { davetli } = useLocalSearchParams<{ davetli?: string }>();
+  const [inviteeIds, setInviteeIds] = useState<string[]>(() => (typeof davetli === 'string' && davetli ? [davetli] : []));
   const [location, setLocation] = useState<EventLocation | null>(null);
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
@@ -115,8 +142,6 @@ export default function NewEventScreen() {
   const gunler = hizliGunler(simdi);
   // Hızlı çiplerden (gün + saat) ya da takvimden (ozelZaman) gelen zaman.
   const startsAt = ozelZaman ?? (gun !== null && saat !== null ? zamanBirlestir(gun, saat) : null);
-  // Seçili sebep hızlı listede yoksa ilk kutuya gelir (her zaman görünür kalsın).
-  const hizliSebepler = reason && !HIZLI_SEBEPLER.includes(reason) ? [reason, ...HIZLI_SEBEPLER.slice(0, -1)] : HIZLI_SEBEPLER;
   const close = () => setSheet(null);
   const picked = inviteeIds.map((id) => followingPeople.find((p) => p.id === id)).filter((p) => !!p);
   // Premium davet kartları: yalnızca Premium'da ve kartı olan sebeplerde.
@@ -179,119 +204,235 @@ export default function NewEventScreen() {
 
   const kisaGun = (ms: number) => {
     const d = new Date(ms);
-    return `${KISA_GUN[d.getDay()]} ${d.getDate()} ${KISA_AY[d.getMonth()]}`;
+    return `${KISA_GUN[d.getDay()]}, ${d.getDate()} ${UZUN_AY[d.getMonth()]}`;
   };
-  const saatYazi = ozelZaman ? formatEventDate(ozelZaman).split(' · ')[1] : saat !== null ? `${saat}:00` : 'Saat';
-  const ozet = [r?.label, picked.length ? `${picked.length} kişi` : null].filter(Boolean).join(' · ') || 'Sebebi seç, kişileri ekle, gerisi kolay.';
-  const ekstraDolu = [title.trim() ? 'başlık' : '', details.trim() || notes.trim() ? 'not' : '', card ? 'davet kartı' : '', parolaAcik ? 'parola' : ''].filter(Boolean);
-  const ekstraHata = error === 'title' || error === 'parola';
+  const saatYazi = ozelZaman ? formatEventDate(ozelZaman).split(' · ')[1] : saat !== null ? `${String(saat).padStart(2, '0')}:00` : null;
+  const tarihYazi = ozelZaman ? kisaGun(Date.parse(ozelZaman)) : gun !== null ? kisaGun(gun) : null;
+  const ekstraDolu = [details.trim() || notes.trim() ? 'not' : '', card ? 'davet kartı' : '', parolaAcik ? 'parola' : ''].filter(Boolean);
+  const zamanHata = error === 'startsAt' || error === 'past';
+  // Adım çubuğu: tür, zaman, davetliler (zorunlu üç adım).
+  const adimAdi = !reason ? 'Tür ve bilgiler' : !startsAt ? 'Tarih ve yer' : !inviteeIds.length ? 'Davetliler' : 'Hazır';
+  const turler = reason && !TURLER.includes(reason) ? [...TURLER.slice(0, -1), reason] : TURLER;
 
   const hakCipi = quota.isPremium ? (
-    <View style={styles.hak} accessibilityLabel="Premium, sınırsız buluşma">
-      <Icon name="crown" size={16} color={Brand.yellow} />
-      <Text style={styles.hakYazi} numberOfLines={1}>
-        Premium · sınırsız
-      </Text>
+    <View accessibilityLabel="Premium, sınırsız buluşma">
+      <Hap etiket="Premium · sınırsız" ton="lavanta" ikon="crown" />
     </View>
   ) : quota.limit !== null ? (
     <Pressable
       testID="aylik-hak"
       onPress={() => setLock({ kind: 'limit' })}
+      hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={
         limitReached
           ? `Bu ayki buluşma hakkın doldu. Yeni hakkın ${quota.resetsAt ? `${formatTrDay(quota.resetsAt)} tarihinde` : "ayın 1'inde"} gelir.`
           : `Bu ay ${quota.remaining} buluşma hakkın kaldı. Ücretsiz planda ayda ${quota.limit} buluşma.`
-      }
-      style={[styles.hak, limitReached && styles.hakDolu]}>
-      <Icon name={limitReached ? 'lock' : 'calendar-days'} size={16} color={limitReached ? Brand.black : Brand.yellow} />
-      <Text style={[styles.hakYazi, limitReached && { color: Brand.black }]} numberOfLines={1}>
-        {limitReached ? 'Hak doldu' : `${quota.remaining} hak kaldı`}
-      </Text>
+      }>
+      <Hap etiket={limitReached ? 'Hak doldu' : `${quota.remaining} hak kaldı`} ton={limitReached ? 'pembe' : 'lavanta'} ikon={limitReached ? 'lock' : 'calendar-days'} />
     </Pressable>
   ) : null;
 
+  const sagOk = <Icon name="chevron-right" size={20} color={Brand.lavanta} strokeWidth={2.4} />;
+
   return (
-    <Screen
-      sigdir
-      header={<AppHeader right={hakCipi} />}
-      footer={
-        <View style={{ gap: Bosluk.b6 }}>
-          {(error && error !== 'parola') || saveError ? (
-            <Text style={styles.error} accessibilityLiveRegion="polite" numberOfLines={2}>
-              {saveError || EVENT_ERROR_MESSAGES[error!]}
-            </Text>
-          ) : error === 'parola' ? (
-            <Text style={styles.error} accessibilityLiveRegion="polite" numberOfLines={2}>
-              {EVENT_ERROR_MESSAGES.parola}
-            </Text>
-          ) : null}
-          <Dugme
-            testID="etkinlik-gonder"
-            etiket={limitReached ? "Bu ayın hakkı doldu · Premium'a bak" : saving ? 'Kaydediliyor…' : 'Kimler geliyor, gönder'}
-            onPress={onSave}
-            yukleniyor={saving}
-            ikon={limitReached ? null : <Icon name="send" size={20} strokeWidth={2.4} color={Brand.black} />}
-          />
-          <SiteYazisi />
-        </View>
-      }>
-      {/* Yeni-1 tasarım 10: üç zorunlu adım tek ekranda (sebep, zaman, kişiler); isteğe bağlılar alttan açılan pencerede. */}
-      <View style={styles.ust}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.baslik} maxFontSizeMultiplier={1.15} accessibilityRole="header" numberOfLines={1}>
-            Yeni buluşma
-          </Text>
-          <Text style={styles.sub} maxFontSizeMultiplier={FORM_YAZI_SINIRI} numberOfLines={1}>
-            {ozet}
-          </Text>
-        </View>
-        <View accessible accessibilityLabel={`Zorunlu adımlar: 3 adımdan ${doneCount} tanesi tamam`}>
-          <IlerlemeHalkasi oran={doneCount / 3} boy={64} kalinlik={6}>
-            <Text style={styles.halkaYazi}>{doneCount}/3</Text>
-          </IlerlemeHalkasi>
-        </View>
+    <Screen header={<AppHeader right={<YuvarlakIkonDugme ikon="x" etiket="Kapat" testID="olustur-kapat" onPress={() => goBackOrHome(router)} />} />}>
+      {/* Tasarım 48: başlık, üç adımlı çubuk, tür ızgarası, bilgi satırları, "Davet gönder". */}
+      <Text style={styles.baslik} maxFontSizeMultiplier={1.15} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        Etkinlik Oluştur
+      </Text>
+      <View style={styles.adimlar} accessible accessibilityLabel={`Zorunlu adımlar: 3 adımdan ${doneCount} tanesi tamam`}>
+        {[0, 1, 2].map((i) => (
+          <AdimCubugu key={i} dolu={i < doneCount} />
+        ))}
+      </View>
+      <Text style={styles.adimYazi} numberOfLines={1} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+        Adım {Math.min(doneCount + 1, 3)} / 3 · {adimAdi}
+      </Text>
+      {hakCipi ? <View style={styles.hakSatir}>{hakCipi}</View> : null}
+
+      <BolumBasligi baslik="Etkinlik türü" tumu={reason && !TURLER.includes(reason) ? 'Değiştir' : 'Tümü'} onTumu={() => setSheet('reason')} testID="sebep-tumu" />
+      <View style={[styles.turler, error === 'reason' && styles.hataCerceve]}>
+        {turler.map((key) => {
+          const rr = findReason(key);
+          if (!rr) return null;
+          const secili = reason === key;
+          const kilitli = isReasonLocked(key, premium.isPremium);
+          const etiket = TUR_ETIKET[key] ?? rr.label;
+          const ic = (
+            <View style={styles.turIc}>
+              <View style={kilitli ? { opacity: 0.55 } : undefined}>
+                <EtkinlikIkonu reason={key} boyut={40} />
+              </View>
+              <Text style={styles.turYazi} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+                {etiket}
+              </Text>
+              {secili ? (
+                <View style={styles.tik}>
+                  <View>
+                    <Icon name="check" size={14} strokeWidth={3.2} color={Brand.koyuYazi} />
+                  </View>
+                </View>
+              ) : kilitli ? (
+                <Icon name="lock" size={16} color={Brand.textMuted} />
+              ) : null}
+            </View>
+          );
+          const ortak = {
+            testID: `hizli-sebep-${key}`,
+            etiket: kilitli ? `${rr.label}, Premium'a özel` : secili ? `${rr.label}, seçili` : rr.label,
+            onPress: () => (kilitli ? setLock({ kind: 'reason', reason: key }) : setReason(key)),
+            dolgu: Bosluk.b8,
+          };
+          return (
+            <View key={key} style={styles.turHucre}>
+              {secili ? (
+                <GradyanKenarKart {...ortak} style={styles.turKart}>
+                  {ic}
+                </GradyanKenarKart>
+              ) : (
+                <Kart {...ortak} style={styles.turKart}>
+                  {ic}
+                </Kart>
+              )}
+            </View>
+          );
+        })}
       </View>
 
-      <YeniKart style={[styles.kart, error === 'reason' && styles.kartHata]}>
-        <KartEtiketi sag={r?.label ?? 'Tümü ›'} onSag={() => setSheet('reason')} sagTestID="sebep-tumu">
-          Ne için?
-        </KartEtiketi>
-        <View style={styles.sebepler}>
-          {hizliSebepler.map((key) => {
-            const rr = findReason(key);
-            if (!rr) return null;
-            const secili = reason === key;
-            const kilitli = isReasonLocked(key, premium.isPremium);
-            return (
-              <Pressable
-                key={key}
-                testID={`hizli-sebep-${key}`}
-                accessibilityRole="button"
-                accessibilityState={{ selected: secili }}
-                accessibilityLabel={kilitli ? `${rr.label}, Premium'a özel` : rr.label}
-                onPress={() => (kilitli ? setLock({ kind: 'reason', reason: key }) : setReason(key))}
-                style={({ pressed }) => [styles.sebep, secili && styles.sebepSecili, pressed && { opacity: 0.8 }]}>
-                <ReasonBadge reason={key} size={44} style={kilitli ? { opacity: 0.55 } : undefined} />
-                {kilitli ? (
-                  <View style={styles.kilit}>
-                    <Icon name="lock" size={11} color={Brand.text} />
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
-          <Pressable onPress={() => setSheet('reason')} accessibilityRole="button" accessibilityLabel="Tüm sebepler" style={({ pressed }) => [styles.sebep, styles.tumu, pressed && { opacity: 0.8 }]}>
-            <Text style={styles.tumuYazi} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
-              Tümü
+      <View style={styles.satirlar}>
+        <Kart dolgu={Bosluk.b12} style={error === 'title' && styles.hataCerceve}>
+          <Satir sol={<AaKutu />}>
+            <Text style={styles.alanEtiket} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+              Etkinlik adı
             </Text>
-          </Pressable>
-        </View>
-      </YeniKart>
+            <TextInput
+              testID="etkinlik-baslik"
+              value={title}
+              onChangeText={setTitle}
+              placeholder={r ? `Örn. ${r.label}` : 'Örn. Cumartesi Kahvaltısı'}
+              placeholderTextColor={Brand.textFaint}
+              maxLength={MAX_TITLE}
+              accessibilityLabel="Etkinlik adı"
+              selectionColor={Brand.nane}
+              cursorColor={Brand.nane}
+              maxFontSizeMultiplier={FORM_YAZI_SINIRI}
+              style={styles.input}
+            />
+          </Satir>
+        </Kart>
 
-      <YeniKart style={[styles.kart, (error === 'startsAt' || error === 'past') && styles.kartHata]}>
-        <KartEtiketi>Ne zaman?</KartEtiketi>
-        <View style={styles.cipler}>
+        <View style={styles.ikili}>
+          <Kart dolgu={Bosluk.b12} style={[styles.yarim, zamanHata && styles.hataCerceve]} onPress={() => setSheet('gun')} testID="tarih-sec" etiket={`Tarih: ${tarihYazi ?? 'seç'}`}>
+            <Satir sol={<IkonKutu ikon="calendar-days" ton="seftali" boyut={40} />} sag={sagOk}>
+              <Text style={styles.alanEtiket} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+                Tarih
+              </Text>
+              <Text style={[styles.alanDegerKucuk, !tarihYazi && styles.bos]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+                {tarihYazi ?? 'Seç'}
+              </Text>
+            </Satir>
+          </Kart>
+          <Kart dolgu={Bosluk.b12} style={[styles.yarim, zamanHata && styles.hataCerceve]} onPress={() => setSheet('saat')} testID="saat-sec" etiket={`Saat: ${saatYazi ?? 'seç'}`}>
+            <Satir sol={<IkonKutu ikon="clock" ton="nane" boyut={40} />} sag={sagOk}>
+              <Text style={styles.alanEtiket} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+                Saat
+              </Text>
+              <Text style={[styles.alanDeger, !saatYazi && styles.bos]} numberOfLines={1} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+                {saatYazi ?? 'Seç'}
+              </Text>
+            </Satir>
+          </Kart>
+        </View>
+
+        <Kart
+          dolgu={Bosluk.b12}
+          onPress={() => setSheet('where')}
+          testID="konum-sec"
+          etiket={`Yer: ${location ? [location.name, location.address].filter(Boolean).join(' · ') : 'Ekle'}`}>
+          <Satir sol={<IkonKutu ikon="map-pin" ton="pembe" boyut={40} />} sag={sagOk}>
+            <Text style={styles.alanEtiket} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+              Yer
+            </Text>
+            <Text style={[styles.alanDeger, !location && styles.bos]} numberOfLines={1} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+              {location ? [location.name, location.address].filter(Boolean).join(', ') : 'Ekle'}
+            </Text>
+          </Satir>
+        </Kart>
+
+        <Kart
+          dolgu={Bosluk.b12}
+          onPress={() => setSheet('people')}
+          testID="davetli-sec"
+          style={error === 'invitees' && styles.hataCerceve}
+          etiket={picked.length ? `${picked.length} kişi davetli. Değiştir` : 'Kimler gelsin? Kişi seç'}>
+          <Satir
+            sol={<IkonKutu ikon="users" ton="mavi" boyut={40} />}
+            sag={
+              <Pressable testID="kisi-bul-ac" onPress={() => router.push('/kisi-bul')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Kişi bul" style={styles.kisiBul}>
+                <Hap etiket="Kişi bul" ton="lavanta" ikon="plus" />
+              </Pressable>
+            }>
+            <Text style={styles.alanEtiket} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+              Davetliler
+            </Text>
+            {listStatus === 'error' ? (
+              <Text style={styles.alanAlt} numberOfLines={1}>
+                Yüklenemedi.{' '}
+                <Text style={styles.link} onPress={() => void refreshFollow()} accessibilityRole="button" accessibilityLabel={`${listError} Takip ettiklerin yüklenemedi. Tekrar dene`}>
+                  Tekrar dene
+                </Text>
+              </Text>
+            ) : listStatus === 'ready' && !followingPeople.length ? (
+              <Text style={styles.alanAlt} numberOfLines={2} testID="davet-bos">
+                Önce kişi bul, takip et
+              </Text>
+            ) : (
+              <Text style={[styles.alanDeger, !picked.length && styles.bos]} numberOfLines={1} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+                {picked.length ? `${picked.length} kişi` : 'Kişi seç'}
+              </Text>
+            )}
+          </Satir>
+        </Kart>
+
+        <Kart
+          dolgu={Bosluk.b12}
+          onPress={() => setSheet('ekstra')}
+          testID="istege-bagli"
+          style={error === 'parola' && styles.hataCerceve}
+          etiket={`Detay, not, davet kartı. İsteğe bağlı${ekstraDolu.length ? `: ${ekstraDolu.join(', ')} eklendi` : ''}`}>
+          <Satir sol={<IkonKutu ikon="notebook-pen" ton="lavanta" boyut={40} />} sag={sagOk}>
+            <Text style={styles.alanEtiket} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+              İsteğe bağlı
+            </Text>
+            <Text style={[styles.alanDeger, !ekstraDolu.length && styles.bos]} numberOfLines={1} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+              {ekstraDolu.length ? `${ekstraDolu.join(', ')} eklendi` : 'Detay, not, davet kartı'}
+            </Text>
+          </Satir>
+        </Kart>
+      </View>
+
+      {(error && error !== 'parola') || saveError ? (
+        <Text style={styles.error} accessibilityLiveRegion="polite" numberOfLines={2}>
+          {saveError || EVENT_ERROR_MESSAGES[error!]}
+        </Text>
+      ) : error === 'parola' ? (
+        <Text style={styles.error} accessibilityLiveRegion="polite" numberOfLines={2}>
+          {EVENT_ERROR_MESSAGES.parola}
+        </Text>
+      ) : null}
+      <GradyanDugme
+        testID="etkinlik-gonder"
+        etiket={limitReached ? "Bu ayın hakkı doldu · Premium'a bak" : saving ? 'Kaydediliyor…' : 'Davet gönder'}
+        onPress={onSave}
+        yukleniyor={saving}
+        ikon={limitReached ? undefined : 'send'}
+        style={styles.gonder}
+      />
+      <SiteYazisi />
+
+      <Sheet visible={sheet === 'gun'} title="Hangi gün?" onClose={close}>
+        <View style={styles.saatler}>
           {gunler.map((g, i) => (
             <Cip
               key={g.etiket}
@@ -301,91 +442,15 @@ export default function NewEventScreen() {
               onPress={() => {
                 setOzelZaman(null);
                 setGun(g.gun);
+                setSheet(saat === null ? 'saat' : null);
               }}
             />
           ))}
-          <Cip
-            etiket={ozelZaman ? kisaGun(Date.parse(ozelZaman)) : undefined}
-            a11y={ozelZaman ? formatEventDate(ozelZaman) : 'Tarih seç'}
-            ikon="calendar-days"
-            testID="tarih-sec"
-            secili={!!ozelZaman}
-            onPress={() => setSheet('when')}
-          />
         </View>
-        <View style={[styles.cipler, { marginTop: Bosluk.b10 }]}>
-          <Alan ikon="clock" deger={saatYazi} bos={saatYazi === 'Saat'} a11y={`Saat: ${saatYazi}`} testID="saat-sec" onPress={() => setSheet('saat')} style={{ flex: 1 }} />
-          <Alan
-            ikon="map-pin"
-            deger={location ? location.name || location.address || 'Konum' : 'Konum'}
-            bos={!location}
-            a11y={`Konum: ${location ? [location.name, location.address].filter(Boolean).join(' · ') : 'Ekle'}`}
-            testID="konum-sec"
-            onPress={() => setSheet('where')}
-            style={{ flex: 1.6 }}
-          />
+        <View style={{ paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b12 }}>
+          <CizgiDugme yukseklik={48} etiket="Takvimden seç" ikon="calendar-days" ikonRengi={Brand.lavanta} testID="takvimden-sec" onPress={() => setSheet('when')} />
         </View>
-      </YeniKart>
-
-      <YeniKart style={[styles.kart, styles.kisiKart, error === 'invitees' && styles.kartHata]}>
-        <Pressable testID="davetli-sec" onPress={() => setSheet('people')} accessibilityRole="button" accessibilityLabel={picked.length ? `${picked.length} kişi davetli. Değiştir` : 'Kimler gelsin? Kişi seç'} style={styles.kisiSol}>
-          {picked.length ? (
-            <AvatarYigini kisiler={picked} boy={40} />
-          ) : (
-            <View style={styles.kisiBos}>
-              <Icon name="users" size={20} color={Brand.yellow} />
-            </View>
-          )}
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.kisiSayi, !picked.length && { fontSize: Yazi.kart }]} numberOfLines={1} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
-              {picked.length ? `${picked.length} kişi` : 'Davetliler'}
-            </Text>
-            {listStatus === 'error' ? (
-              <Text style={styles.kisiAlt} numberOfLines={1}>
-                Yüklenemedi.{' '}
-                <Text style={styles.link} onPress={() => void refreshFollow()} accessibilityRole="button" accessibilityLabel={`${listError} Takip ettiklerin yüklenemedi. Tekrar dene`}>
-                  Tekrar dene
-                </Text>
-              </Text>
-            ) : listStatus === 'ready' && !followingPeople.length ? (
-              <Text style={styles.kisiAlt} numberOfLines={2} testID="davet-bos">
-                Önce kişi bul, takip et
-              </Text>
-            ) : (
-              <Text style={styles.kisiAlt} numberOfLines={1}>
-                {picked.length ? 'davetli' : 'Kişi seç ›'}
-              </Text>
-            )}
-          </View>
-        </Pressable>
-        <Dugme
-          tur="ikinci"
-          yukseklik={48}
-          etiket="Kişi bul"
-          testID="kisi-bul-ac"
-          style={{ paddingHorizontal: Bosluk.b14 }}
-          ikon={<Icon name="plus" size={18} strokeWidth={2.4} color={Brand.text} />}
-          onPress={() => router.push('/kisi-bul')}
-        />
-      </YeniKart>
-
-      <Pressable
-        onPress={() => setSheet('ekstra')}
-        accessibilityRole="button"
-        accessibilityLabel={`Başlık, not, davet kartı. İsteğe bağlı${ekstraDolu.length ? `: ${ekstraDolu.join(', ')} eklendi` : ''}`}
-        testID="istege-bagli"
-        style={({ pressed }) => [styles.ekstra, ekstraHata && { borderColor: Brand.danger }, pressed && { backgroundColor: Brand.surface }]}>
-        <Icon name="notebook-pen" size={20} color={Brand.textMuted} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.ekstraYazi} numberOfLines={1} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
-            {title.trim() || 'Başlık, not, davet kartı'}
-          </Text>
-          <Text style={styles.ekstraSag} numberOfLines={1} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
-            {ekstraDolu.length ? `${ekstraDolu.join(', ')} eklendi` : 'isteğe bağlı'}
-          </Text>
-        </View>
-        <Icon name="chevron-right" size={18} color={Brand.textFaint} />
-      </Pressable>
+      </Sheet>
 
       <Sheet visible={sheet === 'saat'} title="Saat" onClose={close}>
         <View style={styles.saatler}>
@@ -403,21 +468,12 @@ export default function NewEventScreen() {
           ))}
         </View>
         <View style={{ paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b12 }}>
-          <Dugme tur="ikinci" yukseklik={48} etiket="Takvimden gün ve saat seç" ikon={<Icon name="calendar-days" size={18} color={Brand.text} />} onPress={() => setSheet('when')} />
+          <CizgiDugme yukseklik={48} etiket="Takvimden gün ve saat seç" ikon="calendar-days" ikonRengi={Brand.lavanta} onPress={() => setSheet('when')} />
         </View>
       </Sheet>
 
       <Sheet visible={sheet === 'ekstra'} title="İsteğe bağlı" tall onClose={close} footer={<SheetButton label="Tamam" onPress={close} />}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: Bosluk.b20, gap: Bosluk.b10, paddingBottom: Bosluk.b12 }} keyboardShouldPersistTaps="handled">
-          <TextRow
-            testID="etkinlik-baslik"
-            icon="type"
-            label="Başlık"
-            value={title}
-            onChangeText={setTitle}
-            placeholder={r ? `Örn. ${r.label}` : 'Örn. Cumartesi halı saha'}
-            maxLength={MAX_TITLE}
-          />
           <TextRow icon="align-left" label="Detay" value={details} onChangeText={setDetails} placeholder="Ne yapacağız, ne getirelim?" multiline maxLength={500} />
           <TextRow icon="notebook-pen" label="Notlar" value={notes} onChangeText={setNotes} placeholder="Kendine ya da davetlilere not" multiline maxLength={500} />
           {cards.length || lockedCards.length ? (
@@ -455,14 +511,52 @@ export default function NewEventScreen() {
       />
       <CardPicker visible={sheet === 'card'} reason={reason} value={cardId} sample={cardSample} onSelect={setCardId} onClose={close} />
       <PremiumLockSheet topic={lock} onClose={() => setLock(null)} />
-      <FriendPicker visible={sheet === 'people'} friends={followingPeople} value={inviteeIds} onDone={setInviteeIds} onClose={close} />
+      <FriendPicker
+        visible={sheet === 'people'}
+        friends={followingPeople}
+        value={inviteeIds}
+        onDone={setInviteeIds}
+        onClose={close}
+        baslik={title.trim() || r?.label}
+        reason={reason}
+      />
       <DateTimePicker visible={sheet === 'when'} value={startsAt} onDone={setOzelZaman} onClose={close} />
       <LocationSheet visible={sheet === 'where'} value={location} onDone={setLocation} onClose={close} />
     </Screen>
   );
 }
 
-function Cip({ etiket, secili, ikon, onPress, a11y, testID }: { etiket?: string; secili: boolean; ikon?: IconName; onPress: () => void; a11y?: string; testID?: string }) {
+/** Adım çubuğu parçası: tamamlanan adım pastel gradyan, kalan koyu gri. */
+function AdimCubugu({ dolu }: { dolu: boolean }) {
+  const id = useSvgId('adim');
+  return (
+    <View style={styles.adim}>
+      {dolu ? (
+        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+              {pastelDuraklar()}
+            </LinearGradient>
+          </Defs>
+          <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
+
+/** "Aa" ikon kutusu (Etkinlik adı satırı). */
+function AaKutu() {
+  return (
+    <View style={styles.aa}>
+      <Text style={styles.aaYazi} allowFontScaling={false}>
+        Aa
+      </Text>
+    </View>
+  );
+}
+
+function Cip({ etiket, secili, onPress, a11y, testID }: { etiket: string; secili: boolean; onPress: () => void; a11y?: string; testID?: string }) {
   return (
     <Pressable
       testID={testID}
@@ -470,24 +564,9 @@ function Cip({ etiket, secili, ikon, onPress, a11y, testID }: { etiket?: string;
       accessibilityRole="button"
       accessibilityLabel={a11y ?? etiket}
       accessibilityState={{ selected: secili }}
-      style={({ pressed }) => [styles.cip, !etiket && styles.cipIkon, secili && styles.cipSecili, pressed && { opacity: 0.8 }]}>
-      {ikon ? <Icon name={ikon} size={20} color={secili ? Brand.yellow : Brand.text} /> : null}
-      {etiket ? (
-        <Text style={[styles.cipYazi, secili && { color: Brand.text }]} maxFontSizeMultiplier={FORM_YAZI_SINIRI} numberOfLines={1}>
-          {etiket}
-        </Text>
-      ) : null}
-    </Pressable>
-  );
-}
-
-/** Yarım genişlikte dokunulur alan (Saat, Konum). */
-function Alan({ ikon, deger, bos, a11y, onPress, style, testID }: { ikon: IconName; deger: string; bos?: boolean; a11y: string; onPress: () => void; style?: object; testID?: string }) {
-  return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => [styles.alan, style, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-      <Icon name={ikon} size={20} color={Brand.textMuted} />
-      <Text style={[styles.alanYazi, bos && { color: Brand.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
-        {deger}
+      style={({ pressed }) => [styles.cip, secili && styles.cipSecili, pressed && { opacity: 0.8 }]}>
+      <Text style={[styles.cipYazi, secili && { color: Brand.lavanta }]} maxFontSizeMultiplier={FORM_YAZI_SINIRI} numberOfLines={1}>
+        {etiket}
       </Text>
     </Pressable>
   );
@@ -496,9 +575,7 @@ function Alan({ ikon, deger, bos, a11y, onPress, style, testID }: { ikon: IconNa
 function MenuSatir({ ikon, etiket, deger, kilitli, onPress }: { ikon: IconName; etiket: string; deger: string; kilitli?: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${etiket}: ${deger}`} style={({ pressed }) => [styles.menuSatir, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-      <View style={styles.menuIkon}>
-        <Icon name={ikon} size={17} />
-      </View>
+      <IkonKutu ikon={ikon} ton="seftali" boyut={36} />
       <Text style={styles.menuEtiket} maxFontSizeMultiplier={FORM_YAZI_SINIRI} numberOfLines={1}>
         {etiket}
       </Text>
@@ -512,42 +589,39 @@ function MenuSatir({ ikon, etiket, deger, kilitli, onPress }: { ikon: IconName; 
 }
 
 const styles = StyleSheet.create({
-  ust: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginTop: Bosluk.b8 },
-  baslik: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, lineHeight: 48, letterSpacing: 0.3, color: Brand.text },
-  sub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b2 },
-  halkaYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  hak: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b6, minHeight: 32, paddingHorizontal: Bosluk.b10, borderRadius: Kose.tam, backgroundColor: Brand.premiumSurface, flexShrink: 1 },
-  hakDolu: { backgroundColor: Brand.yellow },
-  hakYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.yellow },
-  kart: { marginTop: Bosluk.b14 },
-  kartHata: { borderColor: Brand.danger },
-  sebepler: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sebep: { width: 56, height: 56, borderRadius: Kose.k24, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
-  sebepSecili: { borderColor: Brand.yellow },
-  kilit: { position: 'absolute', right: 0, bottom: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  tumu: { borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.black, borderRadius: Kose.k20 },
-  tumuYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
-  cipler: { flexDirection: 'row', gap: Bosluk.b8 },
-  cip: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b6, minHeight: 48, paddingHorizontal: Bosluk.b10, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.black },
-  cipIkon: { flexGrow: 0, width: 48, paddingHorizontal: 0 },
-  cipSecili: { borderColor: Brand.yellow, backgroundColor: Brand.surfaceRaised },
-  cipYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.textMuted },
-  alan: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, minHeight: 48, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.black },
-  alanYazi: { flexShrink: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
-  kisiKart: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
-  kisiSol: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, minHeight: 48 },
-  kisiBos: { width: 40, height: 40, borderRadius: Kose.k20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  kisiSayi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text },
-  kisiAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
-  link: { fontFamily: BrandFonts.bodySemiBold, color: Brand.yellow },
-  ekstra: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, minHeight: 56, marginTop: Bosluk.b14, paddingVertical: Bosluk.b6, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: Brand.line },
-  ekstraYazi: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
-  ekstraSag: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
+  baslik: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfaBaslik, lineHeight: 44, letterSpacing: -0.6, color: Brand.text, marginTop: Bosluk.b4 },
+  adimlar: { flexDirection: 'row', gap: Bosluk.b8, marginTop: Bosluk.b12 },
+  adim: { flex: 1, height: 6, borderRadius: 3, backgroundColor: Brand.line, overflow: 'hidden' },
+  hakSatir: { flexDirection: 'row', marginTop: Bosluk.b8 },
+  adimYazi: { marginTop: Bosluk.b10, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart + 1, color: Brand.textMuted },
+  turler: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -Bosluk.b4, rowGap: Bosluk.b8, borderRadius: Kose.k24 },
+  turHucre: { width: '50%', paddingHorizontal: Bosluk.b4 },
+  turKart: { minHeight: 53 },
+  turIc: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
+  turYazi: { flex: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.kart + 1, color: Brand.text },
+  tik: { width: 24, height: 24, borderRadius: Kose.k12, backgroundColor: Brand.nane, alignItems: 'center', justifyContent: 'center' },
+  hataCerceve: { borderColor: Brand.pembe, borderWidth: 1.5 },
+  satirlar: { gap: Bosluk.b10, marginTop: Bosluk.b16 },
+  ikili: { flexDirection: 'row', gap: Bosluk.b10 },
+  yarim: { flex: 1, minWidth: 0 },
+  aa: { width: 40, height: 40, borderRadius: Kose.k12, backgroundColor: Brand.lavantaZemin, alignItems: 'center', justifyContent: 'center' },
+  aaYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart + 1, color: Brand.lavanta },
+  alanEtiket: { fontFamily: BrandFonts.body, fontSize: Yazi.metin + 1, color: Brand.textMuted },
+  alanDeger: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, color: Brand.text },
+  alanDegerKucuk: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.text },
+  alanAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
+  bos: { color: Brand.textFaint, fontFamily: BrandFonts.bodyMedium },
+  input: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, color: Brand.text, paddingVertical: 0, minHeight: 28 },
+  kisiBul: { minHeight: 53, justifyContent: 'center' },
+  link: { fontFamily: BrandFonts.bodySemiBold, color: Brand.lavanta },
+  gonder: { marginTop: Bosluk.b18 },
   saatler: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b8, paddingHorizontal: Bosluk.b20 },
-  error: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.danger },
-  menu: { borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface, overflow: 'hidden' },
+  cip: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', minHeight: 53, paddingHorizontal: Bosluk.b12, borderRadius: Kose.tam, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.black },
+  cipSecili: { borderColor: Brand.lavanta, backgroundColor: Brand.lavantaZemin },
+  cipYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin + 1, color: Brand.text },
+  error: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.pembe, marginTop: Bosluk.b12 },
+  menu: { borderRadius: Kose.k16, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface, overflow: 'hidden' },
   menuSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 56, paddingHorizontal: Bosluk.b14 },
-  menuIkon: { width: 32, height: 32, borderRadius: Kose.k8, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
   menuEtiket: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
   menuDeger: { flex: 1, textAlign: 'right', fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textFaint },
 });

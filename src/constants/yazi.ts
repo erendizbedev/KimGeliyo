@@ -25,6 +25,8 @@ export const Yazi = {
   baslik: 32,
   /** Baş harf, büyük simge */
   dev: 40,
+  /** Sevdiğim Tasarım sayfa başlığı (Inter Bold) */
+  sayfaBaslik: 36,
   /** Yıl özeti büyük sayı */
   devSayi: 48,
 } as const;

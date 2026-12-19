@@ -6,6 +6,6 @@ appId: com.kimgeliyo.app
     timeout: 30000
 - assertNotVisible: ".*Welcome to Expo.*"
 - assertNotVisible: ".*Open up.*"
-- assertVisible: "Kayıt ol"
-- assertVisible: "Telefonumla giriş yap"
+- assertVisible: "Üye ol"
+- assertVisible: "Telefonla giriş"
 - takeScreenshot: 01-karsilama

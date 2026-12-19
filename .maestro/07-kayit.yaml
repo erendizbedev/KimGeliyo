@@ -1,6 +1,6 @@
 appId: com.kimgeliyo.app
 ---
-- tapOn: "Kayıt ol"
+- tapOn: "Üye ol"
 - extendedWaitUntil:
     visible:
       id: "kayit-ad"

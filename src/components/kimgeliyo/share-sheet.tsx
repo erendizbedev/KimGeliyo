@@ -6,7 +6,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { Bosluk, Kose } from '@/constants/olcu';
 
@@ -58,6 +58,16 @@ export function useNotice() {
   ) : null;
   return { show, node };
 }
+
+/** Satır ikon kutusunun koyu tonlu zemini (Sevdiğim Tasarım 49). */
+const KUTU_ZEMIN: Record<string, string> = {
+  wa: Brand.naneZemin,
+  ig: Brand.pembeZemin,
+  fb: Brand.maviZemin,
+  tg: Brand.maviZemin,
+  copy: Brand.lavantaZemin,
+  more: Brand.surfaceRaised,
+};
 
 type Item = { key: string; label: string; a11y: string; glyph: ReactNode; run: () => Promise<void> | void };
 
@@ -145,7 +155,7 @@ export function ShareSheet({
       label: 'Bağlantıyı kopyala',
       a11y: 'Bağlantıyı kopyala',
       glyph: (
-        <Svg {...G} {...stroke(Brand.textMuted)}>
+        <Svg {...G} {...stroke(Brand.lavanta)}>
           <Path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
           <Path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
         </Svg>
@@ -177,9 +187,9 @@ export function ShareSheet({
         <View style={[styles.sheet, { paddingBottom: Bosluk.b20 + insets.bottom }]}>
           <View style={styles.handle} />
           <Text style={styles.title} accessibilityRole="header">
-            Paylaş
+            Bağlantı paylaş
           </Text>
-          <View style={styles.grid}>
+          <View style={styles.liste}>
             {items.map((it) => (
               <Pressable
                 key={it.key}
@@ -189,11 +199,14 @@ export function ShareSheet({
                   onClose();
                   void it.run();
                 }}
-                style={({ pressed }) => [styles.item, pressed && { opacity: 0.7 }]}>
-                <View style={styles.circle}>{it.glyph}</View>
-                <Text style={styles.label} numberOfLines={2}>
-                  {it.label}
+                style={({ pressed }) => [styles.item, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+                <View style={[styles.circle, { backgroundColor: KUTU_ZEMIN[it.key] ?? Brand.lavantaZemin }]}>{it.glyph}</View>
+                <Text style={styles.label} numberOfLines={1}>
+                  {it.key === 'wa' ? 'WhatsApp ile paylaş' : it.label}
                 </Text>
+                <Svg {...G} width={20} height={20} {...stroke(Brand.text)}>
+                  <Path d="m9 18 6-6-6-6" />
+                </Svg>
               </Pressable>
             ))}
           </View>
@@ -207,7 +220,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
   scrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: Brand.scrim },
   sheet: {
-    backgroundColor: Brand.surface,
+    backgroundColor: Brand.black,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     borderWidth: 1.5,
@@ -217,20 +230,22 @@ const styles = StyleSheet.create({
     paddingTop: Bosluk.b10,
   },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: Kose.k4, backgroundColor: Brand.line, marginBottom: Bosluk.b14 },
-  title: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, letterSpacing: 0.3, color: Brand.text, marginBottom: Bosluk.b18 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: Bosluk.b18 },
-  item: { width: '33.333%', alignItems: 'center', minHeight: TOUCH_MIN, gap: Bosluk.b8, paddingHorizontal: Bosluk.b4 },
-  circle: {
-    width: 60,
-    height: 60,
-    borderRadius: Kose.k24,
-    backgroundColor: Brand.surfaceRaised,
-    borderWidth: 1.5,
-    borderColor: Brand.line,
+  title: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum + 4, letterSpacing: -0.4, color: Brand.text, marginBottom: Bosluk.b14 },
+  liste: { gap: Bosluk.b10 },
+  item: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: Bosluk.b14,
+    minHeight: 64,
+    paddingHorizontal: Bosluk.b12,
+    paddingVertical: Bosluk.b8,
+    borderRadius: Kose.k24,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.surface,
   },
-  label: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.text, textAlign: 'center' },
+  circle: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  label: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text },
   notice: {
     position: 'absolute',
     left: 0,

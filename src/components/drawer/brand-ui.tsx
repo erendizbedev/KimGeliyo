@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   BackHandler,
   KeyboardAvoidingView,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -17,11 +16,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
-import { LogoYazi } from '@/components/kimgeliyo/logo';
 import { OlcekliAlan } from '@/components/kimgeliyo/olcekli-alan';
 import { useAltMenuBoslugu } from '@/components/kimgeliyo/yuzen-menu';
+import { AuroraArkaPlan, LogoYazi, YuvarlakIkonDugme } from '@/components/sevdigim';
 import { Dugme, DugmeRenk, IkonDugme } from '@/components/ui/dugme';
-import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { SONA_YAKIN_PX, SonaYakinContext, type SonaYakinDinleyici } from '@/hooks/use-artimli-liste';
 import { useKlavyeAcik, useKlavyeKaydirma } from '@/hooks/use-klavye';
@@ -30,10 +29,9 @@ import { goBackOrHome, handleHardwareBack, isHomeRoute } from '@/lib/navigation'
 import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
- * Sabit üst çubuk. Her sayfada aynı yerde durur (kaydırılan içeriğin dışında).
- * Ortada her ekranda aynı resmi logo yazısı "KimGeliyo?"; sayfanın kendi başlığı çubuğun altında durur.
- * - Ana ekran: solda menü, logo, sağda `right` (ör. bildirim).
- * - İç sayfalar: solda geri tuşu, logo, sağda `right` + menü.
+ * Sabit üst çubuk (Sevdiğim Tasarım, Fambo 19 Ara 2026). Kaydırılan içeriğin dışında, her sayfada aynı yerde.
+ * - Ana sekmeler: solda "KimGeliyo?" logo yazısı, sağda `right` + yuvarlak menü düğmesi.
+ * - İç sayfalar: solda yuvarlak geri, ortada logo, sağda `right` (yoksa menü düğmesi).
  * Geri tuşu: geçmiş varsa bir önceki sayfa, yoksa ana ekran. Android geri tuşu da aynı kurala uyar.
  * `back` verilmezse ana ekran olup olmadığına bakılarak kendiliğinden seçilir.
  */
@@ -53,47 +51,38 @@ export function AppHeader({ right, back }: { right?: ReactNode; back?: boolean }
   );
 
   const menuBtn = (
-    <Pressable
+    <YuvarlakIkonDugme
       testID="menu-ac"
       onPress={open}
-      hitSlop={4}
-      accessibilityRole="button"
-      accessibilityLabel="Menüyü aç"
-      style={({ pressed }) => [styles.iconBtn, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-      <Image source={require('@/assets/images/menu-icons/menu.png')} style={{ width: 26, height: 26 }} tintColor={Brand.text} />
-    </Pressable>
+      etiket="Menüyü aç"
+      ikon={<Image source={require('@/assets/images/menu-icons/menu.png')} style={olcekli({ width: 22, height: 22 })} tintColor={Brand.text} />}
+    />
   );
+
+  if (!showBack)
+    return (
+      <View style={styles.bar}>
+        <View style={styles.logoSol}>
+          <LogoYazi boyut={LOGO_BOYU} />
+        </View>
+        {right}
+        {menuBtn}
+      </View>
+    );
 
   return (
     <View style={styles.bar}>
-      {showBack ? (
-        <Pressable
-          testID="geri"
-          onPress={() => goBackOrHome(router)}
-          hitSlop={4}
-          accessibilityRole="button"
-          accessibilityLabel="Geri"
-          style={({ pressed }) => [styles.iconBtn, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-          <Image
-            source={require('@/assets/images/menu-icons/down.png')}
-            style={{ width: 28, height: 28, transform: [{ rotate: '90deg' }] }}
-            tintColor={Brand.yellow}
-          />
-        </Pressable>
-      ) : (
-        menuBtn
-      )}
-      <View style={styles.logoBox} accessibilityRole="header" accessibilityLabel="KimGeliyo?">
-        <LogoYazi yukseklik={LOGO_YUKSEKLIK} />
+      <YuvarlakIkonDugme testID="geri" onPress={() => goBackOrHome(router)} etiket="Geri" ikon="chevron-left" />
+      <View style={styles.logoOrta}>
+        <LogoYazi boyut={LOGO_BOYU} />
       </View>
-      {right}
-      {showBack ? menuBtn : null}
+      {right ?? menuBtn}
     </View>
   );
 }
 
-/** Üst çubuktaki logo yazısının yüksekliği (dp). */
-const LOGO_YUKSEKLIK = 28;
+/** Üst çubuktaki logo yazısının boyu (Inter Bold). */
+const LOGO_BOYU = Yazi.sayfa + 2;
 
 /** Üst çubuk zil düğmesi, Kapı stili (Fambo 18 Ara): gri yuvarlak, açık ikon; `badge` > 0 ise sağ üstte yeni bildirim noktası (sayıyla). */
 export function IconButton({
@@ -190,6 +179,7 @@ export function Screen({
   // Klavye açılınca alan daralır (alt şerit de klavyenin üstüne çıkar), odaktaki kutu görünür alana kayar.
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: Brand.black, paddingTop: insets.top }}>
+      <AuroraArkaPlan />
       {header}
       {sigdir ? (
         <ScrollView
@@ -314,17 +304,17 @@ export function PrimaryButton({
 }
 
 export const brandStyles = StyleSheet.create({
-  card: { backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line, borderRadius: Kose.k16, padding: Bosluk.b18 },
+  card: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k24, padding: Bosluk.b18 },
 });
 
 const styles = StyleSheet.create({
-  bar: { height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Bosluk.b8, gap: Bosluk.b4 },
-  iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: Kose.k12, alignItems: 'center', justifyContent: 'center' },
-  logoBox: { flex: 1, marginLeft: Bosluk.b6, justifyContent: 'center' },
-  h1: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
+  bar: { height: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Bosluk.b16, gap: Bosluk.b8 },
+  logoSol: { flex: 1, justifyContent: 'center', marginLeft: Bosluk.b4 },
+  logoOrta: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  h1: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: -0.5, color: Brand.text },
   h1Compact: { fontSize: Yazi.baslik, lineHeight: 38 },
   h1IkiSatir: { fontSize: Yazi.sayac, lineHeight: 34, letterSpacing: 0 },
-  h2: { fontFamily: BrandFonts.display, fontSize: Yazi.sayfa, letterSpacing: 0.3, color: Brand.text, marginTop: 26, marginBottom: Bosluk.b10 },
+  h2: { fontFamily: BrandFonts.display, fontSize: Yazi.sayfa, letterSpacing: -0.3, color: Brand.text, marginTop: 26, marginBottom: Bosluk.b10 },
   body: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.textMuted },
   lead: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.text, marginTop: Bosluk.b12 },
   label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.textMuted },

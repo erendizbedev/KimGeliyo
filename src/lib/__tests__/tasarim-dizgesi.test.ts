@@ -92,7 +92,8 @@ describe('tasarım dizgesi', () => {
 
   it('ölçekler v0.20 görünümünü korur', () => {
     expect([Yazi.kucuk, Yazi.metin, Yazi.kart, Yazi.bolum, Yazi.sayfa, Yazi.sayac]).toEqual([12, 14, 16, 18, 22, 28]);
-    expect(Brand.yellow).toBe('#F2B705'); // Kapı sarısı (Tasarım 26, Fambo 18 Ara 2026)
+    expect(Brand.yellow).toBe('#CDB8F5'); // Sevdiğim Tasarım: vurgu lavanta (Fambo 19 Ara 2026)
+    expect(Brand.logoSari).toBe('#F5CF4A');
     expect(Brand.coral).toBe('#FF8A6B');
   });
 });
