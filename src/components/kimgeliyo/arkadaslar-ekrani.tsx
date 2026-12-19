@@ -39,14 +39,15 @@ type SearchState =
 /**
  * Arkadaşlar (Sevdiğim Tasarım 50): sağ üstteki aramayla kullanıcı adıyla arama, Arkadaşlar / İstekler hapı,
  * öne çıkan "Yeni arkadaşlık isteği" kartı (Kabul et / Reddet), "Arkadaşların (N)" kişi kartları ("Davet et"),
- * takipçiler (küçük sade "Çıkar", onaylı). Alt menüde dördüncü sekme; Profil'deki "Arkadaş" sayısından da açılır.
+ * Alt menüde dördüncü sekme. Takipçiler (küçük sade "Çıkar", onaylı) yalnızca Profil'deki "Arkadaş" sayısından açılan
+ * sayfada (`takipciler`, /takipciler) görünür; sekmede yok (Tasarım 332 sonrası karar).
  * İçerik uzunsa kayar; son satır alt menünün ve + düğmesinin altında kalmaz (Screen → useListeAltBoslugu).
  * "Davet et" satır düğmeleri sade ikincil (gradyan yalnız öne çıkan istek kartı ve ana eylemde).
  * Kişi yalnızca kullanıcı adıyla bulunur. Takip bir istektir; karşı taraf kabul edince başlar.
  * Uygulamada kişisel mesaj yoktur.
  * `back`: sekme dışından (ör. yeni etkinlik formu) açıldığında geri oku gösterir.
  */
-export function FriendsScreen({ back = false }: { back?: boolean }) {
+export function FriendsScreen({ back = false, takipciler = false }: { back?: boolean; /** Profil > Arkadaş: takipçiler ve "Çıkar" görünür. */ takipciler?: boolean }) {
   const { selfId, events } = useKimGeliyo();
   const {
     person,
@@ -191,7 +192,7 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
     // Sevdiğim Tasarım 50: logo + arama düğmesi, büyük başlık, Arkadaşlar / İstekler hapı, öne çıkan istek kartı, kişi kartları.
     <Screen
       onRefresh={back ? undefined : refresh}
-      header={<AppHeader back={back} right={back ? undefined : ara} />}
+      header={<AppHeader back={back || takipciler} right={back ? undefined : ara} />}
       footer={
         back ? (
           // Formdan açılan Kişi bul; geri dönünce formun durumu korunur.
@@ -324,7 +325,7 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
                       );
                     })}
               </View>
-              {followers.length ? (
+              {takipciler && followers.length ? (
                 <>
                   <Text style={styles.bolum} accessibilityRole="header">
                     Takipçilerin ({followers.length})

@@ -283,7 +283,7 @@ export default function ProfileScreen() {
               {
                 n: myCounts.following,
                 etiket: 'Arkadaş',
-                onPress: () => router.push('/arkadaslar'),
+                onPress: () => router.push('/takipciler'),
                 testID: 'profil-arkadaslar',
                 a11y: `${myCounts.following ?? '-'} arkadaş, ${myCounts.followers ?? '-'} takipçi. Arkadaşları aç`,
               },
