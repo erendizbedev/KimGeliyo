@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect } from 'react-native-svg';
@@ -121,7 +121,9 @@ export default function NewEventScreen() {
   const [lock, setLock] = useState<LockTopic | null>(null);
   const [reason, setReasonState] = useState<string | null>(null);
   const [cardId, setCardId] = useState<string | null>(null);
-  const [inviteeIds, setInviteeIds] = useState<string[]>([]);
+  // Arkadaşlar'daki "Davet et" bu formu ?davetli=<id> ile açar: kişi baştan seçili gelir.
+  const { davetli } = useLocalSearchParams<{ davetli?: string }>();
+  const [inviteeIds, setInviteeIds] = useState<string[]>(() => (typeof davetli === 'string' && davetli ? [davetli] : []));
   const [location, setLocation] = useState<EventLocation | null>(null);
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');

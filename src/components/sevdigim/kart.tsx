@@ -47,7 +47,7 @@ export function GradyanKenarKart({ children, style, onPress, testID, etiket, dol
   const kose = Kose.k24 * ETKIN_OLCEK;
   const govde = (pressed: boolean) => (
     <>
-      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
             {pastelDuraklar()}

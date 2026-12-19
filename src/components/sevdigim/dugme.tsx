@@ -22,7 +22,7 @@ function ikonCiz(ikon: IkonGirdi | undefined, renk: string, boyut = 20) {
 function GradyanDolgu({ yaricap, saydamlik = 1 }: { yaricap: number; saydamlik?: number }) {
   const id = useSvgId('dolgu');
   return (
-    <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
           {pastelDuraklar(saydamlik)}
