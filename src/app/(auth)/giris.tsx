@@ -2,8 +2,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 
 import { AltBaglanti, AuthScreen, AuthSus, ErrorText, Field, FormKarti, PrimaryButton, SagBaglanti, VeyaCizgisi, type TextInputRef } from '@/components/auth-ui';
-import { Dugme } from '@/components/ui/dugme';
-import { Icon } from '@/components/kimgeliyo/icon';
+import { CizgiDugme } from '@/components/sevdigim';
 import { Brand } from '@/constants/brand';
 import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
@@ -34,7 +33,7 @@ export default function SignInScreen() {
     }
   }
 
-  // Yeni-1 tasarımı 2: Google düğmesi yok; "veya" altında Telefonla giriş.
+  // Sevdiğim Tasarım 44 dili: Google düğmesi yok; "veya" altında çerçeveli Telefonla giriş.
   return (
     <AuthScreen
       title="Giriş yap"
@@ -79,14 +78,7 @@ export default function SignInScreen() {
       </FormKarti>
       <ErrorText>{error}</ErrorText>
       <VeyaCizgisi />
-      <Dugme
-        testID="giris-telefon"
-        tur="ikinci"
-        etiket="Telefonla giriş"
-        yukseklik={48}
-        ikon={<Icon name="phone" size={20} color={Brand.text} />}
-        onPress={() => router.push('/telefon')}
-      />
+      <CizgiDugme testID="giris-telefon" etiket="Telefonla giriş" ikon="phone" ikonRengi={Brand.lavanta} onPress={() => router.push('/telefon')} />
     </AuthScreen>
   );
 }

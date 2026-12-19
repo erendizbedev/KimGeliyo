@@ -7,16 +7,19 @@ import Animated, { Easing, interpolate, ReduceMotion, useAnimatedStyle, useShare
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MenuIkon, type MenuIkonAdi } from '@/components/kimgeliyo/menu-ikon';
-import { Dugme } from '@/components/ui/dugme';
-import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
-import { Yazi } from '@/constants/yazi';
-import { useAuth } from '@/lib/auth';
+import { SagOk, TonluIkonKutu, type SevdigimIkonAdi } from '@/components/drawer/sevdigim-ikon';
+import { AuroraArkaPlan, GradyanKenarKart, HarfAvatar, Hap, LogoYazi, YuvarlakIkonDugme } from '@/components/sevdigim';
+import { Brand, BrandFonts, TOUCH_MIN, type PastelTon } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
+import { Yazi } from '@/constants/yazi';
+import { olcekli } from '@/lib/arayuz-olcegi';
+import { useAuth } from '@/lib/auth';
+import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '';
 
-const DRAWER_WIDTH = 312;
+/** Panel açılırken soldan kayma payı (tam ekran menü, Tasarım 53). */
+const KAYMA = 48;
 
 type DrawerCtx = { open: () => void; close: () => void; isOpen: boolean };
 const DrawerContext = createContext<DrawerCtx>({ open: () => {}, close: () => {}, isOpen: false });
@@ -24,16 +27,18 @@ export const useDrawer = () => useContext(DrawerContext);
 
 export const PREMIUM_HREF: Href = '/premium';
 
-type MenuItem = { label: string; href: Href; icon: MenuIkonAdi; group: 'menu' | 'yardim' };
+type MenuItem = { label: string; href: Href; icon: SevdigimIkonAdi; ton: PastelTon; sari?: boolean; hap?: string; testID?: string };
 
-/** Kapı stili (Tasarım 20): iki grup, ikonlu satırlar. Puan sayısı menüde görünmez (yalnız Profil'de). */
+/** Sevdiğim Tasarım 53: her satır ayrı kart, solda tonlu ikon kutusu, sağda ok. Arkadaşlar alt menüden çıktığı için burada. */
 export const MENU_ITEMS: MenuItem[] = [
-  { label: 'KimGeliyo?', href: '/kimgeliyo', icon: 'kapi', group: 'menu' },
-  { label: 'Arkadaşlar', href: '/arkadaslar', icon: 'arkadaslar', group: 'menu' },
-  { label: 'Sosyal Puan', href: '/sosyal-puan', icon: 'yildiz', group: 'menu' },
-  { label: 'S.S.S.', href: '/sss', icon: 'soru', group: 'yardim' },
-  { label: 'Sorumluluk Reddi', href: '/yasal', icon: 'terazi', group: 'yardim' },
-  { label: 'Bize ulaşın', href: '/iletisim', icon: 'sohbet', group: 'yardim' },
+  { label: 'KimGeliyo? nedir', href: '/kimgeliyo', icon: 'bilgi', ton: 'lavanta' },
+  { label: 'Arkadaşlar', href: '/arkadaslar', icon: 'arkadaslar', ton: 'pembe' },
+  { label: 'Sosyal Puan', href: '/sosyal-puan', icon: 'yildiz', ton: 'seftali', sari: true },
+  { label: 'Premium', href: PREMIUM_HREF, icon: 'tac', ton: 'seftali', hap: 'Keşfet', testID: 'menu-premium' },
+  { label: 'S.S.S.', href: '/sss', icon: 'soru', ton: 'mavi' },
+  { label: 'Bize ulaşın', href: '/iletisim', icon: 'zarf', ton: 'nane' },
+  { label: 'Ayarlar', href: '/ayarlar', icon: 'ayar', ton: 'lavanta' },
+  { label: 'Yasal metinler', href: '/yasal', icon: 'belge', ton: 'seftali' },
 ];
 
 /** Uygulamayı saran çekmece: sol üstteki menü düğmesiyle açılır. */
@@ -82,10 +87,14 @@ function DrawerPanel({ progress, onClose }: { progress: SharedValue<number>; onC
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const { profile, signOut } = useAuth();
+  const { myStats } = useKimGeliyo();
   const name = profile?.full_name || profile?.username || '';
-  const initial = (name || '?').charAt(0).toLocaleUpperCase('tr');
-  const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
-  const panelStyle = useAnimatedStyle(() => ({ transform: [{ translateX: interpolate(progress.get(), [0, 1], [-DRAWER_WIDTH, 0]) }] }));
+  const puan = myStats?.stats.score;
+  const alt = [puan != null ? `${puan.toLocaleString('tr-TR')} puan` : null, profile?.username ? `@${profile.username}` : null].filter(Boolean).join(' · ');
+  const panelStyle = useAnimatedStyle(() => ({
+    opacity: progress.get(),
+    transform: [{ translateX: interpolate(progress.get(), [0, 1], [-KAYMA, 0]) }],
+  }));
 
   const go = (href: Href) => {
     onClose();
@@ -93,150 +102,115 @@ function DrawerPanel({ progress, onClose }: { progress: SharedValue<number>; onC
   };
 
   return (
-    <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: Brand.scrim }, scrimStyle]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Menüyü kapat" />
-      </Animated.View>
-      <Animated.View
-        accessibilityViewIsModal
-        style={[styles.panel, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 12 }, panelStyle]}>
-        <View style={styles.head}>
-          <Pressable onPress={() => go('/')} accessibilityRole="button" accessibilityLabel="Ana sayfa" style={styles.logoHit}>
-            <Image source={require('@/assets/logo/logo-horizontal-transparent.png')} style={styles.logo} contentFit="contain" />
-          </Pressable>
-          <Pressable
-            testID="menu-profil"
-            onPress={() => go('/profil')}
-            accessibilityRole="button"
-            accessibilityLabel="Profilini gör"
-            style={({ pressed }) => [styles.me, pressed && { opacity: 0.7 }]}>
+    <Animated.View accessibilityViewIsModal style={[StyleSheet.absoluteFill, styles.panel, { paddingTop: insets.top }, panelStyle]}>
+      <AuroraArkaPlan />
+      <View style={styles.bar}>
+        <YuvarlakIkonDugme testID="menu-kapat" onPress={onClose} etiket="Menüyü kapat" ikon="x" />
+        <Pressable onPress={() => go('/')} accessibilityRole="button" accessibilityLabel="Ana sayfa" style={styles.logo}>
+          <LogoYazi boyut={Yazi.sayfa + 2} />
+        </Pressable>
+        <View style={styles.barBos} />
+      </View>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.nav, { paddingBottom: insets.bottom + Bosluk.b24 }]} showsVerticalScrollIndicator={false}>
+        <Text style={styles.baslik} accessibilityRole="header" maxFontSizeMultiplier={1.15}>
+          Menü
+        </Text>
+        <GradyanKenarKart testID="menu-profil" onPress={() => go('/profil')} etiket="Profilini gör" dolgu={Bosluk.b14} style={styles.profilKart}>
+          <View style={styles.profil}>
             {profile?.avatar_url ? (
-              <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
+              <Image source={{ uri: profile.avatar_url }} style={styles.foto} />
             ) : (
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{initial}</Text>
-              </View>
+              <HarfAvatar ad={name || '?'} boyut={60} halka ton="lavanta" />
             )}
-            <View style={{ flex: 1 }}>
-              <Text style={styles.meName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+            <View style={styles.profilOrta}>
+              <Text style={styles.ad} numberOfLines={1}>
                 {name}
               </Text>
-              <Text style={styles.meSub} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {profile?.username ? `@${profile.username} · ` : ''}Profili gör
-              </Text>
+              {alt ? (
+                <Text style={styles.altYazi} numberOfLines={1}>
+                  {alt}
+                </Text>
+              ) : null}
             </View>
-          </Pressable>
-        </View>
-
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.nav}>
-          <Text style={styles.group}>MENÜ</Text>
-          <View style={styles.card}>
-            {MENU_ITEMS.filter((i) => i.group === 'menu').map((item, i) => (
-              <MenuRow key={item.label} item={item} first={i === 0} active={pathname === item.href} onPress={() => go(item.href)} />
-            ))}
-            <Pressable
-              testID="menu-premium"
-              onPress={() => go(PREMIUM_HREF)}
-              accessibilityRole="menuitem"
-              accessibilityLabel="Kim Geliyo Premium, ayrıcalıkları keşfet"
-              accessibilityState={{ selected: pathname === PREMIUM_HREF }}
-              style={({ pressed }) => [styles.row, styles.rowLine, pressed && styles.rowPressed]}>
-              <View style={styles.iconWrap}>
-                <MenuIkon ad="tac" renk={Brand.yellow} boyut={20} />
-              </View>
-              <Text style={styles.rowText} numberOfLines={1}>
-                Premium
-              </Text>
-              <Text style={styles.premiumHint}>Keşfet</Text>
-              <Text style={styles.chev}>›</Text>
-            </Pressable>
+            <Hap etiket="Profil" ton="lavanta" style={styles.hap} />
           </View>
-          <Text style={styles.group}>YARDIM</Text>
-          <View style={styles.card}>
-            {MENU_ITEMS.filter((i) => i.group === 'yardim').map((item, i) => (
-              <MenuRow key={item.label} item={item} first={i === 0} active={pathname === item.href} onPress={() => go(item.href)} />
-            ))}
-          </View>
-        </ScrollView>
+        </GradyanKenarKart>
 
-        <View style={styles.foot}>
-          <Dugme
+        <View style={styles.liste}>
+          {MENU_ITEMS.map((item) => (
+            <MenuRow key={item.label} item={item} active={pathname === item.href} onPress={() => go(item.href)} />
+          ))}
+          <Pressable
             testID="menu-cikis"
-            etiket="Çıkış yap"
-            tur="tehlike"
-            yukseklik={44}
             onPress={() => {
               onClose();
               signOut();
             }}
-            ikon={<MenuIkon ad="cikis" renk={Brand.black} boyut={20} />}
-          />
-          <Text style={styles.footText}>v{APP_VERSION}</Text>
+            accessibilityRole="button"
+            accessibilityLabel="Çıkış yap"
+            style={({ pressed }) => [styles.row, styles.cikis, pressed && styles.rowPressed]}>
+            <TonluIkonKutu ad="cikis" ton="pembe" />
+            <Text style={[styles.rowText, { color: Brand.pembe }]}>Çıkış yap</Text>
+          </Pressable>
         </View>
-      </Animated.View>
-    </View>
+        <Text style={styles.surum}>v{APP_VERSION}</Text>
+      </ScrollView>
+    </Animated.View>
   );
 }
 
-function MenuRow({ item, first, active, onPress }: { item: MenuItem; first: boolean; active: boolean; onPress: () => void }) {
+function MenuRow({ item, active, onPress }: { item: MenuItem; active: boolean; onPress: () => void }) {
   return (
     <Pressable
-      testID={`menu-${String(item.href).slice(1)}`}
+      testID={item.testID ?? `menu-${String(item.href).slice(1)}`}
       onPress={onPress}
       accessibilityRole="menuitem"
+      accessibilityLabel={item.label}
       accessibilityState={{ selected: active }}
-      style={({ pressed }) => [styles.row, !first && styles.rowLine, active && styles.rowOn, pressed && !active && styles.rowPressed]}>
-      <View style={styles.iconWrap}>
-        <MenuIkon ad={item.icon} renk={Brand.yellow} boyut={20} />
+      style={({ pressed }) => [styles.row, active && styles.rowOn, pressed && styles.rowPressed]}>
+      <TonluIkonKutu ad={item.icon} ton={item.ton} sari={item.sari} />
+      <View style={styles.rowOrta}>
+        <Text style={styles.rowText} numberOfLines={1}>
+          {item.label}
+        </Text>
+        {item.hap ? <Hap etiket={item.hap} ton="pembe" tur="dolu" style={styles.hap} /> : null}
       </View>
-      <Text style={styles.rowText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-        {item.label}
-      </Text>
-      <Text style={styles.chev}>›</Text>
+      <SagOk />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: DRAWER_WIDTH,
-    backgroundColor: Brand.drawer,
-    borderRightWidth: 1,
-    borderRightColor: Brand.line,
-  },
-  head: { paddingHorizontal: Bosluk.b22, paddingBottom: Bosluk.b22, borderBottomWidth: 1, borderBottomColor: Brand.line },
-  logoHit: { alignSelf: 'flex-start', minHeight: TOUCH_MIN, justifyContent: 'center' },
-  logo: { width: 154, height: 46 },
-  me: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginTop: Bosluk.b18, minHeight: 56 },
-  avatar: { width: 48, height: 48, borderRadius: Kose.k24, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.black },
-  meName: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  meSub: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginTop: Bosluk.b2 },
-  nav: { paddingHorizontal: Bosluk.b14, paddingBottom: Bosluk.b16 },
-  group: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.9, color: Brand.textFaint, marginTop: Bosluk.b18, marginBottom: Bosluk.b8, marginLeft: Bosluk.b4 },
-  card: { borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface, overflow: 'hidden' },
-  row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingHorizontal: Bosluk.b12 },
-  rowLine: { borderTopWidth: 1, borderTopColor: Brand.line },
-  rowOn: { backgroundColor: Brand.yellowSoft },
-  rowPressed: { backgroundColor: Brand.surfaceRaised },
-  // Tasarım 28: ikon kutusunun üstü kapı gibi kemerli.
-  iconWrap: { width: 34, height: 36, borderTopLeftRadius: Kose.k16, borderTopRightRadius: Kose.k16, borderBottomLeftRadius: Kose.k4, borderBottomRightRadius: Kose.k4, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  rowText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
-  premiumHint: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
-  chev: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.textFaint },
-  foot: {
-    marginTop: 'auto',
-    borderTopWidth: 1,
-    borderTopColor: Brand.line,
-    paddingHorizontal: Bosluk.b22,
-    paddingTop: Bosluk.b8,
+  panel: { backgroundColor: Brand.black },
+  bar: { height: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Bosluk.b16, gap: Bosluk.b8 },
+  logo: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: TOUCH_MIN },
+  barBos: { width: TOUCH_MIN },
+  nav: { paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b4 },
+  baslik: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfaBaslik, lineHeight: 44, letterSpacing: -0.6, color: Brand.text, marginBottom: Bosluk.b16 },
+  profilKart: { marginBottom: Bosluk.b16 },
+  profil: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
+  foto: { ...olcekli({ width: 60, height: 60 }), borderRadius: Kose.tam },
+  profilOrta: { flex: 1, minWidth: 0, gap: Bosluk.b4 },
+  ad: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum + 4, color: Brand.text, letterSpacing: -0.3 },
+  altYazi: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted },
+  liste: { gap: Bosluk.b10 },
+  row: {
+    minHeight: 68,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: Bosluk.b14,
+    paddingHorizontal: Bosluk.b12,
+    paddingVertical: Bosluk.b10,
+    borderRadius: Kose.k20,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.surface,
   },
-  footText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
+  rowOn: { borderColor: Brand.lavantaZemin, backgroundColor: Brand.surfaceRaised },
+  rowPressed: { backgroundColor: Brand.surfaceRaised },
+  rowOrta: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
+  rowText: { flexShrink: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, color: Brand.text, letterSpacing: -0.2 },
+  hap: { alignSelf: 'center' },
+  cikis: { borderColor: Brand.pembe, backgroundColor: Brand.dangerSoft },
+  surum: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textFaint, textAlign: 'center', marginTop: Bosluk.b16 },
 });

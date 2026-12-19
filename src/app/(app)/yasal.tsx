@@ -5,8 +5,9 @@ import { AppHeader, Screen } from '@/components/drawer/brand-ui';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { ICONS, type IconName } from '@/components/kimgeliyo/icon-data';
 import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
-import { Dugme } from '@/components/ui/dugme';
-import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { SagOk } from '@/components/drawer/sevdigim-ikon';
+import { CizgiDugme, IkonKutu, SayfaBasligi } from '@/components/sevdigim';
+import { Brand, BrandFonts, TOUCH_MIN, type PastelTon } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { LEGAL_CONTACT, LEGAL_DRAFT, LEGAL_SECTIONS, type LegalSection } from '@/lib/legal';
 import { Bosluk, Kose } from '@/constants/olcu';
@@ -18,6 +19,7 @@ const sira = (id: string) => (SIRA.includes(id) ? SIRA.indexOf(id) : SIRA.length
 const BOLUMLER = [...LEGAL_SECTIONS].sort((a, b) => sira(a.id) - sira(b.id));
 /** Bir okuma sayfasına sığan yaklaşık karakter (kaydırmasız okuma, 360x800). */
 const SAYFA_KARAKTER = 620;
+const TONLAR: PastelTon[] = ['lavanta', 'seftali', 'nane', 'pembe', 'mavi'];
 
 /** Metni paragraflara açar ve sayfalara böler. */
 function sayfala(s: LegalSection): string[][] {
@@ -56,17 +58,17 @@ export default function YasalScreen() {
         footer={
           <>
             <View style={styles.sayfalama}>
-              <Dugme etiket="Önceki" tur="ikinci" yukseklik={48} kapali={sayfa === 0} onPress={() => setSayfa(sayfa - 1)} style={{ flex: 1 }} testID="yasal-onceki" />
+              <CizgiDugme etiket="Önceki" yukseklik={48} kapali={sayfa === 0} onPress={() => setSayfa(sayfa - 1)} style={{ flex: 1 }} testID="yasal-onceki" />
               <Text style={styles.sayfaNo}>
                 Sayfa {sayfa + 1}/{toplam}
               </Text>
-              <Dugme etiket="Sonraki" tur="ikinci" yukseklik={48} kapali={sayfa >= toplam - 1} onPress={() => setSayfa(sayfa + 1)} style={{ flex: 1 }} testID="yasal-sonraki" />
+              <CizgiDugme etiket="Sonraki" yukseklik={48} kapali={sayfa >= toplam - 1} onPress={() => setSayfa(sayfa + 1)} style={{ flex: 1 }} testID="yasal-sonraki" />
             </View>
             <SiteYazisi />
           </>
         }>
         <Pressable testID="yasal-liste" onPress={() => ac(null)} accessibilityRole="button" style={styles.geriBag} hitSlop={8}>
-          <Icon name="chevron-left" size={18} color={Brand.yellow} />
+          <Icon name="chevron-left" size={18} color={Brand.lavanta} />
           <Text style={styles.geriBagYazi}>Yasal metinler</Text>
         </Pressable>
         <Text style={styles.okuBaslik} accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={1.15}>
@@ -82,24 +84,21 @@ export default function YasalScreen() {
   }
 
   return (
-    <Screen sigdir header={<AppHeader />} footer={<SiteYazisi />}>
-      <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.15}>
-        Yasal metinler
-      </Text>
-      <Text style={styles.alt}>Son güncelleme: {LEGAL_CONTACT.updatedAt}</Text>
-      <View style={styles.card}>
+    <Screen header={<AppHeader />}>
+      <SayfaBasligi baslik="Yasal metinler" alt={`Son güncelleme: ${LEGAL_CONTACT.updatedAt}`} />
+      <View style={styles.liste}>
         {BOLUMLER.map((s, i) => (
           <Pressable
             key={s.id}
             testID={`yasal-${s.id}`}
             onPress={() => ac(s.id)}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.row, i > 0 && styles.rowLine, pressed && { opacity: 0.75 }]}>
-            <Icon name={iconOf(s.icon)} size={20} color={Brand.textMuted} />
-            <Text style={styles.rowText} numberOfLines={1}>
+            style={({ pressed }) => [styles.row, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+            <IkonKutu ikon={iconOf(s.icon)} ton={TONLAR[i % TONLAR.length]} boyut={44} />
+            <Text style={styles.rowText} numberOfLines={2}>
               {s.title}
             </Text>
-            <Icon name="chevron-right" size={18} color={Brand.textFaint} />
+            <SagOk />
           </Pressable>
         ))}
       </View>
@@ -112,23 +111,21 @@ export default function YasalScreen() {
           Taslak metin. Yayından önce bir hukukçuya kontrol ettirilecek.
         </Text>
       ) : null}
+      <SiteYazisi />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
-  alt: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.textMuted, marginTop: Bosluk.b6 },
-  card: { marginTop: Bosluk.b20, backgroundColor: Brand.surface, borderRadius: Kose.k20, paddingHorizontal: Bosluk.b16 },
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
-  rowLine: { borderTopWidth: 1, borderTopColor: Brand.line },
-  rowText: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin + 1, color: Brand.text },
+  liste: { gap: Bosluk.b10 },
+  row: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, paddingHorizontal: Bosluk.b12, paddingVertical: Bosluk.b10, borderRadius: Kose.k20, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
+  rowText: { flex: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.kart + 1, color: Brand.text },
   ipucu: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, marginTop: Bosluk.b16, marginBottom: Bosluk.b8 },
-  ipucuYazi: { flexShrink: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, lineHeight: 18, color: Brand.textFaint },
+  ipucuYazi: { flexShrink: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
   geriBag: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b4, minHeight: TOUCH_MIN, alignSelf: 'flex-start' },
-  geriBagYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
-  okuBaslik: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, lineHeight: 34, color: Brand.text, marginBottom: Bosluk.b12 },
-  okuMetin: { fontFamily: BrandFonts.body, fontSize: Yazi.metin + 1, lineHeight: 22, color: Brand.text, marginBottom: Bosluk.b10 },
+  geriBagYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.lavanta },
+  okuBaslik: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayac, lineHeight: 34, letterSpacing: -0.4, color: Brand.text, marginBottom: Bosluk.b12 },
+  okuMetin: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 24, color: Brand.text, marginBottom: Bosluk.b10 },
   sayfalama: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
-  sayfaNo: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.textMuted },
+  sayfaNo: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
 });
