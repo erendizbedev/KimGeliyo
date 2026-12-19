@@ -58,7 +58,7 @@ export default function ForgotPasswordScreen() {
       onGeri={geri}
       alt={
         <>
-          <Pressable onPress={geri} accessibilityRole="link" hitSlop={8} style={styles.don}>
+          <Pressable onPress={geri} accessibilityRole="link" accessibilityLabel="Giriş ekranına dön" hitSlop={8} style={styles.don}>
             <Icon name="chevron-left" size={18} color={Brand.textMuted} />
             <Text style={styles.donYazi}>Giriş ekranına dön</Text>
           </Pressable>
@@ -124,7 +124,7 @@ export default function ForgotPasswordScreen() {
         />
       </FormKarti>
       <View style={styles.not}>
-        <Icon name="info" size={16} color={Brand.textFaint} />
+        <Icon name="info" size={16} color={Brand.textMuted} />
         <Text style={styles.notYazi}>Kurtarma kodu kayıt olurken verildi.</Text>
       </View>
       <ErrorText>{error}</ErrorText>
@@ -134,7 +134,7 @@ export default function ForgotPasswordScreen() {
 
 const styles = StyleSheet.create({
   not: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, marginTop: -Bosluk.b4, paddingHorizontal: Bosluk.b4 },
-  notYazi: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textFaint },
+  notYazi: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
   don: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b6, minHeight: 44 },
   donYazi: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted },
 });

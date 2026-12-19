@@ -29,10 +29,9 @@ export const PREMIUM_HREF: Href = '/premium';
 
 type MenuItem = { label: string; href: Href; icon: SevdigimIkonAdi; ton: PastelTon; sari?: boolean; hap?: string; testID?: string };
 
-/** Sevdiğim Tasarım 53: her satır ayrı kart, solda tonlu ikon kutusu, sağda ok. Arkadaşlar alt menüden çıktığı için burada. */
+/** Sevdiğim Tasarım 53: her satır ayrı kart, solda tonlu ikon kutusu, sağda ok. Arkadaşlar alt menüde (Madde 4), burada tekrar yok. */
 export const MENU_ITEMS: MenuItem[] = [
   { label: 'KimGeliyo? nedir', href: '/kimgeliyo', icon: 'bilgi', ton: 'lavanta' },
-  { label: 'Arkadaşlar', href: '/arkadaslar', icon: 'arkadaslar', ton: 'pembe' },
   { label: 'Sosyal Puan', href: '/sosyal-puan', icon: 'yildiz', ton: 'seftali', sari: true },
   { label: 'Premium', href: PREMIUM_HREF, icon: 'tac', ton: 'seftali', hap: 'Keşfet', testID: 'menu-premium' },
   { label: 'S.S.S.', href: '/sss', icon: 'soru', ton: 'mavi' },
@@ -149,11 +148,15 @@ function DrawerPanel({ progress, onClose }: { progress: SharedValue<number>; onC
             accessibilityRole="button"
             accessibilityLabel="Çıkış yap"
             style={({ pressed }) => [styles.row, styles.cikis, pressed && styles.rowPressed]}>
-            <TonluIkonKutu ad="cikis" ton="pembe" />
+            <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              <TonluIkonKutu ad="cikis" ton="pembe" />
+            </View>
             <Text style={[styles.rowText, { color: Brand.pembe }]}>Çıkış yap</Text>
           </Pressable>
         </View>
-        <Text style={styles.surum}>v{APP_VERSION}</Text>
+        <Text style={styles.surum} accessibilityLabel={`Sürüm ${APP_VERSION}`}>
+          v{APP_VERSION}
+        </Text>
       </ScrollView>
     </Animated.View>
   );
@@ -165,10 +168,12 @@ function MenuRow({ item, active, onPress }: { item: MenuItem; active: boolean; o
       testID={item.testID ?? `menu-${String(item.href).slice(1)}`}
       onPress={onPress}
       accessibilityRole="menuitem"
-      accessibilityLabel={item.label}
+      accessibilityLabel={item.hap ? `${item.label}, ${item.hap}` : item.label}
       accessibilityState={{ selected: active }}
       style={({ pressed }) => [styles.row, active && styles.rowOn, pressed && styles.rowPressed]}>
-      <TonluIkonKutu ad={item.icon} ton={item.ton} sari={item.sari} />
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <TonluIkonKutu ad={item.icon} ton={item.ton} sari={item.sari} />
+      </View>
       <View style={styles.rowOrta}>
         <Text style={styles.rowText} numberOfLines={1}>
           {item.label}
@@ -206,11 +211,11 @@ const styles = StyleSheet.create({
     borderColor: Brand.line,
     backgroundColor: Brand.surface,
   },
-  rowOn: { borderColor: Brand.lavantaZemin, backgroundColor: Brand.surfaceRaised },
+  rowOn: { borderColor: Brand.lavanta, backgroundColor: Brand.surfaceRaised },
   rowPressed: { backgroundColor: Brand.surfaceRaised },
   rowOrta: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
   rowText: { flexShrink: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, color: Brand.text, letterSpacing: -0.2 },
   hap: { alignSelf: 'center' },
-  cikis: { borderColor: Brand.pembe, backgroundColor: Brand.dangerSoft },
+  cikis: { marginTop: Bosluk.b6 },
   surum: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textFaint, textAlign: 'center', marginTop: Bosluk.b16 },
 });

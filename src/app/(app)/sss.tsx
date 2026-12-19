@@ -38,8 +38,10 @@ export default function SssScreen() {
           const open = openIdx === i;
           return (
             <View key={q} style={[styles.card, open && styles.cardAcik]}>
-              <Pressable onPress={() => toggle(i)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.q}>
-                <TonluIkonKutu ad="soru" ton={open ? 'lavanta' : 'mavi'} boyut={40} />
+              <Pressable onPress={() => toggle(i)} accessibilityRole="button" accessibilityLabel={q} accessibilityHint={open ? 'Cevabı gizler' : 'Cevabı gösterir'} accessibilityState={{ expanded: open }} style={styles.q}>
+                <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                  <TonluIkonKutu ad="soru" ton={open ? 'lavanta' : 'mavi'} boyut={40} />
+                </View>
                 <Text style={styles.qText} numberOfLines={2}>
                   {q}
                 </Text>
@@ -53,7 +55,7 @@ export default function SssScreen() {
         })}
       </View>
       <Text style={styles.help}>Cevabını bulamadın mı?</Text>
-      <CizgiDugme testID="sss-bize-yaz" etiket="Bize yaz" gradyanKenar ikon={<DugmeIkonu ad="message-circle" renk={Brand.nane} />} onPress={() => router.push('/iletisim')} />
+      <CizgiDugme testID="sss-bize-yaz" etiket="Bize yaz" ikon={<DugmeIkonu ad="message-circle" renk={Brand.nane} />} onPress={() => router.push('/iletisim')} />
       <SiteYazisi />
     </Screen>
   );
@@ -62,7 +64,7 @@ export default function SssScreen() {
 const styles = StyleSheet.create({
   liste: { gap: Bosluk.b10 },
   card: { backgroundColor: Brand.surface, borderRadius: Kose.k20, borderWidth: 1, borderColor: Brand.line, paddingHorizontal: Bosluk.b14 },
-  cardAcik: { borderColor: Brand.lavantaZemin },
+  cardAcik: { borderColor: Brand.lavanta },
   q: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingVertical: Bosluk.b8 },
   qText: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart + 1, color: Brand.text },
   a: { fontFamily: BrandFonts.body, fontSize: Yazi.kart - 1, lineHeight: 22, color: Brand.textMuted, paddingBottom: Bosluk.b16, paddingLeft: 52 },
