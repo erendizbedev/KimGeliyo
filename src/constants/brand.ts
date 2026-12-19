@@ -124,6 +124,7 @@ export const YUKSEK_KONTRAST_RENK = {
   kenarGuclu: '#C4C0CE',
   checkboxLine: '#C4C0CE',
   disabledText: '#A5A2AE',
+  pinkLine: '#E59BBB',
 } as const satisfies Partial<Record<keyof typeof Brand, string>>;
 
 type KontrastAnahtar = keyof typeof YUKSEK_KONTRAST_RENK;

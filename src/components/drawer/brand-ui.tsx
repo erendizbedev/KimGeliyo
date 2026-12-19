@@ -43,7 +43,8 @@ export function AppHeader({ right, back, zil }: { right?: ReactNode; back?: bool
   // Ekranın kendi rotası: arkada bekleyen ana ekran da doğru çizilir.
   const route = useRoute();
   const showBack = back ?? !isHomeRoute(route.name);
-  const zilGoster = zil ?? !showBack;
+  // Bildirimler alt menüde (6 öğe, Fambo 19 Ara); üst çubukta zil yalnız istenirse.
+  const zilGoster = zil ?? false;
 
   // Sistem geri tuşu: iç sayfa linkle doğrudan açıldıysa uygulamadan çıkmak yerine ana ekrana dön.
   useFocusEffect(

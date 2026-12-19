@@ -13,6 +13,7 @@ import { Bosluk, Kose } from '@/constants/olcu';
 import { MIN_YAZI } from '@/constants/olcek';
 import { Yazi } from '@/constants/yazi';
 import { useKlavyeAcik } from '@/hooks/use-klavye';
+import { useFollow } from '@/lib/follow-context';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { sesCal } from '@/lib/ses';
 
@@ -87,8 +88,8 @@ function OrtaDugme() {
   );
 }
 
-/** Menü etiketleri yazı boyutu tercihinden etkilenmez (5 sütuna sığsın; ikonlar zaten büyük ve etiketli). */
-const ETIKET_SABIT = { fontSize: Math.max(MIN_YAZI, Math.round(Yazi.kucuk * ETKIN_OLCEK)), lineHeight: Math.round(16 * ETKIN_OLCEK) };
+/** Menü etiketleri yazı boyutu tercihinden etkilenmez (6 sütuna sığsın; ikonlar zaten büyük ve etiketli). */
+const ETIKET_SABIT = { fontSize: Math.max(MIN_YAZI, Math.round(Yazi.etiket * ETKIN_OLCEK)), lineHeight: Math.round(16 * ETKIN_OLCEK) };
 
 type Oge = { testID: string; label: string; ikon: Ikon409Ad; secili: boolean; nokta?: boolean; onPress: () => void };
 
@@ -116,6 +117,7 @@ function MenuOgesi({ testID, label, ikon, secili, nokta, onPress }: Oge) {
 
 export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const klavyeAcik = useKlavyeAcik();
+  const { unread } = useFollow();
   if (klavyeAcik) return null;
 
   const aktif = state.routes[state.index]?.name;
@@ -134,6 +136,7 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
         <MenuOgesi testID="alt-menu-etkinlikler" label="Etkinlikler" ikon="takvim" secili={aktif === 'etkinlikler'} onPress={() => git('etkinlikler')} />
         <OrtaDugme />
         <MenuOgesi testID="alt-menu-arkadaslar" label="Arkadaşlar" ikon="arkadaslar" secili={aktif === 'arkadaslar'} onPress={() => git('arkadaslar')} />
+        <MenuOgesi testID="alt-menu-bildirimler" label="Bildirimler" ikon="zil" secili={false} nokta={unread > 0} onPress={() => router.push('/bildirimler')} />
         <MenuOgesi testID="alt-menu-profil" label="Profil" ikon="profil" secili={aktif === 'profil'} onPress={() => git('profil')} />
       </View>
     </View>

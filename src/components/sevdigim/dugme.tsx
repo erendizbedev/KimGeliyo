@@ -14,8 +14,14 @@ type IkonGirdi = IconName | ReactNode;
 
 function ikonCiz(ikon: IkonGirdi | undefined, renk: string, boyut = 20) {
   if (ikon == null || ikon === false) return null;
-  if (typeof ikon === 'string') return <Icon name={ikon as IconName} size={boyut * ETKIN_OLCEK} color={renk} strokeWidth={2.4} />;
-  return isValidElement(ikon) ? ikon : null;
+  // zIndex: web'de mutlak gradyan katmanı ikonun üstüne binmesin.
+  if (typeof ikon === 'string')
+    return (
+      <View style={{ zIndex: 1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Icon name={ikon as IconName} size={boyut * ETKIN_OLCEK} color={renk} strokeWidth={2.4} />
+      </View>
+    );
+  return isValidElement(ikon) ? <View style={{ zIndex: 1 }}>{ikon}</View> : null;
 }
 
 /** SVG ile tam kaplayan pastel gradyan dolgu (hap köşeli). */
