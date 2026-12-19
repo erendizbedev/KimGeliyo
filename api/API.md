@@ -152,8 +152,9 @@ kullanıcı adına göre; en çok 20; kişinin kendisi hariç. Aramada `username
 ### `GET /users/:id` → `200 { "user": PersonView }` · `404 user_not_found`
 
 ### `POST /users/:id/follow`
-Takip isteği gönderir (karşı tarafa `follow_request` bildirimi). Zaten istek varsa ya da takip
-ediliyorsa bir şey yapmaz. → `200 { "follow_status": "requested" | "following" }`
+Herkese açık (`public`) hesapta takip anında başlar, istek ve bildirim oluşmaz → `"following"`
+(Fambo, 19 Ara 2026). Gizli ve yalnız takipçilere açık hesaplarda takip isteği gönderir (karşı tarafa
+`follow_request` bildirimi) → `"requested"`. Zaten istek varsa ya da takip ediliyorsa bir şey yapmaz. → `200 { "follow_status": "requested" | "following" }`
 - Hatalar: `404 user_not_found`, `400 cannot_follow_self`, `429 too_many_attempts` (saatte 100 istek;
   aynı kişiye 24 saatte en çok 3 yeni istek). Bekleyen isteği tekrarlamak sınırı harcamaz.
 
@@ -440,7 +441,7 @@ Gövde:
   (ör. `"Halı saha"`). Ad ve adres ikisi de boşsa ya da `location` nesne değilse `location: null`.
 - `invitee_ids` tekrarları atılır; sıra korunur.
 - Denetim sırası ve hatalar (ilk hata döner):
-  1. `400 invalid_reason` — sebep listede yok (event-reasons.ts anahtarları)
+  1. `400 invalid_reason` — sebep listede yok (event-reasons.ts anahtarları); gövde `{ error, reasons: string[] }` geçerli anahtarları da verir
   2. `400 invalid_starts_at` — `starts_at` sayı (ms) ya da ayrıştırılabilen ISO metni değil
   3. `400 starts_at_in_past` — `starts_at < şimdi − 60 sn`
   4. `400 missing_invitees` — `invitee_ids` dizi değil ya da boş
@@ -475,7 +476,7 @@ Gövde: `{ "rsvp": "going" | "notGoing", "excuse"?: string | null }`
   (aksi hâlde silinir). `going` dışına geçince `attended` null olur.
 - Yanıt değiştiyse sahibe `event_rsvp` bildirimi (aynı yanıtı tekrar vermek bildirim üretmez).
 - → `200 { "event": Event }`
-- Hatalar (bu sırayla): `404 event_not_found`, `403 not_invited` (sahip dahil davetli olmayan),
+- Hatalar (bu sırayla): `404 event_not_found` (etkinliği göremeyen, yani sahibi ya da davetlisi olmayan herkes), `403 not_invited` (yalnız sahip; kendi etkinliğine davetli değildir),
   `409 event_closed`, `400 invalid_rsvp`, `400 invalid_excuse` (metin değil), `400 excuse_too_long`.
 
 #### `POST /events/:id/attendance`
@@ -490,7 +491,7 @@ Davetli, etkinlik başladıktan sonra parolayı girer. Gövde: `{ "parola": stri
 - Doğruysa davet satırına giriş anı yazılır (`parola_ok: true`), `attended: true` olur; davetli
   `going` dememişse yanıtı `going` olur (mazeret silinir) ve sahibe `event_rsvp` bildirimi gider.
   Zaten girdiyse yine `200`. → `200 { "event": Event }`
-- Hatalar (bu sırayla): `404 event_not_found`, `403 not_invited` (sahip dahil), `409 no_parola`,
+- Hatalar (bu sırayla): `404 event_not_found` (sahibi ya da davetlisi olmayan), `403 not_invited` (yalnız sahip), `409 no_parola`,
   `409 event_closed`, `409 not_started`, `400 invalid_parola` (metin değil ya da boş),
   `429 too_many_attempts` (+`retryAfterMs`; davetli başına 5 hatadan sonra bekleme 30 sn'den başlayıp
   ikiye katlanır, en çok 15 dk), `403 wrong_parola`.
@@ -511,15 +512,16 @@ Yorumu yazan ya da etkinlik sahibi. Yorumun tepkileri de silinir. → `200 { "ev
 - Hatalar: `404 event_not_found`, `404 comment_not_found`, `403 cannot_delete_comment`.
 
 #### `POST /events/:id/reactions`
-Gövde: `{ "kind": "heart" | "like" | "eyes", "comment_id"?: "uuid" | null }` — aynı kişi aynı türü tekrar
-gönderirse tepki geri alınır (aç/kapa). → `200 { "event": Event }`
+Gövde: `{ "kind": "heart" | "like" | "eyes", "comment_id"?: "uuid" | null }` — tepki tek seferliktir (Fambo, 19 Ara 2026):
+her kişi etkinliğe ve her yoruma bir kez tepki bırakır; değiştirme ya da geri alma yoktur, ikinci istek
+`409 already_reacted` döner. → `200 { "event": Event }`
 - Etkinlik tepkilerinde `users` (tepki verenler) yalnızca etkinlik sahibine dolu gelir; yorum tepkilerinde hep boş.
 - Başkası etkinliğe tepki verince sahibine `event_reaction` bildirimi gider; `/me/notifications`
   bunu `reaction` ve hazır `text` ile döner (ör. "Ayşe kalp bıraktı ❤️", "beğendi 👍", "göz attı 👀").
 - `comment_id` yok/null → etkinliğe: `403 not_participant` (destekçi değil).
 - `comment_id` var → yoruma: `409 event_not_closed`, `403 not_participant` (katılan değil),
   `404 comment_not_found`.
-- Ortak: `404 event_not_found`, `400 invalid_reaction`.
+- Ortak: `404 event_not_found`, `400 invalid_reaction`, `409 already_reacted` (önceden tepki bırakılmış).
 
 ## 8. Saatlik sınırlar (kişi başına, sabit pencere)
 

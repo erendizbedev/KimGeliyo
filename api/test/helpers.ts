@@ -45,8 +45,10 @@ export function harness() {
 
   /** a, b'yi takip eder (istek + kabul). */
   async function follow(a: User, b: User) {
-    expect((await call('POST', `/users/${b.id}/follow`, a.token)).status).toBe(200);
-    expect((await call('POST', `/me/follow-requests/${a.id}/accept`, b.token)).status).toBe(200);
+    const r = await call('POST', `/users/${b.id}/follow`, a.token);
+    expect(r.status).toBe(200);
+    // Herkese açık hesapta takip anında başlar; diğerlerinde istek kabul edilir.
+    if (r.json.follow_status !== 'following') expect((await call('POST', `/me/follow-requests/${a.id}/accept`, b.token)).status).toBe(200);
   }
 
   /** Sahip etkinlik kurar (davetlileri önceden takip etmiş olmalı). */

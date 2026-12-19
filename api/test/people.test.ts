@@ -139,10 +139,22 @@ describe('arama (yalnızca kullanıcı adıyla)', () => {
   });
 });
 
+describe('herkese açık hesap', () => {
+  it('takip anında başlar, istek ve bildirim oluşmaz', async () => {
+    const a = await user('acik1');
+    const b = await user('acik2');
+    const r = await follow(a, b);
+    expect(r.status).toBe(200);
+    expect(r.json.follow_status).toBe('following');
+    const istek = await call('GET', '/me/follow-requests', b.token);
+    expect(istek.json.requests ?? istek.json.users ?? []).toHaveLength(0);
+  });
+});
+
 describe('takip isteği', () => {
   it('istek gönderir, karşı tarafa bildirim düşer, tekrar göndermek yenisini açmaz', async () => {
-    const a = await user('ali');
-    const b = await user('veli');
+    const a = await user('ali', undefined, 'private');
+    const b = await user('veli', undefined, 'private');
     const r = await follow(a, b);
     expect(r.status).toBe(200);
     expect(r.json.follow_status).toBe('requested');
@@ -166,9 +178,9 @@ describe('takip isteği', () => {
   });
 
   it('gelen istekler yeniden eskiye', async () => {
-    const me = await user('hedef');
-    const a = await user('birinci');
-    const b = await user('ikinci');
+    const me = await user('hedef', undefined, 'private');
+    const a = await user('birinci', undefined, 'private');
+    const b = await user('ikinci', undefined, 'private');
     await follow(a, me);
     clock += 1000;
     await follow(b, me);
@@ -177,8 +189,8 @@ describe('takip isteği', () => {
   });
 
   it('kabul edince takip başlar, isteyene bildirim gider', async () => {
-    const a = await user('ali');
-    const b = await user('veli');
+    const a = await user('ali', undefined, 'private');
+    const b = await user('veli', undefined, 'private');
     await follow(a, b);
     const r = await accept(b, a);
     expect(r.json).toEqual({ ok: true });
@@ -205,8 +217,8 @@ describe('takip isteği', () => {
   });
 
   it('takip yazılamazsa istek kaybolmaz (kabul tek işlem)', async () => {
-    const a = await user('ali');
-    const b = await user('veli');
+    const a = await user('ali', undefined, 'private');
+    const b = await user('veli', undefined, 'private');
     await follow(a, b);
     env.raw.exec("CREATE TRIGGER takip_hatasi BEFORE INSERT ON follows BEGIN SELECT RAISE(ABORT, 'takip yazılamadı'); END");
     expect((await accept(b, a)).status).toBe(500);
@@ -217,8 +229,8 @@ describe('takip isteği', () => {
   });
 
   it('reddedince istek sessizce silinir', async () => {
-    const a = await user('ali');
-    const b = await user('veli');
+    const a = await user('ali', undefined, 'private');
+    const b = await user('veli', undefined, 'private');
     await follow(a, b);
     const r = await call('POST', `/me/follow-requests/${a.id}/reject`, b.token);
     expect(r.json).toEqual({ ok: true });
@@ -232,8 +244,8 @@ describe('takip isteği', () => {
   });
 
   it('isteği geri çekince okunmamış istek bildirimi de kalkar', async () => {
-    const a = await user('ali');
-    const b = await user('veli');
+    const a = await user('ali', undefined, 'private');
+    const b = await user('veli', undefined, 'private');
     await follow(a, b);
     const r = await call('DELETE', `/users/${b.id}/follow`, a.token);
     expect(r.json).toEqual({ follow_status: 'none' });
@@ -243,8 +255,8 @@ describe('takip isteği', () => {
   });
 
   it('okunmuş istek bildirimi geri çekmede kalır', async () => {
-    const a = await user('ali');
-    const b = await user('veli');
+    const a = await user('ali', undefined, 'private');
+    const b = await user('veli', undefined, 'private');
     await follow(a, b);
     await call('POST', '/me/notifications/read', b.token);
     await call('DELETE', `/users/${b.id}/follow`, a.token);
@@ -254,8 +266,8 @@ describe('takip isteği', () => {
   });
 
   it('takibi bırakır', async () => {
-    const a = await user('ali');
-    const b = await user('veli');
+    const a = await user('ali', undefined, 'private');
+    const b = await user('veli', undefined, 'private');
     await follow(a, b);
     await accept(b, a);
     expect((await call('DELETE', `/users/${b.id}/follow`, a.token)).json.follow_status).toBe('none');
@@ -266,8 +278,8 @@ describe('takip isteği', () => {
   });
 
   it('takipçiyi çıkarır', async () => {
-    const a = await user('ali');
-    const b = await user('veli');
+    const a = await user('ali', undefined, 'private');
+    const b = await user('veli', undefined, 'private');
     await follow(a, b);
     await accept(b, a);
     expect((await call('DELETE', `/me/followers/${a.id}`, b.token)).json).toEqual({ ok: true });
@@ -277,9 +289,9 @@ describe('takip isteği', () => {
   });
 
   it('takip listeleri yeniden eskiye', async () => {
-    const me = await user('ben');
-    const x = await user('xxx');
-    const y = await user('yyy');
+    const me = await user('ben', undefined, 'private');
+    const x = await user('xxx', undefined, 'private');
+    const y = await user('yyy', undefined, 'private');
     await follow(me, x);
     await accept(x, me);
     clock += 1000;
@@ -289,7 +301,7 @@ describe('takip isteği', () => {
   });
 
   it('kendini takip edemez; olmayan kişi 404', async () => {
-    const a = await user('ali');
+    const a = await user('ali', undefined, 'private');
     const self = await follow(a, a);
     expect(self.status).toBe(400);
     expect(self.json.error).toBe('cannot_follow_self');
@@ -302,8 +314,8 @@ describe('takip isteği', () => {
   });
 
   it(`saatte en çok ${FOLLOW_REQUESTS_PER_HOUR} yeni istek`, async () => {
-    const a = await user('ali');
-    const target = await user('hedef');
+    const a = await user('ali', undefined, 'private');
+    const target = await user('hedef', undefined, 'private');
     const now = clock;
     // Hedef kişileri doğrudan veritabanına ekle (hızlı olsun).
     const ins = env.raw.prepare("INSERT INTO users (id, username, password_hash, display_name, created_at) VALUES (?, ?, 'x', 'X', ?)");
@@ -326,9 +338,9 @@ describe('takip isteği', () => {
   });
 
   it(`aynı kişiye 24 saatte en çok ${FOLLOW_REQUESTS_PER_TARGET_PER_DAY} yeni istek`, async () => {
-    const a = await user('ali');
-    const b = await user('bora');
-    const c = await user('cem');
+    const a = await user('ali', undefined, 'private');
+    const b = await user('bora', undefined, 'private');
+    const c = await user('cem', undefined, 'private');
     for (let i = 0; i < FOLLOW_REQUESTS_PER_TARGET_PER_DAY; i++) {
       expect((await follow(a, b)).json.follow_status).toBe('requested');
       // Bekleyen isteği tekrarlamak serbest ve sayılmaz.
@@ -347,7 +359,7 @@ describe('takip isteği', () => {
   });
 
   it('oturum olmadan tüm kişi uçları 401', async () => {
-    const a = await user('ali');
+    const a = await user('ali', undefined, 'private');
     const paths: Array<[string, string]> = [
       ['GET', `/users/${a.id}`],
       ['POST', `/users/${a.id}/follow`],
@@ -430,7 +442,7 @@ describe('profil gizliliği', () => {
 describe('bildirimler', () => {
   it('okundu işaretler, silinen kişi null, bilinmeyen tür kişisiz döner', async () => {
     const a = await user('ali');
-    const b = await user('veli');
+    const b = await user('veli', undefined, 'private');
     await follow(a, b);
     env.raw
       .prepare("INSERT INTO notifications (id, user_id, type, payload, created_at) VALUES ('n-x', ?, 'yeni_tur', '{\"from\":\"x\"}', ?)")

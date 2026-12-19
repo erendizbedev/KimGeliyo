@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { body, fail, str, type Ctx, type Env } from './auth';
 import { hashPassword, iterationsFrom, verifyPassword } from './password';
 import { authed, notify, PERSON_COLS, people, toSummary, validId, viewerOf, type PersonRow, type PersonSummary, type Viewer } from './people';
-import { findReason, FREE_MONTHLY_EVENT_LIMIT, isCardForReason, nextPeriodStart, periodOf, premiumStatus, reserveQuota } from './premium';
+import { EVENT_REASONS, findReason, FREE_MONTHLY_EVENT_LIMIT, isCardForReason, nextPeriodStart, periodOf, premiumStatus, reserveQuota } from './premium';
 import { pushLater } from './push';
 import { clearAttempts, hitWindow, recordFailure, remainingLock } from './throttle';
 
@@ -350,7 +350,8 @@ export function eventRoutes(now: () => number = Date.now) {
       const db = c.env.DB;
       // validateEvent ile aynı sıra: sebep, saat, geçmiş saat, davetliler, başlık.
       const reason = findReason(b.reason);
-      if (!reason) return fail(c, 400, 'invalid_reason');
+      // Geçerli anahtarlar da döner ki istemci listeyi bilsin (test bulgusu, 19 Ara).
+      if (!reason) return c.json({ error: 'invalid_reason', reasons: EVENT_REASONS.map((r) => r.key) }, 400);
       const startsAt = parseTime(b.starts_at);
       if (Number.isNaN(startsAt)) return fail(c, 400, 'invalid_starts_at');
       if (startsAt < t - PAST_GRACE_MS) return fail(c, 400, 'starts_at_in_past');
