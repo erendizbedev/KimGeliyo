@@ -84,6 +84,11 @@ export function OlcekliAlan({
     >
       <View
         style={{
+          // Mutlak konum: iç alan dış kutunun boyunu büyütmez. Yoksa telefonda (ScrollView içinde) dış kutu
+          // içerik kadar uzar, ölçek yeniden hesaplanır ve ekran titrer / alt kısım menünün altına taşar.
+          position: "absolute",
+          top: 0,
+          left: 0,
           width: icW,
           height: icH,
           transform: alan.h
