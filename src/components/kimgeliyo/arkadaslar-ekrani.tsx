@@ -9,6 +9,7 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { DugmeIkonu, HapDugme, KisiAvatar } from '@/components/profil/sevdigim-profil';
+import { TehlikeDugme } from '@/components/sevdigim/dugme';
 import { CizgiDugme, GradyanDugme, GradyanKenarKart, GradyanYazi, Hap, Kart, SayfaBasligi, SegmentHap, YuvarlakIkonDugme } from '@/components/sevdigim';
 import { confirmAction } from '@/components/takip/onay';
 import { useFollowPress } from '@/components/takip/uye-ui';
@@ -38,7 +39,9 @@ type SearchState =
 /**
  * Arkadaşlar (Sevdiğim Tasarım 50): sağ üstteki aramayla kullanıcı adıyla arama, Arkadaşlar / İstekler hapı,
  * öne çıkan "Yeni arkadaşlık isteği" kartı (Kabul et / Reddet), "Arkadaşların (N)" kişi kartları ("Davet et"),
- * takipçiler ("Çıkar"). Profil'deki "Arkadaş" sayısından açılır (alt menüde yok). İçerik uzunsa kayar.
+ * takipçiler (küçük sade "Çıkar", onaylı). Alt menüde dördüncü sekme; Profil'deki "Arkadaş" sayısından da açılır.
+ * İçerik uzunsa kayar; son satır alt menünün ve + düğmesinin altında kalmaz (Screen → useListeAltBoslugu).
+ * "Davet et" satır düğmeleri sade ikincil (gradyan yalnız öne çıkan istek kartı ve ana eylemde).
  * Kişi yalnızca kullanıcı adıyla bulunur. Takip bir istektir; karşı taraf kabul edince başlar.
  * Uygulamada kişisel mesaj yoktur.
  * `back`: sekme dışından (ör. yeni etkinlik formu) açıldığında geri oku gösterir.
@@ -138,7 +141,8 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
   }
 
   async function remove(f: PersonSummary) {
-    if (!(await confirmAction('Takipçiyi çıkar?', `${f.full_name} artık seni takip etmeyecek.`, 'Çıkar'))) return;
+    // Geri alınamaz sosyal işlem: onay penceresi (Vazgeç / Çıkar) olmadan hiçbir şey yapılmaz.
+    if (!(await confirmAction(`${f.full_name} takipçilerinden çıkarılsın mı?`, `${f.full_name} artık seni takip etmeyecek.`, 'Çıkar'))) return;
     setActionError('');
     try {
       await removeFollower(f.id);
@@ -199,7 +203,9 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
       {aramaGorunur ? (
         <>
           <View style={[styles.searchBox, query ? { borderColor: Brand.lavanta } : null]}>
-            <Icon name="search" size={20} color={Brand.textMuted} strokeWidth={2.2} />
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Icon name="search" size={20} color={Brand.textMuted} strokeWidth={2.2} />
+            </View>
             <TextInput
               ref={aramaRef}
               testID="kisi-ara"
@@ -256,7 +262,9 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
       <ErrorText>{actionError}</ErrorText>
       {back && !araniyor ? (
         <View style={styles.bos}>
-          <Icon name="search" size={56} color={Brand.textFaint} />
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Icon name="search" size={56} color={Brand.textFaint} />
+          </View>
           <Text style={styles.bosYazi}>Kullanıcı adını yaz, kişiyi bul.</Text>
         </View>
       ) : araniyor || back ? null : listStatus === 'error' ? (
@@ -304,6 +312,7 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
                             sayi={bulusma(p.id)}
                             sag={
                               <HapDugme
+                                sade
                                 etiket="Davet et"
                                 testID={`arkadas-davet-${p.id}`}
                                 a11y={`${kisi.full_name}: etkinliğe davet et`}
@@ -326,7 +335,15 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
                         <KisiSatiri
                           person={serverPerson(f.id) ?? f}
                           alt={f.username ? `@${f.username}` : 'Gizli profil'}
-                          sag={<HapDugme etiket="Çıkar" ton="pembe" onPress={() => remove(f)} testID={`takipci-cikar-${f.id}`} a11y={`${f.full_name} takipçilerinden çıkar`} />}
+                          sag={
+                            <TehlikeDugme
+                              etiket="Çıkar"
+                              onPress={() => void remove(f)}
+                              testID={`takipci-cikar-${f.id}`}
+                              erisimEtiketi={`${f.full_name} takipçilerinden çıkar. Onay sorulur`}
+                              style={styles.cikar}
+                            />
+                          }
                         />
                       </Kart>
                     ))}
@@ -385,7 +402,7 @@ const styles = StyleSheet.create({
     paddingRight: Bosluk.b6,
     borderRadius: Kose.tam,
     borderWidth: 1,
-    borderColor: Brand.line,
+    borderColor: Brand.kenarGuclu,
     backgroundColor: Brand.surface,
   },
   input: { flex: 1, minWidth: 0, minHeight: TOUCH_MIN - 2, fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.text, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : null) } as object,
@@ -401,5 +418,6 @@ const styles = StyleSheet.create({
   altSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b6, marginTop: Bosluk.b2 },
   altYazi: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted },
   bos: { alignItems: 'center', gap: Bosluk.b12, marginTop: Bosluk.b48 },
+  cikar: { alignSelf: 'center' },
   bosYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, textAlign: 'center' },
 });

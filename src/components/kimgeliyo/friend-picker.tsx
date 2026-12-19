@@ -1,23 +1,19 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, LinearGradient } from 'react-native-svg';
 
 import { Icon } from '@/components/kimgeliyo/icon';
 import {
   AuroraArkaPlan,
   EtkinlikIkonu,
   GradyanDugme,
-  GradyanKenarKart,
   HarfAvatar,
   Kart,
   LogoYazi,
-  pastelDuraklar,
-  useSvgId,
   YuvarlakIkonDugme,
 } from '@/components/sevdigim';
-import { Brand, BrandFonts } from '@/constants/brand';
-import { Bosluk } from '@/constants/olcu';
+import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { personSubtitle, type PersonSummary } from '@/lib/people-service';
 
@@ -26,6 +22,8 @@ const norm = (s: string) => s.toLocaleLowerCase('tr').trim();
 /**
  * Davet Et (Sevdiğim Tasarım 49): tam ekran kişi seçici. Yalnızca takip ettiğin kişiler
  * (sunucu yalnızca onların davet edilmesine izin verir); ad ya da kullanıcı adıyla süzme + çoklu seçim.
+ * Üst çubuk iç sayfa standardında (geri, ortada logo; AppHeader ile aynı ölçü). Gradyan yalnız "Tamam" ana eyleminde;
+ * arama kutusu ve seçili satır sade (ince belirgin kenar / düz lavanta).
  */
 export function FriendPicker({
   visible,
@@ -91,9 +89,11 @@ export function FriendPicker({
           {reason ? <EtkinlikIkonu reason={reason} boyut={64} /> : null}
         </View>
 
-        <GradyanKenarKart parilti={false} dolgu={0} style={styles.ara}>
+        <View style={styles.ara}>
           <View style={styles.araIc}>
-            <Icon name="search" size={20} color={Brand.lavanta} strokeWidth={2.4} />
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Icon name="search" size={20} color={Brand.lavanta} strokeWidth={2.4} />
+            </View>
             <TextInput
               value={q}
               onChangeText={setQ}
@@ -105,14 +105,19 @@ export function FriendPicker({
               maxFontSizeMultiplier={1.15}
             />
           </View>
-        </GradyanKenarKart>
+        </View>
 
         {friends.length ? (
           <View style={styles.listeBaslik}>
             <Text style={styles.listeBaslikYazi} numberOfLines={1}>
               Takip ettiklerin · {friends.length}
             </Text>
-            <Pressable onPress={() => setPicked(allOn ? [] : friends.map((f) => f.id))} accessibilityRole="button" hitSlop={8} style={styles.hepsi}>
+            <Pressable
+              onPress={() => setPicked(allOn ? [] : friends.map((f) => f.id))}
+              accessibilityRole="button"
+              accessibilityLabel={allOn ? 'Seçimi temizle' : `Hepsini seç, ${friends.length} kişi`}
+              hitSlop={8}
+              style={styles.hepsi}>
               <Text style={styles.hepsiYazi} maxFontSizeMultiplier={1.15}>
                 {allOn ? 'Temizle' : 'Hepsi'}
               </Text>
@@ -143,7 +148,9 @@ export function FriendPicker({
                       {item.username ? `@${item.username}` : personSubtitle(item)}
                     </Text>
                   </View>
-                  {on ? <SeciliIsaret /> : <View style={styles.bosDaire} />}
+                  <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                    {on ? <SeciliIsaret /> : <View style={styles.bosDaire} />}
+                  </View>
                 </View>
               );
               return (
@@ -151,15 +158,11 @@ export function FriendPicker({
                   onPress={() => toggle(item.id)}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on }}
-                  accessibilityLabel={item.full_name}
+                  accessibilityLabel={`${item.full_name}${item.username ? `, @${item.username}` : ''}`}
                   style={({ pressed }) => pressed && { opacity: 0.85 }}>
-                  {on ? (
-                    <GradyanKenarKart parilti={false} dolgu={Bosluk.b12}>
-                      {ic}
-                    </GradyanKenarKart>
-                  ) : (
-                    <Kart dolgu={Bosluk.b12}>{ic}</Kart>
-                  )}
+                  <Kart dolgu={Bosluk.b12} style={on ? styles.seciliKart : undefined}>
+                    {ic}
+                  </Kart>
                 </Pressable>
               );
             }}
@@ -182,19 +185,10 @@ export function FriendPicker({
   );
 }
 
-/** Seçili kişi: pastel gradyan dolu daire, koyu tik. */
+/** Seçili kişi: düz lavanta daire, koyu tik (gradyan yalnız ana eylemde). */
 function SeciliIsaret() {
-  const id = useSvgId('tik');
   return (
     <View style={styles.daire}>
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            {pastelDuraklar()}
-          </LinearGradient>
-        </Defs>
-        <Circle cx="50%" cy="50%" r="50%" fill={`url(#${id})`} />
-      </Svg>
       <View>
         <Icon name="check" size={18} strokeWidth={3} color={Brand.koyuYazi} />
       </View>
@@ -204,13 +198,14 @@ function SeciliIsaret() {
 
 const styles = StyleSheet.create({
   kok: { flex: 1, backgroundColor: Brand.black },
-  ustCubuk: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b8, gap: Bosluk.b8 },
+  // AppHeader (brand-ui) iç sayfa ölçüsü: 68 yükseklik, 16 yan boşluk, 48'lik düğme.
+  ustCubuk: { height: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Bosluk.b16, gap: Bosluk.b8 },
   logo: { flex: 1, alignItems: 'center' },
-  bosluk: { width: 53 },
+  bosluk: { width: TOUCH_MIN },
   baslikSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingHorizontal: Bosluk.b20, marginTop: Bosluk.b8 },
   baslik: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfaBaslik, lineHeight: 44, letterSpacing: -0.6, color: Brand.text },
   alt: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.bolum, color: Brand.textMuted, marginTop: Bosluk.b4 },
-  ara: { marginHorizontal: Bosluk.b20, marginTop: Bosluk.b16 },
+  ara: { marginHorizontal: Bosluk.b20, marginTop: Bosluk.b16, borderRadius: Kose.tam, borderWidth: 1, borderColor: Brand.kenarGuclu, backgroundColor: Brand.surface },
   araIc: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, minHeight: 53, paddingHorizontal: Bosluk.b16 },
   araInput: { flex: 1, minHeight: 44, color: Brand.text, fontFamily: BrandFonts.body, fontSize: Yazi.bolum, paddingVertical: 0 },
   listeBaslik: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Bosluk.b20, marginTop: Bosluk.b8 },
@@ -221,7 +216,8 @@ const styles = StyleSheet.create({
   satir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
   ad: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, color: Brand.text },
   kullanici: { fontFamily: BrandFonts.body, fontSize: Yazi.metin + 1, color: Brand.textMuted, marginTop: 1 },
-  daire: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  daire: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.lavanta },
+  seciliKart: { borderColor: Brand.lavanta, borderWidth: 2 },
   bosDaire: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: Brand.text },
   empty: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, textAlign: 'center', padding: Bosluk.b24 },
   alt2: { paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b12 },
