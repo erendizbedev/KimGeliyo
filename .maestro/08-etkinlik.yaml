@@ -91,7 +91,7 @@ appId: com.kimgeliyo.app
 - scrollUntilVisible:
     element:
       id: "etkinlik-baslik"
-    direction: DOWN
+    direction: UP
     timeout: 5000
 - tapOn:
     id: "etkinlik-baslik"
