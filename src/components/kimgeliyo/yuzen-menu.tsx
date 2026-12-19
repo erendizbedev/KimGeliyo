@@ -144,7 +144,7 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: Bosluk.b12 },
+  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: Bosluk.b8 },
   bar: {
     height: MENU_YUKSEKLIK,
     flexDirection: 'row',
@@ -153,20 +153,20 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.glass,
     borderWidth: 1,
     borderColor: Brand.line,
-    paddingHorizontal: Bosluk.b4,
+    paddingHorizontal: Bosluk.b2,
     elevation: 12,
   },
-  sekme: { flex: 1, height: MENU_YUKSEKLIK, alignItems: 'center', justifyContent: 'center', gap: Bosluk.b4 },
+  sekme: { flex: 1, minWidth: 0, height: MENU_YUKSEKLIK, alignItems: 'center', justifyContent: 'center', gap: Bosluk.b4 },
   ikonYeri: { width: 52, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: Kose.tam },
   ikonHap: { backgroundColor: Brand.lavantaZemin },
-  etiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, lineHeight: 16, color: Brand.text, maxWidth: '100%' },
-  etiketSecili: { fontFamily: BrandFonts.bold, color: Brand.lavanta },
+  etiket: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, lineHeight: 16, letterSpacing: -0.2, color: Brand.text, maxWidth: '100%' },
+  etiketSecili: { color: Brand.lavanta },
   nokta: { position: 'absolute', top: 2, right: 12, width: 9, height: 9, borderRadius: 5, backgroundColor: Brand.pembe },
   // Orta daire çubuğun üstüne taşar; çevresinde siyah halka ve pastel parıltı.
   ortaHalka: {
     position: 'absolute',
     top: -ORTA / 2 - 2,
-    width: ORTA + 8,
+    width: ORTA + 2,
     height: ORTA + 8,
     borderRadius: (ORTA + 8) / 2,
     backgroundColor: Brand.black,
