@@ -187,11 +187,12 @@ export function userRoutes(now: () => number = Date.now) {
         .prepare(
           `SELECT
              EXISTS (SELECT 1 FROM follows WHERE follower_id = ?1 AND followee_id = u.id) AS i_follow,
-             EXISTS (SELECT 1 FROM follow_requests WHERE requester_id = ?1 AND target_id = u.id) AS i_requested
+             EXISTS (SELECT 1 FROM follow_requests WHERE requester_id = ?1 AND target_id = u.id) AS i_requested,
+             u.privacy
            FROM users u WHERE u.id = ?2`,
         )
         .bind(me.id, id)
-        .first<{ i_follow: number; i_requested: number }>();
+        .first<{ i_follow: number; i_requested: number; privacy: Privacy }>();
       if (!rel) return fail(c, 404, 'user_not_found');
       if (rel.i_follow) return c.json({ follow_status: 'following' as FollowStatus });
       if (rel.i_requested) return c.json({ follow_status: 'requested' as FollowStatus });
@@ -200,6 +201,15 @@ export function userRoutes(now: () => number = Date.now) {
       if (wait > 0) return fail(c, 429, 'too_many_attempts', wait);
       const pairWait = await hitWindow(db, `follow:pair:${me.id}:${id}`, t, FOLLOW_REQUESTS_PER_TARGET_PER_DAY, 24 * 60 * 60_000);
       if (pairWait > 0) return fail(c, 429, 'too_many_attempts', pairWait);
+      // Herkese açık hesapta takip anında başlar, istek oluşmaz (Fambo, 19 Ara 2026). Gizli ve
+      // yalnız takipçilere açık hesaplarda onay akışı sürer.
+      if (rel.privacy === 'public') {
+        await db.batch([
+          db.prepare('INSERT OR IGNORE INTO follows (follower_id, followee_id, created_at) VALUES (?, ?, ?)').bind(me.id, id, t),
+          db.prepare('DELETE FROM follow_requests WHERE requester_id = ? AND target_id = ?').bind(me.id, id),
+        ]);
+        return c.json({ follow_status: 'following' as FollowStatus });
+      }
       const res = await db
         .prepare('INSERT OR IGNORE INTO follow_requests (requester_id, target_id, created_at) VALUES (?, ?, ?)')
         .bind(me.id, id, t)

@@ -152,8 +152,9 @@ kullanıcı adına göre; en çok 20; kişinin kendisi hariç. Aramada `username
 ### `GET /users/:id` → `200 { "user": PersonView }` · `404 user_not_found`
 
 ### `POST /users/:id/follow`
-Takip isteği gönderir (karşı tarafa `follow_request` bildirimi). Zaten istek varsa ya da takip
-ediliyorsa bir şey yapmaz. → `200 { "follow_status": "requested" | "following" }`
+Herkese açık (`public`) hesapta takip anında başlar, istek ve bildirim oluşmaz → `"following"`
+(Fambo, 19 Ara 2026). Gizli ve yalnız takipçilere açık hesaplarda takip isteği gönderir (karşı tarafa
+`follow_request` bildirimi) → `"requested"`. Zaten istek varsa ya da takip ediliyorsa bir şey yapmaz. → `200 { "follow_status": "requested" | "following" }`
 - Hatalar: `404 user_not_found`, `400 cannot_follow_self`, `429 too_many_attempts` (saatte 100 istek;
   aynı kişiye 24 saatte en çok 3 yeni istek). Bekleyen isteği tekrarlamak sınırı harcamaz.
 

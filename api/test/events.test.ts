@@ -110,8 +110,8 @@ describe('etkinlik oluşturma', () => {
     const { owner, ali, stranger } = await setup();
     const fan = await user('hayran');
     await follow(fan, owner); // hayran sahibi takip ediyor ama sahip onu takip etmiyor
-    const pending = await user('bekleyen');
-    await call('POST', `/users/${pending.id}/follow`, owner.token); // istek kabul edilmedi
+    const pending = await user('bekleyen', 'private');
+    await call('POST', `/users/${pending.id}/follow`, owner.token); // istek kabul edilmedi (gizli hesap)
     for (const ids of [[stranger.id], [fan.id], [pending.id], [ali.id, stranger.id], [owner.id], ['bozuk'], [42]]) {
       const r = await createEvent(owner, [], { invitee_ids: ids });
       expect(r.status).toBe(400);
@@ -618,7 +618,7 @@ describe('etkinlik bildirimleri', () => {
     const { owner, ali, ayse } = await setup();
     const e = await newEvent(owner, [ali, ayse], { title: 'Akşam' });
     const list = await notifications(ali);
-    expect(list.unread).toBe(2); // takip isteği + davet
+    expect(list.unread).toBe(1); // davet (herkese açık hesapta takip isteği oluşmaz)
     expect(list.notifications[0]).toMatchObject({ type: 'event_invite', read: false, user: { id: owner.id, username: 'fambo' }, event: { id: e.id, title: 'Akşam' }, rsvp: null });
     const nid = list.notifications[0].id;
     expect((await call('POST', `/me/notifications/${nid}/read`, ayse.token)).status).toBe(404);
@@ -626,11 +626,12 @@ describe('etkinlik bildirimleri', () => {
     expect((await call('POST', `/me/notifications/${nid}/read`, ali.token)).json).toEqual({ ok: true });
     expect((await call('POST', `/me/notifications/${nid}/read`, ali.token)).status).toBe(200);
     const after = await notifications(ali);
-    expect(after.unread).toBe(1);
+    expect(after.unread).toBe(0);
     expect(after.notifications[0].read).toBe(true);
-    expect(after.notifications[1]).toMatchObject({ type: 'follow_request', read: false });
-    expect((await notifications(ayse)).unread).toBe(2);
-    // Takip bildirimlerinde etkinlik yok.
+    expect((await notifications(ayse)).unread).toBe(1);
+    // Takip bildirimlerinde etkinlik yok (gizli hesap: istek + kabul bildirimi oluşur).
+    const gizli = await user('gizli', 'private');
+    await follow(owner, gizli);
     const follows = (await notifications(owner)).notifications.filter((x) => x.type === 'follow_accepted');
     expect(follows[0]).toMatchObject({ event: null, rsvp: null });
   });
