@@ -25,6 +25,14 @@ export const useAltMenuBoslugu = () => useContext(AltMenuBoslukContext);
 
 const ZIL = 56;
 
+/**
+ * Seçili sekme görünümü. 'kapi' bugünkü (Tasarım 28). Fambo'ya sunulan seçenekler (19 Ara 2026):
+ * 'cizgi' (318) ince sarı üst gösterge, 'pill' (319) ikon arkasında yumuşak sarı hap, 'nokta' (320) dolgulu ikon + altında nokta.
+ * Hiçbiri çubuk yüksekliğini aşmaz; alt güvenli alana taşmaz.
+ */
+export type SeciliStil = 'kapi' | 'cizgi' | 'pill' | 'nokta';
+export const SECILI_STIL = 'kapi' as SeciliStil;
+
 /** Ortadaki sarı zil: yeni etkinlik oluşturur (resepsiyon zili sesi). Asla kaldırılmaz. */
 function OrtaZil() {
   return (
@@ -46,11 +54,11 @@ function OrtaZil() {
   );
 }
 
-const SEKMELER: Record<string, { label: string; icon: (color: string, size: number) => ReactNode }> = {
-  index: { label: 'Ana sayfa', icon: (c, s) => <MenuIkon ad="ev" renk={c} boyut={s} /> },
-  etkinlikler: { label: 'Etkinlikler', icon: (c, s) => <MenuIkon ad="takvim" renk={c} boyut={s} /> },
-  arkadaslar: { label: 'Arkadaşlar', icon: (c, s) => <MenuIkon ad="arkadaslar" renk={c} boyut={s} /> },
-  profil: { label: 'Profil', icon: (c, s) => <MenuIkon ad="profil" renk={c} boyut={s} /> },
+const SEKMELER: Record<string, { label: string; icon: (color: string, size: number, dolgu?: string) => ReactNode }> = {
+  index: { label: 'Ana sayfa', icon: (c, s, d) => <MenuIkon ad="ev" renk={c} boyut={s} dolgu={d} /> },
+  etkinlikler: { label: 'Etkinlikler', icon: (c, s, d) => <MenuIkon ad="takvim" renk={c} boyut={s} dolgu={d} /> },
+  arkadaslar: { label: 'Arkadaşlar', icon: (c, s, d) => <MenuIkon ad="arkadaslar" renk={c} boyut={s} dolgu={d} /> },
+  profil: { label: 'Profil', icon: (c, s, d) => <MenuIkon ad="profil" renk={c} boyut={s} dolgu={d} /> },
 };
 
 export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
@@ -81,7 +89,7 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
               accessibilityState={{ selected: secili }}
               accessibilityLabel={t.label}
               style={({ pressed }) => [styles.sekme, pressed && { opacity: 0.7 }]}>
-              <View style={[styles.kapi, secili && styles.kapiSecili]}>{t.icon(renk, 26)}</View>
+              <SeciliGorunum secili={secili}>{t.icon(renk, 26, secili && SECILI_STIL === 'nokta' ? Brand.yellowA45 : undefined)}</SeciliGorunum>
             </Pressable>
           );
           // Zil, Etkinlikler ile Arkadaşlar arasında (ortada) durur.
@@ -90,6 +98,30 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
       </View>
     </View>
   );
+}
+
+/** Sekme ikonunun çevresi, SECILI_STIL'e göre. */
+function SeciliGorunum({ secili, children }: { secili: boolean; children: ReactNode }) {
+  switch (SECILI_STIL) {
+    case 'cizgi':
+      return (
+        <>
+          <View style={[styles.cizgi, secili && styles.cizgiSecili]} />
+          {children}
+        </>
+      );
+    case 'pill':
+      return <View style={[styles.pill, secili && styles.pillSecili]}>{children}</View>;
+    case 'nokta':
+      return (
+        <View style={styles.noktaKutu}>
+          {children}
+          <View style={[styles.nokta, secili && styles.noktaSecili]} />
+        </View>
+      );
+    default:
+      return <View style={[styles.kapi, secili && styles.kapiSecili]}>{children}</View>;
+  }
 }
 
 const styles = StyleSheet.create({
@@ -117,6 +149,16 @@ const styles = StyleSheet.create({
     borderTopRightRadius: Kose.k24,
   },
   kapiSecili: { borderColor: Brand.yellow },
+  // 318: sekmenin tepesinde, çubuğun üst çizgisine oturan kısa sarı gösterge.
+  cizgi: { position: 'absolute', top: -1.5, width: 28, height: 3, borderRadius: 2, backgroundColor: 'transparent' },
+  cizgiSecili: { backgroundColor: Brand.yellow },
+  // 319: Material 3 tarzı hap; ikonun arkasında düşük opak sarı dolgu.
+  pill: { width: 60, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  pillSecili: { backgroundColor: Brand.yellowA20 },
+  // 320: dolgulu ikon + altında küçük sarı nokta.
+  noktaKutu: { alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: 9 },
+  nokta: { width: 4, height: 4, borderRadius: 2, backgroundColor: 'transparent' },
+  noktaSecili: { backgroundColor: Brand.yellow },
   zil: {
     width: ZIL,
     height: ZIL,

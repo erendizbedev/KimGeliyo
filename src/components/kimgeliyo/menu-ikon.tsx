@@ -1,4 +1,4 @@
-import Svg, { Circle, Line, Path, Polyline, Rect } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path, Polyline, Rect } from 'react-native-svg';
 
 /**
  * Menü ikonları, Tasarım 28 "Kapı geometrisi" (Fambo seçti, 18 Ara 2026).
@@ -86,10 +86,17 @@ function Cizim({ ad, renk }: { ad: MenuIkonAdi; renk: string }) {
   }
 }
 
-export function MenuIkon({ ad, renk, boyut = 24 }: { ad: MenuIkonAdi; renk: string; boyut?: number }) {
+/** dolgu: isteğe bağlı iç dolgu rengi (alt menü seçenek 320); verilmezse ikon yalnız çizgidir. */
+export function MenuIkon({ ad, renk, boyut = 24, dolgu }: { ad: MenuIkonAdi; renk: string; boyut?: number; dolgu?: string }) {
   return (
     <Svg width={boyut} height={boyut} viewBox="0 0 24 24" fill="none" stroke={renk} strokeWidth={MENU_IKON_CIZGI} strokeLinecap="square" strokeLinejoin="miter">
-      <Cizim ad={ad} renk={renk} />
+      {dolgu ? (
+        <G fill={dolgu}>
+          <Cizim ad={ad} renk={renk} />
+        </G>
+      ) : (
+        <Cizim ad={ad} renk={renk} />
+      )}
     </Svg>
   );
 }
