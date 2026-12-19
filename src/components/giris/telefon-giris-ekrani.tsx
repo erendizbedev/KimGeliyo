@@ -1,23 +1,20 @@
-import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SvgXml } from 'react-native-svg';
+import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Marka, MarkaFont } from '@/constants/marka';
-import { Yazi } from '@/constants/yazi';
-
-import { KAPI_MINI_ORAN, KAPI_MINI_SVG } from './kapi-svg';
-import { MarkaButon } from './marka-buton';
-import { GeriIkon, KilitIkon, OkIkon } from './telefon-ikon';
-import { useMarkaFontlari } from './use-marka-fontlari';
+import { AuthScreen, AuthSus, FormKarti, PrimaryButton } from '@/components/auth-ui';
+import { Icon } from '@/components/kimgeliyo/icon';
+import { Dugme } from '@/components/ui/dugme';
+import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
+import { Yazi } from '@/constants/yazi';
 
 type Props = {
   onGeri: () => void;
   /** Numara E.164 biçiminde gelir, ör. +905324180700 */
   onKodGonder: (telefon: string) => void;
   onHesapOlustur: () => void;
+  /** Özellik kapalıyken sarı düğme: kullanıcı adıyla giriş ekranı. */
+  onKullaniciAdiyla?: () => void;
   gonderiliyor?: boolean;
 };
 
@@ -27,90 +24,77 @@ function bicimle(rakamlar: string) {
   return [r.slice(0, 3), r.slice(3, 6), r.slice(6, 8), r.slice(8, 10)].filter(Boolean).join(' ');
 }
 
-export function TelefonGirisEkrani({ onGeri, onKodGonder, onHesapOlustur, gonderiliyor }: Props) {
-  const fontlar = useMarkaFontlari();
-  const ic = useSafeAreaInsets();
+/**
+ * Telefonla giriş (yeni-1 tasarımı 4). Özellik henüz kapalı: "Kod gönder" ikincil ve numara geçerli olunca çalışır,
+ * sarı düğme kullanıcı adıyla giriş ekranına götürür.
+ */
+export function TelefonGirisEkrani({ onGeri, onKodGonder, onKullaniciAdiyla, gonderiliyor }: Props) {
   const [rakamlar, setRakamlar] = useState('');
   const gecerli = /^5\d{9}$/.test(rakamlar);
 
-  if (!fontlar) return <View style={stil.ekran} />;
-
   return (
-    <KeyboardAvoidingView style={stil.ekran} behavior="padding">
-      <StatusBar style="light" />
-      <ScrollView contentContainerStyle={[stil.kapsayici, { paddingTop: ic.top + 20, paddingBottom: ic.bottom + 20 }]} keyboardShouldPersistTaps="handled">
-        <View style={stil.ust}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Geri" onPress={onGeri} style={stil.geri}>
-            <GeriIkon renk={Marka.krem} />
-          </Pressable>
-          <SvgXml xml={KAPI_MINI_SVG} width={70 * KAPI_MINI_ORAN * 1.5} height={70 * 1.5} />
-        </View>
-
-        <Text style={stil.baslik}>
-          Telefonumla{'\n'}
-          giriş yap
-        </Text>
-        <Text style={stil.alt}>Numarana 6 haneli bir doğrulama kodu göndereceğiz.</Text>
-
-        <Text style={stil.etiket}>Telefon numarası</Text>
-        <View style={stil.alan}>
+    <AuthScreen
+      title="Telefonla giriş"
+      subtitle="Numarana 6 haneli bir doğrulama kodu göndereceğiz."
+      sus={<AuthSus ikon="smartphone" boyut={124} />}
+      susUstte
+      onGeri={onGeri}
+      alt={onKullaniciAdiyla ? <PrimaryButton testID="telefon-kullanici-adi" title="Kullanıcı adıyla gir" onPress={onKullaniciAdiyla} ok /> : null}>
+      <FormKarti>
+        <View style={stil.satir}>
           <View style={stil.onek}>
             <Text style={stil.onekYazi}>TR +90</Text>
           </View>
-          <TextInput
-            value={bicimle(rakamlar)}
-            onChangeText={(t) => setRakamlar(t.replace(/\D/g, '').replace(/^0/, '').slice(0, 10))}
-            placeholder="5xx xxx xx xx"
-            placeholderTextColor={Marka.soluk}
-            keyboardType="phone-pad"
-            textContentType="telephoneNumber"
-            autoComplete="tel"
-            selectionColor={Marka.sari}
-            accessibilityLabel="Telefon numarası"
-            style={[stil.girdi, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
-            maxLength={13}
-          />
+          <View style={stil.alan}>
+            <Icon name="phone" size={20} color={Brand.textMuted} />
+            <TextInput
+              value={bicimle(rakamlar)}
+              onChangeText={(t) => setRakamlar(t.replace(/\D/g, '').replace(/^0/, '').slice(0, 10))}
+              placeholder="5xx xxx xx xx"
+              placeholderTextColor={Brand.textMuted}
+              keyboardType="phone-pad"
+              textContentType="telephoneNumber"
+              autoComplete="tel"
+              selectionColor={Brand.yellow}
+              accessibilityLabel="Telefon numarası"
+              style={[stil.girdi, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
+              maxLength={13}
+            />
+          </View>
         </View>
         <View style={stil.ipucu}>
-          <KilitIkon renk={Marka.sari} />
+          <Icon name="lock" size={16} color={Brand.textFaint} />
           <Text style={stil.ipucuYazi}>Numaran profilinde görünmez, sadece giriş için kullanılır.</Text>
         </View>
-
-        <View style={stil.bosluk} />
-
-        <MarkaButon
-          etiket={gonderiliyor ? 'Gönderiliyor…' : 'Kod gönder'}
-          sagIkon={<OkIkon renk={Marka.siyah} />}
-          devreDisi={!gecerli || gonderiliyor}
-          onPress={() => onKodGonder(`+90${rakamlar}`)}
-        />
-        <Pressable accessibilityRole="link" onPress={onHesapOlustur} style={stil.hesap}>
-          <Text style={stil.hesapYazi}>
-            Hesabın yok mu? <Text style={{ color: Marka.sari, fontFamily: MarkaFont.kalin }}>Hesap oluştur</Text>
-          </Text>
-        </Pressable>
-        <Text style={stil.kosul}>Devam ederek Kullanım Koşulları&apos;nı kabul etmiş olursun.</Text>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormKarti>
+      <View style={stil.yakinda}>
+        <Icon name="clock" size={16} color={Brand.warning} />
+        <Text style={stil.yakindaYazi} numberOfLines={1} adjustsFontSizeToFit>
+          Yakında açılıyor, şimdilik kullanıcı adıyla gir.
+        </Text>
+      </View>
+      <Dugme
+        tur="ikinci"
+        etiket={gonderiliyor ? 'Gönderiliyor…' : 'Kod gönder'}
+        yukseklik={48}
+        kapali={!gecerli || gonderiliyor}
+        ikon={<Icon name="send" size={18} color={gecerli ? Brand.text : Brand.textFaint} />}
+        onPress={() => onKodGonder(`+90${rakamlar}`)}
+        style={stil.kod}
+      />
+    </AuthScreen>
   );
 }
 
 const stil = StyleSheet.create({
-  ekran: { flex: 1, backgroundColor: Marka.siyah },
-  kapsayici: { flexGrow: 1, paddingHorizontal: Bosluk.b24 },
-  ust: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  geri: { width: 48, height: 48, borderRadius: Kose.k12, backgroundColor: Marka.kanat, alignItems: 'center', justifyContent: 'center' },
-  baslik: { fontFamily: 'Anton', fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Marka.krem, marginTop: Bosluk.b12 },
-  alt: { fontFamily: MarkaFont.normal, fontSize: Yazi.kart, lineHeight: 23, color: Marka.gri, marginTop: Bosluk.b14 },
-  etiket: { fontFamily: MarkaFont.kalin, fontSize: Yazi.metin, color: Marka.gri, marginTop: Bosluk.b28, marginBottom: Bosluk.b8 },
-  alan: { height: 56, overflow: 'hidden', borderRadius: Kose.k12, backgroundColor: Marka.kanat, borderWidth: 1.5, borderColor: Marka.ayrac, flexDirection: 'row', alignItems: 'center' },
-  onek: { height: '100%', justifyContent: 'center', paddingLeft: Bosluk.b16, paddingRight: Bosluk.b14, borderRightWidth: 1, borderRightColor: Marka.ayrac },
-  onekYazi: { fontFamily: MarkaFont.kalin, fontSize: Yazi.bolum, color: Marka.krem },
-  girdi: { flex: 1, minWidth: 0, width: '100%', height: '100%', borderWidth: 0, paddingHorizontal: Bosluk.b14, fontFamily: MarkaFont.kalin, fontSize: Yazi.bolum, letterSpacing: 0.6, color: Marka.krem },
-  ipucu: { flexDirection: 'row', gap: Bosluk.b8, marginTop: Bosluk.b14, alignItems: 'flex-start' },
-  ipucuYazi: { flex: 1, fontFamily: MarkaFont.normal, fontSize: Yazi.metin, lineHeight: 19, color: Marka.gri },
-  bosluk: { flex: 1, minHeight: 32 },
-  hesap: { height: 48, alignItems: 'center', justifyContent: 'center', marginTop: Bosluk.b8 },
-  hesapYazi: { fontFamily: MarkaFont.orta, fontSize: Yazi.metin, color: Marka.gri },
-  kosul: { fontFamily: MarkaFont.normal, fontSize: Yazi.kucuk, lineHeight: 18, color: Marka.soluk, textAlign: 'center', marginTop: Bosluk.b4 },
+  satir: { flexDirection: 'row', gap: Bosluk.b8 },
+  onek: { height: 52, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.black, justifyContent: 'center' },
+  onekYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
+  alan: { flex: 1, minWidth: 0, height: 52, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingLeft: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.black },
+  girdi: { flex: 1, minWidth: 0, height: '100%', borderWidth: 0, fontFamily: BrandFonts.body, fontSize: Yazi.kart, letterSpacing: 0.4, color: Brand.text },
+  ipucu: { flexDirection: 'row', gap: Bosluk.b8, alignItems: 'flex-start', paddingHorizontal: Bosluk.b4 },
+  ipucuYazi: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textFaint },
+  yakinda: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b6, paddingHorizontal: Bosluk.b8, paddingVertical: Bosluk.b10, borderRadius: Kose.k20, borderWidth: 1, borderColor: Brand.warning, backgroundColor: Brand.surface },
+  yakindaYazi: { flexShrink: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.warning },
+  kod: { borderStyle: 'dashed' },
 });

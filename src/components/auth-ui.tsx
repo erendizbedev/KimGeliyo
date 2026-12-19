@@ -1,8 +1,9 @@
-import { useState, type ComponentRef, type PropsWithChildren, type Ref } from 'react';
+import { useState, type ComponentRef, type PropsWithChildren, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Pressable,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,16 +11,21 @@ import {
   View,
   type TextInputProps,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path, SvgXml } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { Dugme } from '@/components/ui/dugme';
-import { useKlavyeKaydirma } from '@/hooks/use-klavye';
+import { useKlavyeAcik, useKlavyeKaydirma } from '@/hooks/use-klavye';
+import { Icon } from '@/components/kimgeliyo/icon';
+import type { IconName } from '@/components/kimgeliyo/icon-data';
+import { LogoYazi } from '@/components/kimgeliyo/logo';
+import { OlcekliAlan } from '@/components/kimgeliyo/olcekli-alan';
+import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
+import { olcekli } from '@/lib/arayuz-olcegi';
 import type { SocialProvider } from '@/lib/auth-service';
 import { Yazi } from '@/constants/yazi';
-import { Brand as Renk } from '@/constants/brand';
+import { Brand as Renk, BrandFonts } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
-import { KAPI_SANAT_ORAN, KAPI_SANAT_SVG } from '@/components/giris/kapi-svg';
 
 export const Brand = {
   black: Renk.black,
@@ -33,41 +39,104 @@ export const Brand = {
   display: 'BricolageGrotesque-Medium',
 } as const;
 
-const KUCUK_LOGO = 84;
 
 /**
- * "Kapı Girişi" stili — giriş/kayıt ekranlarının ortak iskeleti (Tasarım 16-17): üstte "‹ Geri" (onGeri verilirse) ve küçük logo,
- * beyaz başlık, gri alt başlık; içerik yukarıdan aşağı akar.
+ * Giriş / kayıt / şifre ekranlarının ortak iskeleti (yeni-1 tasarımı 2-5): üstte geri oku ve logo, sağ üstte tek dekor (`sus`),
+ * büyük Anton başlık ve gri alt başlık; içerik tasarım boyunda ekranı doldurur (yerel ölçek, kaydırma yok).
+ * `alt`: en alta yaslanan parça (alt bağlantı, sarı düğme); altında kimgeliyo.com. Klavye açıkken ölçek donar, alan kayar.
  */
 export function AuthScreen({
   title,
   subtitle,
   onGeri,
+  sus,
+  alt,
+  susUstte,
   children,
-}: PropsWithChildren<{ title: string; subtitle?: string; onGeri?: () => void }>) {
+}: PropsWithChildren<{ title: string; subtitle?: string; onGeri?: () => void; sus?: ReactNode; alt?: ReactNode; /** Dekor başlığın üstünde ortada (Telefonla giriş). */ susUstte?: boolean }>) {
+  const insets = useSafeAreaInsets();
+  const klavyeAcik = useKlavyeAcik();
   // Klavye açılınca odaktaki kutu klavyenin üstüne kaysın.
   const { ref: kaydirmaRef, onScroll, scrollEventThrottle } = useKlavyeKaydirma();
   return (
-    <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView
-          ref={kaydirmaRef}
-          onScroll={onScroll}
-          scrollEventThrottle={scrollEventThrottle}
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled">
-          {onGeri ? (
-            <Pressable onPress={onGeri} accessibilityRole="button" accessibilityLabel="Geri" hitSlop={12} style={styles.geri}>
-              <Text style={styles.geriYazi}>‹  Geri</Text>
-            </Pressable>
-          ) : null}
-          <SvgXml xml={KAPI_SANAT_SVG} width={KUCUK_LOGO * KAPI_SANAT_ORAN} height={KUCUK_LOGO} style={styles.logo} accessibilityLabel="Kim Geliyo?" />
-          <Text style={styles.title}>{title}</Text>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+    <KeyboardAvoidingView style={[styles.safe, { paddingTop: insets.top }]} behavior="padding">
+      <ScrollView
+        ref={kaydirmaRef}
+        onScroll={onScroll}
+        scrollEventThrottle={scrollEventThrottle}
+        scrollEnabled={klavyeAcik}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled">
+        <OlcekliAlan
+          dondur={klavyeAcik}
+          icerikStili={olcekli({ paddingHorizontal: Bosluk.b24, paddingTop: Bosluk.b12 })}
+          alt={
+            <>
+              {alt}
+              <SiteYazisi />
+            </>
+          }
+          altStili={olcekli({ paddingHorizontal: Bosluk.b24, gap: Bosluk.b12 })}
+          altBosluk={(klavyeAcik ? 0 : insets.bottom) + 10}>
+          <View style={styles.ust}>
+            {onGeri ? (
+              <Pressable onPress={onGeri} accessibilityRole="button" accessibilityLabel="Geri" hitSlop={8} style={styles.geri}>
+                <Icon name="chevron-left" size={26} color={Brand.cream} />
+              </Pressable>
+            ) : null}
+            <View accessibilityRole="header" accessibilityLabel="KimGeliyo?">
+              <LogoYazi yukseklik={26} />
+            </View>
+          </View>
+          <View style={[styles.kahraman, susUstte && styles.kahramanUst]}>
+            {sus ? <View style={susUstte ? styles.susUst : styles.sus} pointerEvents="none">{sus}</View> : null}
+            <Text style={[styles.title, susUstte && styles.titleGenis]} maxFontSizeMultiplier={1.15} accessibilityRole="header">
+              {title}
+            </Text>
+            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          </View>
           <View style={styles.body}>{children}</View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        </OlcekliAlan>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+/** Başlığın sağındaki tek dekor: sarı haleli yuvarlak içinde ikon (zil, anahtar…). */
+export function AuthSus({ ikon, boyut = 132 }: { ikon: IconName; boyut?: number }) {
+  return (
+    <View style={[styles.hale, { width: boyut, height: boyut, borderRadius: boyut / 2 }]}>
+      <View style={[styles.hale2, { width: boyut * 0.62, height: boyut * 0.62, borderRadius: boyut * 0.31 }]}>
+        <Icon name={ikon} size={Math.round(boyut * 0.36)} color={Brand.yellow} />
+      </View>
+    </View>
+  );
+}
+
+/** Alanları saran yuvarlak yüzey kart (tasarım 2-5). */
+export function FormKarti({ children }: PropsWithChildren) {
+  return <View style={styles.formKarti}>{children}</View>;
+}
+
+/** Sarı düğmenin sağındaki koyu yuvarlak ok (tasarım 2-5). */
+export function DugmeOku() {
+  return (
+    <View style={styles.ok}>
+      <Icon name="arrow-right" size={18} color={Brand.yellow} />
+    </View>
+  );
+}
+
+/** "veya" ayırıcı çizgisi. */
+export function VeyaCizgisi() {
+  return (
+    <View style={styles.dividerRow}>
+      <View style={styles.dividerLine} />
+      <Text style={styles.dividerText}>veya</Text>
+      <View style={styles.dividerLine} />
+    </View>
   );
 }
 
@@ -92,22 +161,46 @@ export function Field({
   onBlur,
   style,
   ref,
+  ikon,
+  sag,
+  kompakt,
+  etiketsiz,
   ...props
-}: TextInputProps & { label: string; error?: string; hint?: string; ref?: Ref<TextInputRef> }) {
+}: TextInputProps & {
+  label: string;
+  error?: string;
+  hint?: string;
+  ref?: Ref<TextInputRef>;
+  /** Yeni-1: soldaki ikon; verilirse etiket yazılmaz (yer tutucu etiket olur, ekran okuyucu yine etiketi okur). */
+  ikon?: IconName;
+  /** Alanın sağındaki küçük ek (ör. "uygun" tiki). */
+  sag?: ReactNode;
+  /** 48 dp alçak alan (Kayıt ekranı). */
+  kompakt?: boolean;
+  /** İkonsuz ama etiketi yazılmayan yeni-1 alanı (etiket yer tutucuda). */
+  etiketsiz?: boolean;
+}) {
+  const yeni = !!ikon || !!etiketsiz;
   const [hidden, setHidden] = useState(true);
   const [focused, setFocused] = useState(false);
   const isPassword = !!secureTextEntry;
   const alt = error || hint;
   return (
-    <View style={{ gap: Bosluk.b6 }}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={[styles.inputBox, focused && styles.inputBoxFocused, !!error && styles.inputBoxError]}>
+    <View style={{ gap: Bosluk.b6, flexShrink: 1 }}>
+      {yeni ? null : <Text style={styles.label}>{label}</Text>}
+      <View style={[styles.inputBox, yeni && styles.inputBoxYeni, kompakt && styles.inputBoxKompakt, focused && styles.inputBoxFocused, !!error && styles.inputBoxError]}>
+        {ikon ? (
+          <View style={styles.alanIkon}>
+            <Icon name={ikon} size={20} color={focused ? Brand.yellow : Brand.muted} />
+          </View>
+        ) : null}
         <TextInput
           ref={ref}
           accessibilityLabel={label}
           accessibilityHint={alt || undefined}
           placeholderTextColor={Brand.muted}
-          style={[styles.input, style]}
+          placeholder={props.placeholder ?? (yeni ? label : undefined)}
+          style={[styles.input, yeni && styles.inputYeni, etiketsiz && !ikon && styles.inputEtiketsiz, kompakt && styles.inputKompakt, style]}
           secureTextEntry={isPassword && hidden}
           onFocus={(e) => {
             setFocused(true);
@@ -125,10 +218,11 @@ export function Field({
             accessibilityLabel={hidden ? 'Şifreyi göster' : 'Şifreyi gizle'}
             hitSlop={8}
             onPress={() => setHidden((h) => !h)}
-            style={styles.eye}>
+            style={[styles.eye, kompakt && styles.eyeKompakt]}>
             <GozIkon acik={!hidden} />
           </Pressable>
         ) : null}
+        {sag ? <View style={styles.alanSag}>{sag}</View> : null}
       </View>
       {alt ? (
         <Text style={error ? styles.fieldError : styles.fieldHint} accessibilityLiveRegion={error ? 'polite' : undefined}>
@@ -223,9 +317,12 @@ export function PrimaryButton({
   loading,
   variant = 'solid',
   testID,
+  ok,
 }: {
   title: string;
   testID?: string;
+  /** Sağda koyu yuvarlak ok (yeni-1 tasarımı). */
+  ok?: boolean;
   onPress: () => void;
   loading?: boolean;
   variant?: 'solid' | 'outline' | 'text';
@@ -238,6 +335,7 @@ export function PrimaryButton({
       yukleniyor={loading}
       onPress={onPress}
       yukseklik={variant === 'text' ? 44 : 56}
+      sagIkon={ok ? <DugmeOku /> : undefined}
     />
   );
 }
@@ -254,18 +352,33 @@ export function InfoText({ children }: PropsWithChildren) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.black },
-  scroll: { flexGrow: 1, paddingHorizontal: Bosluk.b24, paddingTop: Bosluk.b16, paddingBottom: Bosluk.b24, gap: Bosluk.b6 },
-  geri: { alignSelf: 'flex-start', paddingVertical: Bosluk.b8, marginBottom: Bosluk.b8 },
-  geriYazi: { color: Brand.muted, fontSize: Yazi.kart, fontWeight: '600' },
-  logo: { marginBottom: Bosluk.b12 },
-  title: { fontFamily: 'Anton', fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.cream },
-  subtitle: { fontSize: Yazi.kart, color: Brand.muted, marginBottom: Bosluk.b8 },
-  body: { flexGrow: 1, gap: Bosluk.b16, marginTop: Bosluk.b16 },
+  ust: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, height: 48 },
+  geri: { width: 40, height: 48, alignItems: 'flex-start', justifyContent: 'center' },
+  kahraman: { minHeight: 150, justifyContent: 'flex-end', paddingTop: Bosluk.b16 },
+  sus: { position: 'absolute', right: -Bosluk.b8, top: 0 },
+  kahramanUst: { minHeight: 0, paddingTop: 0 },
+  susUst: { alignSelf: 'center', marginBottom: Bosluk.b8 },
+  titleGenis: { maxWidth: '100%' },
+  hale: { backgroundColor: Renk.yellowA05, borderWidth: 1, borderColor: Renk.yellowA20, alignItems: 'center', justifyContent: 'center' },
+  hale2: { backgroundColor: Renk.surfaceRaised, borderWidth: 1.5, borderColor: Renk.yellowA35, alignItems: 'center', justifyContent: 'center', boxShadow: `0 0 28px 4px ${Renk.yellowA20}` },
+  title: { fontFamily: 'Anton', fontSize: Yazi.dev, lineHeight: 48, letterSpacing: 0.3, color: Brand.cream, maxWidth: 230 },
+  subtitle: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.muted, marginTop: Bosluk.b4 },
+  body: { gap: Bosluk.b16, marginTop: Bosluk.b20 },
+  formKarti: { gap: Bosluk.b12, padding: Bosluk.b16, borderRadius: Kose.k20, borderWidth: 1.5, borderColor: Brand.border, backgroundColor: Brand.panel },
+  ok: { width: 34, height: 34, borderRadius: 17, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center', position: 'absolute', right: Bosluk.b12 },
+  alanIkon: { paddingLeft: Bosluk.b16 },
+  alanSag: { paddingRight: Bosluk.b14 },
+  inputBoxYeni: { backgroundColor: Brand.black, minHeight: 52, borderRadius: Kose.k16 },
+  inputBoxKompakt: { minHeight: 48 },
+  inputYeni: { fontFamily: BrandFonts.body, paddingHorizontal: Bosluk.b12, paddingVertical: Bosluk.b12, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : null) } as object,
+  inputEtiketsiz: { paddingLeft: Bosluk.b16 },
+  inputKompakt: { paddingVertical: Bosluk.b10 },
+  eyeKompakt: { paddingHorizontal: Bosluk.b10 },
   label: { color: Brand.muted, fontSize: Yazi.metin, fontWeight: '600' },
   frame: { gap: Bosluk.b16 },
   altBaglanti: { alignSelf: 'center', paddingVertical: Bosluk.b12, marginTop: 'auto' },
   altSoru: { color: Brand.muted, fontSize: Yazi.metin },
-  altEylem: { color: Brand.yellow, fontWeight: '700' },
+  altEylem: { color: Brand.cream, fontWeight: '700' },
   sagBaglanti: { alignSelf: 'flex-end', marginTop: -Bosluk.b6 },
   sagBaglantiYazi: { color: Brand.yellow, fontSize: Yazi.metin, fontWeight: '600' },
   inputBox: {

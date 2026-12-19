@@ -17,6 +17,7 @@ import {
   todayBirthDate,
   zodiacFromBirthDate,
 } from '@/lib/zodiac';
+import { Icon } from '@/components/kimgeliyo/icon';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 type Ymd = { y: number; m: number; d: number };
@@ -171,8 +172,11 @@ export function BirthDateField({
   value,
   onChange,
   testID = 'dogum-tarihi',
+  sade,
 }: {
   label?: string;
+  /** Yeni-1 (Kayıt): etiket yazılmaz; takvim ikonu, "Doğum tarihi" ve sağda "isteğe bağlı". */
+  sade?: boolean;
   value: string | null;
   onChange: (birthDate: string | null) => void;
   testID?: string;
@@ -181,18 +185,19 @@ export function BirthDateField({
   const sign = zodiacFromBirthDate(value);
   return (
     <View style={{ gap: Bosluk.b6 }}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={styles.box}>
+      {sade ? null : <Text style={styles.label}>{label}</Text>}
+      <View style={[styles.box, sade && styles.boxSade]}>
         <Pressable
           testID={testID}
           onPress={() => setOpen(true)}
           accessibilityRole="button"
           accessibilityLabel={value ? `${label}: ${formatBirthDate(value)}` : `${label}: seç`}
-          style={styles.boxPress}>
-          {sign ? <ZodiacIcon sign={sign.id} size={20} /> : null}
-          <Text style={[styles.boxText, !value && { color: Brand.textMuted }]}>
-            {value ? `${formatBirthDate(value)}${sign ? ` · ${sign.name}` : ''}` : 'Gün / Ay / Yıl seç'}
+          style={[styles.boxPress, sade && styles.boxPressSade]}>
+          {sign ? <ZodiacIcon sign={sign.id} size={20} /> : sade ? <Icon name="calendar-days" size={20} color={Brand.textMuted} /> : null}
+          <Text style={[styles.boxText, sade && styles.boxTextSade, !value && { color: Brand.textMuted }]} numberOfLines={1}>
+            {value ? `${formatBirthDate(value)}${sign ? ` · ${sign.name}` : ''}` : sade ? 'Doğum tarihi' : 'Gün / Ay / Yıl seç'}
           </Text>
+          {sade && !value ? <Text style={styles.istege}>isteğe bağlı</Text> : null}
         </Pressable>
         {value ? (
           <Pressable onPress={() => onChange(null)} accessibilityRole="button" accessibilityLabel="Doğum tarihini temizle" hitSlop={8} style={styles.clear}>
@@ -226,6 +231,10 @@ const styles = StyleSheet.create({
     borderRadius: Kose.k12,
   },
   boxPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingHorizontal: Bosluk.b16, paddingVertical: Bosluk.b14 },
+  boxSade: { backgroundColor: Brand.black, borderRadius: Kose.k16, minHeight: 48 },
+  boxPressSade: { paddingVertical: Bosluk.b12 },
+  boxTextSade: { flex: 1, fontFamily: BrandFonts.body },
+  istege: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textFaint },
   boxText: { fontSize: Yazi.kart, color: Brand.text },
   clear: { paddingHorizontal: Bosluk.b14, paddingVertical: Bosluk.b12 },
   clearText: { color: Brand.yellow, fontSize: Yazi.kart },

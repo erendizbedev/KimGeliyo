@@ -11,7 +11,7 @@ appId: com.kimgeliyo.app
     timeout: 5000
 - assertVisible: "Rozetler"
 - takeScreenshot: 40-sosyal-puan-rozet
-- scrollUntilVisible:
-    element: "En çok katılanlar"
-    direction: DOWN
+- tapOn:
+    id: "puan-sekme-sira"
+- assertVisible: "Katılanlar"
 - takeScreenshot: 41-en-cok-listeler

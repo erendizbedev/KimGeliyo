@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
 import { LogoYazi } from '@/components/kimgeliyo/logo';
+import { OlcekliAlan } from '@/components/kimgeliyo/olcekli-alan';
 import { useAltMenuBoslugu } from '@/components/kimgeliyo/yuzen-menu';
 import { Dugme, DugmeRenk, IkonDugme } from '@/components/ui/dugme';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
@@ -130,8 +131,11 @@ export function Screen({
   footer,
   bareFooter,
   onRefresh,
+  sigdir,
 }: {
   header: ReactNode;
+  /** Yerel ölçek (yeni-1): içerik ekranı doldurur, kaydırma yok; footer alana dahil (bkz. OlcekliAlan). */
+  sigdir?: boolean;
   children: ReactNode;
   footer?: ReactNode;
   bareFooter?: boolean;
@@ -187,7 +191,27 @@ export function Screen({
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: Brand.black, paddingTop: insets.top }}>
       {header}
-      <ScrollView
+      {sigdir ? (
+        <ScrollView
+          ref={ref}
+          onScroll={onScroll}
+          scrollEventThrottle={scrollEventThrottle}
+          scrollEnabled={klavyeAcik}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ flexGrow: 1 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          <OlcekliAlan
+            dondur={klavyeAcik}
+            icerikStili={olcekli({ paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b8 })}
+            alt={footer}
+            altStili={olcekli({ paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b12 })}
+            altBosluk={altMenu ? altMenu + 12 : (klavyeAcik ? 0 : insets.bottom) + 14}>
+            <SonaYakinContext value={abone}>{children}</SonaYakinContext>
+          </OlcekliAlan>
+        </ScrollView>
+      ) : (
+        <ScrollView
         ref={ref}
         onScroll={onScroll}
         scrollEventThrottle={scrollEventThrottle}
@@ -216,22 +240,23 @@ export function Screen({
           ) : undefined
         }>
         <SonaYakinContext value={abone}>{children}</SonaYakinContext>
-      </ScrollView>
+        </ScrollView>
+      )}
       {/* Alt buton sabit şeritte: listenin üstüne binmez. */}
-      {footer ? bareFooter ? footer : <View style={[styles.footer, { paddingBottom: (klavyeAcik ? 0 : insets.bottom) + 14 }]}>{footer}</View> : null}
+      {footer && !sigdir ? bareFooter ? footer : <View style={[styles.footer, { paddingBottom: (klavyeAcik ? 0 : insets.bottom) + 14 }]}>{footer}</View> : null}
     </KeyboardAvoidingView>
   );
 }
 
 /** Marka başlığı (Bricolage Grotesque). Kapı Girişi stili: iki satır da beyaz. */
-export function H1({ children, accent, compact }: { children: ReactNode; accent?: string; compact?: boolean }) {
+export function H1({ children, accent, compact, sari, ikiSatir }: { children: ReactNode; accent?: string; compact?: boolean; /** Vurgu satırı sarı (yeni-1 tasarımı). */ sari?: boolean; /** Başlık iki satıra sığsın diye biraz küçük (Premium, yeni-1). */ ikiSatir?: boolean }) {
   return (
-    <Text style={[styles.h1, compact && styles.h1Compact]} accessibilityRole="header" maxFontSizeMultiplier={1.15}>
+    <Text style={[styles.h1, compact && styles.h1Compact, ikiSatir && styles.h1IkiSatir]} accessibilityRole="header" maxFontSizeMultiplier={1.15}>
       {children}
       {accent ? (
         <>
           {'\n'}
-          <Text style={{ color: Brand.text }}>{accent}</Text>
+          <Text style={{ color: sari ? Brand.yellow : Brand.text }}>{accent}</Text>
         </>
       ) : null}
     </Text>
@@ -298,6 +323,7 @@ const styles = StyleSheet.create({
   logoBox: { flex: 1, marginLeft: Bosluk.b6, justifyContent: 'center' },
   h1: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
   h1Compact: { fontSize: Yazi.baslik, lineHeight: 38 },
+  h1IkiSatir: { fontSize: Yazi.sayac, lineHeight: 34, letterSpacing: 0 },
   h2: { fontFamily: BrandFonts.display, fontSize: Yazi.sayfa, letterSpacing: 0.3, color: Brand.text, marginTop: 26, marginBottom: Bosluk.b10 },
   body: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.textMuted },
   lead: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.text, marginTop: Bosluk.b12 },

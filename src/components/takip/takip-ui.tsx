@@ -16,11 +16,14 @@ export function FollowButton({
   status,
   onPress,
   compact,
+  cizgili,
   testID = 'takip-butonu',
 }: {
   status: FollowStatus;
   onPress: () => Promise<void>;
   compact?: boolean;
+  /** "Takip et" de dolgusuz, çizgili (yeni-1 Kişi bul: ekranda tek sarı düğme kalsın). */
+  cizgili?: boolean;
   testID?: string;
 }) {
   const [busy, setBusy] = useState(false);
@@ -33,7 +36,7 @@ export function FollowButton({
       setBusy(false);
     }
   }
-  const filled = status === 'none';
+  const filled = status === 'none' && !cizgili;
   const label =
     status === 'following'
       ? 'Takiptesin. Takibi bırakmak için dokun.'

@@ -1,135 +1,134 @@
-import { useState } from 'react';
-import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader, Body, H1, Screen } from '@/components/drawer/brand-ui';
+import { AppHeader, Screen } from '@/components/drawer/brand-ui';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { ICONS, type IconName } from '@/components/kimgeliyo/icon-data';
-import { Brand, BrandFonts } from '@/constants/brand';
+import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
+import { Dugme } from '@/components/ui/dugme';
+import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
-import { LEGAL_CONTACT, LEGAL_DRAFT, LEGAL_SECTIONS, LEGAL_SUMMARY, type LegalBlock } from '@/lib/legal';
+import { LEGAL_CONTACT, LEGAL_DRAFT, LEGAL_SECTIONS, type LegalSection } from '@/lib/legal';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 const iconOf = (n: string): IconName => (n in ICONS ? (n as IconName) : 'file-text');
-const SUMMARY_ICONS: IconName[] = ['scale', 'lock', 'users', 'shield-check'];
+/** Tasarımdaki sıra: koşullar, gizlilik, KVKK, kullanıcılar arası, sorumluluk reddi, iletişim. */
+const SIRA = ['kosullar', 'gizlilik', 'kvkk', 'kullanicilar-arasi', 'sorumluluk-reddi', 'iletisim'];
+const sira = (id: string) => (SIRA.includes(id) ? SIRA.indexOf(id) : SIRA.length);
+const BOLUMLER = [...LEGAL_SECTIONS].sort((a, b) => sira(a.id) - sira(b.id));
+/** Bir okuma sayfasına sığan yaklaşık karakter (kaydırmasız okuma, 360x800). */
+const SAYFA_KARAKTER = 620;
 
-/** Menüdeki "Sorumluluk Reddi": sorumluluk reddi, kullanıcılar arası ilişkiler, KVKK, gizlilik, koşullar. */
+/** Metni paragraflara açar ve sayfalara böler. */
+function sayfala(s: LegalSection): string[][] {
+  const parcalar = [s.summary, ...s.blocks.flatMap((b) => (typeof b === 'string' ? [b] : b.list.map((li) => `• ${li}`)))];
+  const sayfalar: string[][] = [[]];
+  let uzunluk = 0;
+  for (const p of parcalar) {
+    const son = sayfalar[sayfalar.length - 1];
+    if (son.length && uzunluk + p.length > SAYFA_KARAKTER) {
+      sayfalar.push([p]);
+      uzunluk = p.length;
+    } else {
+      son.push(p);
+      uzunluk += p.length;
+    }
+  }
+  return sayfalar;
+}
+
+/** Yasal metinler (tasarım yeni-1 / 20): 6 satırlık liste; satıra dokununca sayfa sayfa okuma. */
 export default function YasalScreen() {
   const [openId, setOpenId] = useState<string | null>(null);
-  const toggle = (id: string) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setOpenId(openId === id ? null : id);
+  const [sayfa, setSayfa] = useState(0);
+  const acik = BOLUMLER.find((s) => s.id === openId) ?? null;
+  const sayfalar = useMemo(() => (acik ? sayfala(acik) : []), [acik]);
+  const ac = (id: string | null) => {
+    setOpenId(id);
+    setSayfa(0);
   };
 
-  return (
-    <Screen header={<AppHeader />}>
-      <H1 accent="sıkıcı değil.">Yasal ama</H1>
-      <Body style={{ marginTop: Bosluk.b6 }}>Önce kısası, merak edersen uzunu. Başlığa dokun, açılsın.</Body>
-
-      {LEGAL_DRAFT ? (
-        <View style={styles.draft} testID="yasal-taslak">
-          <Icon name="info" size={18} color={Brand.yellow} />
-          <Text style={styles.draftText}>Taslak metin. Yayından önce bir hukukçuya kontrol ettirilecek.</Text>
-        </View>
-      ) : null}
-
-      <View style={styles.summary}>
-        <Text style={styles.summaryTitle}>Kısaca</Text>
-        {LEGAL_SUMMARY.map((line, i) => (
-          <View key={line} style={styles.summaryRow}>
-            <View style={styles.summaryIcon}>
-              <Icon name={SUMMARY_ICONS[i] ?? 'circle-check'} size={18} color={Brand.black} />
+  if (acik) {
+    const toplam = sayfalar.length;
+    return (
+      <Screen
+        header={<AppHeader />}
+        footer={
+          <>
+            <View style={styles.sayfalama}>
+              <Dugme etiket="Önceki" tur="ikinci" yukseklik={48} kapali={sayfa === 0} onPress={() => setSayfa(sayfa - 1)} style={{ flex: 1 }} testID="yasal-onceki" />
+              <Text style={styles.sayfaNo}>
+                Sayfa {sayfa + 1}/{toplam}
+              </Text>
+              <Dugme etiket="Sonraki" tur="ikinci" yukseklik={48} kapali={sayfa >= toplam - 1} onPress={() => setSayfa(sayfa + 1)} style={{ flex: 1 }} testID="yasal-sonraki" />
             </View>
-            <Text style={styles.summaryText}>{line}</Text>
-          </View>
+            <SiteYazisi />
+          </>
+        }>
+        <Pressable testID="yasal-liste" onPress={() => ac(null)} accessibilityRole="button" style={styles.geriBag} hitSlop={8}>
+          <Icon name="chevron-left" size={18} color={Brand.yellow} />
+          <Text style={styles.geriBagYazi}>Yasal metinler</Text>
+        </Pressable>
+        <Text style={styles.okuBaslik} accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={1.15}>
+          {acik.title}
+        </Text>
+        {(sayfalar[sayfa] ?? []).map((p, i) => (
+          <Text key={i} style={styles.okuMetin}>
+            {p}
+          </Text>
+        ))}
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen sigdir header={<AppHeader />} footer={<SiteYazisi />}>
+      <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.15}>
+        Yasal metinler
+      </Text>
+      <Text style={styles.alt}>Son güncelleme: {LEGAL_CONTACT.updatedAt}</Text>
+      <View style={styles.card}>
+        {BOLUMLER.map((s, i) => (
+          <Pressable
+            key={s.id}
+            testID={`yasal-${s.id}`}
+            onPress={() => ac(s.id)}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.row, i > 0 && styles.rowLine, pressed && { opacity: 0.75 }]}>
+            <Icon name={iconOf(s.icon)} size={20} color={Brand.textMuted} />
+            <Text style={styles.rowText} numberOfLines={1}>
+              {s.title}
+            </Text>
+            <Icon name="chevron-right" size={18} color={Brand.textFaint} />
+          </Pressable>
         ))}
       </View>
-
-      <View style={{ marginTop: Bosluk.b10 }}>
-        {LEGAL_SECTIONS.map((s) => {
-          const open = openId === s.id;
-          return (
-            <View key={s.id} style={styles.item}>
-              <Pressable
-                testID={`yasal-${s.id}`}
-                onPress={() => toggle(s.id)}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: open }}
-                style={styles.q}>
-                <View style={[styles.badge, open && { backgroundColor: Brand.yellow }]}>
-                  <Icon name={iconOf(s.icon)} size={20} color={open ? Brand.black : Brand.yellow} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.qText}>{s.title}</Text>
-                  {!open ? (
-                    <Text style={styles.qSub} numberOfLines={2}>
-                      {s.summary}
-                    </Text>
-                  ) : null}
-                </View>
-                <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>
-                  <Icon name="chevron-right" size={20} color={Brand.textMuted} />
-                </View>
-              </Pressable>
-              {open ? (
-                <View style={styles.answer}>
-                  <Text style={styles.lead}>{s.summary}</Text>
-                  {s.blocks.map((b, i) => (
-                    <Block key={i} block={b} />
-                  ))}
-                </View>
-              ) : null}
-            </View>
-          );
-        })}
+      <View style={styles.ipucu}>
+        <Icon name="book-open" size={18} color={Brand.textFaint} />
+        <Text style={styles.ipucuYazi}>Metne dokun, sayfa sayfa oku.</Text>
       </View>
-
-      <Text style={styles.updated}>Son güncelleme: {LEGAL_CONTACT.updatedAt}</Text>
+      {LEGAL_DRAFT ? (
+        <Text style={styles.ipucuYazi} testID="yasal-taslak">
+          Taslak metin. Yayından önce bir hukukçuya kontrol ettirilecek.
+        </Text>
+      ) : null}
     </Screen>
   );
 }
 
-function Block({ block }: { block: LegalBlock }) {
-  if (typeof block === 'string') return <Body style={styles.p}>{block}</Body>;
-  return (
-    <View style={{ gap: Bosluk.b8, marginBottom: Bosluk.b10 }}>
-      {block.list.map((li) => (
-        <View key={li} style={styles.li}>
-          <View style={styles.dot} />
-          <Body style={styles.liText}>{li}</Body>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  draft: {
-    flexDirection: 'row',
-    gap: Bosluk.b10,
-    alignItems: 'center',
-    marginTop: Bosluk.b16,
-    padding: Bosluk.b12,
-    borderRadius: Kose.k16,
-    borderWidth: 1.5,
-    borderColor: Brand.line,
-    backgroundColor: Brand.surface,
-  },
-  draftText: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 19, color: Brand.text },
-  summary: { marginTop: Bosluk.b16, backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line, borderRadius: Kose.k16, padding: Bosluk.b18, gap: Bosluk.b12 },
-  summaryTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.yellow },
-  summaryRow: { flexDirection: 'row', gap: Bosluk.b12, alignItems: 'flex-start' },
-  summaryIcon: { width: 30, height: 30, borderRadius: Kose.k12, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  summaryText: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text },
-  item: { borderBottomWidth: 1, borderBottomColor: Brand.line },
-  q: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, paddingVertical: Bosluk.b12 },
-  badge: { width: 40, height: 40, borderRadius: Kose.k12, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  qText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  qSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: Bosluk.b2 },
-  answer: { paddingBottom: Bosluk.b16, paddingLeft: 54 },
-  lead: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, lineHeight: 24, color: Brand.yellow, marginBottom: Bosluk.b10 },
-  p: { fontSize: Yazi.metin, lineHeight: 20, marginBottom: Bosluk.b10 },
-  li: { flexDirection: 'row', gap: Bosluk.b10 },
-  dot: { width: 6, height: 6, borderRadius: Kose.k4, backgroundColor: Brand.yellow, marginTop: 9 },
-  liText: { flex: 1, fontSize: Yazi.metin, lineHeight: 20 },
-  updated: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b20 },
+  title: { fontFamily: BrandFonts.display, fontSize: Yazi.baslik, lineHeight: 38, letterSpacing: 0.3, color: Brand.text },
+  alt: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.textMuted, marginTop: Bosluk.b6 },
+  card: { marginTop: Bosluk.b20, backgroundColor: Brand.surface, borderRadius: Kose.k20, paddingHorizontal: Bosluk.b16 },
+  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
+  rowLine: { borderTopWidth: 1, borderTopColor: Brand.line },
+  rowText: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin + 1, color: Brand.text },
+  ipucu: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, marginTop: Bosluk.b16, marginBottom: Bosluk.b8 },
+  ipucuYazi: { flexShrink: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, lineHeight: 18, color: Brand.textFaint },
+  geriBag: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b4, minHeight: TOUCH_MIN, alignSelf: 'flex-start' },
+  geriBagYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
+  okuBaslik: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, lineHeight: 34, color: Brand.text, marginBottom: Bosluk.b12 },
+  okuMetin: { fontFamily: BrandFonts.body, fontSize: Yazi.metin + 1, lineHeight: 22, color: Brand.text, marginBottom: Bosluk.b10 },
+  sayfalama: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
+  sayfaNo: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.textMuted },
 });

@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
 import { acilisSesiniAtla, sesCal } from '@/lib/ses';
 
+import { DusenHarfler } from './dusen-harfler';
 import { KAPI_SANAT_ORAN, KAPI_SANAT_SVG } from './kapi-svg';
 import { useKapiZili } from './use-kapi-zili';
 import { useMarkaFontlari } from './use-marka-fontlari';
@@ -117,6 +118,7 @@ export function KarsilamaEkrani({ onKayitOl, onSifremiUnuttum, zilCalsin = true 
           </>
         )}
       </ScrollView>
+      <DusenHarfler />
     </KeyboardAvoidingView>
   );
 }
