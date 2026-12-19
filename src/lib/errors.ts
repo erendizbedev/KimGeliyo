@@ -88,6 +88,7 @@ const MESSAGES: Record<string, string> = {
   not_going: 'Yalnızca "katılıyorum" diyenler için yoklama alınır.',
   event_not_closed: 'Yorumlar etkinlik kapandıktan sonra açılır.',
   not_participant: 'Yalnızca etkinliğe katılanlar yorum yapabilir ve tepki verebilir.',
+  already_reacted: 'Tepkini zaten bıraktın. Tepki bir kez verilir, sonradan değişmez.',
   empty_comment: 'Yorum boş olamaz.',
   comment_too_long: 'Yorum en fazla 500 karakter olabilir.',
   comment_not_found: 'Bu yorum artık yok.',
