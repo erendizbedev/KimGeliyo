@@ -4,7 +4,10 @@ import { body, fail, str, type Ctx, type Env } from './auth';
 import { hashPassword, iterationsFrom, verifyPassword } from './password';
 import { authed, notify, PERSON_COLS, people, toSummary, validId, viewerOf, type PersonRow, type PersonSummary, type Viewer } from './people';
 import { EVENT_REASONS, findReason, FREE_MONTHLY_EVENT_LIMIT, isCardForReason, nextPeriodStart, periodOf, premiumStatus, reserveQuota } from './premium';
+import { bytesToBase64, decodeBase64 } from './account';
+import { dailyInviteLimit, dayOf, isNewAccount, nextDayStart, openEventCount, PREMIUM_OPEN_EVENT_CAP, releaseInvites, reserveInvites, typeMonthCount, typeMonthLimit } from './limits';
 import { pushLater } from './push';
+import { statsFor } from './stats';
 import { clearAttempts, hitWindow, recordFailure, remainingLock } from './throttle';
 
 /**
@@ -29,6 +32,8 @@ export const MAX_PAROLA = 64;
 /** Davetli başına serbest hatalı parola denemesi; sonra bekleme ikiye katlanır (throttle.ts). */
 export const PAROLA_FREE_FAILS = 5;
 export const EVENT_LIST_LIMIT = 500;
+/** Kapak görseli: en çok 300 KB JPEG ya da PNG (base64, isteğe bağlı data: önekiyle). */
+export const COVER_MAX_BYTES = 300 * 1024;
 /** Saatlik sınırlar (kişi başına). */
 export const EVENTS_PER_HOUR = 30;
 export const COMMENTS_PER_HOUR = 60;
@@ -59,10 +64,12 @@ type EventRow = {
   invite_code: string | null;
   /** Yalnızca sunucuda kalır; dışarıya hiçbir zaman gönderilmez (has_parola döner). */
   parola_hash: string | null;
+  has_cover: number;
 };
 
 const EVENT_COLS = `e.id, e.owner_id, e.reason, e.title, e.starts_at, e.location_name, e.location_address, e.details, e.notes,
-  e.created_at, e.closed_at, e.invite_card_id, e.helper_organizer_id, e.invite_code, e.parola_hash`;
+  e.created_at, e.closed_at, e.invite_card_id, e.helper_organizer_id, e.invite_code, e.parola_hash,
+  EXISTS (SELECT 1 FROM event_covers WHERE event_id = e.id) AS has_cover`;
 
 type InviteeRow = PersonRow & { event_id: string; rsvp: Rsvp; excuse: string | null; attended: number | null; responded_at: number | null; parola_at: number | null };
 type CommentRow = PersonRow & { comment_id: string; event_id: string; text: string; comment_created_at: number };
@@ -101,6 +108,10 @@ export type EventJson = {
   has_parola: boolean;
   /** Bakan davetli parolayı girdi mi (sahip için hep false). */
   my_parola_ok: boolean;
+  /** Kapak görseli var mı (listede yalnızca bu döner). */
+  has_cover: boolean;
+  /** Tek etkinlik yanıtlarında: "data:image/jpeg|png;base64,…" ya da null. Listede yoktur. */
+  cover_image?: string | null;
   invitees: EventInvitee[];
   counts: { going: number; not_going: number; pending: number };
   reactions: ReactionSummary;
@@ -139,7 +150,7 @@ function canSupport(ownerId: string, userId: string, inv: { rsvp: string; attend
 }
 
 /** Etkinlikleri arayüzün ihtiyaç duyduğu tam biçimde kurar (kişiler, davetliler, yorumlar, tepkiler). */
-async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: number): Promise<EventJson[]> {
+async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: number, withCover = false): Promise<EventJson[]> {
   if (!rows.length) return [];
   const ids = JSON.stringify(rows.map((e) => e.id));
   const owners = await people(
@@ -176,6 +187,17 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
       .bind(viewer.id, ids)
       .all<ReactionRow>()
   ).results;
+
+  const covers = new Map<string, string>();
+  if (withCover && rows.some((e) => e.has_cover)) {
+    const list = (
+      await db
+        .prepare('SELECT event_id, mime, data FROM event_covers WHERE event_id IN (SELECT value FROM json_each(?))')
+        .bind(ids)
+        .all<{ event_id: string; mime: string; data: string }>()
+    ).results;
+    for (const x of list) covers.set(x.event_id, `data:${x.mime};base64,${x.data}`);
+  }
 
   const reactionsOf = new Map<string, ReactionSummary>();
   for (const r of reactions) {
@@ -234,6 +256,8 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
       invite_code: e.invite_code,
       has_parola: e.parola_hash !== null,
       my_parola_ok: !isOwner && (mine?.parola_at ?? null) !== null,
+      has_cover: !!e.has_cover,
+      ...(withCover ? { cover_image: covers.get(e.id) ?? null } : {}),
       invitees: list.map((i) => ({
         ...toSummary(viewer, i),
         rsvp: i.rsvp,
@@ -294,7 +318,23 @@ async function access(db: D1Database, eventId: string, userId: string): Promise<
 
 async function loadOne(db: D1Database, viewer: Viewer, id: string, t: number): Promise<EventJson> {
   const row = await db.prepare(`SELECT ${EVENT_COLS} FROM events e WHERE e.id = ?`).bind(id).first<EventRow>();
-  return (await buildEvents(db, viewer, [row!], t))[0];
+  return (await buildEvents(db, viewer, [row!], t, true))[0];
+}
+
+type Cover = { mime: 'image/jpeg' | 'image/png'; data: string };
+
+/** İsteğe bağlı kapak: null/""/yok → null; geçersizse 'invalid'. */
+function parseCover(v: unknown): Cover | null | 'invalid' {
+  if (v === undefined || v === null || v === '') return null;
+  if (typeof v !== 'string') return 'invalid';
+  if (v.length > Math.ceil((COVER_MAX_BYTES * 4) / 3) + 64) return 'invalid';
+  const m = /^data:image\/(jpe?g|png);base64,/i.exec(v);
+  const bytes = decodeBase64(m ? v.slice(m[0].length) : v);
+  if (!bytes || bytes.length > COVER_MAX_BYTES) return 'invalid';
+  const jpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const png = bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+  if (!jpeg && !png) return 'invalid';
+  return { mime: jpeg ? 'image/jpeg' : 'image/png', data: bytesToBase64(bytes) };
 }
 
 /** "starts_at": unix ms (sayı) ya da saat dilimli ISO 8601 metni. */
@@ -339,7 +379,7 @@ export function eventRoutes(now: () => number = Date.now) {
     auth(async (c, me, t) => {
       const a = await access(c.env.DB, eventId(c), me.id);
       if (!a) return fail(c, 404, 'event_not_found');
-      return c.json({ event: (await buildEvents(c.env.DB, viewerOf(c, me), [a.event], t))[0] });
+      return c.json({ event: (await buildEvents(c.env.DB, viewerOf(c, me), [a.event], t, true))[0] });
     }),
   );
 
@@ -380,6 +420,8 @@ export function eventRoutes(now: () => number = Date.now) {
         if (parola.length < MIN_PAROLA) return fail(c, 400, 'parola_too_short');
         if (parola.length > MAX_PAROLA) return fail(c, 400, 'parola_too_long');
       }
+      const cover = parseCover(b.cover_image);
+      if (cover === 'invalid') return fail(c, 400, 'invalid_cover_image');
 
       // Davetliler: geçerli kimlik, kendisi değil ve sahibin takip ettiği kişi.
       if (!rawInvitees.every((v) => typeof v === 'string' && validId(v))) return fail(c, 400, 'invalid_invitees');
@@ -403,9 +445,26 @@ export function eventRoutes(now: () => number = Date.now) {
       const wait = await hitWindow(db, `event:create:u:${me.id}`, t, EVENTS_PER_HOUR, 60 * 60_000);
       if (wait > 0) return fail(c, 429, 'too_many_attempts', wait);
 
+      // Etkinlik sınırları (limits.ts, 9.18): aynı sebep/ay, Premium açık tavanı, günlük davet.
+      const acct = await db.prepare('SELECT created_at FROM users WHERE id = ?').bind(me.id).first<{ created_at: number }>();
+      const fresh = isNewAccount(acct?.created_at ?? t, t);
+      const typeLimit = typeMonthLimit(fresh);
+      if ((await typeMonthCount(db, me.id, reason.key, startsAt, t)) >= typeLimit) {
+        return c.json({ error: 'type_month_limit_reached', limit: typeLimit, reason: reason.key, month: periodOf(startsAt) }, 403);
+      }
+      if (status.premium && (await openEventCount(db, me.id, t)) >= PREMIUM_OPEN_EVENT_CAP) {
+        return c.json({ error: 'open_event_cap_reached', limit: PREMIUM_OPEN_EVENT_CAP }, 403);
+      }
+      const inviteLimit = dailyInviteLimit(fresh, fresh ? 0 : (await statsFor(db, me.id)).stats.score);
+      const day = dayOf(t);
+      if (!(await reserveInvites(db, me.id, day, inviteeIds.length, inviteLimit))) {
+        return c.json({ error: 'daily_invite_limit_reached', limit: inviteLimit, resets_at: nextDayStart(t) }, 429);
+      }
+
       // Aylık hak (Türkiye saatine göre takvim ayı). Oluşturma sayılır; silmek geri vermez.
       const period = periodOf(t);
       if (!(await reserveQuota(db, me.id, period, status.premium ? null : FREE_MONTHLY_EVENT_LIMIT))) {
+        await releaseInvites(db, me.id, day, inviteeIds.length);
         return c.json({ error: 'monthly_limit_reached', resets_at: nextPeriodStart(t) }, 403);
       }
 
@@ -419,6 +478,9 @@ export function eventRoutes(now: () => number = Date.now) {
           )
           .bind(id, me.id, reason.key, title || reason.label, startsAt, location?.name ?? null, location?.address ?? null, details, notes, t, cardId, parolaHash),
       ];
+      if (cover) {
+        stmts.push(db.prepare('INSERT INTO event_covers (event_id, mime, data, updated_at) VALUES (?, ?, ?, ?)').bind(id, cover.mime, cover.data, t));
+      }
       for (const uid of inviteeIds) {
         stmts.push(
           db
@@ -434,8 +496,9 @@ export function eventRoutes(now: () => number = Date.now) {
       try {
         await db.batch(stmts);
       } catch (e) {
-        // Etkinlik yazılamadıysa ayrılan hak geri verilir.
+        // Etkinlik yazılamadıysa ayrılan haklar geri verilir.
         await db.prepare('UPDATE event_quota SET used = used - 1 WHERE user_id = ? AND period = ? AND used > 0').bind(me.id, period).run();
+        await releaseInvites(db, me.id, day, inviteeIds.length);
         throw e;
       }
       return c.json({ event: await loadOne(db, viewerOf(c, me), id, t) }, 201);
@@ -460,6 +523,14 @@ export function eventRoutes(now: () => number = Date.now) {
               .bind(crypto.randomUUID(), i.user_id, JSON.stringify({ title: a.event.title, by: me.id }), t),
           );
         }
+      }
+      // Açıkken silinen etkinlik aynı sebep/ay sayacında kalır (limits.ts typeMonthCount).
+      if (a.event.closed_at === null && a.event.starts_at > t) {
+        stmts.push(
+          db
+            .prepare('INSERT OR IGNORE INTO event_deletions (event_id, user_id, reason, month, deleted_at) VALUES (?, ?, ?, ?, ?)')
+            .bind(a.event.id, me.id, a.event.reason, periodOf(a.event.starts_at), t),
+        );
       }
       stmts.push(db.prepare('DELETE FROM events WHERE id = ?').bind(a.event.id));
       await db.batch(stmts);

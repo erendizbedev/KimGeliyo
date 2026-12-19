@@ -1,11 +1,13 @@
 import { Hono, type Context } from 'hono';
 
-import { isPremiumTestUsername } from './premium';
+import { findReason, isPremiumTestUsername } from './premium';
 import { hashPassword, iterationsFrom, needsRehash, newToken, tokenId, verifyPassword } from './password';
 import { hashRecoveryCode, newRecoveryCode, verifyRecoveryCode } from './recovery';
 import { clearAttempts, hitWindow, recordFailure, remainingLock } from './throttle';
 import {
   BIO_MAX,
+  CITY_MAX,
+  FAVORITE_REASONS_MAX,
   isValidBirthDate,
   isValidUsername,
   MAX_PASSWORD_LENGTH,
@@ -49,6 +51,9 @@ export type UserRow = {
   bio: string | null;
   birth_date: string | null;
   privacy: Privacy;
+  city: string | null;
+  /** JSON dizi metni (sebep anahtarları) ya da null. */
+  favorite_reasons: string | null;
 };
 
 export type Profile = {
@@ -59,6 +64,8 @@ export type Profile = {
   bio: string | null;
   birth_date: string | null;
   privacy: Privacy;
+  city: string | null;
+  favorite_reasons: string[];
 };
 
 export type Ctx = Context<{ Bindings: Env }>;
@@ -74,6 +81,20 @@ export function avatarUrl(origin: string, id: string, version: number | null): s
 /** SQL: kullanıcının fotoğraf sürümü (u takma adlı users satırı için). */
 export const AVATAR_V_COL = '(SELECT updated_at FROM avatars WHERE user_id = u.id) AS avatar_v';
 
+/** SQL: UserRow sütunları (u takma adlı users satırı). */
+export const USER_COLS = `u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy, u.city, u.favorite_reasons`;
+
+/** Saklanan favori sebepler (JSON) → yalnızca bugün geçerli anahtarlar. */
+export function parseFavoriteReasons(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const v: unknown = JSON.parse(raw);
+    return Array.isArray(v) ? v.filter((k): k is string => typeof k === 'string' && !!findReason(k)) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function toProfile(u: UserRow, origin: string): Profile {
   return {
     id: u.id,
@@ -83,6 +104,8 @@ export function toProfile(u: UserRow, origin: string): Profile {
     bio: u.bio,
     birth_date: u.birth_date,
     privacy: u.privacy,
+    city: u.city ?? null,
+    favorite_reasons: parseFavoriteReasons(u.favorite_reasons),
   };
 }
 
@@ -122,7 +145,7 @@ export async function currentUser(c: AuthCtx, now: number): Promise<{ user: User
   const sid = await tokenId(m[1]);
   const row = await c.env.DB
     .prepare(
-      `SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy, s.expires_at
+      `SELECT ${USER_COLS}, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`,
     )
     .bind(sid)
@@ -153,6 +176,23 @@ function checkBirth(v: unknown, now: number): Checked<string | null> {
   return { ok: true, value: v };
 }
 
+function checkCity(v: unknown): Checked<string | null> {
+  if (v === null || v === undefined) return { ok: true, value: null };
+  if (typeof v !== 'string') return { ok: false, error: 'invalid_city' };
+  const city = v.trim().replace(/\s+/g, ' ');
+  if (city.length > CITY_MAX) return { ok: false, error: 'city_too_long' };
+  return { ok: true, value: city || null };
+}
+
+/** En çok 3, geçerli ve tekrarsız sebep anahtarı; boş dizi/null → null (saklanmaz). */
+function checkFavoriteReasons(v: unknown): Checked<string | null> {
+  if (v === null) return { ok: true, value: null };
+  if (!Array.isArray(v) || !v.every((k) => typeof k === 'string' && !!findReason(k))) return { ok: false, error: 'invalid_favorite_reasons' };
+  const keys = [...new Set(v as string[])];
+  if (keys.length > FAVORITE_REASONS_MAX) return { ok: false, error: 'too_many_favorite_reasons' };
+  return { ok: true, value: keys.length ? JSON.stringify(keys) : null };
+}
+
 function checkBio(v: unknown): Checked<string | null> {
   const bio = normalizeBio(str(v));
   if (bio.length > BIO_MAX) return { ok: false, error: 'bio_too_long' };
@@ -175,6 +215,8 @@ export function authRoutes(now: () => number = Date.now) {
     if (!birth.ok) return fail(c, 400, birth.error);
     const bio = checkBio(b.bio);
     if (!bio.ok) return fail(c, 400, bio.error);
+    const city = checkCity(b.city);
+    if (!city.ok) return fail(c, 400, city.error);
 
     const db = c.env.DB;
     const wait = await hitWindow(db, `signup:ip:${clientIp(c)}`, t, SIGNUP_PER_HOUR, 60 * 60_000);
@@ -193,10 +235,10 @@ export function authRoutes(now: () => number = Date.now) {
     try {
       await db
         .prepare(
-          `INSERT INTO users (id, username, password_hash, display_name, avatar_url, created_at, bio, birth_date, recovery_hash, recovery_created_at)
-           VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)`,
+          `INSERT INTO users (id, username, password_hash, display_name, avatar_url, created_at, bio, birth_date, recovery_hash, recovery_created_at, city)
+           VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(id, username, hash, name.value, t, bio.value, birth.value, await hashRecoveryCode(recovery_code), t)
+        .bind(id, username, hash, name.value, t, bio.value, birth.value, await hashRecoveryCode(recovery_code), t, city.value)
         .run();
     } catch (e) {
       // Aynı anda iki kayıt: benzersizlik kuralı yakalar.
@@ -204,7 +246,7 @@ export function authRoutes(now: () => number = Date.now) {
       throw e;
     }
     const token = await startSession(db, id, t);
-    const user: UserRow = { id, username, password_hash: hash, display_name: name.value, avatar_v: null, bio: bio.value, birth_date: birth.value, privacy: 'public' };
+    const user: UserRow = { id, username, password_hash: hash, display_name: name.value, avatar_v: null, bio: bio.value, birth_date: birth.value, privacy: 'public', city: city.value, favorite_reasons: null };
     return c.json({ token, user: toProfile(user, originOf(c)), recovery_code }, 201);
   });
 
@@ -221,7 +263,7 @@ export function authRoutes(now: () => number = Date.now) {
 
     const user = username
       ? await db
-          .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy FROM users u WHERE u.username = ?`)
+          .prepare(`SELECT ${USER_COLS} FROM users u WHERE u.username = ?`)
           .bind(username)
           .first<UserRow>()
       : null;
@@ -279,7 +321,7 @@ export function authRoutes(now: () => number = Date.now) {
     const user = username
       ? await db
           .prepare(
-            `SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy, u.recovery_hash
+            `SELECT ${USER_COLS}, u.recovery_hash
              FROM users u WHERE u.username = ?`,
           )
           .bind(username)
@@ -349,10 +391,20 @@ export function authRoutes(now: () => number = Date.now) {
       if (!isPrivacy(b.privacy)) return fail(c, 400, 'invalid_privacy');
       next.privacy = b.privacy;
     }
+    if (b.city !== undefined) {
+      const city = checkCity(b.city);
+      if (!city.ok) return fail(c, 400, city.error);
+      next.city = city.value;
+    }
+    if (b.favorite_reasons !== undefined) {
+      const fav = checkFavoriteReasons(b.favorite_reasons);
+      if (!fav.ok) return fail(c, 400, fav.error);
+      next.favorite_reasons = fav.value;
+    }
     try {
       await c.env.DB
-        .prepare('UPDATE users SET username = ?, display_name = ?, bio = ?, birth_date = ?, privacy = ? WHERE id = ?')
-        .bind(next.username, next.display_name, next.bio, next.birth_date, next.privacy, next.id)
+        .prepare('UPDATE users SET username = ?, display_name = ?, bio = ?, birth_date = ?, privacy = ?, city = ?, favorite_reasons = ? WHERE id = ?')
+        .bind(next.username, next.display_name, next.bio, next.birth_date, next.privacy, next.city, next.favorite_reasons, next.id)
         .run();
     } catch (e) {
       if (String(e).includes('UNIQUE')) return fail(c, 409, 'username_taken');

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 
-import { AVATAR_V_COL, avatarUrl, currentUser, fail, originOf, type Ctx, type Env, type Privacy, type UserRow } from './auth';
+import { AVATAR_V_COL, avatarUrl, parseFavoriteReasons, currentUser, fail, originOf, type Ctx, type Env, type Privacy, type UserRow } from './auth';
 import { pushLater } from './push';
 import { hitWindow } from './throttle';
 import { normalizeUsername, UUID_RE } from './validation';
@@ -38,6 +38,9 @@ export type PersonSummary = {
 
 export type PersonView = PersonSummary & {
   bio: string | null;
+  /** Ayrıntı görünmüyorsa null (bio ile aynı kural). */
+  city: string | null;
+  favorite_reasons: string[] | null;
   followers_count: number | null;
   following_count: number | null;
 };
@@ -155,19 +158,21 @@ export function userRoutes(now: () => number = Date.now) {
       if (!validId(id)) return fail(c, 404, 'user_not_found');
       const row = await c.env.DB
         .prepare(
-          `SELECT ${PERSON_COLS}, u.bio,
+          `SELECT ${PERSON_COLS}, u.bio, u.city, u.favorite_reasons,
              (SELECT COUNT(*) FROM follows WHERE followee_id = u.id) AS followers_count,
              (SELECT COUNT(*) FROM follows WHERE follower_id = u.id) AS following_count
            FROM users u WHERE u.id = ?2`,
         )
         .bind(me.id, id)
-        .first<PersonRow & { bio: string | null; followers_count: number; following_count: number }>();
+        .first<PersonRow & { bio: string | null; city: string | null; favorite_reasons: string | null; followers_count: number; following_count: number }>();
       if (!row) return fail(c, 404, 'user_not_found');
       const summary = toSummary(viewerOf(c, me), row);
       const see = summary.can_see_details;
       const user: PersonView = {
         ...summary,
         bio: see ? row.bio : null,
+        city: see ? row.city : null,
+        favorite_reasons: see ? parseFavoriteReasons(row.favorite_reasons) : null,
         followers_count: see ? row.followers_count : null,
         following_count: see ? row.following_count : null,
       };

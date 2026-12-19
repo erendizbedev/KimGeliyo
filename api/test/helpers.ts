@@ -62,11 +62,16 @@ export function harness() {
     });
   }
 
+  /** Hesabı eskitir (ilk 7 gün sınırlarından çıkar; yalnızca bellekteki test veritabanı). */
+  function age(u: User, days = 30) {
+    state.env.raw.prepare('UPDATE users SET created_at = created_at - ? WHERE id = ?').run(days * 24 * HOUR, u.id);
+  }
+
   async function notifications(u: User) {
     const r = await call('GET', '/me/notifications', u.token);
     expect(r.status).toBe(200);
     return r.json as { notifications: Json[]; unread: number };
   }
 
-  return { state, app, reset, raw, call, user, follow, createEvent, notifications };
+  return { state, app, reset, raw, call, user, follow, createEvent, notifications, age };
 }

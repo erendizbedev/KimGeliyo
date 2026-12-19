@@ -127,13 +127,16 @@ describe('etkinlik oluşturma', () => {
 
   it(`saatte en çok ${EVENTS_PER_HOUR} etkinlik`, async () => {
     const { owner, ali } = await setup();
-    for (let i = 0; i < EVENTS_PER_HOUR; i++) expect((await createEvent(owner, [ali])).status).toBe(201);
-    const r = await createEvent(owner, [ali]);
+    h.age(owner);
+    // Saati şimdi olan etkinlik açık sayılmaz (Premium açık tavanı ve tür/ay sınırına takılmasın).
+    const now = () => ({ starts_at: h.state.clock });
+    for (let i = 0; i < EVENTS_PER_HOUR; i++) expect((await createEvent(owner, [ali], now())).status).toBe(201);
+    const r = await createEvent(owner, [ali], now());
     expect(r.status).toBe(429);
     expect(r.json.error).toBe('too_many_attempts');
     expect(r.headers.get('Retry-After')).toBeTruthy();
     h.state.clock += HOUR;
-    expect((await createEvent(owner, [ali])).status).toBe(201);
+    expect((await createEvent(owner, [ali], now())).status).toBe(201);
   });
 });
 
@@ -533,6 +536,7 @@ describe('Premium ve aylık hak', () => {
     const owner = await user('ucretsiz');
     const ali = await user('ali');
     await follow(owner, ali);
+    h.age(owner);
     const e1 = await newEvent(owner, [ali]);
     await newEvent(owner, [ali]);
     let r = await createEvent(owner, [ali]);
@@ -563,6 +567,7 @@ describe('Premium ve aylık hak', () => {
     const fatih = await user('fatih');
     const ali = await user('ali');
     await follow(fatih, ali);
+    h.age(fatih);
     for (let i = 0; i < 4; i++) expect((await createEvent(fatih, [ali])).status).toBe(201);
     expect((await call('GET', '/me/entitlement', fatih.token)).json).toEqual({
       premium: true,

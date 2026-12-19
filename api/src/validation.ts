@@ -4,6 +4,8 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
 export const NAME_MAX = 60;
 export const BIO_MAX = 150;
+export const CITY_MAX = 40;
+export const FAVORITE_REASONS_MAX = 3;
 export const MIN_BIRTH_YEAR = 1900;
 
 export function normalizeUsername(input: string): string {

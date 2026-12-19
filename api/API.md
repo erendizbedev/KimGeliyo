@@ -54,9 +54,14 @@ Ortak kodlar: `401 not_signed_in`, `404 not_found` (bilinmeyen yol), `500 server
   "avatar_url": "https://api.kimgeliyo.com/avatars/<id>?v=<ms>" | null,
   "bio": "..." | null,
   "birth_date": "1995-04-12" | null,
-  "privacy": "public" | "followers" | "private"
+  "privacy": "public" | "followers" | "private",
+  "city": "İzmir" | null,
+  "favorite_reasons": ["kahve", "konser"]
 }
 ```
+
+- `city`: kırpılır, iç boşluklar teke iner, en çok 40 karakter, boşsa null.
+- `favorite_reasons`: en çok 3 etkinlik sebebi anahtarı (7.3 `reason` listesi), tekrarlar atılır; yoksa `[]`.
 
 **PersonSummary** (başka kişiler; etkinlik sahibi, davetliler, yorum yazanları dahil):
 
@@ -82,8 +87,8 @@ Ortak kodlar: `401 not_signed_in`, `404 not_found` (bilinmeyen yol), `500 server
   `can_see_details=false` iken `username` null gelir (aramada hariç). Ad ve fotoğraf her zaman açıktır.
 - `follow_status`: bakan kişiden bu kişiye. `follows_me`: bu kişi bakanı (kabul edilmiş) takip ediyor mu.
 
-**PersonView** = PersonSummary + `{ "bio": string|null, "followers_count": number|null, "following_count": number|null }`
-(ayrıntılar gizliyse üçü de null).
+**PersonView** = PersonSummary + `{ "bio": string|null, "city": string|null, "favorite_reasons": string[]|null, "followers_count": number|null, "following_count": number|null }`
+(ayrıntılar gizliyse hepsi null; `favorite_reasons` görünürse dizi).
 
 ## 2. Sağlık
 
@@ -92,7 +97,7 @@ Ortak kodlar: `401 not_signed_in`, `404 not_found` (bilinmeyen yol), `500 server
 ## 3. Oturum ve profil (`/auth`)
 
 ### `POST /auth/signup`
-Gövde (camelCase, eski biçim): `{ "fullName": string, "username": string, "password": string, "birthDate"?: "YYYY-AA-GG"|null, "bio"?: string, "legacyId"?: uuid }`
+Gövde (camelCase, eski biçim): `{ "fullName": string, "username": string, "password": string, "birthDate"?: "YYYY-AA-GG"|null, "bio"?: string, "city"?: string|null, "legacyId"?: uuid }`
 - `fullName`: kırpılır, 1–60 karakter. `username`: kırpılır, küçük harfe çevrilir, `^[a-z0-9_.]{3,20}$`.
   `password`: 8–128 karakter. `birthDate`: 1900 ve sonrası, Türkiye saatine göre bugün ya da önce.
   `bio`: satır sonları sadeleştirilir, en çok 150 karakter, boşsa null. `legacyId`: telefondaki eski
@@ -100,7 +105,8 @@ Gövde (camelCase, eski biçim): `{ "fullName": string, "username": string, "pas
 - `201 { "token": string, "user": Profile, "recovery_code": string }` — `recovery_code` (kurtarma kodu)
   yalnızca bu yanıtta bir kez görünür; sunucuda sadece özeti tutulur (bkz. "Kurtarma kodu").
 - Hatalar: `400 missing_name`, `400 invalid_username`, `400 weak_password`, `400 invalid_birth_date`,
-  `400 bio_too_long`, `409 username_taken`, `429 too_many_attempts` (bir IP'den saatte 10 hesap).
+  `400 bio_too_long`, `400 invalid_city` (metin değil), `400 city_too_long`, `409 username_taken`,
+  `429 too_many_attempts` (bir IP'den saatte 10 hesap).
 
 ### `POST /auth/signin`
 Gövde: `{ "username": string, "password": string }` → `200 { "token": string, "user": Profile }`
@@ -128,10 +134,12 @@ Gövde: `{ "username": string, "recovery_code": string, "new_password": string }
   5, IP başına 30 serbest hata; sayaçlar girişten ayrıdır).
 
 ### `PATCH /auth/me`
-Gövde (hepsi isteğe bağlı, snake_case): `{ "full_name"?, "username"?, "birth_date"?, "bio"?, "privacy"? }`
-→ `200 { "user": Profile }`. Kurallar signup ile aynı; `birth_date`/`bio` null ya da "" ile silinir.
+Gövde (hepsi isteğe bağlı, snake_case): `{ "full_name"?, "username"?, "birth_date"?, "bio"?, "privacy"?, "city"?, "favorite_reasons"? }`
+→ `200 { "user": Profile }`. Kurallar signup ile aynı; `birth_date`/`bio`/`city` null ya da "" ile silinir;
+`favorite_reasons` null ya da `[]` ile temizlenir.
 - Hatalar: `400 missing_name`, `400 invalid_username`, `409 username_taken`, `400 invalid_birth_date`,
-  `400 bio_too_long`, `400 invalid_privacy`.
+  `400 bio_too_long`, `400 invalid_privacy`, `400 invalid_city`, `400 city_too_long`,
+  `400 invalid_favorite_reasons` (dizi değil ya da bilinmeyen anahtar), `400 too_many_favorite_reasons` (3'ten fazla).
 - Premium test kullanıcı adlarına (`fambo`, `fatih`, `kimgeliyo`; büyük/küçük harf fark etmez) sonradan geçilemez:
   ad zaten sizin değilse `409 username_taken` (sebep belirtilmez). Bu adlarla kayıt olmak serbesttir.
 
@@ -361,6 +369,8 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
   "helper_organizer_id": null,
   "invite_code": null,
   "has_parola": false,
+  "has_cover": true,
+  "cover_image": "data:image/jpeg;base64,…" | null,
   "my_parola_ok": false,
   "invitees": [
     PersonSummary & {
@@ -400,6 +410,8 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
   diğer davetlilere null gelir.
 - `has_parola`: etkinliğin parolası var mı. `my_parola_ok`: bakan davetli parolayı girdi mi (sahipte hep false).
   `invitees[].parola_ok`: yalnızca **sahibe ve kişinin kendisine**; diğerlerine null.
+- `has_cover`: kapak görseli var mı. `cover_image` yalnızca **tek etkinlik** yanıtlarında (`GET /events/:id`,
+  `POST /events` ve değiştiren uçlar) gelir; `GET /events` listesinde alan hiç yoktur, yalnızca `has_cover`.
 - `comments`: eskiden yeniye.
 - `helper_organizer_id`, `invite_code`: yer tutucu, şimdilik hep null.
 - `permissions` (bakan kişiye göre, kolaylık için): `can_rsvp` = davetli ve kapanmamış;
@@ -433,7 +445,8 @@ Gövde:
   "details": "",
   "notes": "",
   "invite_card_id": null,
-  "parola": "kahve42"
+  "parola": "kahve42",
+  "cover_image": "data:image/png;base64,…"
 }
 ```
 
@@ -450,6 +463,8 @@ Gövde:
   7. `400 location_too_long` — ad ya da adres 200 karakterden uzun
   7a. `parola` (isteğe bağlı; null, `""` ya da yok → parolasız; kırpılır): `400 invalid_parola` (metin değil),
      `400 parola_too_short` (4 karakterden kısa), `400 parola_too_long` (64 karakterden uzun)
+  7b. `cover_image` (isteğe bağlı; null, `""` ya da yok → kapaksız): `data:image/jpeg|png;base64,` önekli ya da
+     öneksiz base64, çözülmüş en çok 300 KB, içerik JPEG ya da PNG olmalı; değilse `400 invalid_cover_image`
   8. `400 invalid_invitees` — dizide UUID olmayan öğe var
   9. `400 too_many_invitees` — tekrarlar atıldıktan sonra 200'den fazla kişi
   10. `400 invalid_invitees` — listede kendisi ya da sahibin takip etmediği (kabul edilmemiş istek dahil) kişi var
@@ -457,8 +472,17 @@ Gövde:
   12. `403 premium_required` — ücretsiz kullanıcı kilitli sebep ya da herhangi bir davet kartı seçti
   13. `400 invalid_invite_card` — Premium ama kart bu sebebe ait değil ya da bilinmiyor
   14. `429 too_many_attempts` — saatte 30 etkinlik (kişi başına)
-  15. `403 monthly_limit_reached` (+`resets_at`) — ücretsizde bu ay 2 etkinlik kuruldu
-- Reddedilen istekler aylık hakkı tüketmez.
+  15. `403 type_month_limit_reached` `{ error, limit, reason, month: "YYYY-AA" }` — aynı sebepte, etkinliğin
+      kendi tarihinin ayında (Türkiye saati) en çok 5 etkinlik (herkes, Premium dahil; hesabın ilk 7 gününde 2).
+      Sayılanlar: o aya düşen açık (kapanmamış ve saati gelmemiş) etkinlikler + o ay için açıkken silinmiş
+      etkinlikler (sil-yeniden kur sınırı aşmaz). Biten (saati geçmiş ya da kapanmış) etkinlik yer açar.
+  16. `403 open_event_cap_reached` `{ error, limit: 20 }` — Premium'da aynı anda açık en çok 20 etkinlik
+  17. `429 daily_invite_limit_reached` `{ error, limit, resets_at }` — bir günde (Türkiye saati) davet edilen kişi
+      sayısı. Sınır: hesabın ilk 7 gününde 20; sonra sosyal puana göre (`GET /me/stats` `score`) puan < 30 → 30,
+      30–69 → 50, ≥ 70 → 100. `resets_at`: ertesi gün 00:00 TR (ms). Bu istekteki tüm davetliler birlikte sayılır.
+  18. `403 monthly_limit_reached` (+`resets_at`) — ücretsizde bu ay 2 etkinlik kuruldu
+- 15–17'deki değerler **örnek**tir (api/src/limits.ts, onay bekliyor).
+- Reddedilen istekler aylık hakkı ve günlük davet hakkını tüketmez.
 - `invite_card_id` (null, `""` ya da yok → kartsız). Kartlar (invite-cards.ts):
   `yastik-partisi`: `yastik-gece-yarisi`, `yastik-pamuk`, `yastik-kavga`, `yastik-film-gecesi`;
   `nisan`: `nisan-sampanya`; `dugun`: `dugun-fildisi`; `kina`: `kina-bordo`;

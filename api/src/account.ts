@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 
 import { MAX_TOKENS_PER_USER } from './push';
-import { AVATAR_V_COL, body, fail, originOf, toProfile, type Env, type UserRow } from './auth';
+import { body, USER_COLS, fail, originOf, toProfile, type Env, type UserRow } from './auth';
 import { authed, canSee, paramId, validId } from './people';
 import { FREE_MONTHLY_EVENT_LIMIT, nextPeriodStart, periodOf, premiumStatus, usedThisPeriod } from './premium';
 import { statsFor } from './stats';
@@ -62,7 +62,7 @@ async function readSettings(db: D1Database, userId: string) {
 
 async function freshUser(db: D1Database, id: string): Promise<UserRow> {
   return (await db
-    .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy FROM users u WHERE u.id = ?`)
+    .prepare(`SELECT ${USER_COLS} FROM users u WHERE u.id = ?`)
     .bind(id)
     .first<UserRow>())!;
 }
