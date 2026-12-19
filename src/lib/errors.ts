@@ -52,6 +52,8 @@ const MESSAGES: Record<string, string> = {
   weak_password: 'Şifre 8-128 karakter olmalı.',
   missing_name: 'Adını yaz.',
   bio_too_long: 'Hakkında yazısı en fazla 150 karakter olabilir.',
+  invalid_city: 'Şehir en fazla 40 karakter olabilir.',
+  invalid_favorite_reasons: 'En fazla 3 etkinlik seçebilirsin.',
   not_signed_in: 'Oturum bulunamadı. Tekrar giriş yap.',
   not_supported: 'Bu özellik henüz açık değil.',
   invalid_birth_date: 'Geçerli bir doğum tarihi seç (bugünden sonra olamaz).',

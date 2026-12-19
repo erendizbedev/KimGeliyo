@@ -11,6 +11,13 @@ export type Profile = {
   birth_date?: string | null;
   /** Kısa tanıtım yazısı (en fazla BIO_MAX karakter) */
   bio?: string | null;
+  /**
+   * Şehir (profilde konum rozeti); boşsa null. undefined: sunucu bu alanı henüz tanımıyor
+   * (eski sunucu) → düzenleme alanı gizlenir.
+   */
+  city?: string | null;
+  /** Sevdiği etkinlikler (en çok 3 sebep anahtarı). undefined: sunucu tanımıyor. */
+  favorite_reasons?: string[];
   privacy: ProfilePrivacy;
 };
 
@@ -40,6 +47,8 @@ export type AuthErrorCode =
   | 'invalid_privacy'
   | 'invalid_image'
   | 'invalid_recovery'
+  | 'invalid_city'
+  | 'invalid_favorite_reasons'
   | 'too_many_requests'
   | 'network_error'
   | 'timeout'
@@ -66,12 +75,24 @@ export type SignUpInput = {
   password: string;
   /** "YYYY-AA-GG", isteğe bağlı. Gelecek ya da takvimde olmayan tarih reddedilir. */
   birthDate?: string | null;
+  /** Şehir, isteğe bağlı (boşsa gönderilmez). */
+  city?: string | null;
 };
 /** Şifremi unuttum: kullanıcı adı, kurtarma kodu ve yeni şifre. */
 export type ResetPasswordInput = { username: string; recoveryCode: string; newPassword: string };
 
 /** birth_date: null gönderilirse doğum tarihi silinir. */
-export type ProfilePatch = { full_name?: string; username?: string; bio?: string; birth_date?: string | null; privacy?: ProfilePrivacy };
+export type ProfilePatch = {
+  full_name?: string;
+  username?: string;
+  bio?: string;
+  birth_date?: string | null;
+  privacy?: ProfilePrivacy;
+  /** null ya da boş: şehri siler. */
+  city?: string | null;
+  /** [] siler. */
+  favorite_reasons?: string[];
+};
 
 /**
  * Hesap arayüzü: Kim Geliyo? sunucusu (remote-auth-service.ts). Telefonda yalnızca oturum

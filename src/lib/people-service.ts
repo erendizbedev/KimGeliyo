@@ -1,5 +1,6 @@
 import { authErrorMessage } from '@/lib/errors';
 import { canSeeProfileDetails, type ProfilePrivacy } from '@/lib/follow-service';
+import { parseFavoriler } from '@/lib/profil-ekleri';
 import { TOKEN_KEY, type KeyValueStore } from '@/lib/session-store';
 
 /**
@@ -29,6 +30,9 @@ export type PersonSummary = {
 
 export type PersonView = PersonSummary & {
   bio: string | null;
+  /** Şehir ve sevdiği etkinlikler (bio gibi yalnızca ayrıntıları görebilene; eski sunucuda yok). */
+  city: string | null;
+  favorite_reasons: string[];
   followers_count: number | null;
   following_count: number | null;
 };
@@ -234,6 +238,8 @@ function parsePersonView(raw: unknown): PersonView | null {
   return {
     ...p,
     bio: typeof raw.bio === 'string' && raw.bio ? raw.bio : null,
+    city: typeof raw.city === 'string' && raw.city ? raw.city : null,
+    favorite_reasons: parseFavoriler(raw.favorite_reasons),
     followers_count: count(raw.followers_count),
     following_count: count(raw.following_count),
   };

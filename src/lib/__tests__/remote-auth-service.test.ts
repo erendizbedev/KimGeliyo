@@ -51,6 +51,13 @@ describe('profil okuma', () => {
     expect(parseProfile({ username: 'x' })).toBeNull();
     expect(parseProfile(null)).toBeNull();
   });
+  it('şehir ve sevdiği etkinlikler: yalnızca sunucu gönderirse (eski sunucuda alan yok)', () => {
+    const eski = parseProfile(user({}))!;
+    expect('city' in eski).toBe(false);
+    expect('favorite_reasons' in eski).toBe(false);
+    expect(parseProfile(user({ city: 'Bursa', favorite_reasons: ['kahve', 'yok', 'kahve'] }))).toMatchObject({ city: 'Bursa', favorite_reasons: ['kahve'] });
+    expect(parseProfile(user({ city: null, favorite_reasons: [] }))).toMatchObject({ city: null, favorite_reasons: [] });
+  });
 });
 
 describe('üye olma ve giriş', () => {

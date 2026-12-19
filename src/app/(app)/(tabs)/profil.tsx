@@ -8,6 +8,7 @@ import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader, Screen } from '@/components/drawer/brand-ui';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { openPerson } from '@/components/kimgeliyo/person';
+import { FavoriSecici, KonumRozeti, SevdigiEtkinlikler } from '@/components/profil/profil-ekleri';
 import { ProfilIkon } from '@/components/profil/profil-ikon';
 import { DugmeIkonu, GecmisAkisi, ProfilBolum, ProfilKahraman, RozetSirasi, SayiKarti } from '@/components/profil/sevdigim-profil';
 import { CizgiDugme, GradyanDugme, Hap, YuvarlakIkonDugme } from '@/components/sevdigim';
@@ -23,6 +24,7 @@ import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { profilBaglantisi } from '@/lib/paylasim-baglantisi';
+import { CITY_MAX, ekDegisiklikleri } from '@/lib/profil-ekleri';
 import { BIO_MAX, isValidUsername, normalizeBio, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
 
 const EMPTY_STATS: PersonStats = {
@@ -62,6 +64,10 @@ export default function ProfileScreen() {
   const [username, setUsername] = useState(profile?.username ?? '');
   const [birthDate, setBirthDate] = useState<string | null>(profile?.birth_date ?? null);
   const [bio, setBio] = useState(profile?.bio ?? '');
+  const [city, setCity] = useState(profile?.city ?? '');
+  const [favoriler, setFavoriler] = useState<string[]>(profile?.favorite_reasons ?? []);
+  // Eski sunucu şehir/favori alanlarını göndermez: o zaman düzenleme alanları gizli kalır.
+  const eklerAcik = profile?.city !== undefined;
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [photoLoading, setPhotoLoading] = useState(false);
@@ -105,6 +111,8 @@ export default function ProfileScreen() {
     setUsername(profile?.username ?? '');
     setBirthDate(profile?.birth_date ?? null);
     setBio(profile?.bio ?? '');
+    setCity(profile?.city ?? '');
+    setFavoriler(profile?.favorite_reasons ?? []);
     setError('');
     setInfo('');
     setEditing(true);
@@ -123,6 +131,22 @@ export default function ProfileScreen() {
     setSaving(true);
     try {
       await updateProfile({ full_name: name, username: uname, bio: about, birth_date: birthDate });
+      // Şehir ve sevdiği etkinlikler ayrı istekle, yalnızca değiştiyse: hata verirse geri kalan profil yine kaydedilmiş olur.
+      const ekler = eklerAcik
+        ? ekDegisiklikleri(
+            { city: profile?.city ?? null, favorite_reasons: profile?.favorite_reasons ?? [] },
+            { city, favorite_reasons: favoriler },
+          )
+        : {};
+      if (Object.keys(ekler).length) {
+        try {
+          await updateProfile(ekler);
+        } catch (e) {
+          setEditing(false);
+          setError(errorToMessage(e, 'Şehir ve sevdiğin etkinlikler kaydedilemedi.'));
+          return;
+        }
+      }
       setEditing(false);
       setInfo('Profil kaydedildi.');
     } catch (e) {
@@ -193,6 +217,20 @@ export default function ProfileScreen() {
               placeholder="Kendinden kısaca bahset"
               style={styles.bioInput}
             />
+            {eklerAcik ? (
+              <>
+                <Field
+                  testID="profil-sehir"
+                  label="Şehir (isteğe bağlı)"
+                  value={city}
+                  onChangeText={setCity}
+                  maxLength={CITY_MAX}
+                  placeholder="Örn. Bursa"
+                  autoCapitalize="words"
+                />
+                <FavoriSecici value={favoriler} onChange={setFavoriler} />
+              </>
+            ) : null}
           </View>
           <View style={styles.actions}>
             <ErrorText>{error}</ErrorText>
@@ -217,15 +255,16 @@ export default function ProfileScreen() {
             ek={
               <View style={styles.cipler}>
                 {premium.isPremium ? (
-                  <Pressable onPress={() => router.push('/premium')} accessibilityRole="button" accessibilityLabel="Premium üyesin. Ayrıntıyı aç" testID="profil-premium" hitSlop={12}>
+                  <Pressable onPress={() => router.push('/premium')} accessibilityRole="button" accessibilityLabel="Premium üyesin. Ayrıntıyı aç" testID="profil-premium" hitSlop={12} style={styles.premiumCip}>
                     <Hap etiket="Premium" ton="seftali" tur="cerceve" ikon="crown" />
                   </Pressable>
                 ) : (
-                  <Pressable onPress={() => router.push('/premium')} accessibilityRole="link" accessibilityLabel="Premium'u keşfet" testID="profil-premium-kesfet" hitSlop={12}>
+                  <Pressable onPress={() => router.push('/premium')} accessibilityRole="link" accessibilityLabel="Premium'u keşfet" testID="profil-premium-kesfet" hitSlop={12} style={styles.premiumCip}>
                     <Hap etiket="Premium ›" ton="seftali" />
                   </Pressable>
                 )}
                 <ZodiacBadge birthDate={profile?.birth_date} align="center" />
+                <KonumRozeti city={profile?.city} testID="profil-konum" />
               </View>
             }
           />
@@ -257,6 +296,8 @@ export default function ProfileScreen() {
               },
             ]}
           />
+
+          <SevdigiEtkinlikler keys={profile?.favorite_reasons} testID="profil-sevdigi" />
 
           {myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="profil-puan-hata" /> : null}
 
@@ -308,7 +349,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cipler: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b8 },
+  // Tasarım 352: Premium, burç ve konum ortada tek sıra; Premium hafif solda.
+  cipler: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', alignSelf: 'stretch', gap: Bosluk.b8, marginTop: Bosluk.b8 },
+  premiumCip: { marginRight: Bosluk.b4, marginTop: Bosluk.b6 },
   muted: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted },
   linkDugme: { minHeight: TOUCH_MIN, justifyContent: 'center' },
   link: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.lavanta },
