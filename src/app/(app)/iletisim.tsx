@@ -137,7 +137,9 @@ export default function IletisimScreen() {
             if (hata) setHata(null);
           }}
           placeholder={secili?.ipucu ?? IPUCU_VARSAYILAN}
-          placeholderTextColor={Brand.textFaint}
+          placeholderTextColor={Brand.textMuted}
+          accessibilityLabel="Mesajın"
+          accessibilityHint={`En çok ${MESAJ_EN_COK} karakter`}
           multiline
           maxLength={MESAJ_EN_COK}
           style={styles.input}
@@ -152,7 +154,7 @@ export default function IletisimScreen() {
           <Text style={styles.ekYazi} numberOfLines={1}>
             1 ekran görüntüsü
           </Text>
-          <Pressable onPress={fotoSec} accessibilityRole="button" style={styles.ekBag} hitSlop={6}>
+          <Pressable onPress={fotoSec} accessibilityRole="button" accessibilityLabel="Ekran görüntüsünü değiştir" style={styles.ekBag} hitSlop={6}>
             <Text style={styles.ekBagYazi}>Değiştir</Text>
           </Pressable>
           <Pressable testID="iletisim-foto-kaldir" onPress={() => setFoto(null)} accessibilityRole="button" accessibilityLabel="Görüntüyü kaldır" style={styles.ekBag} hitSlop={6}>
@@ -178,13 +180,13 @@ export default function IletisimScreen() {
 }
 
 const styles = StyleSheet.create({
-  mesajKutu: { height: 180, marginTop: Bosluk.b16, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k24, padding: Bosluk.b16 },
+  mesajKutu: { height: 180, marginTop: Bosluk.b16, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.kenarGuclu, borderRadius: Kose.k24, padding: Bosluk.b16 },
   input: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 22, color: Brand.text, padding: 0 },
-  sayac: { alignSelf: 'flex-end', fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.textFaint },
+  sayac: { alignSelf: 'flex-end', fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.textMuted },
   ekSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: TOUCH_MIN, marginTop: Bosluk.b16 },
   ekOnizleme: { width: 40, height: 40, borderRadius: Kose.k8, backgroundColor: Brand.surfaceRaised },
   ekYazi: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
-  ekBag: { minHeight: TOUCH_MIN, minWidth: 40, alignItems: 'center', justifyContent: 'center' },
+  ekBag: { minHeight: TOUCH_MIN, minWidth: TOUCH_MIN, alignItems: 'center', justifyContent: 'center' },
   ekBagYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.lavanta },
   not: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, lineHeight: 19, color: Brand.textMuted, marginTop: Bosluk.b16 },
   hataYazi: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.danger, textAlign: 'center', marginBottom: Bosluk.b8 },

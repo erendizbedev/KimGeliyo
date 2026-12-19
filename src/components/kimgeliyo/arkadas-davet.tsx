@@ -29,7 +29,7 @@ async function uygulamaylaPaylas(adres: string, message: string) {
   }
 }
 
-/** Sevdiğim Tasarım: listenin altındaki gradyan kenarlı "Arkadaşını davet et" (sistem paylaşım sayfası açılır). */
+/** Listenin altındaki "Arkadaşını davet et": sade ikincil düğme (Madde 3), sistem paylaşım sayfası açılır. */
 export function ArkadasDavetDugmesi() {
   const { profile, session } = useAuth();
   const metin = davetMetni(
@@ -37,7 +37,7 @@ export function ArkadasDavetDugmesi() {
     session?.userId ? profilBaglantisi(session.userId) : DAVET_INDIRME_ADRESI,
   );
   return (
-    <CizgiDugme testID="arkadas-davet-et" etiket="Arkadaşını davet et" gradyanKenar onPress={() => void sistemPaylas(metin)} ikon={<DugmeIkonu ad="user-plus" renk={Brand.lavanta} />} />
+    <CizgiDugme testID="arkadas-davet-et" etiket="Arkadaşını davet et" onPress={() => void sistemPaylas(metin)} ikon={<DugmeIkonu ad="user-plus" renk={Brand.lavanta} />} />
   );
 }
 
@@ -71,7 +71,7 @@ export function ArkadasDavetBos() {
 
   return (
     <View style={styles.kok} testID="arkadaslar-bos">
-      <View style={styles.ikonDaire} importantForAccessibility="no-hide-descendants">
+      <View style={styles.ikonDaire} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Icon name="users" size={40} strokeWidth={1.8} />
       </View>
       <Text style={styles.baslik} accessibilityRole="header">

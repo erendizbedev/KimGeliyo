@@ -3,14 +3,15 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorText } from '@/components/auth-ui';
-import { AppHeader, Body, Screen } from '@/components/drawer/brand-ui';
+import { AppHeader, Screen } from '@/components/drawer/brand-ui';
+import { BosDurumKarti } from '@/components/kimgeliyo/bos-durum-karti';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { DugmeIkonu, KisiAvatar } from '@/components/profil/sevdigim-profil';
-import { CizgiDugme, EtkinlikIkonu, GradyanDugme, GradyanKenarKart, Kart, SayfaBasligi, YuvarlakIkonDugme } from '@/components/sevdigim';
-import { Brand, BrandFonts } from '@/constants/brand';
-import { Bosluk } from '@/constants/olcu';
+import { CizgiDugme, EtkinlikIkonu, GradyanDugme, Kart, SayfaBasligi } from '@/components/sevdigim';
+import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { formatShortDate } from '@/lib/date-utils';
@@ -40,9 +41,10 @@ function grubu(at: number, now: number): Grup {
 /**
  * Bildirimler (Sevdiğim Tasarım 51), sunucudan: takip istekleri ve kabulleri, etkinlik davetleri,
  * yanıtlar, iptal, kapanış ve yorumlar; Bugün / Dün / Daha önce gruplarında kartlar.
- * Bekleyen takip isteği ve yanıtlanmamış davet gradyan kenarlı kartta: Kabul et / Reddet, Geliyorum / Gelemem
- * (Gelemem mazeret için etkinliği açar). Dokunulan bildirim okunmuş sayılır; etkinlik bildirimi etkinliği açar.
- * Sağ üstteki ✓ hepsini okundu yapar. Kişisel mesaj yoktur. Bildirimler yalnızca uygulama içindedir (push yok).
+ * Bekleyen takip isteği ve yanıtlanmamış davet belirgin lavanta kenarlı kartta: Kabul et / Reddet, Geliyorum / Gelemem
+ * (Gelemem mazeret için etkinliği açar). Gradyan yalnız ana eylem düğmesinde (Madde 3). Dokunulan bildirim okunmuş
+ * sayılır; etkinlik bildirimi etkinliği açar. Başlığın altındaki "Tümünü okundu say" düğmesi (yalnız okunmamış varken)
+ * hepsini okundu yapar (Madde 6). Kişisel mesaj yoktur. Bildirimler yalnızca uygulama içindedir (push yok).
  */
 export default function NotificationsScreen() {
   const { notifications, unread, requests, refreshNotifications, markNotificationsRead, markNotificationRead, acceptRequest, rejectRequest } =
@@ -165,7 +167,7 @@ export default function NotificationsScreen() {
         accessibilityLabel={`${!n.read ? 'Yeni. ' : ''}${text}. ${alt}. ${target}`}
         style={({ pressed }) => [styles.satir, pressed && { opacity: 0.75 }]}>
         {sol}
-        <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={styles.esnek}>
           <Text style={styles.baslik} numberOfLines={3} maxFontSizeMultiplier={1.2}>
             {text}
           </Text>
@@ -173,12 +175,12 @@ export default function NotificationsScreen() {
             {alt}
           </Text>
         </View>
-        {!n.read ? <View style={styles.nokta} accessibilityElementsHidden /> : null}
+        {!n.read ? <View style={styles.nokta} accessibilityElementsHidden importantForAccessibility="no" /> : null}
       </Pressable>
     );
     if (istek)
       return (
-        <GradyanKenarKart key={n.id} testID={`bildirim-${n.id}`} dolgu={Bosluk.b14} style={styles.kart}>
+        <Kart key={n.id} testID={`bildirim-${n.id}`} dolgu={Bosluk.b14} style={[styles.kart, styles.bekleyen]}>
           {satir}
           <View style={styles.yarimlar}>
             <GradyanDugme
@@ -187,7 +189,7 @@ export default function NotificationsScreen() {
               yukseklik={48}
               onPress={() => answer(n, true)}
               testID={`bildirim-kabul-${n.id}`}
-              style={{ flex: 1 }}
+              style={styles.yarim}
             />
             <CizgiDugme
               etiket="Reddet"
@@ -196,14 +198,14 @@ export default function NotificationsScreen() {
               yukseklik={48}
               onPress={() => answer(n, false)}
               testID={`bildirim-reddet-${n.id}`}
-              style={[styles.pembeKenar, { flex: 1 }]}
+              style={styles.yarim}
             />
           </View>
-        </GradyanKenarKart>
+        </Kart>
       );
     if (davet && eventId)
       return (
-        <GradyanKenarKart key={n.id} dolgu={Bosluk.b14} style={styles.kart}>
+        <Kart key={n.id} dolgu={Bosluk.b14} style={[styles.kart, styles.bekleyen]}>
           {satir}
           <View style={styles.yarimlar}>
             <GradyanDugme
@@ -213,7 +215,7 @@ export default function NotificationsScreen() {
               yukleniyor={busy === n.id}
               onPress={() => (ev?.hasParola && !ev.myParolaOk ? openNotification(n) : geliyorum(n, eventId))}
               testID={`bildirim-geliyorum-${n.id}`}
-              style={{ flex: 1 }}
+              style={styles.yarim}
             />
             <CizgiDugme
               etiket="Gelemem"
@@ -222,10 +224,10 @@ export default function NotificationsScreen() {
               yukseklik={48}
               onPress={() => openNotification(n)}
               testID={`bildirim-gelemem-${n.id}`}
-              style={[styles.pembeKenar, { flex: 1 }]}
+              style={styles.yarim}
             />
           </View>
-        </GradyanKenarKart>
+        </Kart>
       );
     return (
       <Kart key={n.id} dolgu={Bosluk.b14} style={styles.kart}>
@@ -235,18 +237,37 @@ export default function NotificationsScreen() {
   }
 
   return (
-    <Screen
-      onRefresh={load}
-      header={<AppHeader right={<YuvarlakIkonDugme testID="bildirim-hepsi-okundu" onPress={markAll} etiket="Tümünü okundu yap" ikon="check" renk={Brand.nane} nokta={false} />} />}>
-      <SayfaBasligi baslik="Bildirimler" alt={unread > 0 ? `${unread} yeni` : undefined} />
+    <Screen onRefresh={load} header={<AppHeader />}>
+      <SayfaBasligi baslik="Bildirimler" alt={unread > 0 ? `${unread} yeni bildirim` : visible.length ? 'Hepsini okudun' : undefined} />
+      {unread > 0 ? (
+        <Pressable
+          testID="bildirim-hepsi-okundu"
+          onPress={markAll}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel={`Tümünü okundu say, ${unread} okunmamış bildirim`}
+          style={({ pressed }) => [styles.okunduDugme, pressed && styles.okunduBasili]}>
+          <Icon name="check" size={18} color={Brand.nane} strokeWidth={2.6} />
+          <Text style={styles.okunduYazi} maxFontSizeMultiplier={1.3}>
+            Tümünü okundu say
+          </Text>
+        </Pressable>
+      ) : null}
       {status.error ? <LoadError message={status.error} onRetry={load} testID="bildirim-hata" /> : null}
       <ErrorText>{actionError}</ErrorText>
       {!visible.length && !status.error ? (
-        <View style={styles.bos}>
-          <Icon name="bell" size={56} color={Brand.textFaint} />
-          <Text style={styles.bosBaslik}>{status.loaded ? 'Henüz bildirim yok.' : 'Yükleniyor…'}</Text>
-          {status.loaded ? <Body style={styles.bosAlt}>Takip istekleri, davetler ve yanıtlar burada görünür.</Body> : null}
-        </View>
+        status.loaded ? (
+          <BosDurumKarti
+            testID="bildirim-bos"
+            ikon="bell"
+            ton="seftali"
+            baslik="Henüz bildirim yok"
+            aciklama="Takip istekleri, davetler, yanıtlar ve yorumlar burada görünür. Takip ettiğin kişi sayısı arttıkça davetler de gelir."
+            eylemler={<CizgiDugme etiket="Arkadaş bul" ikon="user-plus" onPress={() => router.navigate('/arkadaslar')} testID="bildirim-arkadas-bul" />}
+          />
+        ) : (
+          <Text style={styles.yukleniyor}>Yükleniyor…</Text>
+        )
       ) : null}
       {visible.length && !status.error ? (
         <View testID="bildirim-listesi">
@@ -276,9 +297,26 @@ const styles = StyleSheet.create({
   alt: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 21, color: Brand.textMuted, marginTop: Bosluk.b4 },
   nokta: { alignSelf: 'flex-start', width: 9, height: 9, borderRadius: 5, backgroundColor: Brand.pembe, marginTop: Bosluk.b6 },
   rozet: { position: 'absolute', right: -4, bottom: -4, borderWidth: 2, borderColor: Brand.surface },
-  yarimlar: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b14 },
-  pembeKenar: { borderColor: Brand.pembe },
-  bos: { alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b48 },
-  bosBaslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, marginTop: Bosluk.b8 },
-  bosAlt: { textAlign: 'center', fontSize: Yazi.metin },
+  // Büyük yazıda iki düğme sığmazsa alt alta geçer (yazı kesilmez).
+  yarimlar: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b10, marginTop: Bosluk.b14 },
+  yarim: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+  esnek: { flex: 1, minWidth: 0 },
+  bekleyen: { borderColor: Brand.lavanta },
+  okunduDugme: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: Bosluk.b8,
+    minHeight: TOUCH_MIN,
+    paddingHorizontal: Bosluk.b16,
+    marginTop: -Bosluk.b4,
+    marginBottom: Bosluk.b16,
+    borderRadius: Kose.tam,
+    borderWidth: 1,
+    borderColor: Brand.kenarGuclu,
+    backgroundColor: Brand.surface,
+  },
+  okunduBasili: { backgroundColor: Brand.surfaceRaised },
+  okunduYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
+  yukleniyor: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted },
 });

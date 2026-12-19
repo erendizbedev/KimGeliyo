@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { createContext, useContext } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient } from 'react-native-svg';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
@@ -9,28 +10,44 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import { pastelDuraklar } from '@/components/sevdigim/arka-plan';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
+import { MIN_YAZI } from '@/constants/olcek';
 import { Yazi } from '@/constants/yazi';
 import { useKlavyeAcik } from '@/hooks/use-klavye';
-import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { useFollow } from '@/lib/follow-context';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { sesCal } from '@/lib/ses';
 
 /**
- * Alt menü = Sevdiğim Tasarım (Fambo, 19 Ara 2026; tasarım 45-52): yüzen koyu hap çubuk, 5 öğe:
- * Ana Sayfa, Etkinlikler, ortada büyük pastel gradyan daire "+ Oluştur", Bildirimler (okunmamışsa pembe nokta), Profil.
- * Seçili öğe: ikonun arkasında koyu lavanta hap + lavanta yazı. Arkadaşlar çubukta yok (rota duruyor; Profil'den açılır,
- * açıkken Profil seçili görünür). Ortadaki düğme yeni etkinlik oluşturur ve zil sesini çalar; sekme geçişinde ses yok.
+ * Alt menü = Sevdiğim Tasarım (Fambo, 19 Ara 2026; tasarım 45-52; iyileştirme Madde 4): yüzen koyu hap çubuk, 5 öğe:
+ * Ana Sayfa, Etkinlikler, ortada büyük pastel gradyan daire "+ Oluştur", Arkadaşlar, Profil.
+ * Bildirimler üst çubukta zil ikonuyla (AppHeader, okunmamışsa pembe nokta).
+ * Seçili öğe: ikonun arkasında koyu lavanta hap + lavanta yazı. Ortadaki düğme yeni etkinlik oluşturur ve zil sesini çalar; sekme geçişinde ses yok.
  */
 export const MENU_YUKSEKLIK = 76;
 /** Çubuğun ekran altından (güvenli alanın üstünden) boşluğu. */
 export const MENU_ALT_BOSLUK = Bosluk.b12;
 
-/** Yüzen menünün kapladığı alt alan (güvenli alan dahil); sayfalar içeriğin altına bu kadar boşluk bırakır. */
+/** Yüzen menünün kapladığı alt alan (güvenli alan dahil): menü yüksekliği + alt boşluk + insets.bottom. Sekme dışında 0. */
 export const AltMenuBoslukContext = createContext(0);
 export const useAltMenuBoslugu = () => useContext(AltMenuBoslukContext);
 
 const ORTA = 64;
 const IKON = 26;
+/** Ortadaki "+ Oluştur" dairesinin çubuğun üstüne taşan kısmı (dp). */
+export const ORTA_TASMA = ORTA / 2 + 2;
+/** Son satır ile menü/+ düğmesi arasında kalan pay (dp). */
+export const LISTE_ALT_PAY = 24;
+
+/**
+ * Kaydırılan içeriğin (ScrollView contentContainerStyle.paddingBottom) alt boşluğu.
+ * Sekmede: menü + güvenli alan + "+" taşması + pay; böylece son satır menünün ve + düğmesinin altında kalmaz.
+ * Sekme dışında: güvenli alan + pay. Screen (brand-ui) bunu kendiliğinden uygular; kendi ScrollView'u olan ekranlar bunu kullanır.
+ */
+export function useListeAltBoslugu(): number {
+  const altMenu = useAltMenuBoslugu();
+  const insets = useSafeAreaInsets();
+  return altMenu ? Math.ceil(altMenu + ORTA_TASMA * ETKIN_OLCEK + LISTE_ALT_PAY) : insets.bottom + LISTE_ALT_PAY + Bosluk.b8;
+}
 
 /** Ortadaki pastel gradyan daire: yeni etkinlik oluşturur (resepsiyon zili sesi). */
 function OrtaDugme() {
@@ -62,7 +79,7 @@ function OrtaDugme() {
             </View>
           </View>
           <View style={styles.ikonYeri} />
-          <Text style={[styles.etiket, styles.etiketSecili]} numberOfLines={1}>
+          <Text style={[styles.etiket, styles.etiketSecili, ETIKET_SABIT]} numberOfLines={1}>
             Oluştur
           </Text>
         </>
@@ -70,6 +87,9 @@ function OrtaDugme() {
     </Pressable>
   );
 }
+
+/** Menü etiketleri yazı boyutu tercihinden etkilenmez (6 sütuna sığsın; ikonlar zaten büyük ve etiketli). */
+const ETIKET_SABIT = { fontSize: Math.max(MIN_YAZI, Math.round(Yazi.etiket * ETKIN_OLCEK)), lineHeight: Math.round(16 * ETKIN_OLCEK) };
 
 type Oge = { testID: string; label: string; ikon: Ikon409Ad; secili: boolean; nokta?: boolean; onPress: () => void };
 
@@ -88,7 +108,7 @@ function MenuOgesi({ testID, label, ikon, secili, nokta, onPress }: Oge) {
         <MenuIkon409 ad={ikon} renk={renk} boyut={IKON} oyuk={Brand.surface} />
         {nokta ? <View style={styles.nokta} testID={`${testID}-rozet`} /> : null}
       </View>
-      <Text style={[styles.etiket, secili && styles.etiketSecili]} numberOfLines={1}>
+      <Text style={[styles.etiket, secili && styles.etiketSecili, ETIKET_SABIT]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
         {label}
       </Text>
     </Pressable>
@@ -115,21 +135,16 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
         <MenuOgesi testID="alt-menu-index" label="Ana Sayfa" ikon="ev" secili={aktif === 'index'} onPress={() => git('index')} />
         <MenuOgesi testID="alt-menu-etkinlikler" label="Etkinlikler" ikon="takvim" secili={aktif === 'etkinlikler'} onPress={() => git('etkinlikler')} />
         <OrtaDugme />
+        <MenuOgesi testID="alt-menu-arkadaslar" label="Arkadaşlar" ikon="arkadaslar" secili={aktif === 'arkadaslar'} onPress={() => git('arkadaslar')} />
         <MenuOgesi testID="alt-menu-bildirimler" label="Bildirimler" ikon="zil" secili={false} nokta={unread > 0} onPress={() => router.push('/bildirimler')} />
-        <MenuOgesi
-          testID="alt-menu-profil"
-          label="Profil"
-          ikon="profil"
-          secili={aktif === 'profil' || aktif === 'arkadaslar'}
-          onPress={() => git('profil')}
-        />
+        <MenuOgesi testID="alt-menu-profil" label="Profil" ikon="profil" secili={aktif === 'profil'} onPress={() => git('profil')} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: Bosluk.b12 },
+  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: Bosluk.b8 },
   bar: {
     height: MENU_YUKSEKLIK,
     flexDirection: 'row',
@@ -138,20 +153,20 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.glass,
     borderWidth: 1,
     borderColor: Brand.line,
-    paddingHorizontal: Bosluk.b4,
+    paddingHorizontal: Bosluk.b2,
     elevation: 12,
   },
-  sekme: { flex: 1, height: MENU_YUKSEKLIK, alignItems: 'center', justifyContent: 'center', gap: Bosluk.b4 },
+  sekme: { flex: 1, minWidth: 0, height: MENU_YUKSEKLIK, alignItems: 'center', justifyContent: 'center', gap: Bosluk.b4 },
   ikonYeri: { width: 52, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: Kose.tam },
   ikonHap: { backgroundColor: Brand.lavantaZemin },
-  etiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, lineHeight: 16, color: Brand.text, maxWidth: '100%' },
-  etiketSecili: { fontFamily: BrandFonts.bold, color: Brand.lavanta },
+  etiket: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, lineHeight: 16, letterSpacing: -0.2, color: Brand.text, maxWidth: '100%' },
+  etiketSecili: { color: Brand.lavanta },
   nokta: { position: 'absolute', top: 2, right: 12, width: 9, height: 9, borderRadius: 5, backgroundColor: Brand.pembe },
   // Orta daire çubuğun üstüne taşar; çevresinde siyah halka ve pastel parıltı.
   ortaHalka: {
     position: 'absolute',
     top: -ORTA / 2 - 2,
-    width: ORTA + 8,
+    width: ORTA + 2,
     height: ORTA + 8,
     borderRadius: (ORTA + 8) / 2,
     backgroundColor: Brand.black,

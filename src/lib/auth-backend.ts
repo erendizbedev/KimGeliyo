@@ -4,7 +4,7 @@ import Storage from 'expo-sqlite/kv-store';
 import { API_BASE_URL, API_TIMEOUT_MS } from '@/lib/api-config';
 import type { AuthService } from '@/lib/auth-service';
 import { createRemoteAuthService } from '@/lib/remote-auth-service';
-import { clearStaleData, TOKEN_KEY, type KeyValueStore } from '@/lib/session-store';
+import { clearStaleData, staleKeys, TOKEN_KEY, type KeyValueStore } from '@/lib/session-store';
 
 /**
  * Uygulamanın kullandığı hesap servisi: Kim Geliyo? sunucusu (api.kimgeliyo.com).
@@ -42,7 +42,7 @@ async function removeOldFiles() {
       const keys: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith('kimgeliyo.') && k !== TOKEN_KEY) keys.push(k);
+        if (k && k.startsWith('kimgeliyo.') && staleKeys([k]).length) keys.push(k);
       }
       keys.forEach((k) => localStorage.removeItem(k));
     }

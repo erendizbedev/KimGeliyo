@@ -23,17 +23,38 @@ import { Yazi } from '@/constants/yazi';
 import { Brand as Renk, BrandFonts } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 
+/** Giriş ekranlarının renk kısayolları. Okunduğu anda markadan gelir: yüksek kontrast açılınca güncel değer döner. */
 export const Brand = {
-  black: Renk.black,
-  panel: Renk.surface,
-  border: Renk.line,
-  yellow: Renk.yellow,
-  yellowDark: Renk.yellowDark,
-  cream: Renk.text,
-  muted: Renk.textMuted,
-  error: Renk.danger,
+  get black() {
+    return Renk.black;
+  },
+  get panel() {
+    return Renk.surface;
+  },
+  get border() {
+    return Renk.line;
+  },
+  /** Giriş kutusu ve ikincil düğme kenarı: zeminde ≥3:1 (WCAG 1.4.11). */
+  get kenar() {
+    return Renk.kenarGuclu;
+  },
+  get yellow() {
+    return Renk.yellow;
+  },
+  get yellowDark() {
+    return Renk.yellowDark;
+  },
+  get cream() {
+    return Renk.text;
+  },
+  get muted() {
+    return Renk.textMuted;
+  },
+  get error() {
+    return Renk.danger;
+  },
   display: BrandFonts.bold,
-} as const;
+};
 
 
 /**
@@ -94,7 +115,10 @@ export function AuthScreen({
 /** Başlığın sağındaki tek dekor: lavanta haleli yuvarlak içinde pastel ikon (zil, anahtar…). */
 export function AuthSus({ ikon, boyut = 132 }: { ikon: IconName; boyut?: number }) {
   return (
-    <View style={[styles.hale, { width: boyut, height: boyut, borderRadius: boyut / 2 }]}>
+    <View
+      style={[styles.hale, { width: boyut, height: boyut, borderRadius: boyut / 2 }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants">
       <View style={[styles.hale2, { width: boyut * 0.62, height: boyut * 0.62, borderRadius: boyut * 0.31 }]}>
         <Icon name={ikon} size={Math.round(boyut * 0.36)} color={Brand.yellow} />
       </View>
@@ -119,7 +143,7 @@ export function DugmeOku() {
 /** "veya" ayırıcı çizgisi. */
 export function VeyaCizgisi() {
   return (
-    <View style={styles.dividerRow}>
+    <View style={styles.dividerRow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={styles.dividerLine} />
       <Text style={styles.dividerText}>veya</Text>
       <View style={styles.dividerLine} />
@@ -177,7 +201,7 @@ export function Field({
       {yeni ? null : <Text style={styles.label}>{label}</Text>}
       <View style={[styles.inputBox, yeni && styles.inputBoxYeni, kompakt && styles.inputBoxKompakt, focused && styles.inputBoxFocused, !!error && styles.inputBoxError]}>
         {ikon ? (
-          <View style={styles.alanIkon}>
+          <View style={styles.alanIkon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Icon name={ikon} size={20} color={focused ? Brand.yellow : Brand.muted} />
           </View>
         ) : null}
@@ -244,7 +268,7 @@ export function AltBaglanti({ soru, eylem, onPress, testID }: { soru: string; ey
 /** Sağa yaslı küçük lavanta altı çizili bağlantı, örn. "Şifremi unuttum". */
 export function SagBaglanti({ title, onPress, testID }: { title: string; onPress: () => void; testID?: string }) {
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="link" hitSlop={10} style={styles.sagBaglanti}>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="link" accessibilityLabel={title} hitSlop={10} style={styles.sagBaglanti}>
       <Text style={styles.sagBaglantiYazi}>{title}</Text>
     </Pressable>
   );
@@ -262,7 +286,7 @@ export function SocialButtons({
 }) {
   return (
     <View style={{ gap: Bosluk.b12 }}>
-      <View style={styles.dividerRow}>
+      <View style={styles.dividerRow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <View style={styles.dividerLine} />
         <Text style={styles.dividerText}>veya</Text>
         <View style={styles.dividerLine} />
@@ -316,7 +340,14 @@ export function PrimaryButton({
   if (variant === 'solid') return <GradyanDugme testID={testID} etiket={title} yukleniyor={loading} onPress={onPress} />;
   if (variant === 'outline') return <CizgiDugme testID={testID} etiket={title} yukleniyor={loading} onPress={onPress} />;
   return (
-    <Pressable testID={testID} onPress={loading ? undefined : onPress} accessibilityRole="button" hitSlop={8} style={styles.metinDugme}>
+    <Pressable
+      testID={testID}
+      onPress={loading ? undefined : onPress}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ busy: !!loading }}
+      hitSlop={8}
+      style={styles.metinDugme}>
       {loading ? <ActivityIndicator color={Renk.lavanta} /> : <Text style={styles.metinDugmeYazi}>{title}</Text>}
     </Pressable>
   );
@@ -373,7 +404,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Brand.panel,
-    borderColor: Brand.border,
+    borderColor: Brand.kenar,
     borderWidth: 1.5,
     minHeight: 52,
     borderRadius: Kose.k16,
@@ -403,7 +434,7 @@ const styles = StyleSheet.create({
     minHeight: 56,
     borderRadius: Kose.k12,
     borderWidth: 1.5,
-    borderColor: Brand.border,
+    borderColor: Brand.kenar,
     backgroundColor: Brand.panel,
   },
   socialLabel: { fontFamily: BrandFonts.bold, color: Brand.cream, fontSize: Yazi.kart },

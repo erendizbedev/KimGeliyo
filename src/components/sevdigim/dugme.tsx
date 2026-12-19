@@ -14,8 +14,14 @@ type IkonGirdi = IconName | ReactNode;
 
 function ikonCiz(ikon: IkonGirdi | undefined, renk: string, boyut = 20) {
   if (ikon == null || ikon === false) return null;
-  if (typeof ikon === 'string') return <Icon name={ikon as IconName} size={boyut * ETKIN_OLCEK} color={renk} strokeWidth={2.4} />;
-  return isValidElement(ikon) ? ikon : null;
+  // zIndex: web'de mutlak gradyan katmanı ikonun üstüne binmesin.
+  if (typeof ikon === 'string')
+    return (
+      <View style={{ zIndex: 1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Icon name={ikon as IconName} size={boyut * ETKIN_OLCEK} color={renk} strokeWidth={2.4} />
+      </View>
+    );
+  return isValidElement(ikon) ? <View style={{ zIndex: 1 }}>{ikon}</View> : null;
 }
 
 /** SVG ile tam kaplayan pastel gradyan dolgu (hap köşeli). */
@@ -67,7 +73,10 @@ export function GradyanDugme({ etiket, onPress, ikon, kapali, yukleniyor, testID
   );
 }
 
-/** Çizgi (çerçeveli) hap düğme. `gradyanKenar`: pastel gradyan kenar; `renk`: yazı ve ikon rengi. */
+/**
+ * İkincil düğme: koyu yüzey + ince belirgin kenar, gradyansız (Madde 3: gradyan yalnız ana eylemde).
+ * `renk`: yazı ve ikon rengi. `gradyanKenar`: eski pastel gradyan kenar (geriye uyum; yeni ekranlarda kullanılmaz).
+ */
 export function CizgiDugme({
   etiket,
   onPress,
@@ -80,7 +89,7 @@ export function CizgiDugme({
   renk = Brand.text,
   ikonRengi,
   gradyanKenar,
-}: DugmeOzellik & { renk?: string; ikonRengi?: string; gradyanKenar?: boolean }) {
+}: DugmeOzellik & { renk?: string; ikonRengi?: string; /** @deprecated Gradyan yalnız ana eylemde; kullanma. */ gradyanKenar?: boolean }) {
   const h = Math.max(TOUCH_MIN, yukseklik * ETKIN_OLCEK);
   const pasif = kapali || yukleniyor;
   const yaziRengi = kapali ? Brand.disabledText : renk;
@@ -96,7 +105,8 @@ export function CizgiDugme({
         styles.dugme,
         { height: h, borderRadius: h / 2 },
         gradyanKenar ? styles.gradyanKenarDis : styles.cizgi,
-        pressed && styles.basili,
+        kapali && !gradyanKenar && styles.cizgiKapali,
+        pressed && (gradyanKenar ? styles.basili : styles.cizgiBasili),
         style,
       ]}>
       {gradyanKenar ? (
@@ -107,6 +117,49 @@ export function CizgiDugme({
       ) : null}
       {yukleniyor ? <ActivityIndicator color={yaziRengi} /> : ikonCiz(ikon, ikonRengi ?? yaziRengi)}
       <Text style={[styles.yazi, { color: yaziRengi }, yukleniyor && styles.soluk]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+        {etiket}
+      </Text>
+    </Pressable>
+  );
+}
+
+/**
+ * Tehlikeli / geri alınamaz işlem (Çıkar, Sil, Reddet…): küçük, sade; pembe yazı, ince pembe kenar, dolgu yok.
+ * Görsel olarak ana eylemden ayrıdır. Onay penceresi çağıran ekranın işidir (onPress'te sor, sonra yap).
+ * Görünen yükseklik 36; dokunma alanı hitSlop ile ≥ 48.
+ */
+export function TehlikeDugme({
+  etiket,
+  onPress,
+  ikon,
+  kapali,
+  yukleniyor,
+  testID,
+  style,
+  erisimEtiketi,
+  yukseklik = 36,
+}: Omit<DugmeOzellik, 'yukseklik'> & {
+  /** Ekran okuyucu için daha açık etiket (ör. "Ayşe'yi takipçilerden çıkar"); verilmezse `etiket`. */
+  erisimEtiketi?: string;
+  /** Görünen yükseklik (ölçeklenmeden önce); varsayılan 36. */
+  yukseklik?: number;
+}) {
+  const h = yukseklik * ETKIN_OLCEK;
+  const pay = Math.max(0, Math.ceil((TOUCH_MIN - h) / 2));
+  const pasif = kapali || yukleniyor;
+  const renk = kapali ? Brand.disabledText : Brand.pembe;
+  return (
+    <Pressable
+      testID={testID}
+      onPress={pasif ? undefined : onPress}
+      disabled={pasif}
+      hitSlop={{ top: pay, bottom: pay, left: 4, right: 4 }}
+      accessibilityRole="button"
+      accessibilityLabel={erisimEtiketi ?? etiket}
+      accessibilityState={{ disabled: !!kapali, busy: !!yukleniyor }}
+      style={({ pressed }) => [styles.tehlike, { height: h, borderRadius: h / 2 }, kapali && styles.tehlikeKapali, pressed && styles.tehlikeBasili, style]}>
+      {yukleniyor ? <ActivityIndicator size="small" color={renk} /> : ikonCiz(ikon, renk, 16)}
+      <Text style={[styles.tehlikeYazi, { color: renk }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
         {etiket}
       </Text>
     </Pressable>
@@ -144,7 +197,7 @@ export function YuvarlakIkonDugme({
   );
 }
 
-/** Pastel gradyanlı aç/kapa düğmesi. */
+/** Aç/kapa düğmesi: açıkken düz lavanta (gradyansız), kapalıyken belirgin kenarlı koyu iz. Ad geriye uyum için kaldı; `Toggle` aynısı. */
 export function GradyanToggle({
   deger,
   onDegis,
@@ -168,12 +221,14 @@ export function GradyanToggle({
       accessibilityRole="switch"
       accessibilityLabel={etiket}
       accessibilityState={{ checked: deger, disabled: !!kapali }}
-      style={[styles.toggle, { borderRadius: h / 2, justifyContent: deger ? 'flex-end' : 'flex-start' }, kapali && styles.soluk]}>
-      {deger ? <GradyanDolgu yaricap={h / 2} /> : null}
-      <View style={styles.topuz} />
+      style={[styles.toggle, { borderRadius: h / 2, justifyContent: deger ? 'flex-end' : 'flex-start' }, deger && styles.toggleAcik, kapali && styles.soluk]}>
+      <View style={[styles.topuz, deger && styles.topuzAcik]} />
     </Pressable>
   );
 }
+
+/** Aç/kapa düğmesi (GradyanToggle ile aynı; yeni kodda bu ad). */
+export const Toggle = GradyanToggle;
 
 const styles = StyleSheet.create({
   dugme: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b8, paddingHorizontal: Bosluk.b20, overflow: 'hidden' },
@@ -182,7 +237,23 @@ const styles = StyleSheet.create({
   basili: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   yazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, letterSpacing: -0.2 },
   soluk: { opacity: 0.5 },
-  cizgi: { borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface },
+  cizgi: { borderWidth: 1, borderColor: Brand.kenarGuclu, backgroundColor: Brand.surface },
+  cizgiKapali: { borderColor: Brand.disabledLine },
+  cizgiBasili: { backgroundColor: Brand.surfaceRaised, transform: [{ scale: 0.98 }] },
+  tehlike: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+    gap: Bosluk.b6,
+    paddingHorizontal: Bosluk.b14,
+    borderWidth: 1,
+    borderColor: Brand.pinkLine,
+    backgroundColor: 'transparent',
+  },
+  tehlikeKapali: { borderColor: Brand.disabledLine },
+  tehlikeBasili: { backgroundColor: Brand.dangerSoft },
+  tehlikeYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin },
   gradyanKenarDis: { backgroundColor: 'transparent' },
   gradyanKenarIc: { margin: 1.5, backgroundColor: Brand.black },
   yuvarlak: {
@@ -197,6 +268,8 @@ const styles = StyleSheet.create({
   },
   yuvarlakBasili: { backgroundColor: Brand.surfaceRaised },
   nokta: { position: 'absolute', top: 9, right: 10, width: 9, height: 9, borderRadius: 5, backgroundColor: Brand.pembe, borderWidth: 1.5, borderColor: Brand.ikonDugme },
-  toggle: { width: 52, height: 30, padding: 3, flexDirection: 'row', alignItems: 'center', backgroundColor: Brand.line, overflow: 'hidden' },
-  topuz: { width: 24, height: 24, borderRadius: Kose.k12, backgroundColor: Brand.beyaz },
+  toggle: { width: 52, height: 30, padding: Bosluk.b2, flexDirection: 'row', alignItems: 'center', backgroundColor: Brand.surfaceRaised, borderWidth: 1, borderColor: Brand.kenarGuclu, overflow: 'hidden' },
+  toggleAcik: { backgroundColor: Brand.lavanta, borderColor: Brand.lavanta },
+  topuz: { width: 22, height: 22, borderRadius: Kose.k12, backgroundColor: Brand.textMuted },
+  topuzAcik: { backgroundColor: Brand.koyuYazi },
 });

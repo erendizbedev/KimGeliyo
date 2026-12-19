@@ -67,7 +67,7 @@ export default function YasalScreen() {
             <SiteYazisi />
           </>
         }>
-        <Pressable testID="yasal-liste" onPress={() => ac(null)} accessibilityRole="button" style={styles.geriBag} hitSlop={8}>
+        <Pressable testID="yasal-liste" onPress={() => ac(null)} accessibilityRole="button" accessibilityLabel="Yasal metinler listesine dön" style={styles.geriBag} hitSlop={8}>
           <Icon name="chevron-left" size={18} color={Brand.lavanta} />
           <Text style={styles.geriBagYazi}>Yasal metinler</Text>
         </Pressable>
@@ -93,6 +93,7 @@ export default function YasalScreen() {
             testID={`yasal-${s.id}`}
             onPress={() => ac(s.id)}
             accessibilityRole="button"
+            accessibilityLabel={s.title}
             style={({ pressed }) => [styles.row, pressed && { backgroundColor: Brand.surfaceRaised }]}>
             <IkonKutu ikon={iconOf(s.icon)} ton={TONLAR[i % TONLAR.length]} boyut={44} />
             <Text style={styles.rowText} numberOfLines={2}>
@@ -103,7 +104,7 @@ export default function YasalScreen() {
         ))}
       </View>
       <View style={styles.ipucu}>
-        <Icon name="book-open" size={18} color={Brand.textFaint} />
+        <Icon name="book-open" size={18} color={Brand.textMuted} />
         <Text style={styles.ipucuYazi}>Metne dokun, sayfa sayfa oku.</Text>
       </View>
       {LEGAL_DRAFT ? (

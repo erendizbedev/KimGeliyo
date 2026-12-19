@@ -1,7 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect } from 'react-native-svg';
 
 import { AppHeader, Body, H2, Label, Screen } from '@/components/drawer/brand-ui';
 import { EventComments, Reactions } from '@/components/kimgeliyo/event-comments';
@@ -17,7 +16,8 @@ import { ShareBar } from '@/components/kimgeliyo/share-bar';
 import { ShareSheet, useNotice } from '@/components/kimgeliyo/share-sheet';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
 import { UyeAvatar } from '@/components/takip/uye-ui';
-import { Dugme } from '@/components/ui/dugme';
+import { TehlikeDugme } from '@/components/sevdigim/dugme';
+import { confirmAction } from '@/components/takip/onay';
 import {
   CizgiDugme,
   EtkinlikIkonu,
@@ -28,9 +28,7 @@ import {
   HarfAvatar,
   IkonKutu,
   Kart,
-  pastelDuraklar,
   Satir,
-  useSvgId,
   YuvarlakIkonDugme,
 } from '@/components/sevdigim';
 import { Brand, BrandFonts, PASTEL_TON, type PastelTon } from '@/constants/brand';
@@ -292,12 +290,19 @@ export default function EventDetailScreen() {
         </Text>
       ) : null}
 
-      <GradyanKenarKart parilti={false} style={{ marginTop: Bosluk.b14 }} dolgu={Bosluk.b16}>
+      {/* Tek öne çıkan kart üstteki; katılımcılar düz kart (Madde 3). */}
+      <Kart style={{ marginTop: Bosluk.b14 }} dolgu={Bosluk.b16}>
         <View style={styles.kimBaslik}>
           <Text style={styles.kimBaslikYazi} accessibilityRole="header">
             Katılımcılar
           </Text>
-          <Pressable onPress={() => setPeopleOpen(true)} accessibilityRole="button" testID="davetliler-tumu" hitSlop={10} style={styles.tumu}>
+          <Pressable
+            onPress={() => setPeopleOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`Tüm katılımcılar, ${people.length} kişi`}
+            testID="davetliler-tumu"
+            hitSlop={10}
+            style={styles.tumu}>
             <Text style={styles.tumuYazi}>Tümü ({people.length})</Text>
           </Pressable>
         </View>
@@ -313,7 +318,7 @@ export default function EventDetailScreen() {
           </View>
         ) : null}
         <View style={styles.kisiler}>{sirali.slice(0, 3).map(katilimci)}</View>
-      </GradyanKenarKart>
+      </Kart>
 
       {!isOwner && mine && (needsParola(ev, now) || (ev.hasParola && ev.myParolaOk && !closed)) ? (
         <ParolaGirKarti
@@ -355,7 +360,6 @@ export default function EventDetailScreen() {
           <GradyanDugme etiket={closeLabel} onPress={() => setConfirmClose(true)} ikon="circle-check" />
         ) : isOwner && !closed ? (
           <CizgiDugme
-            gradyanKenar
             etiket="Arkadaşını davet et"
             ikon="plus"
             ikonRengi={Brand.nane}
@@ -419,14 +423,16 @@ export default function EventDetailScreen() {
           <Reactions summary={ev.reactions} big showUsers={isOwner} disabled={!perms.canSupport} onPress={(k) => run(toggleReaction(ev.id, k))} />
           {isOwner && closed ? <ShareBar message={shareMessage} /> : null}
           {perms.canDelete ? (
-            <Dugme
+            // Tehlikeli işlem: küçük, sade (pembe yazı + ince kenar); "Silinsin mi?" onayı olmadan silinmez.
+            <TehlikeDugme
               etiket="Etkinliği sil"
-              tur="tehlike"
+              testID="etkinlik-sil"
+              erisimEtiketi="Etkinliği sil. Onay sorulur"
               onPress={() => {
                 setPanel(null);
                 setConfirmDelete(true);
               }}
-              ikon={<Icon name="trash-2" size={18} color={Brand.black} />}
+              ikon="trash-2"
               style={{ marginTop: Bosluk.b20 }}
             />
           ) : null}
@@ -457,7 +463,10 @@ export default function EventDetailScreen() {
             myName={myName}
             onReact={(k, cid) => toggleReaction(ev.id, k, cid)}
             onComment={(t) => addComment(ev.id, t)}
-            onDelete={(cid) => deleteComment(ev.id, cid)}
+            onDelete={async (cid) => {
+              // Geri alınamaz: yorum onaysız silinmez.
+              if (await confirmAction('Yorum silinsin mi?', 'Yorumun ve tepkileri kalıcı olarak silinecek.', 'Sil')) await deleteComment(ev.id, cid);
+            }}
             onError={fail}
           />
           {err ? <Text style={styles.err}>{err}</Text> : null}
@@ -648,10 +657,9 @@ function StatusDot({ rsvp }: { rsvp: Attendee['rsvp'] }) {
 }
 
 
-/** Tasarım 47 yanıt düğmesi: ikon üstte, yazı altta. Seçili: pastel gradyan dolgu; değilse tonlu çerçeve. */
+/** Tasarım 47 yanıt düğmesi: ikon üstte, yazı altta. Seçili: düz ton dolgu (gradyan yalnız ana eylemde); değilse tonlu çerçeve. */
 function YanitDugmesi({ etiket, ikon, ton, secili, onPress, testID }: { etiket: string; ikon: IconName; ton: PastelTon; secili: boolean; onPress: () => void; testID?: string }) {
   const t = PASTEL_TON[ton];
-  const id = useSvgId('yanit');
   const ic = (
     <>
       <Icon name={ikon} size={22} strokeWidth={2.8} color={secili ? Brand.koyuYazi : t.renk} />
@@ -667,18 +675,7 @@ function YanitDugmesi({ etiket, ikon, ton, secili, onPress, testID }: { etiket: 
       accessibilityRole="button"
       accessibilityLabel={etiket}
       accessibilityState={{ selected: secili }}
-      style={({ pressed }) => [styles.yanitDugme, secili ? styles.yanitSecili : { borderColor: t.renk }, pressed && { opacity: 0.85 }]}>
-      {secili ? (
-        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Defs>
-            <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-              {pastelDuraklar()}
-            </LinearGradient>
-          </Defs>
-          <Rect x={0} y={0} width="100%" height="100%" rx={20} ry={20} fill={`url(#${id})`} />
-        </Svg>
-      ) : null}
-      {/* Web'de mutlak konumlu gradyanın üstünde kalsın. */}
+      style={({ pressed }) => [styles.yanitDugme, secili ? [styles.yanitSecili, { backgroundColor: t.renk, borderColor: t.renk }] : { borderColor: t.renk }, pressed && { opacity: 0.85 }]}>
       <View style={styles.yanitIc}>{ic}</View>
     </Pressable>
   );
@@ -690,6 +687,7 @@ function Chip({ label, on, danger, onPress, testID }: { label: string; on?: bool
       testID={testID}
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ selected: on }}
       style={[styles.chip, on && (danger ? styles.chipDanger : styles.chipOn)]}>
       <Text style={[styles.chipText, on && { color: Brand.koyuYazi }]}>{label}</Text>
@@ -708,7 +706,7 @@ const styles = StyleSheet.create({
   done: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, lineHeight: 22, color: Brand.lavanta },
   yanitlar: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b14 },
   yanitDugme: { flex: 1, minHeight: 64, borderRadius: Kose.k20, borderWidth: 1.5, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center', gap: Bosluk.b2, paddingVertical: Bosluk.b8, overflow: 'hidden' },
-  yanitSecili: { borderColor: 'transparent', boxShadow: `0px 0px 18px 0px ${Brand.parilti}` },
+  yanitSecili: { borderWidth: 1.5 },
   yanitIc: { alignItems: 'center', gap: Bosluk.b2 },
   yanitEtiket: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum },
   yanitYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },

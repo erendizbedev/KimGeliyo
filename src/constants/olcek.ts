@@ -71,31 +71,38 @@ const OLCEKLENEN = new Set([
 /** Dokunma alanı olabilecek ölçüler ve 44dp tabanının uygulandığı en küçük asıl değer. */
 const DOKUNMA: Record<string, number> = { width: MIN_DOKUNMA, height: MIN_DOKUNMA, minWidth: 36, minHeight: 36 };
 
-/** Tek bir stil değerini ölçekler. Sayı olmayan ('100%', 'auto') ve küçük (|v| ≤ 2) değerler aynı kalır. */
-export function olcekDeger(anahtar: string, deger: unknown, olcek: number = ARAYUZ_OLCEGI): unknown {
+/** Yazı boyu çarpanından (Ayarlar > Yazı boyutu) etkilenen anahtarlar; düzen ölçüleri (genişlik, boşluk) etkilenmez. */
+const YAZI_ANAHTARLARI = new Set(['fontSize', 'lineHeight']);
+
+/**
+ * Tek bir stil değerini ölçekler. Sayı olmayan ('100%', 'auto') ve küçük (|v| ≤ 2) değerler aynı kalır.
+ * `yazi`: yazı boyu çarpanı (1 / 1.15 / 1.3); yalnız fontSize ve lineHeight'a uygulanır.
+ */
+export function olcekDeger(anahtar: string, deger: unknown, olcek: number = ARAYUZ_OLCEGI, yazi = 1): unknown {
   if (typeof deger !== 'number' || !Number.isFinite(deger) || !OLCEKLENEN.has(anahtar)) return deger;
-  if (Math.abs(deger) <= 2 || olcek === 1) return deger;
+  const carpan = YAZI_ANAHTARLARI.has(anahtar) ? olcek * yazi : olcek;
+  if (Math.abs(deger) <= 2 || carpan === 1) return deger;
   if (anahtar === 'letterSpacing') return Math.round(deger * olcek * 10) / 10;
-  let sonuc = Math.round(deger * olcek);
+  let sonuc = Math.round(deger * carpan);
   if (anahtar in DOKUNMA && deger >= DOKUNMA[anahtar]) sonuc = Math.max(sonuc, MIN_DOKUNMA);
   if (anahtar === 'fontSize' && deger >= MIN_YAZI) sonuc = Math.max(sonuc, MIN_YAZI);
   return sonuc;
 }
 
 /** Tek bir stil nesnesini ölçekler (yeni nesne döner). */
-export function olcekStil<T extends Record<string, unknown>>(stil: T, olcek: number = ARAYUZ_OLCEGI): T {
+export function olcekStil<T extends Record<string, unknown>>(stil: T, olcek: number = ARAYUZ_OLCEGI, yazi = 1): T {
   const yeni: Record<string, unknown> = {};
-  for (const anahtar of Object.keys(stil)) yeni[anahtar] = olcekDeger(anahtar, stil[anahtar], olcek);
+  for (const anahtar of Object.keys(stil)) yeni[anahtar] = olcekDeger(anahtar, stil[anahtar], olcek, yazi);
   return yeni as T;
 }
 
 /** StyleSheet.create'e verilen stil grubunu ölçekler. */
-export function olcekStiller<T extends Record<string, unknown>>(stiller: T, olcek: number = ARAYUZ_OLCEGI): T {
-  if (olcek === 1 || stiller == null || typeof stiller !== 'object') return stiller;
+export function olcekStiller<T extends Record<string, unknown>>(stiller: T, olcek: number = ARAYUZ_OLCEGI, yazi = 1): T {
+  if ((olcek === 1 && yazi === 1) || stiller == null || typeof stiller !== 'object') return stiller;
   const yeni: Record<string, unknown> = {};
   for (const ad of Object.keys(stiller)) {
     const stil = stiller[ad];
-    yeni[ad] = stil && typeof stil === 'object' && !Array.isArray(stil) ? olcekStil(stil as Record<string, unknown>, olcek) : stil;
+    yeni[ad] = stil && typeof stil === 'object' && !Array.isArray(stil) ? olcekStil(stil as Record<string, unknown>, olcek, yazi) : stil;
   }
   return yeni as T;
 }

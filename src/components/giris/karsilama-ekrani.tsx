@@ -78,8 +78,8 @@ export function KarsilamaEkrani({ onGiris, onTelefon, onKayitOl, onSifremiUnuttu
           <GradyanDugme testID="karsilama-giris" etiket="Giriş yap" ikon={<DugmeIkonu ad="user" />} onPress={onGiris} yukseklik={60} />
           <CizgiDugme testID="karsilama-telefon" etiket="Telefonla giriş" ikon="phone" ikonRengi={Brand.lavanta} onPress={onTelefon} yukseklik={60} />
           <Text style={styles.soru}>Hesabın yok mu?</Text>
-          <CizgiDugme testID="karsilama-kayit" etiket="Üye ol" ikon={<DugmeIkonu ad="user-plus" renk={Brand.nane} />} gradyanKenar onPress={onKayitOl} yukseklik={60} />
-          <Pressable testID="karsilama-sifremi-unuttum" onPress={onSifremiUnuttum} accessibilityRole="link" hitSlop={8} style={styles.unuttum}>
+          <CizgiDugme testID="karsilama-kayit" etiket="Üye ol" ikon={<DugmeIkonu ad="user-plus" renk={Brand.nane} />} onPress={onKayitOl} yukseklik={60} />
+          <Pressable testID="karsilama-sifremi-unuttum" onPress={onSifremiUnuttum} accessibilityRole="link" accessibilityLabel="Şifremi unuttum" hitSlop={8} style={styles.unuttum}>
             <Text style={styles.unuttumYazi}>Şifremi unuttum</Text>
           </Pressable>
           <Text style={styles.site} accessibilityElementsHidden importantForAccessibility="no">
