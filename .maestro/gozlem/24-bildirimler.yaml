@@ -4,7 +4,7 @@ appId: com.kimgeliyo.app
     id: "bildirimler-ac"
 - extendedWaitUntil:
     visible:
-      id: "bildirim-sayfa"
+      text: "Bildirimler.*"
     timeout: 20000
 - takeScreenshot: 24-bildirimler
 - scroll

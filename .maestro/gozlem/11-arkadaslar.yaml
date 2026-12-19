@@ -4,7 +4,7 @@ appId: com.kimgeliyo.app
     id: "alt-menu-arkadaslar"
 - extendedWaitUntil:
     visible:
-      id: "arkadas-sayfa"
+      text: "Arkadaşlar.*"
     timeout: 20000
 - takeScreenshot: 11-arkadaslar
 - scroll

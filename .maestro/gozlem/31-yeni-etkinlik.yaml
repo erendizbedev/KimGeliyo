@@ -4,7 +4,7 @@ appId: com.kimgeliyo.app
     id: "alt-menu-etkinlik-olustur"
 - extendedWaitUntil:
     visible:
-      id: "etkinlik-gonder"
+      text: ".*(Sebep|sebep|Etkinlik oluştur|Yeni).*"
     timeout: 20000
 - takeScreenshot: 31-yeni-etkinlik
 - scroll

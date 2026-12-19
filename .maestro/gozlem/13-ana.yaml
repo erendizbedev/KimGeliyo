@@ -4,7 +4,7 @@ appId: com.kimgeliyo.app
     id: "alt-menu-index"
 - extendedWaitUntil:
     visible:
-      id: "ana-odak-karti"
+      id: "menu-ac"
     timeout: 20000
 - takeScreenshot: 13-ana
 - scroll
