@@ -1,17 +1,20 @@
 import { Hono, type Context } from 'hono';
 
-import { isPremiumTestUsername } from './premium';
+import { findReason, isPremiumTestUsername } from './premium';
 import { hashPassword, iterationsFrom, needsRehash, newToken, tokenId, verifyPassword } from './password';
 import { hashRecoveryCode, newRecoveryCode, verifyRecoveryCode } from './recovery';
 import { clearAttempts, hitWindow, recordFailure, remainingLock } from './throttle';
 import {
   BIO_MAX,
+  CITY_MAX,
+  FAVORITE_REASONS_MAX,
   isValidBirthDate,
   isValidUsername,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   NAME_MAX,
   normalizeBio,
+  normalizeCity,
   normalizeUsername,
   UUID_RE,
 } from './validation';
@@ -48,6 +51,10 @@ export type UserRow = {
   avatar_v: number | null;
   bio: string | null;
   birth_date: string | null;
+  /** Şehir (profilde konum rozeti); yoksa null. */
+  city: string | null;
+  /** Sevdiği etkinlikler: sebep anahtarlarının JSON dizisi; yoksa null. */
+  favorite_reasons: string | null;
   privacy: Privacy;
 };
 
@@ -58,6 +65,8 @@ export type Profile = {
   avatar_url: string | null;
   bio: string | null;
   birth_date: string | null;
+  city: string | null;
+  favorite_reasons: string[];
   privacy: Privacy;
 };
 
@@ -82,8 +91,22 @@ export function toProfile(u: UserRow, origin: string): Profile {
     avatar_url: avatarUrl(origin, u.id, u.avatar_v),
     bio: u.bio,
     birth_date: u.birth_date,
+    city: u.city ?? null,
+    favorite_reasons: parseFavoriteReasons(u.favorite_reasons),
     privacy: u.privacy,
   };
+}
+
+/** Saklanan JSON → geçerli sebep anahtarları (bozuk ya da bilinmeyen değerler atlanır). */
+export function parseFavoriteReasons(stored: string | null | undefined): string[] {
+  if (!stored) return [];
+  try {
+    const v: unknown = JSON.parse(stored);
+    if (!Array.isArray(v)) return [];
+    return [...new Set(v.filter((k): k is string => !!findReason(k)))].slice(0, FAVORITE_REASONS_MAX);
+  } catch {
+    return [];
+  }
 }
 
 export function fail(c: Ctx, status: 400 | 401 | 403 | 404 | 409 | 429, error: string, retryAfterMs?: number) {
@@ -122,7 +145,7 @@ export async function currentUser(c: AuthCtx, now: number): Promise<{ user: User
   const sid = await tokenId(m[1]);
   const row = await c.env.DB
     .prepare(
-      `SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy, s.expires_at
+      `SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.privacy, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`,
     )
     .bind(sid)
@@ -159,6 +182,22 @@ function checkBio(v: unknown): Checked<string | null> {
   return { ok: true, value: bio || null };
 }
 
+function checkCity(v: unknown): Checked<string | null> {
+  if (v === null || v === undefined) return { ok: true, value: null };
+  if (typeof v !== 'string') return { ok: false, error: 'invalid_city' };
+  const city = normalizeCity(v);
+  if (city.length > CITY_MAX) return { ok: false, error: 'invalid_city' };
+  return { ok: true, value: city || null };
+}
+
+/** En çok 3, tekrarsız, geçerli sebep anahtarı; boş dizi ya da null temizler. Saklanan biçim JSON. */
+function checkFavorites(v: unknown): Checked<string | null> {
+  if (v === null || v === undefined) return { ok: true, value: null };
+  if (!Array.isArray(v) || v.length > FAVORITE_REASONS_MAX) return { ok: false, error: 'invalid_favorite_reasons' };
+  if (!v.every((k) => findReason(k)) || new Set(v).size !== v.length) return { ok: false, error: 'invalid_favorite_reasons' };
+  return { ok: true, value: v.length ? JSON.stringify(v) : null };
+}
+
 export function authRoutes(now: () => number = Date.now) {
   const r = new Hono<{ Bindings: Env }>();
 
@@ -175,6 +214,8 @@ export function authRoutes(now: () => number = Date.now) {
     if (!birth.ok) return fail(c, 400, birth.error);
     const bio = checkBio(b.bio);
     if (!bio.ok) return fail(c, 400, bio.error);
+    const city = checkCity(b.city);
+    if (!city.ok) return fail(c, 400, city.error);
 
     const db = c.env.DB;
     const wait = await hitWindow(db, `signup:ip:${clientIp(c)}`, t, SIGNUP_PER_HOUR, 60 * 60_000);
@@ -193,10 +234,10 @@ export function authRoutes(now: () => number = Date.now) {
     try {
       await db
         .prepare(
-          `INSERT INTO users (id, username, password_hash, display_name, avatar_url, created_at, bio, birth_date, recovery_hash, recovery_created_at)
-           VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)`,
+          `INSERT INTO users (id, username, password_hash, display_name, avatar_url, created_at, bio, birth_date, recovery_hash, recovery_created_at, city)
+           VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(id, username, hash, name.value, t, bio.value, birth.value, await hashRecoveryCode(recovery_code), t)
+        .bind(id, username, hash, name.value, t, bio.value, birth.value, await hashRecoveryCode(recovery_code), t, city.value)
         .run();
     } catch (e) {
       // Aynı anda iki kayıt: benzersizlik kuralı yakalar.
@@ -204,7 +245,7 @@ export function authRoutes(now: () => number = Date.now) {
       throw e;
     }
     const token = await startSession(db, id, t);
-    const user: UserRow = { id, username, password_hash: hash, display_name: name.value, avatar_v: null, bio: bio.value, birth_date: birth.value, privacy: 'public' };
+    const user: UserRow = { id, username, password_hash: hash, display_name: name.value, avatar_v: null, bio: bio.value, birth_date: birth.value, city: city.value, favorite_reasons: null, privacy: 'public' };
     return c.json({ token, user: toProfile(user, originOf(c)), recovery_code }, 201);
   });
 
@@ -221,7 +262,7 @@ export function authRoutes(now: () => number = Date.now) {
 
     const user = username
       ? await db
-          .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy FROM users u WHERE u.username = ?`)
+          .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.privacy FROM users u WHERE u.username = ?`)
           .bind(username)
           .first<UserRow>()
       : null;
@@ -279,7 +320,7 @@ export function authRoutes(now: () => number = Date.now) {
     const user = username
       ? await db
           .prepare(
-            `SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy, u.recovery_hash
+            `SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.privacy, u.recovery_hash
              FROM users u WHERE u.username = ?`,
           )
           .bind(username)
@@ -345,14 +386,24 @@ export function authRoutes(now: () => number = Date.now) {
       if (!bio.ok) return fail(c, 400, bio.error);
       next.bio = bio.value;
     }
+    if (b.city !== undefined) {
+      const city = checkCity(b.city);
+      if (!city.ok) return fail(c, 400, city.error);
+      next.city = city.value;
+    }
+    if (b.favorite_reasons !== undefined) {
+      const fav = checkFavorites(b.favorite_reasons);
+      if (!fav.ok) return fail(c, 400, fav.error);
+      next.favorite_reasons = fav.value;
+    }
     if (b.privacy !== undefined) {
       if (!isPrivacy(b.privacy)) return fail(c, 400, 'invalid_privacy');
       next.privacy = b.privacy;
     }
     try {
       await c.env.DB
-        .prepare('UPDATE users SET username = ?, display_name = ?, bio = ?, birth_date = ?, privacy = ? WHERE id = ?')
-        .bind(next.username, next.display_name, next.bio, next.birth_date, next.privacy, next.id)
+        .prepare('UPDATE users SET username = ?, display_name = ?, bio = ?, birth_date = ?, city = ?, favorite_reasons = ?, privacy = ? WHERE id = ?')
+        .bind(next.username, next.display_name, next.bio, next.birth_date, next.city, next.favorite_reasons, next.privacy, next.id)
         .run();
     } catch (e) {
       if (String(e).includes('UNIQUE')) return fail(c, 409, 'username_taken');

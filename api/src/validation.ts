@@ -5,6 +5,15 @@ export const MAX_PASSWORD_LENGTH = 128;
 export const NAME_MAX = 60;
 export const BIO_MAX = 150;
 export const MIN_BIRTH_YEAR = 1900;
+/** Profildeki şehir (konum rozeti) en çok 40 karakter. */
+export const CITY_MAX = 40;
+/** Sevdiği etkinlikler: en çok 3 sebep. */
+export const FAVORITE_REASONS_MAX = 3;
+
+/** Şehir: baştaki/sondaki boşluk atılır, aradaki boşluklar teke iner. */
+export function normalizeCity(input: string): string {
+  return input.replace(/\s+/g, ' ').trim();
+}
 
 export function normalizeUsername(input: string): string {
   return input.trim().toLocaleLowerCase('en-US');

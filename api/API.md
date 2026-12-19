@@ -54,6 +54,8 @@ Ortak kodlar: `401 not_signed_in`, `404 not_found` (bilinmeyen yol), `500 server
   "avatar_url": "https://api.kimgeliyo.com/avatars/<id>?v=<ms>" | null,
   "bio": "..." | null,
   "birth_date": "1995-04-12" | null,
+  "city": "Bursa" | null,
+  "favorite_reasons": ["kahve", "dogum-gunu"],
   "privacy": "public" | "followers" | "private"
 }
 ```
@@ -82,7 +84,8 @@ Ortak kodlar: `401 not_signed_in`, `404 not_found` (bilinmeyen yol), `500 server
   `can_see_details=false` iken `username` null gelir (aramada hariç). Ad ve fotoğraf her zaman açıktır.
 - `follow_status`: bakan kişiden bu kişiye. `follows_me`: bu kişi bakanı (kabul edilmiş) takip ediyor mu.
 
-**PersonView** = PersonSummary + `{ "bio": string|null, "followers_count": number|null, "following_count": number|null }`
+**PersonView** = PersonSummary + `{ "bio": string|null, "city": string|null, "favorite_reasons": string[]|null, "followers_count": number|null, "following_count": number|null }`
+(`city` ve `favorite_reasons` de `bio` gibi yalnızca `can_see_details` ise dolu; değilse null.)
 (ayrıntılar gizliyse üçü de null).
 
 ## 2. Sağlık
@@ -92,11 +95,12 @@ Ortak kodlar: `401 not_signed_in`, `404 not_found` (bilinmeyen yol), `500 server
 ## 3. Oturum ve profil (`/auth`)
 
 ### `POST /auth/signup`
-Gövde (camelCase, eski biçim): `{ "fullName": string, "username": string, "password": string, "birthDate"?: "YYYY-AA-GG"|null, "bio"?: string, "legacyId"?: uuid }`
+Gövde (camelCase, eski biçim): `{ "fullName": string, "username": string, "password": string, "birthDate"?: "YYYY-AA-GG"|null, "bio"?: string, "city"?: string|null, "legacyId"?: uuid }`
 - `fullName`: kırpılır, 1–60 karakter. `username`: kırpılır, küçük harfe çevrilir, `^[a-z0-9_.]{3,20}$`.
   `password`: 8–128 karakter. `birthDate`: 1900 ve sonrası, Türkiye saatine göre bugün ya da önce.
   `bio`: satır sonları sadeleştirilir, en çok 150 karakter, boşsa null. `legacyId`: telefondaki eski
-  hesabın kimliği; boştaysa korunur.
+  hesabın kimliği; boştaysa korunur. `city` (isteğe bağlı): kırpılır, aradaki boşluklar teke iner,
+  en çok 40 karakter, boşsa null (`400 invalid_city`).
 - `201 { "token": string, "user": Profile, "recovery_code": string }` — `recovery_code` (kurtarma kodu)
   yalnızca bu yanıtta bir kez görünür; sunucuda sadece özeti tutulur (bkz. "Kurtarma kodu").
 - Hatalar: `400 missing_name`, `400 invalid_username`, `400 weak_password`, `400 invalid_birth_date`,
@@ -128,10 +132,13 @@ Gövde: `{ "username": string, "recovery_code": string, "new_password": string }
   5, IP başına 30 serbest hata; sayaçlar girişten ayrıdır).
 
 ### `PATCH /auth/me`
-Gövde (hepsi isteğe bağlı, snake_case): `{ "full_name"?, "username"?, "birth_date"?, "bio"?, "privacy"? }`
+Gövde (hepsi isteğe bağlı, snake_case): `{ "full_name"?, "username"?, "birth_date"?, "bio"?, "city"?, "favorite_reasons"?, "privacy"? }`
 → `200 { "user": Profile }`. Kurallar signup ile aynı; `birth_date`/`bio` null ya da "" ile silinir.
 - Hatalar: `400 missing_name`, `400 invalid_username`, `409 username_taken`, `400 invalid_birth_date`,
-  `400 bio_too_long`, `400 invalid_privacy`.
+  `400 bio_too_long`, `400 invalid_privacy`, `400 invalid_city`, `400 invalid_favorite_reasons`.
+- `city`: signup ile aynı; null ya da boş metin siler. `favorite_reasons` (sevdiği etkinlikler): en çok 3,
+  tekrarsız, geçerli sebep anahtarı (`POST /events` ile aynı liste); `[]` ya da null siler. Profile'da
+  her zaman dizi döner (yoksa `[]`).
 - Premium test kullanıcı adlarına (`fambo`, `fatih`, `kimgeliyo`; büyük/küçük harf fark etmez) sonradan geçilemez:
   ad zaten sizin değilse `409 username_taken` (sebep belirtilmez). Bu adlarla kayıt olmak serbesttir.
 
@@ -398,6 +405,8 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
 - `needs_closing`: kapanmamış ve `starts_at <= şimdi` (yoklama bekliyor).
 - `invitees`: davet sırasıyla. `excuse` yalnızca **sahibe ve mazereti yazan kişiye** görünür;
   diğer davetlilere null gelir.
+- `image_url`: etkinlik görseli (kapak) `https://…/events/<id>/image?v=<ms>` ya da null. Adres oturumla
+  okunur (`Authorization` başlığı gerekir).
 - `has_parola`: etkinliğin parolası var mı. `my_parola_ok`: bakan davetli parolayı girdi mi (sahipte hep false).
   `invitees[].parola_ok`: yalnızca **sahibe ve kişinin kendisine**; diğerlerine null.
 - `comments`: eskiden yeniye.
@@ -469,6 +478,17 @@ Gövde:
 Yalnızca sahip. → `200 { "ok": true }`. Etkinlik kapanmamışsa her davetliye `event_cancelled`
 bildirimi (başlıkla). Yorumlar, tepkiler, davetler de silinir. Aylık hak geri gelmez.
 - Hatalar: `404 event_not_found`, `403 not_owner`.
+
+#### `PUT /events/:id/image` `{ "data": "<base64 JPEG>" }`
+Yalnızca sahip. Etkinlik görseli (kapak): en çok 400 KB JPEG (isteğe bağlı `data:image/jpeg;base64,`
+öneki). Saatte en çok 30 yükleme. → `200 { "event": Event }` (yeni `image_url`; her yüklemede `?v=` değişir).
+- Hatalar: `400 invalid_image`, `404 event_not_found`, `403 not_owner`, `429 too_many_attempts`.
+
+#### `DELETE /events/:id/image` → `200 { "event": Event }` (`image_url: null`) · `404 event_not_found` · `403 not_owner`
+
+#### `GET /events/:id/image` (oturum gerekir)
+Etkinliği görebilen herkes (sahip ve davetliler) → `200 image/jpeg`, `Cache-Control: private, max-age=86400`.
+Diğerlerine `404 event_not_found`; görsel yoksa `404 image_not_found`.
 
 #### `POST /events/:id/rsvp`
 Gövde: `{ "rsvp": "going" | "notGoing", "excuse"?: string | null }`

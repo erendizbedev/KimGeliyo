@@ -62,7 +62,7 @@ async function readSettings(db: D1Database, userId: string) {
 
 async function freshUser(db: D1Database, id: string): Promise<UserRow> {
   return (await db
-    .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.privacy FROM users u WHERE u.id = ?`)
+    .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.privacy FROM users u WHERE u.id = ?`)
     .bind(id)
     .first<UserRow>())!;
 }
