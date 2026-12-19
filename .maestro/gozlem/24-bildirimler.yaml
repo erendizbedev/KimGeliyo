@@ -1,0 +1,11 @@
+appId: com.kimgeliyo.app
+---
+- tapOn:
+    id: "bildirimler-ac"
+- extendedWaitUntil:
+    visible:
+      id: "bildirim-sayfa"
+    timeout: 20000
+- takeScreenshot: 24-bildirimler
+- scroll
+- takeScreenshot: 24-bildirimler-asagi

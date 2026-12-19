@@ -1,0 +1,62 @@
+appId: com.kimgeliyo.app
+---
+# Her turda yeni, tek kullanımlık gözlemci hesabı açar (sır/şifre depoda tutulmaz).
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Kayıt ol"
+    timeout: 60000
+- takeScreenshot: 00-acilis
+- tapOn: "Kayıt ol"
+- extendedWaitUntil:
+    visible:
+      id: "kayit-ad"
+    timeout: 15000
+- tapOn:
+    id: "kayit-ad"
+- inputText: "Gozlemci Test"
+- tapOn:
+    id: "kayit-kullanici"
+- inputText: ${KULLANICI}
+- scrollUntilVisible:
+    element:
+      id: "kayit-sifre"
+    direction: DOWN
+    timeout: 5000
+- tapOn:
+    id: "kayit-sifre"
+- inputText: ${SIFRE}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "kayit-sifre-tekrar"
+    direction: DOWN
+    timeout: 5000
+- tapOn:
+    id: "kayit-sifre-tekrar"
+- inputText: ${SIFRE}
+- hideKeyboard
+- takeScreenshot: 00-kayit-dolu
+- scrollUntilVisible:
+    element:
+      id: "kayit-gonder"
+    direction: DOWN
+    timeout: 5000
+- tapOn:
+    id: "kayit-gonder"
+- extendedWaitUntil:
+    visible:
+      id: "kurtarma-kaydettim"
+    timeout: 30000
+    optional: true
+- tapOn:
+    id: "kurtarma-kaydettim"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "menu-ac"
+    timeout: 30000
+- tapOn:
+    id: "bildirim-izni-simdi-degil"
+    optional: true
+- takeScreenshot: 01-ana-sayfa

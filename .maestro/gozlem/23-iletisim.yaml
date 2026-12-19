@@ -1,0 +1,14 @@
+appId: com.kimgeliyo.app
+---
+- tapOn:
+    id: "menu-ac"
+- takeScreenshot: 23-iletisim-menu
+- tapOn:
+    id: "menu-iletisim"
+- extendedWaitUntil:
+    visible:
+      id: "geri"
+    timeout: 20000
+- takeScreenshot: 23-iletisim
+- scroll
+- takeScreenshot: 23-iletisim-asagi

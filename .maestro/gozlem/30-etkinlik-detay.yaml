@@ -1,0 +1,20 @@
+appId: com.kimgeliyo.app
+---
+- tapOn:
+    id: "alt-menu-etkinlikler"
+- extendedWaitUntil:
+    visible:
+      id: "etkinlik-sayfa"
+    timeout: 20000
+- tapOn:
+    id: "etkinlik-detay-ac"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "geri"
+    timeout: 20000
+- takeScreenshot: 30-etkinlik-detay
+- scroll
+- takeScreenshot: 30-etkinlik-detay-asagi
+- tapOn:
+    id: "geri"

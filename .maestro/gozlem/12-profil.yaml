@@ -1,0 +1,11 @@
+appId: com.kimgeliyo.app
+---
+- tapOn:
+    id: "alt-menu-profil"
+- extendedWaitUntil:
+    visible:
+      id: "profil-kimlik"
+    timeout: 20000
+- takeScreenshot: 12-profil
+- scroll
+- takeScreenshot: 12-profil-asagi

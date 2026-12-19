@@ -1,0 +1,11 @@
+appId: com.kimgeliyo.app
+---
+- tapOn:
+    id: "alt-menu-arkadaslar"
+- extendedWaitUntil:
+    visible:
+      id: "arkadas-sayfa"
+    timeout: 20000
+- takeScreenshot: 11-arkadaslar
+- scroll
+- takeScreenshot: 11-arkadaslar-asagi

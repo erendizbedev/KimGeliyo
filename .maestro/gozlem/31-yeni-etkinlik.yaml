@@ -1,0 +1,12 @@
+appId: com.kimgeliyo.app
+---
+- tapOn:
+    id: "alt-menu-etkinlik-olustur"
+- extendedWaitUntil:
+    visible:
+      id: "etkinlik-gonder"
+    timeout: 20000
+- takeScreenshot: 31-yeni-etkinlik
+- scroll
+- takeScreenshot: 31-yeni-etkinlik-asagi
+- back

@@ -1,0 +1,11 @@
+appId: com.kimgeliyo.app
+---
+- tapOn:
+    id: "alt-menu-index"
+- extendedWaitUntil:
+    visible:
+      id: "ana-odak-karti"
+    timeout: 20000
+- takeScreenshot: 13-ana
+- scroll
+- takeScreenshot: 13-ana-asagi

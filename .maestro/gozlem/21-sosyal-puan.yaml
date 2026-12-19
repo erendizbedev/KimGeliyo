@@ -1,0 +1,14 @@
+appId: com.kimgeliyo.app
+---
+- tapOn:
+    id: "menu-ac"
+- takeScreenshot: 21-sosyal-puan-menu
+- tapOn:
+    id: "menu-sosyal-puan"
+- extendedWaitUntil:
+    visible:
+      id: "geri"
+    timeout: 20000
+- takeScreenshot: 21-sosyal-puan
+- scroll
+- takeScreenshot: 21-sosyal-puan-asagi
