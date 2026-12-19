@@ -15,8 +15,8 @@ export default function TabsLayout() {
         screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: Brand.black } }}>
         <Tabs.Screen name="index" options={{ title: 'Ana sayfa' }} />
         <Tabs.Screen name="etkinlikler" options={{ title: 'Etkinlikler' }} />
-        {/* Arkadaşlar alt menüde yok (Sevdiğim Tasarım); rota kalır, Profil'den açılır. */}
-        <Tabs.Screen name="arkadaslar" options={{ title: 'Arkadaşlar', href: null }} />
+        {/* Arkadaşlar alt menüde yok (YuzenMenu sabit 5 öğe çizer); rota kalır, Profil'den açılır. */}
+        <Tabs.Screen name="arkadaslar" options={{ title: 'Arkadaşlar' }} />
         <Tabs.Screen name="profil" options={{ title: 'Profil' }} />
       </Tabs>
     </AltMenuBoslukContext.Provider>
