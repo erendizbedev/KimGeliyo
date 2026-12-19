@@ -37,6 +37,13 @@ export const Brand = {
   yellowA35: 'rgba(242,183,5,0.35)',
   yellowA45: 'rgba(242,183,5,0.45)',
   yellowA55: 'rgba(242,183,5,0.55)',
+  /** Zil küresinin parlak üst noktası (Tasarım 406) */
+  yellowLight: '#FFE58A',
+  /** Cam alt menü zemini ve ince açık kenarı (Tasarım 406) */
+  glass: 'rgba(22,20,18,0.86)',
+  glassEdge: 'rgba(255,255,255,0.10)',
+  /** Zil küresindeki zil çizgisi (Tasarım 409) */
+  zilIkon: '#1A1204',
   /** Kapı kanadı, yan yüzey */
   wing: '#1A1714',
   /** En soluk yazı */

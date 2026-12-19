@@ -205,14 +205,14 @@ export default function EventDetailScreen() {
           <Text style={styles.rol} numberOfLines={1}>
             {roleLabel.toLocaleUpperCase('tr')}
           </Text>
-          <Text style={styles.tarih} numberOfLines={1}>
+          <Text style={styles.tarih} numberOfLines={2} maxFontSizeMultiplier={1.2}>
             {formatEventDate(ev.startsAt)}
           </Text>
           {ev.location ? (
             <Pressable onPress={() => Linking.openURL(mapsUrl(ev.location!))} accessibilityRole="link" hitSlop={6}>
               <View style={styles.yerSatir}>
                 <Icon name="map-pin" size={14} color={Brand.textMuted} />
-                <Text style={styles.yer} numberOfLines={1}>
+                <Text style={styles.yer} numberOfLines={2} maxFontSizeMultiplier={1.2}>
                   {[ev.location.name, ev.location.address].filter(Boolean).join(' · ')}
                 </Text>
               </View>
@@ -272,14 +272,16 @@ export default function EventDetailScreen() {
           </Pressable>
         </View>
         <Pressable onPress={() => setPeopleOpen(true)} accessibilityRole="button" accessibilityLabel={`${going.length} kişi geliyor. Herkesi gör`} style={styles.kimSatir}>
-          <AvatarYigini kisiler={going} boy={44} halka={Brand.success} />
+          <AvatarYigini kisiler={going} boy={40} en={3} halka={Brand.success} />
           <View style={{ flex: 1 }}>
             <View style={styles.noktaSatir}>
               <View style={[styles.nokta, { backgroundColor: Brand.success }]} />
-              <Text style={styles.gelenSayi}>{going.length} kişi geliyor</Text>
+              <Text style={styles.gelenSayi} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
+                {going.length} kişi geliyor
+              </Text>
             </View>
             {goingNames.length ? (
-              <Text style={styles.gelenAd} numberOfLines={1}>
+              <Text style={styles.gelenAd} numberOfLines={2} maxFontSizeMultiplier={1.2}>
                 {goingNames.length > 1 ? `${goingNames.slice(0, -1).join(', ')} ve ${goingNames[goingNames.length - 1]}` : goingNames[0]}
               </Text>
             ) : null}
@@ -331,11 +333,11 @@ export default function EventDetailScreen() {
       ) : null}
       <View style={styles.yarimlar2}>
         {closed ? (
-          <Dugme tur="ikinci" yukseklik={48} etiket={`Yorumlar ${ev.comments.length}`} ikon={<Icon name="message-circle" size={18} color={Brand.text} />} onPress={() => setPanel('yorum')} style={{ flex: 1 }} />
+          <Dugme tur="ikinci" yukseklik={48} maxFontSizeMultiplier={1.1} etiket={`Yorumlar ${ev.comments.length}`} ikon={<Icon name="message-circle" size={18} color={Brand.text} />} onPress={() => setPanel('yorum')} style={styles.altDugme} />
         ) : null}
-        <Dugme tur="ikinci" yukseklik={48} etiket="Detay" ikon={<Icon name="sparkles" size={18} color={Brand.text} />} onPress={() => setPanel('detay')} testID="etkinlik-detay-ac" style={{ flex: 1 }} />
+        <Dugme tur="ikinci" yukseklik={48} maxFontSizeMultiplier={1.1} etiket="Detay" ikon={<Icon name="sparkles" size={18} color={Brand.text} />} onPress={() => setPanel('detay')} testID="etkinlik-detay-ac" style={styles.altDugme} />
         {card && cardGuest ? (
-          <Dugme tur="ikinci" yukseklik={48} etiket="Davet kartı" ikon={<Icon name="ticket" size={18} color={Brand.text} />} onPress={() => setPanel('kart')} style={{ flex: 1 }} />
+          <Dugme tur="ikinci" yukseklik={48} maxFontSizeMultiplier={1.1} etiket="Davet kartı" ikon={<Icon name="ticket" size={18} color={Brand.text} />} onPress={() => setPanel('kart')} style={styles.altDugme} />
         ) : null}
       </View>
 
@@ -637,7 +639,7 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b16, marginTop: Bosluk.b8 },
   rol: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.4, color: Brand.yellow },
   tarih: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text },
-  yerSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b4 },
+  yerSatir: { flexDirection: 'row', alignItems: 'flex-start', gap: Bosluk.b4 },
   yer: { flexShrink: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, textDecorationLine: 'underline' },
   duzenleyen: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
   title: { fontFamily: BrandFonts.display, fontSize: Yazi.dev, lineHeight: 48, letterSpacing: 0.3, color: Brand.text, marginTop: Bosluk.b14 },
@@ -662,7 +664,9 @@ const styles = StyleSheet.create({
   detaySatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, minHeight: 44, marginTop: Bosluk.b10 },
   detayYazi: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted },
   yarimlar: { flexDirection: 'row', gap: Bosluk.b10 },
-  yarimlar2: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b10 },
+  // Taşma düzeltmesi (Fambo 19 Ara): alt düğmeler alt alta, tam genişlik, yazı kesilmez.
+  yarimlar2: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b10, marginTop: Bosluk.b10 },
+  altDugme: { flexBasis: '100%' },
   yanitSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
   yanitCip: { flex: 1, minHeight: 48, justifyContent: 'center', paddingHorizontal: Bosluk.b14, borderRadius: Kose.k16, backgroundColor: Brand.surfaceRaised },
   yanitCipOk: { backgroundColor: Brand.successSurface },

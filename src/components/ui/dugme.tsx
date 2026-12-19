@@ -116,6 +116,8 @@ export function Dugme({
       <Text
         style={[stil.etiket, { color: yaziRengi }, yukleniyor && { opacity: 0.55 }]}
         numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
         maxFontSizeMultiplier={maxFontSizeMultiplier}>
         {etiket}
       </Text>
