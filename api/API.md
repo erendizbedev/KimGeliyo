@@ -511,15 +511,16 @@ Yorumu yazan ya da etkinlik sahibi. Yorumun tepkileri de silinir. → `200 { "ev
 - Hatalar: `404 event_not_found`, `404 comment_not_found`, `403 cannot_delete_comment`.
 
 #### `POST /events/:id/reactions`
-Gövde: `{ "kind": "heart" | "like" | "eyes", "comment_id"?: "uuid" | null }` — aynı kişi aynı türü tekrar
-gönderirse tepki geri alınır (aç/kapa). → `200 { "event": Event }`
+Gövde: `{ "kind": "heart" | "like" | "eyes", "comment_id"?: "uuid" | null }` — tepki tek seferliktir (Fambo, 19 Ara 2026):
+her kişi etkinliğe ve her yoruma bir kez tepki bırakır; değiştirme ya da geri alma yoktur, ikinci istek
+`409 already_reacted` döner. → `200 { "event": Event }`
 - Etkinlik tepkilerinde `users` (tepki verenler) yalnızca etkinlik sahibine dolu gelir; yorum tepkilerinde hep boş.
 - Başkası etkinliğe tepki verince sahibine `event_reaction` bildirimi gider; `/me/notifications`
   bunu `reaction` ve hazır `text` ile döner (ör. "Ayşe kalp bıraktı ❤️", "beğendi 👍", "göz attı 👀").
 - `comment_id` yok/null → etkinliğe: `403 not_participant` (destekçi değil).
 - `comment_id` var → yoruma: `409 event_not_closed`, `403 not_participant` (katılan değil),
   `404 comment_not_found`.
-- Ortak: `404 event_not_found`, `400 invalid_reaction`.
+- Ortak: `404 event_not_found`, `400 invalid_reaction`, `409 already_reacted` (önceden tepki bırakılmış).
 
 ## 8. Saatlik sınırlar (kişi başına, sabit pencere)
 
