@@ -3,9 +3,10 @@ import Svg, { Circle, Line, Path, Polyline, Rect } from 'react-native-svg';
 /**
  * Menü ikonları, Tasarım 28 "Kapı geometrisi" (Fambo seçti, 18 Ara 2026).
  * Hepsi 24'lük ızgarada, tek çizgi kalınlığı (2,25), köşeli uç ve birleşim.
- * Yalnız alt menü ve yan menüde kullanılır; sarı zil, logo ve etkinlik ikonları bu dosyada değildir.
+ * Yalnız alt menü ve yan menüde kullanılır; üstteki bildirim zili (Tasarım 31) de buradadır.
+ * Alttaki sarı "etkinlik oluştur" zili, logo ve etkinlik ikonları bu dosyada değildir.
  */
-export type MenuIkonAdi = 'ev' | 'takvim' | 'arkadaslar' | 'profil' | 'kapi' | 'yildiz' | 'tac' | 'soru' | 'terazi' | 'sohbet' | 'cikis';
+export type MenuIkonAdi = 'ev' | 'takvim' | 'arkadaslar' | 'profil' | 'kapi' | 'yildiz' | 'tac' | 'soru' | 'terazi' | 'sohbet' | 'cikis' | 'zil';
 
 export const MENU_IKON_CIZGI = 2.25;
 
@@ -75,6 +76,13 @@ function Cizim({ ad, renk }: { ad: MenuIkonAdi; renk: string }) {
       );
     case 'sohbet':
       return <Path d="M4.5 4.5h15a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5H11l-5 4v-4H4.5A1.5 1.5 0 0 1 3 15.5V6a1.5 1.5 0 0 1 1.5-1.5z" />;
+    case 'zil':
+      return (
+        <>
+          <Path d="M6 9a6 6 0 0 1 12 0c0 6 2 8 2 8H4s2-2 2-8z" />
+          <Line x1={10} y1={21} x2={14} y2={21} />
+        </>
+      );
     case 'cikis':
       return (
         <>
