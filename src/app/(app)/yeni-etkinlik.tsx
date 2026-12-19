@@ -6,6 +6,7 @@ import { AppHeader, Screen } from '@/components/drawer/brand-ui';
 import { CardPicker } from '@/components/kimgeliyo/card-picker';
 import { DateTimePicker } from '@/components/kimgeliyo/date-time-picker';
 import { FriendPicker } from '@/components/kimgeliyo/friend-picker';
+import { GorselEkleKarti, type SecilenGorsel } from '@/components/kimgeliyo/gorsel-ekle-karti';
 import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { FORM_YAZI_SINIRI, TextRow } from '@/components/kimgeliyo/form-row';
@@ -124,6 +125,7 @@ export default function NewEventScreen() {
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
   const [notes, setNotes] = useState('');
+  const [gorsel, setGorsel] = useState<SecilenGorsel | null>(null);
   const [parolaAcik, setParolaAcik] = useState(false);
   const [parola, setParola] = useState('');
   const [error, setError] = useState<EventFieldError | null>(null);
@@ -183,7 +185,7 @@ export default function NewEventScreen() {
     }
     setSaving(true);
     try {
-      const ev = await createEvent(input);
+      const ev = await createEvent(input, gorsel?.base64 ?? null);
       // Üst üste binmesin: önce buluşma oluştu, kısa aralıkla davet gitti (davetli varsa).
       sesCal('bulusma_olustu');
       if (inviteeIds.length) setTimeout(() => sesCal('davet_gitti'), DAVET_SES_GECIKME_MS);
@@ -246,6 +248,9 @@ export default function NewEventScreen() {
         Adım {Math.min(doneCount + 1, 3)} / 3 · {adimAdi}
       </Text>
       {hakCipi ? <View style={styles.hakSatir}>{hakCipi}</View> : null}
+
+      {/* Tasarım 359: isteğe bağlı etkinlik görseli (yüklenemezse etkinlik görselsiz oluşur). */}
+      <GorselEkleKarti value={gorsel} onChange={setGorsel} />
 
       <BolumBasligi baslik="Etkinlik türü" tumu={reason && !TURLER.includes(reason) ? 'Değiştir' : 'Tümü'} onTumu={() => setSheet('reason')} testID="sebep-tumu" />
       <View style={[styles.turler, error === 'reason' && styles.hataCerceve]}>

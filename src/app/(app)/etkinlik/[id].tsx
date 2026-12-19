@@ -5,6 +5,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fro
 import { AppHeader, Body, H2, Label, Screen } from '@/components/drawer/brand-ui';
 import { EventComments, Reactions } from '@/components/kimgeliyo/event-comments';
 import { StoryCard } from '@/components/kimgeliyo/event-extras';
+import { EtkinlikKapak } from '@/components/kimgeliyo/etkinlik-kapak';
 import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { InviteCard } from '@/components/kimgeliyo/invite-card';
@@ -191,6 +192,8 @@ export default function EventDetailScreen() {
   return (
     <Screen
       header={<AppHeader right={<YuvarlakIkonDugme ikon="share-2" etiket="Paylaş" testID="etkinlik-paylas" onPress={() => setShareOpen(true)} />} />}>
+      {/* Tasarım 360: kapak (etkinlik görseli, yoksa logo). */}
+      <EtkinlikKapak url={ev.imageUrl} />
       {/* Tasarım 47: gradyan kenarlı üst kart (ikon + geri sayım, başlık, zaman, yer). */}
       <GradyanKenarKart>
         <View style={styles.ustSatir}>

@@ -102,6 +102,8 @@ export type KimGeliyoEvent = {
   inviteCode: string | null;
   /** Etkinliğin parolası var mı (parolanın kendisi sunucudan hiç gelmez). */
   hasParola: boolean;
+  /** Etkinlik görseli (kapak) adresi; oturum anahtarıyla okunur. Yoksa (ya da eski sunucuda) null → logo kapağı. */
+  imageUrl: string | null;
   /** Bakan davetli parolayı girdi mi (sahipte hep false). */
   myParolaOk: boolean;
   /** Davetliler, davet sırasıyla. */
@@ -299,6 +301,7 @@ export function parseEvent(raw: unknown): KimGeliyoEvent | null {
     helperOrganizerId: typeof raw.helper_organizer_id === 'string' ? raw.helper_organizer_id : null,
     inviteCode: typeof raw.invite_code === 'string' ? raw.invite_code : null,
     hasParola: bool(raw.has_parola),
+    imageUrl: typeof raw.image_url === 'string' && /^https?:\/\//.test(raw.image_url) ? raw.image_url : null,
     myParolaOk: bool(raw.my_parola_ok),
     invitees,
     inviteeIds: invitees.map((i) => i.id),
@@ -341,6 +344,9 @@ export interface KimGeliyoService {
   toggleReaction(id: string, kind: ReactionKind, commentId?: string): Promise<KimGeliyoEvent>;
   /** Davetli, etkinlik başlayınca parolayı girer; yanlışsa ApiError('wrong_parola'). */
   submitParola(id: string, parola: string): Promise<KimGeliyoEvent>;
+  /** Yalnızca sahip: etkinlik görseli (base64 JPEG). */
+  setEventImage(id: string, base64Jpeg: string): Promise<KimGeliyoEvent>;
+  removeEventImage(id: string): Promise<KimGeliyoEvent>;
 }
 
 export function createKimGeliyoService(deps: ApiClientDeps & { now?: () => number }): KimGeliyoService {
@@ -421,6 +427,14 @@ export function createKimGeliyoService(deps: ApiClientDeps & { now?: () => numbe
       const body = parola.trim();
       if (!body) throw new ApiError('invalid_parola');
       return eventOf(await api.request('POST', `/events/${enc(id)}/parola`, { parola: body }));
+    },
+
+    async setEventImage(id, base64Jpeg) {
+      return eventOf(await api.request('PUT', `/events/${enc(id)}/image`, { data: base64Jpeg }));
+    },
+
+    async removeEventImage(id) {
+      return eventOf(await api.request('DELETE', `/events/${enc(id)}/image`));
     },
   };
 }
