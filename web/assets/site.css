@@ -7,7 +7,7 @@
 
 :root{
   --y:#E8B64C; --y2:#C99A35; --k:#1A1816; --k2:#24211E; --k3:#2E2A26; --line:#3B3631; --sec:#9DB59A; --ok:#93C99E; --warn:#EFA46B; --dan:#F0907E;
-  --w:#EDE6D6; --mute:#B3AB9B; --dim:#8A8278; --fd:"Bricolage Grotesque",Inter,sans-serif;
+  --w:#EDE6D6; --mute:#B3AB9B; --dim:#9A9288; --fd:"Bricolage Grotesque",Inter,sans-serif;
   --r:16px; --max:1180px; --pad:clamp(20px,5vw,48px);
 }
 *{box-sizing:border-box;margin:0;padding:0}
