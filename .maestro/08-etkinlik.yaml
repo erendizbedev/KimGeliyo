@@ -22,6 +22,11 @@ appId: com.kimgeliyo.app
 - takeScreenshot: 31-sebep-listesi
 - tapOn: "Halı saha"
 - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "davetli-sec"
+    direction: DOWN
+    timeout: 5000
 - tapOn:
     id: "davetli-sec"
 - extendedWaitUntil:
@@ -31,6 +36,11 @@ appId: com.kimgeliyo.app
 - tapOn: "Hepsi"
 - tapOn: "\\d+ kişi seçildi · Tamam"
 - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "tarih-sec"
+    direction: DOWN
+    timeout: 5000
 - tapOn:
     id: "tarih-sec"
 - tapOn:
@@ -42,6 +52,11 @@ appId: com.kimgeliyo.app
 - tapOn: "Tamam"
 - waitForAnimationToEnd
 # Konum penceresi
+- scrollUntilVisible:
+    element:
+      id: "konum-sec"
+    direction: DOWN
+    timeout: 5000
 - tapOn:
     id: "konum-sec"
 - extendedWaitUntil:
@@ -73,6 +88,11 @@ appId: com.kimgeliyo.app
           stopApp: false
 - tapOn: "Konumu kaydet"
 - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "etkinlik-baslik"
+    direction: DOWN
+    timeout: 5000
 - tapOn:
     id: "etkinlik-baslik"
 - inputText: "Cumartesi mac"
