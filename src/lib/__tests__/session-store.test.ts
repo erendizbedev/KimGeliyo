@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { clearStaleData, notifySessionExpired, onSessionExpired, staleKeys, TOKEN_KEY } from '@/lib/session-store';
+import { BILDIRIM_KARTI_KEY, clearStaleData, ERISILEBILIRLIK_KEY, notifySessionExpired, onSessionExpired, staleKeys, TOKEN_KEY } from '@/lib/session-store';
 import { memoryStore } from './yardimci/sahte-sunucu';
 
 const OLD_KEYS = [
@@ -32,6 +32,16 @@ describe('telefonda yalnızca oturum anahtarı', () => {
     expect(files).toBe(1);
     // İkinci açılışta silinecek bir şey yok.
     expect(await clearStaleData({ store, allKeys: async () => [...store.data.keys()] })).toBe(0);
+  });
+  it('erişilebilirlik tercihi ve bildirim kartı açılış temizliğinde silinmez', async () => {
+    expect(ERISILEBILIRLIK_KEY).toBe('kimgeliyo.erisilebilirlik');
+    expect(staleKeys([TOKEN_KEY, BILDIRIM_KARTI_KEY, ERISILEBILIRLIK_KEY, ...OLD_KEYS])).toEqual(OLD_KEYS);
+    const store = memoryStore();
+    store.data.set(ERISILEBILIRLIK_KEY, '{"yaziBoyutu":"buyuk","yuksekKontrast":true}');
+    store.data.set(BILDIRIM_KARTI_KEY, '1');
+    for (const k of OLD_KEYS) store.data.set(k, 'x');
+    await clearStaleData({ store, allKeys: async () => [...store.data.keys()] });
+    expect([...store.data.keys()].sort()).toEqual([BILDIRIM_KARTI_KEY, ERISILEBILIRLIK_KEY, TOKEN_KEY].sort());
   });
   it('temizlik hatası uygulamayı durdurmaz', async () => {
     const store = memoryStore();

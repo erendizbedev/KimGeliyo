@@ -94,6 +94,7 @@ export default function PremiumScreen() {
             key={f.title}
             onPress={() => setFeatureOpen(f.title)}
             accessibilityRole="button"
+            accessibilityLabel={f.title}
             accessibilityHint="Ayrıntıyı gösterir"
             style={({ pressed }) => [styles.feature, i > 0 && styles.featureCizgi, pressed && { opacity: 0.75 }]}>
             <IkonKutu ikon={FEATURE_ICONS[i] ?? 'star'} ton={FEATURE_TONS[i % FEATURE_TONS.length]} boyut={44} />
@@ -151,13 +152,7 @@ export default function PremiumScreen() {
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={`${p.title} plan, ${formatTry(p.price)} / ${p.period}`}
                   style={({ pressed }) => [styles.planDis, pressed && !on && { opacity: 0.8 }]}>
-                  {on ? (
-                    <GradyanKenarKart dolgu={Bosluk.b14} style={styles.planDolu}>
-                      <View style={styles.planIc}>{icerik}</View>
-                    </GradyanKenarKart>
-                  ) : (
-                    <View style={[styles.plan, styles.planIc]}>{icerik}</View>
-                  )}
+                  <View style={[styles.plan, styles.planIc, on && styles.planSecili]}>{icerik}</View>
                 </Pressable>
               );
             })}
@@ -166,7 +161,7 @@ export default function PremiumScreen() {
       )}
 
       {!premium.isPremium ? (
-        <Pressable testID="premium-kod-ac" onPress={() => setCodeOpen(true)} accessibilityRole="button" style={styles.codeLink}>
+        <Pressable testID="premium-kod-ac" onPress={() => setCodeOpen(true)} accessibilityRole="button" accessibilityLabel="Premium kodun var mı? Kodu gir" style={styles.codeLink}>
           <Text style={styles.codeLinkText}>Premium kodun var mı?</Text>
         </Pressable>
       ) : null}
@@ -199,13 +194,14 @@ const styles = StyleSheet.create({
   planHeader: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum + 2, color: Brand.text, marginTop: Bosluk.b20, marginBottom: Bosluk.b12 },
   plans: { flexDirection: 'row', gap: Bosluk.b12 },
   planDis: { flex: 1 },
-  planDolu: { flex: 1 },
   plan: { flex: 1, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k24, padding: Bosluk.b14 + 1.5 },
   planIc: { gap: Bosluk.b8 },
   planHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   planTitle: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, color: Brand.text },
-  radio: { width: 24, height: 24, borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.textMuted, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: Brand.nane, backgroundColor: Brand.nane },
+  radio: { width: 24, height: 24, borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.kenarGuclu, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: Brand.lavanta, backgroundColor: Brand.lavanta },
+  /** Seçili plan: sade lavanta kenar + koyu lavanta zemin (gradyan yalnız ana düğmede). */
+  planSecili: { borderColor: Brand.lavanta, borderWidth: 2, padding: Bosluk.b14 + 0.5, backgroundColor: Brand.lavantaZemin },
   saveBos: { height: 32 },
   price: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfa + 2, color: Brand.text },
   per: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },

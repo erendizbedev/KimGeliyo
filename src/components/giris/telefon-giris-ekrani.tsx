@@ -63,7 +63,7 @@ export function TelefonGirisEkrani({ onGeri, onKodGonder, onKullaniciAdiyla, gon
           </View>
         </View>
         <View style={stil.ipucu}>
-          <Icon name="lock" size={16} color={Brand.textFaint} />
+          <Icon name="lock" size={16} color={Brand.textMuted} />
           <Text style={stil.ipucuYazi}>Numaran profilinde görünmez, sadece giriş için kullanılır.</Text>
         </View>
       </FormKarti>
@@ -86,12 +86,12 @@ export function TelefonGirisEkrani({ onGeri, onKodGonder, onKullaniciAdiyla, gon
 
 const stil = StyleSheet.create({
   satir: { flexDirection: 'row', gap: Bosluk.b8 },
-  onek: { height: 52, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.black, justifyContent: 'center' },
+  onek: { height: 52, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.kenarGuclu, backgroundColor: Brand.black, justifyContent: 'center' },
   onekYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  alan: { flex: 1, minWidth: 0, height: 52, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingLeft: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.black },
+  alan: { flex: 1, minWidth: 0, height: 52, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingLeft: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.kenarGuclu, backgroundColor: Brand.black },
   girdi: { flex: 1, minWidth: 0, height: '100%', borderWidth: 0, fontFamily: BrandFonts.body, fontSize: Yazi.kart, letterSpacing: 0.4, color: Brand.text },
   ipucu: { flexDirection: 'row', gap: Bosluk.b8, alignItems: 'flex-start', paddingHorizontal: Bosluk.b4 },
-  ipucuYazi: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textFaint },
+  ipucuYazi: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted },
   yakinda: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b6, paddingHorizontal: Bosluk.b8, paddingVertical: Bosluk.b10, borderRadius: Kose.k20, borderWidth: 1, borderColor: Brand.seftali, backgroundColor: Brand.seftaliZemin },
   yakindaYazi: { flexShrink: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.seftali },
 });

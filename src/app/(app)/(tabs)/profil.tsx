@@ -40,7 +40,8 @@ const EMPTY_STATS: PersonStats = {
 /**
  * Profil (Sevdiğim Tasarım 52): ortalanmış halkalı avatar, ad, @kullanıcı adı, hakkında, Premium/burç hapı,
  * gradyan "Profili düzenle", Etkinlik / Arkadaş / Sosyal puan kartı (Arkadaş → Arkadaşlar sayfası), rozetler ve
- * geçmiş etkinlik akışı. Ayarlar ⚙ ile ayrı sayfada. İçerik uzunsa kayar.
+ * geçmiş etkinlik akışı. Üst çubuk ortak sekme standardında (logo, zil, menü); "Paylaş" ve "Ayarlar" profil içeriğinde,
+ * "Profili düzenle"nin yanında (iyileştirme Madde 6). İçerik uzunsa kayar; son satır alt menünün altında kalmaz (Screen).
  * Profil, fotoğraf, puan ve rozetler sunucudan (/auth/me, /me/avatar, /me/stats); yıl özeti telefonda etkinliklerden.
  */
 export default function ProfileScreen() {
@@ -153,7 +154,7 @@ export default function ProfileScreen() {
   );
 
   return (
-    <Screen header={<AppHeader back={false} right={<View style={styles.sag}>{share}{gear}</View>} />}>
+    <Screen header={<AppHeader back={false} />}>
       {editing ? (
         <>
           <View style={{ alignItems: 'center', gap: Bosluk.b6 }}>
@@ -166,7 +167,7 @@ export default function ProfileScreen() {
               avatarEk={kamera}
             />
             {profile?.avatar_url ? (
-              <Pressable testID="profil-foto-kaldir" onPress={onRemovePhoto} disabled={photoLoading} hitSlop={8} accessibilityRole="button" style={styles.linkDugme}>
+              <Pressable testID="profil-foto-kaldir" onPress={onRemovePhoto} disabled={photoLoading} hitSlop={8} accessibilityRole="button" accessibilityLabel="Fotoğrafı kaldır" style={styles.linkDugme}>
                 <Text style={styles.link}>Fotoğrafı kaldır</Text>
               </Pressable>
             ) : null}
@@ -216,11 +217,11 @@ export default function ProfileScreen() {
             ek={
               <View style={styles.cipler}>
                 {premium.isPremium ? (
-                  <Pressable onPress={() => router.push('/premium')} accessibilityRole="button" testID="profil-premium" hitSlop={8}>
+                  <Pressable onPress={() => router.push('/premium')} accessibilityRole="button" accessibilityLabel="Premium üyesin. Ayrıntıyı aç" testID="profil-premium" hitSlop={12}>
                     <Hap etiket="Premium" ton="seftali" tur="cerceve" ikon="crown" />
                   </Pressable>
                 ) : (
-                  <Pressable onPress={() => router.push('/premium')} accessibilityRole="link" testID="profil-premium-kesfet" hitSlop={8}>
+                  <Pressable onPress={() => router.push('/premium')} accessibilityRole="link" accessibilityLabel="Premium'u keşfet" testID="profil-premium-kesfet" hitSlop={12}>
                     <Hap etiket="Premium ›" ton="seftali" />
                   </Pressable>
                 )}
@@ -229,7 +230,12 @@ export default function ProfileScreen() {
             }
           />
 
-          <GradyanDugme testID="profil-duzenle" etiket="Profili düzenle" onPress={startEdit} ikon={<DugmeIkonu ad="notebook-pen" />} yukseklik={48} style={{ marginTop: Bosluk.b16 }} />
+          {/* Ana eylem gradyan; Paylaş ve Ayarlar yanında sade yuvarlak ikincil düğmeler. */}
+          <View style={styles.eylemler}>
+            <GradyanDugme testID="profil-duzenle" etiket="Profili düzenle" onPress={startEdit} ikon={<DugmeIkonu ad="notebook-pen" />} yukseklik={48} style={styles.duzenle} />
+            {share}
+            {gear}
+          </View>
 
           <SayiKarti
             testID="takip-sayilari"
@@ -261,7 +267,13 @@ export default function ProfileScreen() {
             baslik="Geçmiş etkinlikler"
             sag={
               history.length > 3 ? (
-                <Pressable testID="profil-gecmis-tumu" onPress={() => openPerson(selfId)} hitSlop={8} accessibilityRole="button" style={styles.linkDugme}>
+                <Pressable
+                  testID="profil-gecmis-tumu"
+                  onPress={() => openPerson(selfId)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Tüm geçmiş etkinlikler, ${history.length}`}
+                  style={styles.linkDugme}>
                   <Text style={styles.link}>Tümü ({history.length})</Text>
                 </Pressable>
               ) : null
@@ -281,7 +293,8 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  sag: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8 },
+  eylemler: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b16 },
+  duzenle: { flex: 1, minWidth: 0 },
   camera: {
     position: 'absolute',
     right: 0,

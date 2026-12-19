@@ -68,13 +68,16 @@ function gunYazisi(iso: string, now: number) {
   return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
 }
 
-/** Pastel gradyanlı ilerleme çubuğu (Tasarım 54). */
-function GradyanCubuk({ oran }: { oran: number }) {
+/** İlerleme çubuğu: öne çıkan puan kartında pastel gradyan; `duz` iken (rozet karosu) sade lavanta (Madde 3). */
+function GradyanCubuk({ oran, duz }: { oran: number; duz?: boolean }) {
   const id = useSvgId('cubuk');
   const yuzde = `${Math.round(Math.max(0.04, Math.min(1, oran)) * 100)}%`;
   return (
     <View style={styles.cubuk} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(oran * 100) }}>
       <View style={{ width: yuzde as `${number}%`, height: '100%' }}>
+        {duz ? (
+          <View style={styles.cubukDuz} />
+        ) : (
         <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
           <Defs>
             <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
@@ -83,6 +86,7 @@ function GradyanCubuk({ oran }: { oran: number }) {
           </Defs>
           <Rect x={0} y={0} width="100%" height="100%" rx={8} ry={8} fill={`url(#${id})`} />
         </Svg>
+        )}
       </View>
     </View>
   );
@@ -175,7 +179,8 @@ export default function SosyalPuanScreen() {
             key={r.k}
             onPress={() => setAcik({ baslik: r.k, metin: r.t })}
             accessibilityRole="button"
-            accessibilityLabel={`${r.t}: ${r.label}`}
+            accessibilityLabel={`${r.k}: ${r.label}`}
+            accessibilityHint="Ayrıntıyı gösterir"
             style={({ pressed }) => [styles.kural, i > 0 && styles.kuralCizgi, pressed && { opacity: 0.75 }]}>
             <TonluIkonKutu ad={r.ikon} ton={r.ton} boyut={44} />
             <Text style={styles.kuralYazi} numberOfLines={2}>
@@ -202,7 +207,7 @@ export default function SosyalPuanScreen() {
                     <Text style={styles.sonAlt}>{gunYazisi(e.startsAt, now)}</Text>
                   </View>
                   {d > 0 ? (
-                    <GradyanYazi boyut={Yazi.sayac}>{pts(d)}</GradyanYazi>
+                    <Text style={styles.arti}>{pts(d)}</Text>
                   ) : (
                     <Text style={styles.eksi}>{pts(d)}</Text>
                   )}
@@ -237,7 +242,7 @@ export default function SosyalPuanScreen() {
               <Text style={[styles.karoAd, !on && !sirada && { color: Brand.textMuted }]} numberOfLines={1}>
                 {b.name}
               </Text>
-              {sirada ? <GradyanCubuk oran={progress} /> : null}
+              {sirada ? <GradyanCubuk oran={progress} duz /> : null}
             </Pressable>
           );
         })}
@@ -292,6 +297,8 @@ const styles = StyleSheet.create({
   sonOrta: { flex: 1, minWidth: 0, gap: Bosluk.b2 },
   sonBaslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum - 1, color: Brand.text },
   sonAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted },
+  cubukDuz: { flex: 1, borderRadius: Kose.k8, backgroundColor: Brand.lavanta },
+  arti: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayac, color: Brand.lavanta },
   eksi: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayac, color: PASTEL_TON.pembe.renk },
   karolar: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b10 },
   karo: { width: '47%', flexGrow: 1, minHeight: 138, justifyContent: 'space-between', gap: Bosluk.b8, padding: Bosluk.b14, borderRadius: Kose.k24, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },

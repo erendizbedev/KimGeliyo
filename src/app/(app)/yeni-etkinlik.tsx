@@ -1,7 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect } from 'react-native-svg';
 
 import { AppHeader, Screen } from '@/components/drawer/brand-ui';
 import { CardPicker } from '@/components/kimgeliyo/card-picker';
@@ -21,13 +20,10 @@ import {
   CizgiDugme,
   EtkinlikIkonu,
   GradyanDugme,
-  GradyanKenarKart,
   Hap,
   IkonKutu,
   Kart,
-  pastelDuraklar,
   Satir,
-  useSvgId,
   YuvarlakIkonDugme,
 } from '@/components/sevdigim';
 import { Brand, BrandFonts } from '@/constants/brand';
@@ -286,15 +282,10 @@ export default function NewEventScreen() {
           };
           return (
             <View key={key} style={styles.turHucre}>
-              {secili ? (
-                <GradyanKenarKart {...ortak} style={styles.turKart}>
-                  {ic}
-                </GradyanKenarKart>
-              ) : (
-                <Kart {...ortak} style={styles.turKart}>
-                  {ic}
-                </Kart>
-              )}
+              {/* Seçili tür sade lavanta kenar (gradyan yalnız "Davet gönder" ana eyleminde). */}
+              <Kart {...ortak} style={[styles.turKart, secili && styles.turSecili]}>
+                {ic}
+              </Kart>
             </View>
           );
         })}
@@ -526,23 +517,9 @@ export default function NewEventScreen() {
   );
 }
 
-/** Adım çubuğu parçası: tamamlanan adım pastel gradyan, kalan koyu gri. */
+/** Adım çubuğu parçası: tamamlanan adım düz lavanta, kalan koyu gri. */
 function AdimCubugu({ dolu }: { dolu: boolean }) {
-  const id = useSvgId('adim');
-  return (
-    <View style={styles.adim}>
-      {dolu ? (
-        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Defs>
-            <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-              {pastelDuraklar()}
-            </LinearGradient>
-          </Defs>
-          <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
-        </Svg>
-      ) : null}
-    </View>
-  );
+  return <View style={[styles.adim, dolu && styles.adimDolu]} />;
 }
 
 /** "Aa" ikon kutusu (Etkinlik adı satırı). */
@@ -597,6 +574,8 @@ const styles = StyleSheet.create({
   turler: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -Bosluk.b4, rowGap: Bosluk.b8, borderRadius: Kose.k24 },
   turHucre: { width: '50%', paddingHorizontal: Bosluk.b4 },
   turKart: { minHeight: 53 },
+  turSecili: { borderColor: Brand.lavanta, borderWidth: 2 },
+  adimDolu: { backgroundColor: Brand.lavanta },
   turIc: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
   turYazi: { flex: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.kart + 1, color: Brand.text },
   tik: { width: 24, height: 24, borderRadius: Kose.k12, backgroundColor: Brand.nane, alignItems: 'center', justifyContent: 'center' },

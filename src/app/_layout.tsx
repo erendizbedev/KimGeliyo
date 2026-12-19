@@ -6,6 +6,7 @@ import { ConnectionErrorScreen } from '@/components/error-screens';
 import { KurtarmaKoduModal } from '@/components/kurtarma-kodu';
 import { useBrandFonts } from '@/hooks/use-brand-fonts';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { ErisilebilirlikAgaci, ErisilebilirlikProvider } from '@/lib/erisilebilirlik-context';
 import { kurHataYakalayici, setEkran } from '@/lib/hata-raporu';
 
 // Beklenmeyen çökmede beyaz ekran yerine "Tekrar dene" ekranı.
@@ -62,9 +63,14 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={DarkTheme}>
-      <AuthProvider>
-        <RootNavigator />
-      </AuthProvider>
+      {/* Yazı boyutu ve yüksek kontrast (Ayarlar): açılışta telefondan okunur; değişince gezinti ağacı yeniden çizilir. */}
+      <ErisilebilirlikProvider>
+        <AuthProvider>
+          <ErisilebilirlikAgaci>
+            <RootNavigator />
+          </ErisilebilirlikAgaci>
+        </AuthProvider>
+      </ErisilebilirlikProvider>
     </ThemeProvider>
   );
 }

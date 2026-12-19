@@ -42,7 +42,10 @@ export function DugmeIkonu({ ad, renk = Brand.koyuYazi }: { ad: IconName; renk?:
   );
 }
 
-/** Küçük hap düğme (tasarım 50 "Davet et"): koyu tonlu zemin, pastel kenar ve yazı. 48 dp dokunma alanı. */
+/**
+ * Küçük hap düğme (tasarım 50 "Davet et"): koyu tonlu zemin, pastel kenar ve yazı. 48 dp dokunma alanı.
+ * `sade`: satır içi ikincil eylem (iyileştirme Madde 3): koyu yüzey, ince belirgin kenar, açık yazı; pastel/gradyan yok.
+ */
 export function HapDugme({
   etiket,
   onPress,
@@ -51,6 +54,7 @@ export function HapDugme({
   ton = 'lavanta',
   ikon,
   kapali,
+  sade,
 }: {
   etiket: string;
   onPress?: () => void;
@@ -59,8 +63,9 @@ export function HapDugme({
   ton?: PastelTon;
   ikon?: IconName;
   kapali?: boolean;
+  sade?: boolean;
 }) {
-  const t = PASTEL_TON[ton];
+  const t = sade ? { renk: Brand.text, zemin: Brand.surface, kenar: Brand.kenarGuclu } : { ...PASTEL_TON[ton], kenar: `${PASTEL_TON[ton].renk}80` };
   return (
     <Pressable
       testID={testID}
@@ -70,7 +75,7 @@ export function HapDugme({
       accessibilityRole="button"
       accessibilityLabel={a11y ?? etiket}
       accessibilityState={{ disabled: !!kapali }}
-      style={({ pressed }) => [styles.hap, { backgroundColor: t.zemin, borderColor: `${t.renk}80` }, pressed && { opacity: 0.75 }, kapali && { opacity: 0.6 }]}>
+      style={({ pressed }) => [styles.hap, { backgroundColor: t.zemin, borderColor: t.kenar }, sade && styles.hapSade, pressed && { opacity: 0.75 }, kapali && { opacity: 0.6 }]}>
       {ikon ? <Icon name={ikon} size={16} color={t.renk} strokeWidth={2.6} /> : null}
       <Text style={[styles.hapYazi, { color: t.renk }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
         {etiket}
@@ -319,6 +324,7 @@ const styles = StyleSheet.create({
     borderRadius: Kose.tam,
     borderWidth: 1.5,
   },
+  hapSade: { borderWidth: 1 },
   hapYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart },
   kahraman: { alignItems: 'center', gap: Bosluk.b4, marginTop: Bosluk.b4 },
   ad: { fontFamily: BrandFonts.bold, fontSize: Yazi.baslik - 2, lineHeight: 36, letterSpacing: -0.5, color: Brand.text, textAlign: 'center', marginTop: Bosluk.b6 },

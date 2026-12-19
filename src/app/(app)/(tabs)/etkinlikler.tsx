@@ -1,10 +1,10 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { AppHeader, Body, Screen } from '@/components/drawer/brand-ui';
 import { LoadError } from '@/components/kimgeliyo/load-error';
-import { EtkinlikSekmeleri } from '@/components/kimgeliyo/etkinlik-listesi';
+import { EtkinlikSekmeleri, type EtkinlikSekmesi } from '@/components/kimgeliyo/etkinlik-listesi';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { SayfaBasligi, YuvarlakIkonDugme } from '@/components/sevdigim';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
@@ -14,13 +14,20 @@ import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 
-/** Alt menüdeki "Etkinlikler" (Sevdiğim Tasarım 46): büyük başlık + arama, Yaklaşan / Davetler / Geçmiş segmenti ve etkinlik kartları. */
+const SEKMELER: readonly EtkinlikSekmesi[] = ['siradaki', 'davetler', 'gecmis'];
+
+/**
+ * Alt menüdeki "Etkinlikler" (Sevdiğim Tasarım 46): büyük başlık + arama, Yaklaşan / Davetler / Geçmiş segmenti ve etkinlik kartları.
+ * `?sekme=gecmis` ile doğrudan bir sekme açılır (Ana sayfa "Son buluşmalar → Tümü").
+ */
 export default function EtkinliklerScreen() {
   const now = useNow();
   const { session } = useAuth();
   const { events, eventsStatus, eventsError, refreshEvents, respond } = useKimGeliyo();
   const [araAcik, setAraAcik] = useState(false);
   const [arama, setArama] = useState('');
+  const { sekme } = useLocalSearchParams<{ sekme?: string }>();
+  const ilkSekme = SEKMELER.find((k) => k === sekme);
   useFocusEffect(
     useCallback(() => {
       void refreshEvents();
@@ -50,6 +57,7 @@ export default function EtkinliklerScreen() {
             testID="etkinlik-ara"
             value={arama}
             onChangeText={setArama}
+            accessibilityLabel="Etkinlik ya da yer ara"
             autoFocus
             placeholder="Etkinlik ya da yer ara"
             placeholderTextColor={Brand.textMuted}
@@ -59,7 +67,20 @@ export default function EtkinliklerScreen() {
         </View>
       ) : null}
       {eventsStatus === 'ready' ? (
-        <EtkinlikSekmeleri events={events} me={session?.userId} now={now} respond={respond} refreshEvents={refreshEvents} arama={arama} />
+        <EtkinlikSekmeleri
+          key={ilkSekme ?? 'varsayilan'}
+          events={events}
+          me={session?.userId}
+          now={now}
+          respond={respond}
+          refreshEvents={refreshEvents}
+          arama={arama}
+          ilkSekme={ilkSekme}
+          onAramaTemizle={() => {
+            setArama('');
+            setAraAcik(false);
+          }}
+        />
       ) : eventsStatus === 'error' ? (
         <LoadError message={eventsError ?? ''} onRetry={refreshEvents} testID="etkinlikler-hata" />
       ) : (
