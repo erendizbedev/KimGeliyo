@@ -29,10 +29,12 @@ appId: com.kimgeliyo.app
     timeout: 5000
 - takeScreenshot: 32-arkadas-secici
 - tapOn: "Hepsi"
-- tapOn: "\\d+ kişiyi seç"
+- tapOn: "\\d+ kişi seçildi · Tamam"
 - waitForAnimationToEnd
 - tapOn:
     id: "tarih-sec"
+- tapOn:
+    id: "takvimden-sec"
 - extendedWaitUntil:
     visible: "Ne zaman\\?"
     timeout: 5000
@@ -72,22 +74,20 @@ appId: com.kimgeliyo.app
 - tapOn: "Konumu kaydet"
 - waitForAnimationToEnd
 - tapOn:
-    id: "istege-bagli"
-- tapOn:
     id: "etkinlik-baslik"
 - inputText: "Cumartesi mac"
 - hideKeyboard
-- tapOn: "Tamam"
-- waitForAnimationToEnd
 - takeScreenshot: 34-form-dolu
-- tapOn: "Kimler geliyor, gönder"
+- tapOn: "Davet gönder"
 - extendedWaitUntil:
     visible: "\\d+ kişiye davet gitti"
     timeout: 15000
 - takeScreenshot: 35-etkinlik-detay
-- assertVisible: "WhatsApp"
-# Paylaş butonları: WhatsApp (yüklü değilse web wa.me açılır), Paylaş (Android paylaş penceresi)
-- tapOn: "WhatsApp"
+# Paylaş: "Arkadaşını davet et" -> Bağlantı paylaş sayfası (WhatsApp yüklü değilse web wa.me açılır)
+- tapOn:
+    id: "arkadas-davet-paylas"
+- assertVisible: "WhatsApp ile paylaş"
+- tapOn: "WhatsApp ile paylaş"
 - extendedWaitUntil:
     visible: "BEKLEME"
     timeout: 4000
@@ -104,7 +104,9 @@ appId: com.kimgeliyo.app
     commands:
       - launchApp:
           stopApp: false
-- tapOn: "Paylaş"
+- tapOn:
+    id: "etkinlik-paylas"
+- tapOn: "Diğer"
 - extendedWaitUntil:
     visible: "BEKLEME"
     timeout: 3000
