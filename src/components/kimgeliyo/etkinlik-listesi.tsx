@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   },
   liveBtnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.black },
   // Yeni-1 (tasarım 7): liste kartı, satırlar, sayfalar ve davet şeridi.
-  liste: { marginTop: Bosluk.b14, borderRadius: Kose.k20, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface, overflow: 'hidden' },
+  liste: { marginTop: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface, overflow: 'hidden' },
   satirCizgi: { height: 1, backgroundColor: Brand.line, marginHorizontal: Bosluk.b14 },
   satir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingHorizontal: Bosluk.b14, minHeight: 64, paddingVertical: Bosluk.b10 },
   satirBaslik: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   durum: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   durumNokta: { width: 7, height: 7, borderRadius: Kose.k4 },
   durumYazi: { flexShrink: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk },
-  serit: { marginTop: Bosluk.b14, padding: Bosluk.b14, borderRadius: Kose.k20, borderWidth: 1.5, borderColor: Brand.yellowA55, backgroundColor: Brand.surface },
+  serit: { marginTop: Bosluk.b14, padding: Bosluk.b16, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.yellowA55, backgroundColor: Brand.surface },
   seritUst: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
   seritYuz: { borderRadius: Kose.k20, borderWidth: 1.5, borderColor: Brand.yellow },
   seritBaslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },

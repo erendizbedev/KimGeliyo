@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
   kucukAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   satir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b6, marginTop: Bosluk.b2 },
   nokta: { width: 7, height: 7, borderRadius: Kose.k4 },
-  odak: { marginTop: Bosluk.b16, padding: Bosluk.b16, borderRadius: Kose.k20, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surfaceRaised, overflow: 'hidden' },
+  odak: { marginTop: Bosluk.b16, padding: Bosluk.b16, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surfaceRaised, overflow: 'hidden' },
   serit: { position: 'absolute', top: 0, left: Bosluk.b24, width: 120, height: 3, borderRadius: 2, backgroundColor: Brand.yellow },
   odakUst: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
   etiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1, color: Brand.yellow },

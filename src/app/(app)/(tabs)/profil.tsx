@@ -12,7 +12,8 @@ import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
 import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { Icon } from '@/components/kimgeliyo/icon';
-import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
+import { SayfaBasligi, SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
+import { Dugme } from '@/components/ui/dugme';
 import { OlcekliAlan } from '@/components/kimgeliyo/olcekli-alan';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { KlavyeGuvenliAlan } from '@/components/klavye-alani';
@@ -251,20 +252,18 @@ export default function ProfileScreen() {
       ) : (
         // Yerel ölçek: tasarımdaki boy, ekranı doldurur, kaydırma yok (genel küçültme diğer ekranlarda aynı).
         <OlcekliAlan
-          icerikStili={olcekli({ paddingHorizontal: Bosluk.b24, paddingTop: Bosluk.b4 })}
+          icerikStili={olcekli({ paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b4 })}
           alt={<SiteYazisi />}
-          altStili={olcekli({ paddingHorizontal: Bosluk.b24 })}
+          altStili={olcekli({ paddingHorizontal: Bosluk.b20 })}
           altBosluk={altMenu ? altMenu + 12 : 16}>
           <>
             {/* Tasarım yeni-1 / 9: kimlik, hakkında, sayılar, sosyal puan (odak), son geçmiş, Profili düzenle. */}
+            <SayfaBasligi alt={`@${profile?.username ?? ''}`}>Profil</SayfaBasligi>
             <View style={styles.hero} testID="profil-kimlik">
               {avatar}
               <View style={styles.heroText}>
                 <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={1.15}>
                   {profile?.full_name}
-                </Text>
-                <Text style={styles.username} numberOfLines={1}>
-                  @{profile?.username}
                 </Text>
                 <View style={styles.cipler}>
                   {premium.isPremium ? (
@@ -312,14 +311,14 @@ export default function ProfileScreen() {
             {!history.length ? <Text style={styles.muted}>Henüz etkinlik yok.</Text> : null}
             <GecmisKartlari items={history.slice(0, 1)} onOpen={(id) => router.push({ pathname: '/etkinlik/[id]', params: { id } })} />
 
-            <Pressable
+            <Dugme
               testID="profil-duzenle"
+              tur="ikinci"
+              etiket="Profili düzenle"
               onPress={startEdit}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.griDugme, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-              <Icon name="notebook-pen" size={20} color={Brand.text} />
-              <Text style={styles.griDugmeYazi}>Profili düzenle</Text>
-            </Pressable>
+              ikon={<Icon name="notebook-pen" size={20} color={Brand.text} />}
+              style={{ marginTop: Bosluk.b16 }}
+            />
 
             <View style={{ marginTop: Bosluk.b4 }}>
               <ErrorText>{error}</ErrorText>
@@ -398,9 +397,9 @@ const HALKA = 80;
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.black },
-  scroll: { flexGrow: 1, paddingHorizontal: Bosluk.b24, paddingTop: Bosluk.b4, paddingBottom: Bosluk.b12 },
+  scroll: { flexGrow: 1, paddingHorizontal: Bosluk.b20, paddingTop: Bosluk.b4, paddingBottom: Bosluk.b12 },
   iconBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: Kose.k12, alignItems: 'center', justifyContent: 'center' },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b16, marginTop: Bosluk.b8 },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b16, marginTop: Bosluk.b16 },
   heroText: { flex: 1, minWidth: 0, marginLeft: Bosluk.b4 },
   avatarWrap: { width: HALKA, height: HALKA },
   avatar: { position: 'absolute', top: 6, left: 6, width: HALKA - 12, height: HALKA - 12, borderRadius: (HALKA - 12) / 2 },
@@ -419,19 +418,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum + 1, color: Brand.text },
-  username: { fontFamily: BrandFonts.body, fontSize: Yazi.metin + 1, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  name: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text },
   cipler: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b8 },
   premiumCip: { minHeight: 28, paddingHorizontal: Bosluk.b12, borderRadius: Kose.tam, backgroundColor: Brand.yellowSoft, justifyContent: 'center' },
-  premiumCipYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk + 1, color: Brand.yellow },
-  premiumLink: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk + 1, color: Brand.yellow },
-  bio: { fontFamily: BrandFonts.body, fontSize: Yazi.metin + 1, lineHeight: 21, color: Brand.textMuted, marginTop: Bosluk.b14 },
-  counts: { flexDirection: 'row', alignItems: 'center', marginTop: Bosluk.b16, paddingVertical: Bosluk.b10, borderRadius: Kose.k20, backgroundColor: Brand.surface },
+  premiumCipYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.yellow },
+  premiumLink: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.yellow },
+  bio: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 21, color: Brand.textMuted, marginTop: Bosluk.b14 },
+  counts: { flexDirection: 'row', alignItems: 'center', marginTop: Bosluk.b16, paddingVertical: Bosluk.b10, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface },
   countLine: { width: 1, height: 36, backgroundColor: Brand.line },
   count: { flex: 1, alignItems: 'center' },
   countN: { fontFamily: BrandFonts.display, fontSize: Yazi.sayfa, color: Brand.text },
-  countLabel: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.textMuted },
-  puanKart: { marginTop: Bosluk.b16, padding: Bosluk.b16, paddingLeft: Bosluk.b20, borderRadius: Kose.k20, backgroundColor: Brand.surfaceRaised, overflow: 'hidden', gap: Bosluk.b8 },
+  countLabel: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
+  puanKart: { marginTop: Bosluk.b16, padding: Bosluk.b16, paddingLeft: Bosluk.b16, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surfaceRaised, overflow: 'hidden', gap: Bosluk.b8 },
   puanSerit: { position: 'absolute', left: 0, top: 16, bottom: 16, width: 4, borderRadius: Kose.k4, backgroundColor: Brand.yellow },
   puanUst: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   puanEtiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, color: Brand.textMuted },
@@ -442,23 +440,11 @@ const styles = StyleSheet.create({
   puanBar: { height: 6, borderRadius: Kose.k4, backgroundColor: Brand.line, overflow: 'hidden' },
   puanBarDolu: { height: '100%', borderRadius: Kose.k4, backgroundColor: Brand.yellow },
   rozetSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b4 },
-  rozetYazi: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.textMuted, marginLeft: Bosluk.b4 },
+  rozetYazi: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted, marginLeft: Bosluk.b4 },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b10, marginTop: Bosluk.b16, marginBottom: Bosluk.b8 },
-  sectionTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum - 1, color: Brand.text },
-  griDugme: {
-    flexDirection: 'row',
-    gap: Bosluk.b10,
-    minHeight: TOUCH_MIN,
-    marginTop: Bosluk.b16,
-    borderRadius: Kose.k16,
-    borderWidth: 1.5,
-    borderColor: Brand.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  griDugmeYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin + 1, color: Brand.text },
+  sectionTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text },
   muted: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b2 },
-  link: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin + 1, color: Brand.yellow },
+  link: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
   form: { gap: Bosluk.b16, marginTop: Bosluk.b20 },
   bioInput: { minHeight: 96, textAlignVertical: 'top' },
   actions: { marginTop: 'auto', gap: Bosluk.b12, paddingTop: Bosluk.b24 },
