@@ -6,7 +6,7 @@ appId: com.kimgeliyo.app
     id: "menu-ac"
 - tapOn: "Ana sayfa"
 - extendedWaitUntil:
-    visible: "(?s)Merhaba Fambo,.*"
+    visible: "(?s)(Günaydın|İyi günler|İyi akşamlar|İyi geceler) Fambo.*"
     timeout: 10000
 - tapOn: "Kim Geliyo\\?"
 - extendedWaitUntil:
@@ -151,6 +151,6 @@ appId: com.kimgeliyo.app
 - tapOn:
     id: "geri"
 - extendedWaitUntil:
-    visible: "(?s)Merhaba Fambo,.*"
+    visible: "(?s)(Günaydın|İyi günler|İyi akşamlar|İyi geceler) Fambo.*"
     timeout: 10000
 - takeScreenshot: 37-ana-ekran-etkinlik

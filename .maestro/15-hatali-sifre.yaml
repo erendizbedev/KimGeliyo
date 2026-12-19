@@ -48,6 +48,6 @@ appId: com.kimgeliyo.app
 - tapOn:
     id: "giris-gonder"
 - extendedWaitUntil:
-    visible: "(?s)Merhaba Fambo,.*"
+    visible: "(?s)(Günaydın|İyi günler|İyi akşamlar|İyi geceler) Fambo.*"
     timeout: 20000
 - takeScreenshot: 102-bekleme-sonrasi-giris

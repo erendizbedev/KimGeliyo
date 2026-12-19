@@ -78,12 +78,30 @@ export function GradyanYazi({
 }
 
 /** Büyük sayfa başlığı (Inter Bold ~36) + isteğe bağlı gri alt yazı; sağda isteğe bağlı düğme. */
-export function SayfaBasligi({ baslik, alt, sag, ust }: { baslik: string; alt?: string; sag?: ReactNode; /** Başlığın üstünde (ör. LogoYazi). */ ust?: ReactNode }) {
+export function SayfaBasligi({
+  baslik,
+  alt,
+  sag,
+  ust,
+  tekSatir,
+}: {
+  baslik: string;
+  alt?: string;
+  sag?: ReactNode;
+  /** Başlığın üstünde (ör. LogoYazi). */
+  ust?: ReactNode;
+  /** Başlık tek satıra sığsın (gerekirse yazı küçülür; ana sayfa selamı). */
+  tekSatir?: boolean;
+}) {
   return (
     <View style={styles.sayfa}>
       {ust}
       <View style={styles.sayfaSatir}>
-        <Text style={styles.sayfaBaslik} accessibilityRole="header" maxFontSizeMultiplier={1.15}>
+        <Text
+          style={styles.sayfaBaslik}
+          accessibilityRole="header"
+          maxFontSizeMultiplier={1.15}
+          {...(tekSatir ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 } : {})}>
           {baslik}
         </Text>
         {sag}
