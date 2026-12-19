@@ -440,7 +440,7 @@ Gövde:
   (ör. `"Halı saha"`). Ad ve adres ikisi de boşsa ya da `location` nesne değilse `location: null`.
 - `invitee_ids` tekrarları atılır; sıra korunur.
 - Denetim sırası ve hatalar (ilk hata döner):
-  1. `400 invalid_reason` — sebep listede yok (event-reasons.ts anahtarları)
+  1. `400 invalid_reason` — sebep listede yok (event-reasons.ts anahtarları); gövde `{ error, reasons: string[] }` geçerli anahtarları da verir
   2. `400 invalid_starts_at` — `starts_at` sayı (ms) ya da ayrıştırılabilen ISO metni değil
   3. `400 starts_at_in_past` — `starts_at < şimdi − 60 sn`
   4. `400 missing_invitees` — `invitee_ids` dizi değil ya da boş
@@ -475,7 +475,7 @@ Gövde: `{ "rsvp": "going" | "notGoing", "excuse"?: string | null }`
   (aksi hâlde silinir). `going` dışına geçince `attended` null olur.
 - Yanıt değiştiyse sahibe `event_rsvp` bildirimi (aynı yanıtı tekrar vermek bildirim üretmez).
 - → `200 { "event": Event }`
-- Hatalar (bu sırayla): `404 event_not_found`, `403 not_invited` (sahip dahil davetli olmayan),
+- Hatalar (bu sırayla): `404 event_not_found` (etkinliği göremeyen, yani sahibi ya da davetlisi olmayan herkes), `403 not_invited` (yalnız sahip; kendi etkinliğine davetli değildir),
   `409 event_closed`, `400 invalid_rsvp`, `400 invalid_excuse` (metin değil), `400 excuse_too_long`.
 
 #### `POST /events/:id/attendance`
@@ -490,7 +490,7 @@ Davetli, etkinlik başladıktan sonra parolayı girer. Gövde: `{ "parola": stri
 - Doğruysa davet satırına giriş anı yazılır (`parola_ok: true`), `attended: true` olur; davetli
   `going` dememişse yanıtı `going` olur (mazeret silinir) ve sahibe `event_rsvp` bildirimi gider.
   Zaten girdiyse yine `200`. → `200 { "event": Event }`
-- Hatalar (bu sırayla): `404 event_not_found`, `403 not_invited` (sahip dahil), `409 no_parola`,
+- Hatalar (bu sırayla): `404 event_not_found` (sahibi ya da davetlisi olmayan), `403 not_invited` (yalnız sahip), `409 no_parola`,
   `409 event_closed`, `409 not_started`, `400 invalid_parola` (metin değil ya da boş),
   `429 too_many_attempts` (+`retryAfterMs`; davetli başına 5 hatadan sonra bekleme 30 sn'den başlayıp
   ikiye katlanır, en çok 15 dk), `403 wrong_parola`.

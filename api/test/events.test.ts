@@ -87,6 +87,9 @@ describe('etkinlik oluşturma', () => {
     const { owner, ali } = await setup();
     const t = h.state.clock;
     expect((await createEvent(owner, [ali], { reason: 'yok' })).json.error).toBe('invalid_reason');
+    const gecersiz = (await createEvent(owner, [ali], { reason: 'yemek' })).json;
+    expect(gecersiz.error).toBe('invalid_reason');
+    expect(gecersiz.reasons).toContain('hali-saha');
     expect((await createEvent(owner, [ali], { reason: undefined })).json.error).toBe('invalid_reason');
     expect((await createEvent(owner, [ali], { starts_at: 'dün' })).json.error).toBe('invalid_starts_at');
     expect((await createEvent(owner, [ali], { starts_at: null })).json.error).toBe('invalid_starts_at');
