@@ -13,14 +13,13 @@ import { Bosluk, Kose } from '@/constants/olcu';
 import { MIN_YAZI } from '@/constants/olcek';
 import { Yazi } from '@/constants/yazi';
 import { useKlavyeAcik } from '@/hooks/use-klavye';
-import { useFollow } from '@/lib/follow-context';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { sesCal } from '@/lib/ses';
 
 /**
  * Alt menü = Sevdiğim Tasarım (Fambo, 19 Ara 2026; tasarım 45-52; iyileştirme Madde 4): yüzen koyu hap çubuk, 5 öğe:
  * Ana Sayfa, Etkinlikler, ortada büyük pastel gradyan daire "+ Oluştur", Arkadaşlar, Profil.
- * Bildirimler üst çubukta zil ikonuyla (AppHeader, okunmamışsa pembe nokta).
+ * Bildirimler üst çubukta, Tasarım 413 kapsül düğmesiyle (AppHeader; çan + okunmamış sayısı, Fambo 20 Ara).
  * Seçili öğe: ikonun arkasında koyu lavanta hap + lavanta yazı. Ortadaki düğme yeni etkinlik oluşturur ve zil sesini çalar; sekme geçişinde ses yok.
  */
 export const MENU_YUKSEKLIK = 76;
@@ -117,7 +116,6 @@ function MenuOgesi({ testID, label, ikon, secili, nokta, onPress }: Oge) {
 
 export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const klavyeAcik = useKlavyeAcik();
-  const { unread } = useFollow();
   if (klavyeAcik) return null;
 
   const aktif = state.routes[state.index]?.name;
@@ -136,7 +134,6 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
         <MenuOgesi testID="alt-menu-etkinlikler" label="Etkinlikler" ikon="takvim" secili={aktif === 'etkinlikler'} onPress={() => git('etkinlikler')} />
         <OrtaDugme />
         <MenuOgesi testID="alt-menu-arkadaslar" label="Arkadaşlar" ikon="arkadaslar" secili={aktif === 'arkadaslar'} onPress={() => git('arkadaslar')} />
-        <MenuOgesi testID="alt-menu-bildirimler" label="Bildirimler" ikon="zil" secili={false} nokta={unread > 0} onPress={() => router.push('/bildirimler')} />
         <MenuOgesi testID="alt-menu-profil" label="Profil" ikon="profil" secili={aktif === 'profil'} onPress={() => git('profil')} />
       </View>
     </View>

@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
 import { OlcekliAlan } from '@/components/kimgeliyo/olcekli-alan';
+import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
 import { useAltMenuBoslugu, useListeAltBoslugu } from '@/components/kimgeliyo/yuzen-menu';
 import { AuroraArkaPlan, LogoYazi, YuvarlakIkonDugme } from '@/components/sevdigim';
 import { Dugme, DugmeRenk, IkonDugme } from '@/components/ui/dugme';
@@ -25,13 +26,12 @@ import { Yazi } from '@/constants/yazi';
 import { SONA_YAKIN_PX, SonaYakinContext, type SonaYakinDinleyici } from '@/hooks/use-artimli-liste';
 import { useKlavyeAcik, useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { olcekli } from '@/lib/arayuz-olcegi';
-import { useFollow } from '@/lib/follow-context';
 import { goBackOrHome, handleHardwareBack, isHomeRoute } from '@/lib/navigation';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 /**
  * Sabit üst çubuk (Sevdiğim Tasarım; iyileştirme Madde 6). Kaydırılan içeriğin dışında, her sayfada aynı yerde ve aynı ölçüde.
- * - Ana sekmeler: solda "KimGeliyo?" logo yazısı; sağda `right` (varsa), bildirim zili (okunmamışsa pembe nokta), menü.
+ * - Ana sekmeler: solda "KimGeliyo?" logo yazısı; sağda `right` (varsa), Tasarım 413 bildirim kapsülü (çan + okunmamış sayısı), menü.
  * - İç sayfalar: solda yuvarlak geri, ortada logo, sağda `right` (sayfanın eylemi; yoksa boş yer, logo ortada kalır).
  * `zil`: zil düğmesi; sekmelerde varsayılan açık, iç sayfalarda kapalı.
  * Geri tuşu: geçmiş varsa bir önceki sayfa, yoksa ana ekran. Android geri tuşu da aynı kurala uyar.
@@ -39,12 +39,11 @@ import { Bosluk, Kose } from '@/constants/olcu';
  */
 export function AppHeader({ right, back, zil }: { right?: ReactNode; back?: boolean; zil?: boolean }) {
   const { open } = useDrawer();
-  const { unread } = useFollow();
   // Ekranın kendi rotası: arkada bekleyen ana ekran da doğru çizilir.
   const route = useRoute();
   const showBack = back ?? !isHomeRoute(route.name);
-  // Bildirimler alt menüde (6 öğe, Fambo 19 Ara); üst çubukta zil yalnız istenirse.
-  const zilGoster = zil ?? false;
+  // Tasarım 413 (Fambo 20 Ara): Bildirimler alt menüden kalktı; ana sekmelerde sağ üstte kapsül düğme.
+  const zilGoster = zil ?? !showBack;
 
   // Sistem geri tuşu: iç sayfa linkle doğrudan açıldıysa uygulamadan çıkmak yerine ana ekrana dön.
   useFocusEffect(
@@ -55,15 +54,7 @@ export function AppHeader({ right, back, zil }: { right?: ReactNode; back?: bool
     }, [showBack]),
   );
 
-  const zilBtn = zilGoster ? (
-    <YuvarlakIkonDugme
-      testID="ust-bildirimler"
-      onPress={() => router.push('/bildirimler')}
-      etiket={unread > 0 ? `Bildirimler, ${unread} okunmamış` : 'Bildirimler'}
-      ikon="bell"
-      nokta={unread}
-    />
-  ) : null;
+  const zilBtn = zilGoster ? <ZilDugmesi /> : null;
 
   if (!showBack)
     return (
