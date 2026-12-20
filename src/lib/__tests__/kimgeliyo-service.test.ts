@@ -377,3 +377,18 @@ describe('etkinlik parolası', () => {
     expect(await codeOf(svc.submitParola('ev1', '  '))).toBe('invalid_parola');
   });
 });
+
+describe('etkinlik görseli', () => {
+  it('image_url okunur; yoksa ya da bozuksa null', () => {
+    expect(parseEvent(serverEvent({ image_url: 'https://api.test/events/ev1/image?v=2' }))!.imageUrl).toBe('https://api.test/events/ev1/image?v=2');
+    expect(parseEvent(serverEvent({}))!.imageUrl).toBeNull();
+    expect(parseEvent(serverEvent({ image_url: 'javascript:x' }))!.imageUrl).toBeNull();
+  });
+  it('PUT ve DELETE /events/:id/image', async () => {
+    const { svc, calls } = make([ok(), ok()]);
+    await svc.setEventImage('ev1', 'QUJD');
+    await svc.removeEventImage('ev1');
+    expect(calls[0]).toMatchObject({ method: 'PUT', path: '/events/ev1/image', body: { data: 'QUJD' } });
+    expect(calls[1]).toMatchObject({ method: 'DELETE', path: '/events/ev1/image' });
+  });
+});

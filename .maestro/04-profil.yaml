@@ -16,6 +16,12 @@ appId: com.kimgeliyo.app
 - eraseText: 40
 - inputText: "Fambo Test"
 - hideKeyboard
+# Şehir ve sevdiği etkinlikler alanları Kaydet düğmesini aşağı itebilir.
+- scrollUntilVisible:
+    element:
+      id: "profil-kaydet"
+    direction: DOWN
+    timeout: 5000
 - tapOn:
     id: "profil-kaydet"
 - extendedWaitUntil:

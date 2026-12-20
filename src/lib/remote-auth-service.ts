@@ -9,6 +9,7 @@ import {
   type SignUpInput,
 } from '@/lib/auth-service';
 import type { ProfilePrivacy } from '@/lib/follow-service';
+import { normalizeCity, parseFavoriler } from '@/lib/profil-ekleri';
 import { TOKEN_KEY, type KeyValueStore } from '@/lib/session-store';
 import { normalizeUsername } from '@/lib/validation';
 
@@ -37,6 +38,8 @@ const KNOWN_CODES: readonly AuthErrorCode[] = [
   'invalid_privacy',
   'invalid_image',
   'invalid_recovery',
+  'invalid_city',
+  'invalid_favorite_reasons',
 ];
 
 const PRIVACIES: readonly string[] = ['public', 'followers', 'private'];
@@ -54,6 +57,9 @@ export function parseProfile(u: unknown): Profile | null {
     avatar_url: str(r.avatar_url),
     bio: str(r.bio),
     birth_date: str(r.birth_date),
+    // Yeni alanlar yalnızca sunucu gönderiyorsa eklenir (eski sunucuda özellik gizli kalır).
+    ...('city' in r ? { city: str(r.city) } : {}),
+    ...('favorite_reasons' in r ? { favorite_reasons: parseFavoriler(r.favorite_reasons) } : {}),
     privacy: PRIVACIES.includes(r.privacy as string) ? (r.privacy as ProfilePrivacy) : 'public',
   };
 }
@@ -154,13 +160,15 @@ export function createRemoteAuthService(deps: RemoteAuthDeps): AuthService {
       return startSession(await request('POST', '/auth/signin', { username: normalizeUsername(username), password }));
     },
 
-    async signUp({ fullName, username, password, birthDate }: SignUpInput) {
+    async signUp({ fullName, username, password, birthDate, city }: SignUpInput) {
+      const sehir = normalizeCity(city);
       return startSession(
         await request('POST', '/auth/signup', {
           fullName: fullName.trim(),
           username: normalizeUsername(username),
           password,
           birthDate: birthDate || null,
+          ...(sehir ? { city: sehir } : {}),
         }),
       );
     },

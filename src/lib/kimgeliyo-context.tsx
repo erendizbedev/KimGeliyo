@@ -27,7 +27,8 @@ type State = {
   selfId: string | null;
   /** İlk yükleme sürüyor. */
   loading: boolean;
-  createEvent: (input: NewEventInput) => Promise<KimGeliyoEvent>;
+  /** imageBase64: isteğe bağlı etkinlik görseli; yüklenemezse etkinlik yine oluşur (görselsiz). */
+  createEvent: (input: NewEventInput, imageBase64?: string | null) => Promise<KimGeliyoEvent>;
   deleteEvent: (id: string) => Promise<void>;
   /** Davetli olarak kendi yanıtım: Katılıyorum / Katılamıyorum (+ mazeret). */
   respond: (eventId: string, rsvp: 'going' | 'notGoing', excuse?: string | null) => Promise<void>;
@@ -173,9 +174,13 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
   );
 
   const createEvent = useCallback(
-    async (input: NewEventInput) => {
+    async (input: NewEventInput, imageBase64?: string | null) => {
       try {
-        const ev = await kimGeliyoService.createEvent(input);
+        let ev = await kimGeliyoService.createEvent(input);
+        if (imageBase64) {
+          // Görsel yüklenemezse (eski sunucu, ağ, boyut) etkinlik görselsiz kalır; oluşturma asla engellenmez.
+          ev = await kimGeliyoService.setEventImage(ev.id, imageBase64).catch(() => ev);
+        }
         replace(ev);
         quiet(nativeReminders.scheduleStart(ev));
         return ev;

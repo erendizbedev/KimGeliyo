@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { ErrorText } from '@/components/auth-ui';
 import { ZodiacBadge } from '@/components/burc/zodiac-badge';
+import { KonumRozeti, SevdigiEtkinlikler } from '@/components/profil/profil-ekleri';
 import { AppHeader, Body, Screen } from '@/components/drawer/brand-ui';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { DugmeIkonu, GecmisAkisi, ProfilBolum, ProfilKahraman, RozetSirasi, SayiKarti } from '@/components/profil/sevdigim-profil';
@@ -66,15 +67,21 @@ function SelfProfile() {
         url={profile?.avatar_url}
         adTestID="kisi-ad"
         bioTestID="kisi-bio"
-        ek={<ZodiacBadge birthDate={profile?.birth_date ?? null} testID="kisi-burc" align="center" />}
+        ek={
+          <View style={styles.rozetler}>
+            <ZodiacBadge birthDate={profile?.birth_date ?? null} testID="kisi-burc" align="center" />
+            <KonumRozeti city={profile?.city} testID="kisi-konum" />
+          </View>
+        }
       />
-      <ProfileDetails personId={profile?.id ?? ''} view={myStats} error={myStatsError} onRetry={refreshStats} following={myCounts.following} followers={myCounts.followers} />
+      <ProfileDetails favoriler={profile?.favorite_reasons} personId={profile?.id ?? ''} view={myStats} error={myStatsError} onRetry={refreshStats} following={myCounts.following} followers={myCounts.followers} />
     </Screen>
   );
 }
 
 /** Sayı kartı, ayrıntı hapları, rozetler ve birlikte olunan etkinlikler. */
 function ProfileDetails({
+  favoriler,
   personId,
   view,
   error,
@@ -82,6 +89,7 @@ function ProfileDetails({
   followers,
   following,
 }: {
+  favoriler?: readonly string[] | null;
   personId: string;
   view: StatsView | null;
   error: string | null;
@@ -107,6 +115,7 @@ function ProfileDetails({
           { n: stats.score, etiket: 'Sosyal puan', testID: 'profil-puan', a11y: `Sosyal puan ${stats.score}` },
         ]}
       />
+      <SevdigiEtkinlikler keys={favoriler} testID="kisi-sevdigi" />
       <View style={styles.haplar}>
         {followers != null ? <Hap etiket={`${followers} takipçi`} ton="mavi" /> : null}
         <Hap etiket={`Düzenledi ${stats.organized}`} ton="lavanta" />
@@ -223,11 +232,14 @@ function MemberProfile({ id }: { id: string }) {
         adTestID="kisi-ad"
         bioTestID="kisi-bio"
         ek={
-          p.followsMe && canSee ? (
-            <Hap etiket="Seni takip ediyor" ton="nane" ikon="user-check" style={styles.ortala} />
-          ) : status === 'requested' ? (
-            <Text style={styles.sub}>İsteğin gönderildi. Kabul edince takip başlar.</Text>
-          ) : null
+          <>
+            {canSee ? <KonumRozeti city={member.city} testID="kisi-konum" /> : null}
+            {p.followsMe && canSee ? (
+              <Hap etiket="Seni takip ediyor" ton="nane" ikon="user-check" style={styles.ortala} />
+            ) : status === 'requested' ? (
+              <Text style={styles.sub}>İsteğin gönderildi. Kabul edince takip başlar.</Text>
+            ) : null}
+          </>
         }
       />
       {pending ? null : status === 'none' ? (
@@ -249,6 +261,7 @@ function MemberProfile({ id }: { id: string }) {
         <PrivateNotice privacy={p.privacy} />
       ) : (
         <ProfileDetails
+          favoriler={member.favorite_reasons}
           personId={id}
           view={view.view}
           error={view.error}
@@ -262,6 +275,7 @@ function MemberProfile({ id }: { id: string }) {
 }
 
 const styles = StyleSheet.create({
+  rozetler: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: Bosluk.b8 },
   ortala: { alignSelf: 'center', marginTop: Bosluk.b8 },
   sub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, textAlign: 'center', marginTop: Bosluk.b6 },
   haplar: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b8, marginTop: Bosluk.b12 },

@@ -34,6 +34,7 @@ import { gecenSure } from '@/lib/etkinlik-gruplari';
 import { formatShortDate } from '@/lib/date-utils';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { myInvite, needsParola, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
+import { selamMetni } from '@/lib/selamlama';
 import { haftaBasi } from '@/lib/zaman-secici';
 import { Bosluk, Kose } from '@/constants/olcu';
 
@@ -75,7 +76,7 @@ function yeniEtkinlik() {
 }
 
 /**
- * Ana sayfa (Sevdiğim Tasarım 45; iyileştirme Madde 1, 3, 6, 9): "Merhaba ad", bu haftaki davet sayısı,
+ * Ana sayfa (Sevdiğim Tasarım 45; iyileştirme Madde 1, 3, 6, 9): saate göre selam + ad (Tasarım 355–358), bu haftaki davet sayısı,
  * tek öne çıkan gradyan kenarlı "Yaklaşan etkinlik" kartı (3D ikon, geri sayım, gelenler), gerçek veriden
  * "Önümüzdeki 7 gün" özeti, "Sıradaki buluşmalar" ve "Son buluşmalar". Hiç etkinlik yoksa yol gösteren boş ekran.
  * Canlı/parola kartları en üstte. Üst çubuk: logo + zil + menü (Profil alt menüde, ayrı avatar düğmesi yok).
@@ -137,7 +138,7 @@ export default function HomeScreen() {
 
   return (
     <Screen onRefresh={refreshEvents} header={<AppHeader back={false} />}>
-      <SayfaBasligi baslik={firstName ? `Merhaba ${firstName}` : 'Merhaba'} alt={altYazi} />
+      <SayfaBasligi tekSatir baslik={selamMetni(firstName, new Date(now))} alt={altYazi} />
 
       {eventsStatus === 'error' ? <LoadError message={eventsError ?? ''} onRetry={refreshEvents} testID="ana-sayfa-hata" /> : null}
 
