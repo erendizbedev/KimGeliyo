@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 
+import { bytesToBase64, decodeBase64, isJpeg } from './account';
 import { body, fail, str, type Ctx, type Env } from './auth';
 import { hashPassword, iterationsFrom, verifyPassword } from './password';
 import { authed, notify, PERSON_COLS, people, toSummary, validId, viewerOf, type PersonRow, type PersonSummary, type Viewer } from './people';
@@ -31,6 +32,10 @@ export const PAROLA_FREE_FAILS = 5;
 export const EVENT_LIST_LIMIT = 500;
 /** Saatlik sınırlar (kişi başına). */
 export const EVENTS_PER_HOUR = 30;
+/** Etkinlik görseli: en çok 400 KB JPEG (uygulama en çok 1080 px genişliğe küçültür). */
+export const EVENT_IMAGE_MAX_BYTES = 400 * 1024;
+export const EVENT_IMAGE_UPLOADS_PER_HOUR = 30;
+export const EVENT_IMAGE_CACHE_SECONDS = 86_400;
 export const COMMENTS_PER_HOUR = 60;
 /** Geçmiş saat denetiminde tanınan pay (uygulamadaki validateEvent ile aynı: 1 dk). */
 const PAST_GRACE_MS = 60_000;
@@ -59,10 +64,18 @@ type EventRow = {
   invite_code: string | null;
   /** Yalnızca sunucuda kalır; dışarıya hiçbir zaman gönderilmez (has_parola döner). */
   parola_hash: string | null;
+  /** Etkinlik görselinin son değişme anı (event_images); görsel yoksa null. */
+  image_v: number | null;
 };
 
 const EVENT_COLS = `e.id, e.owner_id, e.reason, e.title, e.starts_at, e.location_name, e.location_address, e.details, e.notes,
-  e.created_at, e.closed_at, e.invite_card_id, e.helper_organizer_id, e.invite_code, e.parola_hash`;
+  e.created_at, e.closed_at, e.invite_card_id, e.helper_organizer_id, e.invite_code, e.parola_hash,
+  (SELECT updated_at FROM event_images WHERE event_id = e.id) AS image_v`;
+
+/** Etkinlik görseli adresi (oturumla okunur, yalnızca etkinliği görebilene); ?v= yeni görselde önbelleği tazeler. */
+export function eventImageUrl(origin: string, id: string, version: number | null): string | null {
+  return version === null || version === undefined ? null : `${origin}/events/${id}/image?v=${version}`;
+}
 
 type InviteeRow = PersonRow & { event_id: string; rsvp: Rsvp; excuse: string | null; attended: number | null; responded_at: number | null; parola_at: number | null };
 type CommentRow = PersonRow & { comment_id: string; event_id: string; text: string; comment_created_at: number };
@@ -99,6 +112,8 @@ export type EventJson = {
   invite_code: string | null;
   /** Etkinliğin parolası var mı (parolanın kendisi ya da karması asla dönmez). */
   has_parola: boolean;
+  /** Etkinlik görseli (kapak); yoksa null. */
+  image_url: string | null;
   /** Bakan davetli parolayı girdi mi (sahip için hep false). */
   my_parola_ok: boolean;
   invitees: EventInvitee[];
@@ -233,6 +248,7 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
       helper_organizer_id: e.helper_organizer_id,
       invite_code: e.invite_code,
       has_parola: e.parola_hash !== null,
+      image_url: eventImageUrl(viewer.origin, e.id, e.image_v),
       my_parola_ok: !isOwner && (mine?.parola_at ?? null) !== null,
       invitees: list.map((i) => ({
         ...toSummary(viewer, i),
@@ -687,6 +703,65 @@ export function eventRoutes(now: () => number = Date.now) {
           .run();
       }
       return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
+    }),
+  );
+
+  // Etkinlik görseli (kapak): yalnızca sahip yükler/siler; etkinliği gören herkes okur (diğerlerine 404).
+  r.put(
+    '/:id/image',
+    auth(async (c, me, t) => {
+      const db = c.env.DB;
+      const a = await access(db, eventId(c), me.id);
+      if (!a) return fail(c, 404, 'event_not_found');
+      if (a.role !== 'owner') return fail(c, 403, 'not_owner');
+      const b = await body(c);
+      if (typeof b.data !== 'string') return fail(c, 400, 'invalid_image');
+      if (b.data.length > Math.ceil((EVENT_IMAGE_MAX_BYTES * 4) / 3) + 64) return fail(c, 400, 'invalid_image');
+      const bytes = decodeBase64(b.data);
+      if (!bytes || !isJpeg(bytes) || bytes.length > EVENT_IMAGE_MAX_BYTES) return fail(c, 400, 'invalid_image');
+      const wait = await hitWindow(db, `event-image:u:${me.id}`, t, EVENT_IMAGE_UPLOADS_PER_HOUR, 60 * 60_000);
+      if (wait > 0) return fail(c, 429, 'too_many_attempts', wait);
+      const version = Math.max(t, (a.event.image_v ?? 0) + 1);
+      await db
+        .prepare(
+          `INSERT INTO event_images (event_id, data, updated_at) VALUES (?1, ?2, ?3)
+           ON CONFLICT(event_id) DO UPDATE SET data = ?2, updated_at = ?3`,
+        )
+        .bind(a.event.id, bytesToBase64(bytes), version)
+        .run();
+      return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
+    }),
+  );
+
+  r.delete(
+    '/:id/image',
+    auth(async (c, me, t) => {
+      const db = c.env.DB;
+      const a = await access(db, eventId(c), me.id);
+      if (!a) return fail(c, 404, 'event_not_found');
+      if (a.role !== 'owner') return fail(c, 403, 'not_owner');
+      await db.prepare('DELETE FROM event_images WHERE event_id = ?').bind(a.event.id).run();
+      return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
+    }),
+  );
+
+  r.get(
+    '/:id/image',
+    auth(async (c, me) => {
+      const db = c.env.DB;
+      const a = await access(db, eventId(c), me.id);
+      if (!a) return fail(c, 404, 'event_not_found');
+      const row = await db.prepare('SELECT data FROM event_images WHERE event_id = ?').bind(a.event.id).first<{ data: string }>();
+      if (!row) return fail(c, 404, 'image_not_found');
+      const bytes = decodeBase64(row.data)!;
+      return new Response(bytes, {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/jpeg',
+          'Content-Length': String(bytes.length),
+          'Cache-Control': `private, max-age=${EVENT_IMAGE_CACHE_SECONDS}`,
+        },
+      });
     }),
   );
 
