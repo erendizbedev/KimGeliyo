@@ -868,7 +868,7 @@ html{font-synthesis:none}
 @media (max-width:420px){#h-ekranlar[class*="bt-"]{font-size:min(40px,10.5vw)}}
 #h-ekranlar.bt-oswald{font-family:Oswald,var(--fd);font-weight:600;letter-spacing:0}
 
-/* Başlıkta tanıtım videosu kutusu (Doktor seçimi 1, 21 Ara) */
+/* Başlıkta tanıtım videosu kutusu (Doktor seçimi 1, 21 Ara). Masaüstünde menüye yer kalmadığı için gizli. */
 .tvid{position:relative;flex:1 1 auto;min-width:0;max-width:240px;height:56px;margin-left:14px;padding:0;border:2px solid var(--y);border-radius:12px;overflow:hidden;background:#000;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tvid-bg{position:absolute;inset:-14px;background:url("video/reklam-kapak.jpg") center/cover;filter:blur(10px) brightness(.62)}
 .tvid video{position:relative;display:block;height:100%;width:auto;margin:0 auto}
@@ -879,4 +879,4 @@ html{font-synthesis:none}
 .tvid.sesli .tvid-acik{display:inline}
 .tvid:focus-visible{outline:2px solid var(--w);outline-offset:2px}
 @media (min-width:900px){.tvid{display:none}}
-@media (min-width:1240px){.tvid{display:block;flex:0 1 220px;margin:0 auto 0 24px}}
+
