@@ -880,3 +880,14 @@ html{font-synthesis:none}
 .tvid:focus-visible{outline:2px solid var(--w);outline-offset:2px}
 @media (min-width:900px){.tvid{display:none}}
 
+
+/* Alt satırda sosyal medya bağlantıları, platform renkleri (Doktor seçimi 2, 21 Ara) */
+.foot .sosyal{grid-column:1/-1;grid-row:auto;display:flex;justify-content:center;gap:16px;margin:6px 0 0;padding:0}
+.foot .sosyal a.sos{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;color:#fff;transition:transform .15s}
+.foot .sosyal a.sos:hover{transform:translateY(-2px);color:#fff}
+.foot .sosyal a.sos:focus-visible{outline:2px solid var(--y);outline-offset:3px}
+.sos svg{width:21px;height:21px;fill:currentColor}
+.sos-tiktok,.sos-x{background:#000;box-shadow:inset 0 0 0 1px #5A544C}
+.sos-tiktok svg{filter:drop-shadow(-1px -1px 0 #25F4EE) drop-shadow(1px 1px 0 #FE2C55)}
+.sos-instagram{background:radial-gradient(circle at 30% 107%,#FDF497 0%,#FDF497 5%,#FD5949 45%,#D6249F 60%,#285AEB 90%)}
+.sos-youtube{background:#F00}
