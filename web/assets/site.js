@@ -119,4 +119,14 @@
     }
   }
   document.querySelectorAll('[data-yil]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
+  document.querySelectorAll('[data-tvid]').forEach(function (b) {
+    var v = b.querySelector('video'); if (!v) return;
+    b.addEventListener('click', function () {
+      var ac = v.muted; v.muted = !ac;
+      if (ac && v.paused) { v.play().catch(function () {}); }
+      b.classList.toggle('sesli', ac);
+      b.setAttribute('aria-pressed', ac ? 'true' : 'false');
+      b.setAttribute('aria-label', ac ? 'Tanıtım videosu: sesi kapatmak için dokun' : 'Tanıtım videosu: sesi açmak için dokun');
+    });
+  });
 })();
