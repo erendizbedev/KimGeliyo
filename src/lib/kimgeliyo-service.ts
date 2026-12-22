@@ -1,4 +1,5 @@
 import { createApiClient, isObj, ApiError, type ApiClientDeps } from '@/lib/api-client';
+import { etkinlikDavetMetni } from '@/lib/davet-metinleri';
 import { findReason } from '@/lib/event-reasons';
 import { parsePerson, toTime, type PersonSummary } from '@/lib/people-service';
 
@@ -375,19 +376,24 @@ export function createKimGeliyoService(deps: ApiClientDeps & { now?: () => numbe
       const err = validateEvent(input, now());
       if (err) throw new EventValidationError(err);
       const loc = input.location;
-      return eventOf(
-        await api.request('POST', '/events', {
-          reason: input.reason,
-          title: input.title.trim(),
-          starts_at: Date.parse(input.startsAt),
-          invitee_ids: [...new Set(input.inviteeIds)],
-          location: loc && (loc.name.trim() || loc.address.trim()) ? { name: loc.name.trim(), address: loc.address.trim() } : null,
-          details: input.details.trim(),
-          notes: input.notes.trim(),
-          invite_card_id: input.inviteCardId || null,
-          parola: input.parola?.trim() || null,
-        }),
-      );
+      const govde = {
+        reason: input.reason,
+        title: input.title.trim(),
+        starts_at: Date.parse(input.startsAt),
+        invitee_ids: [...new Set(input.inviteeIds)],
+        location: loc && (loc.name.trim() || loc.address.trim()) ? { name: loc.name.trim(), address: loc.address.trim() } : null,
+        details: input.details.trim(),
+        notes: input.notes.trim(),
+        invite_card_id: input.inviteCardId || null,
+        parola: input.parola?.trim() || null,
+      };
+      try {
+        return eventOf(await api.request('POST', '/events', govde));
+      } catch (e) {
+        // Sunucu bu kartı henüz tanımıyorsa istek hiçbir şey kaydetmeden reddedilir: etkinlik kartsız kurulur, kullanıcı takılmaz.
+        if (!govde.invite_card_id || !(e instanceof ApiError) || e.code !== 'invalid_invite_card') throw e;
+        return eventOf(await api.request('POST', '/events', { ...govde, invite_card_id: null }));
+      }
     },
 
     async deleteEvent(id) {
@@ -445,17 +451,13 @@ export function mapsUrl(loc: EventLocation): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 }
 
-/** WhatsApp / paylaş menüsü için samimi davet metni. */
+/** WhatsApp / paylaş menüsü için, etkinlik türüne özel davet metni (davet-metinleri.ts). */
 export function inviteMessage(
-  ev: Pick<KimGeliyoEvent, 'title' | 'location'>,
+  ev: Pick<KimGeliyoEvent, 'title' | 'location'> & { reason?: string },
   organizer: string,
   when: string,
   link?: string,
 ): string {
-  const lines = [`${organizer || 'Bir arkadaşın'} seni çağırıyor: "${ev.title}"`, `📅 ${when}`];
-  const place = ev.location ? [ev.location.name, ev.location.address].filter(Boolean).join(', ') : '';
-  if (place) lines.push(`📍 ${place}`);
-  lines.push('', 'Geliyor musun? Kim Geliyo! 🚪');
-  if (link) lines.push(link);
-  return lines.join('\n');
+  const yer = ev.location ? [ev.location.name, ev.location.address].filter(Boolean).join(', ') : '';
+  return etkinlikDavetMetni({ tur: ev.reason, kim: organizer, baslik: ev.title, tarih: when, yer, baglanti: link });
 }

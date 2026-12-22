@@ -57,7 +57,17 @@
             "./assets/fonts/Inter-Regular.ttf",
             "./assets/fonts/Inter-Medium.ttf",
             "./assets/fonts/Inter-SemiBold.ttf",
-            "./assets/fonts/Inter-Bold.ttf"
+            "./assets/fonts/Inter-Bold.ttf",
+            "./assets/fonts/Davet-DogumGunu.ttf",
+            "./assets/fonts/Davet-Kahvalti.ttf",
+            "./assets/fonts/Davet-HaliSaha.ttf",
+            "./assets/fonts/Davet-Sinema.ttf",
+            "./assets/fonts/Davet-Dugun.ttf",
+            "./assets/fonts/Davet-Kina.ttf",
+            "./assets/fonts/Davet-Kahve.ttf",
+            "./assets/fonts/Davet-Konser.ttf",
+            "./assets/fonts/Davet-Kamp.ttf",
+            "./assets/fonts/Davet-Oyun.ttf"
           ]
         }
       ],

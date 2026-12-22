@@ -44,7 +44,7 @@ import { countdownParts, formatEventDate } from '@/lib/date-utils';
 import { errorToMessage } from '@/lib/errors';
 import { reasonPoints } from '@/lib/event-points';
 import { gecenSure } from '@/lib/etkinlik-gruplari';
-import { cardShareText, findCard } from '@/lib/invite-cards';
+import { findCard } from '@/lib/invite-cards';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import {
   eventToShow,
@@ -189,9 +189,7 @@ export default function EventDetailScreen() {
   const waiting = people.filter((p) => p.rsvp === 'pending');
   const [cdD, cdH, cdM] = countdownParts(Date.parse(ev.startsAt), now);
   const sayacYazi = Number(cdD) > 0 ? `${Number(cdD)} gün ${Number(cdH)} saat` : `${Number(cdH)} saat ${Number(cdM)} dk`;
-  const shareMessage = [card ? cardShareText(card, cardText) : '', inviteMessage(ev, organizer, formatEventDate(ev.startsAt), etkinlikBaglantisi(ev.id))]
-    .filter(Boolean)
-    .join('\n\n');
+  const shareMessage = inviteMessage(ev, organizer, formatEventDate(ev.startsAt), etkinlikBaglantisi(ev.id));
   // Tasarım 47: katılımcı kartında ilk üç kişi (önce gelenler, sonra bekleyenler, sonra gelemeyenler).
   const sirali = [...going, ...waiting, ...notGoing];
   const ozetSayilar = [`${going.length} geliyor`, waiting.length ? `${waiting.length} bekliyor` : '', notGoing.length ? `${notGoing.length} gelemiyor` : ''].filter(Boolean).join(' · ');
