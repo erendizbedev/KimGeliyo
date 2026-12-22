@@ -13,7 +13,7 @@ import { Bosluk, Kose } from '@/constants/olcu';
 import { MIN_YAZI } from '@/constants/olcek';
 import { Yazi } from '@/constants/yazi';
 import { useKlavyeAcik } from '@/hooks/use-klavye';
-import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
+import { ETKIN_OLCEK, YAZI_CARPANI } from '@/lib/arayuz-olcegi';
 import { dokunus } from '@/lib/dokunus';
 
 /**
@@ -96,7 +96,7 @@ function OrtaDugme() {
             </View>
           </View>
           <View style={styles.ikonYeri} />
-          <Text style={[styles.etiket, styles.etiketSecili, ETIKET_SABIT]} numberOfLines={1}>
+          <Text style={[styles.etiket, styles.etiketSecili, etiketBoyu()]} numberOfLines={1}>
             Oluştur
           </Text>
         </>
@@ -105,8 +105,11 @@ function OrtaDugme() {
   );
 }
 
-/** Menü etiketleri yazı boyutu tercihinden etkilenmez (6 sütuna sığsın; ikonlar zaten büyük ve etiketli). */
-const ETIKET_SABIT = { fontSize: Math.max(MIN_YAZI, Math.round(Yazi.etiket * ETKIN_OLCEK)), lineHeight: Math.round(16 * ETKIN_OLCEK) };
+/** Menü etiketleri yazı boyutu tercihiyle en çok 1,15 kat büyür (beş sütuna sığsın). */
+const etiketBoyu = () => {
+  const k = ETKIN_OLCEK * Math.min(YAZI_CARPANI, 1.15);
+  return { fontSize: Math.max(MIN_YAZI, Math.round(Yazi.etiket * k)), lineHeight: Math.round(16 * k) };
+};
 
 type Oge = { testID: string; label: string; ikon: Ikon409Ad; secili: boolean; nokta?: boolean; onPress: () => void };
 
@@ -125,7 +128,7 @@ function MenuOgesi({ testID, label, ikon, secili, nokta, onPress }: Oge) {
         <MenuIkon409 ad={ikon} renk={renk} boyut={IKON} oyuk={Brand.surface} />
         {nokta ? <View style={styles.nokta} testID={`${testID}-rozet`} /> : null}
       </View>
-      <Text style={[styles.etiket, secili && styles.etiketSecili, ETIKET_SABIT]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+      <Text style={[styles.etiket, secili && styles.etiketSecili, etiketBoyu()]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
         {label}
       </Text>
     </Pressable>

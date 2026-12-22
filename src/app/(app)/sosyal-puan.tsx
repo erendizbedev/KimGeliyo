@@ -187,22 +187,25 @@ export default function SosyalPuanScreen() {
             {stats.score.toLocaleString('tr-TR')}
           </GradyanYazi>
           <Text style={styles.oran}>{katildi ? `Gelme oranın %${Math.round(stats.keepRate * 100)}` : 'Henüz katıldığın etkinlik yok'}</Text>
-          <GradyanCubuk oran={progress} />
           {next ? (
-            <Pressable
-              testID="sosyal-puan-hedef"
-              onPress={() => setAcik({ baslik: next.name, metin: next.condition })}
-              accessibilityRole="button"
-              accessibilityLabel={`Sıradaki rozet: ${next.name}. ${rozeteKalan(next, stats)}`}
-              accessibilityHint="Rozetin koşullarını gösterir"
-              style={({ pressed }) => [styles.hedef, pressed && { opacity: 0.75 }]}>
-              <BadgeIcon badgeKey={next.key} earned size={40} />
-              <View style={styles.hedefOrta}>
-                <Text style={styles.hedefAd}>Sıradaki rozet: {next.name}</Text>
-                <Text style={styles.hedefAlt}>{rozeteKalan(next, stats)}</Text>
-              </View>
-              <OkIsareti />
-            </Pressable>
+            <>
+              <Pressable
+                testID="sosyal-puan-hedef"
+                onPress={() => setAcik({ baslik: next.name, metin: next.condition })}
+                accessibilityRole="button"
+                accessibilityLabel={`Sıradaki rozet: ${next.name}. ${rozeteKalan(next, stats)}`}
+                accessibilityHint="Rozetin koşullarını gösterir"
+                style={({ pressed }) => [styles.hedef, pressed && { opacity: 0.75 }]}>
+                <BadgeIcon badgeKey={next.key} earned size={40} />
+                <View style={styles.hedefOrta}>
+                  <Text style={styles.hedefAd}>Sıradaki rozet: {next.name}</Text>
+                  <Text style={styles.hedefAlt}>{rozeteKalan(next, stats)}</Text>
+                </View>
+                <OkIsareti />
+              </Pressable>
+              {/* Çubuk rozetin altında: gelme oranı değil, sıradaki rozete kalan yol. */}
+              <GradyanCubuk oran={progress} />
+            </>
           ) : (
             <Text style={styles.hedefAd}>Bütün rozetler sende!</Text>
           )}

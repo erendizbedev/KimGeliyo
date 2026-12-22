@@ -9,6 +9,7 @@ import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
+import { Hap } from '@/components/sevdigim/hap';
 import { dokunus } from '@/lib/dokunus';
 
 type IkonGirdi = IconName | ReactNode;
@@ -90,7 +91,8 @@ export function CizgiDugme({
   renk = Brand.text,
   ikonRengi,
   gradyanKenar,
-}: DugmeOzellik & { renk?: string; ikonRengi?: string; /** @deprecated Gradyan yalnız ana eylemde; kullanma. */ gradyanKenar?: boolean }) {
+  ek,
+}: DugmeOzellik & { renk?: string; ikonRengi?: string; /** Yazının yanındaki küçük hap (ör. "Yakında"). */ ek?: string; /** @deprecated Gradyan yalnız ana eylemde; kullanma. */ gradyanKenar?: boolean }) {
   const h = Math.max(TOUCH_MIN, yukseklik * ETKIN_OLCEK);
   const pasif = kapali || yukleniyor;
   const yaziRengi = kapali ? Brand.disabledText : renk;
@@ -100,7 +102,7 @@ export function CizgiDugme({
       onPress={pasif ? undefined : onPress}
       disabled={pasif}
       accessibilityRole="button"
-      accessibilityLabel={etiket}
+      accessibilityLabel={ek ? `${etiket}, ${ek}` : etiket}
       accessibilityState={{ disabled: !!kapali, busy: !!yukleniyor }}
       style={({ pressed }) => [
         styles.dugme,
@@ -120,6 +122,7 @@ export function CizgiDugme({
       <Text style={[styles.yazi, { color: yaziRengi }, yukleniyor && styles.soluk]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
         {etiket}
       </Text>
+      {ek ? <Hap etiket={ek} ton="seftali" style={styles.ek} /> : null}
     </Pressable>
   );
 }
@@ -238,6 +241,7 @@ export function GradyanToggle({
 export const Toggle = GradyanToggle;
 
 const styles = StyleSheet.create({
+  ek: { alignSelf: 'center' },
   dugme: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b8, paddingHorizontal: Bosluk.b20, overflow: 'hidden' },
   dugmeParilti: { boxShadow: `0px 0px 18px 0px ${Brand.parilti}` },
   kapaliZemin: { backgroundColor: Brand.surfaceRaised },

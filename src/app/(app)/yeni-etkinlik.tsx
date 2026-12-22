@@ -467,7 +467,7 @@ export default function NewEventScreen() {
           style={[styles.alan, hata === 'invitees' && styles.hataCerceve]}
           etiket={
             listeHata
-              ? `${listError} Takip ettiklerin yüklenemedi. Tekrar dene`
+              ? `${listError} Arkadaşların yüklenemedi. Tekrar dene`
               : picked.length
                 ? `${picked.length} kişi davetli. Değiştir`
                 : 'Kimler gelsin? Kişi seç'
@@ -476,7 +476,7 @@ export default function NewEventScreen() {
             sol={<IkonKutu ikon="users" ton="mavi" boyut={40} />}
             sag={
               listeHata ? (
-                <Pressable testID="davetli-tekrar" onPress={() => void refreshFollow()} hitSlop={8} accessibilityRole="button" accessibilityLabel="Takip ettiklerini tekrar yükle" style={styles.kisiBul}>
+                <Pressable testID="davetli-tekrar" onPress={() => void refreshFollow()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Arkadaşlarını tekrar yükle" style={styles.kisiBul}>
                   <Hap etiket="Tekrar dene" ton="seftali" />
                 </Pressable>
               ) : (

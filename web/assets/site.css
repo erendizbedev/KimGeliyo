@@ -348,31 +348,12 @@ h2.d{line-height:1.02}
   .hero-ekran img{border-radius:31px;width:100%;height:auto;aspect-ratio:720/1558}
 }
 
-/* ===== Ekranlar slaytı: yatay kaydırma, oklar, nokta göstergesi ===== */
+/* ===== Ekranlar slaytı (tek çerçeve; düzeni dosyanın sonunda) ===== */
 .galeri{padding:clamp(56px,8vw,104px) 0 clamp(48px,6vw,88px);background:radial-gradient(ellipse 70% 60% at 50% 0%,rgba(232,182,76,.10),rgba(232,182,76,0) 70%),var(--k);border-block:1px solid #2F2B27;overflow:hidden}
-.galeri-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:clamp(24px,4vw,40px)}
-.galeri-oklar{display:flex;gap:10px;flex:0 0 auto}
 .galeri-ok{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--line);background:var(--k2);color:var(--w);cursor:pointer;display:grid;place-items:center;transition:border-color .2s,background .2s,opacity .2s}
 .galeri-ok svg{width:22px;height:22px}
 .galeri-ok:hover:not(:disabled){border-color:var(--y);color:var(--y)}
 .galeri-ok:disabled{opacity:.35;cursor:default}
-.galeri-ray{display:flex;gap:clamp(18px,2.4vw,32px);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--pad);padding:8px var(--pad) 28px;list-style:none;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
-@media (min-width:1276px){.galeri-ray{padding-inline:calc((100vw - var(--max))/2 + var(--pad));scroll-padding-inline:calc((100vw - var(--max))/2 + var(--pad))}}
-.galeri-ray::-webkit-scrollbar{display:none}
-.galeri-ray:focus-visible{outline:3px solid var(--y);outline-offset:-3px}
-.slayt{flex:0 0 clamp(220px,62vw,270px);scroll-snap-align:start;margin:0}
-.slayt-tel{border-radius:36px;padding:8px;background:#0F0E0D;box-shadow:0 0 0 1px #2F2B27,0 26px 50px -22px rgba(0,0,0,.8);transition:transform .35s ease,box-shadow .35s ease}
-.slayt-tel img{width:100%;height:auto;aspect-ratio:720/1558;border-radius:28px;background:var(--k2)}
-.slayt.on .slayt-tel{transform:translateY(-6px);box-shadow:0 0 0 1.5px var(--y),0 34px 60px -24px rgba(0,0,0,.85)}
-.slayt figcaption{padding:18px 4px 0}
-.slayt figcaption b{display:block;font:400 22px/1.15 var(--fd);letter-spacing:.01em}
-.slayt figcaption span{display:block;color:var(--mute);font-size:16px;line-height:1.5;margin-top:4px}
-.galeri-nokta{display:flex;justify-content:center;gap:4px;margin-top:0}
-.galeri-nokta button{width:44px;height:44px;border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0}
-.galeri-nokta button::before{content:"";width:8px;height:8px;border-radius:99px;background:var(--line);transition:width .25s,background .25s}
-.galeri-nokta button[aria-current="true"]::before{width:26px;background:var(--y)}
-@media (max-width:899px){.galeri-oklar{display:none}.galeri-head{display:block}}
-@media (prefers-reduced-motion:reduce){.slayt-tel,.galeri-nokta button::before{transition:none}.galeri-ray{scroll-behavior:auto}}
 
 /* Başlık logosu biraz daha büyük (telefonda sığması için 40px) */
 @media (max-width:599px){.brand img{height:40px}}
@@ -380,21 +361,7 @@ h2.d{line-height:1.02}
 /* "Yakında!" hareketli şerit: başlığın hemen altında */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* ===== Slayt: Yakında! şeridinin hemen altında, kendiliğinden geçen, parlamalı geçiş ===== */
 .galeri{padding-top:clamp(32px,5vw,64px)}
-.slayt{opacity:.5;transform:scale(.92);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
-.slayt.on{opacity:1;transform:scale(1)}
-.slayt-tel{position:relative;overflow:hidden}
-.slayt-tel::after{content:"";position:absolute;inset:0;border-radius:36px;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,0) 35%,rgba(255,236,190,.55) 50%,rgba(255,255,255,0) 65%);transform:translateX(-120%)}
-.slayt.flas .slayt-tel::after{animation:sl-flas .9s ease-out}
-@keyframes sl-flas{to{transform:translateX(120%)}}
-.slayt figcaption{transition:opacity .6s ease .15s,transform .6s ease .15s}
-.slayt:not(.on) figcaption{opacity:.4;transform:translateY(6px)}
-.galeri-nokta button{position:relative}
-.galeri-nokta.oto button[aria-current="true"]::after{content:"";position:absolute;left:9px;top:50%;height:8px;margin-top:-4px;width:0;border-radius:99px;background:#FFF3D6;opacity:.75;animation:sl-ilerle var(--sure,4.2s) linear forwards}
-.galeri-nokta.dur button::after{animation-play-state:paused!important}
-@keyframes sl-ilerle{to{width:26px}}
-@media (prefers-reduced-motion:reduce){.slayt,.slayt figcaption{transition:none;transform:none;opacity:1}.slayt.flas .slayt-tel::after,.galeri-nokta.oto button::after{animation:none}}
 
 html{font-synthesis:none}
 .yakinda{position:relative;overflow:hidden;height:150px;background:radial-gradient(ellipse 60% 120% at 30% 100%,rgba(242,183,5,.16),rgba(242,183,5,0) 60%),linear-gradient(180deg,#15130F,#1A1816);border-bottom:1px solid #2F2B27}
@@ -497,14 +464,7 @@ html{font-synthesis:none}
  @keyframes an1-hout{to{opacity:0;transform:translateY(-30px)}}
  @keyframes an1-hin{0%{opacity:0;transform:translateY(30px)}100%{opacity:1;transform:none}}
 }
-/* Slayt: yöne duyarlı derinlikli geçiş (yumuşak kayma, hafif dönüş ve ölçek, kısa solma) */
-.slayt.ef-sag .slayt-tel{animation:ef-sag .85s cubic-bezier(.22,1,.36,1)}
-.slayt.ef-sol .slayt-tel{animation:ef-sol .85s cubic-bezier(.22,1,.36,1)}
-@keyframes ef-sag{from{opacity:0;transform:perspective(1100px) translateX(70px) rotateY(-16deg) scale(.88)}40%{opacity:1}}
-@keyframes ef-sol{from{opacity:0;transform:perspective(1100px) translateX(-70px) rotateY(16deg) scale(.88)}40%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.slayt[class*="ef-"] .slayt-tel{animation:none}}
 
-.galeri-head{margin-bottom:clamp(14px,2vw,22px)}
 
 /* Erişilebilirlik: koyu kartlarda küçük metin kontrastı, hareket azaltma */
 .score .small,.sheet .sheet-foot{color:var(--mute)}
@@ -838,21 +798,6 @@ html{font-synthesis:none}
 @media (max-width:899px){.bento .prem{grid-template-columns:minmax(0,1fr)}.plans>*{min-width:0}}
 @media (max-width:420px){.plans{grid-template-columns:1fr!important}}
 @media (max-width:599px){.bento .mis-2{color:var(--k);-webkit-text-stroke:0}}
-/* Slayt: her geçişte sırayla farklı efekt (1 sn'lik otomatik geçişe uygun kısa süreler) */
-.slayt.ef-sag .slayt-tel{animation:ef-sag .6s cubic-bezier(.22,1,.36,1)}
-.slayt.ef-yak .slayt-tel{animation:ef-yak .6s cubic-bezier(.22,1,.36,1)}
-.slayt.ef-cev .slayt-tel{animation:ef-cev .6s cubic-bezier(.22,1,.36,1)}
-.slayt.ef-yuk .slayt-tel{animation:ef-yuk .6s cubic-bezier(.22,1,.36,1)}
-.slayt.ef-don .slayt-tel{animation:ef-don .6s cubic-bezier(.22,1,.36,1)}
-.slayt.ef-bul .slayt-tel{animation:ef-bul .6s ease-out}
-@keyframes ef-yak{from{opacity:0;transform:scale(.7)}50%{opacity:1}}
-@keyframes ef-cev{from{opacity:.2;transform:perspective(1100px) rotateY(80deg)}}
-@keyframes ef-yuk{from{opacity:0;transform:translateY(60px) scale(.94)}50%{opacity:1}}
-@keyframes ef-don{from{opacity:0;transform:rotate(-8deg) scale(.86)}50%{opacity:1}}
-@keyframes ef-bul{from{opacity:0;filter:blur(10px);transform:scale(1.06)}}
-.slayt.flas .slayt-tel::after{animation-duration:.6s}
-.slayt,.slayt figcaption{transition-duration:.4s}
-@media (prefers-reduced-motion:reduce){.slayt[class*="ef-"] .slayt-tel{animation:none}}
 /* Alt bilgi (telefon): logo, altında sola hizalı slogan, bağlantılar düzgün 2x2 ızgara */
 @media (max-width:599px){
  .foot .wrap,.kisa .foot .wrap{grid-template-columns:1fr;gap:6px;align-items:start}
@@ -893,3 +838,52 @@ html{font-synthesis:none}
 .sos-youtube{background:#F00}
 .foot-end .telif{white-space:nowrap}
 @media (max-width:599px){.foot .sosyal,.kisa .foot .sosyal{grid-row:4;grid-column:1}}
+
+/* ===== Ekranlar slaytı: tek telefon çerçevesi, ekranlar aynı yerde sırayla değişir ===== */
+.gtek{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px}
+.gtek-bas{width:100%}
+.gtek-tel{position:relative;width:clamp(220px,66vw,290px);border-radius:36px;padding:8px;background:#0F0E0D;box-shadow:0 0 0 1.5px var(--y),0 34px 60px -24px rgba(0,0,0,.85)}
+.gtek-cam{position:relative;overflow:hidden;border-radius:28px;background:#000;isolation:isolate;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.gtek-cam img{display:none;position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:716/1596;backface-visibility:hidden}
+.gtek-cam img.on{display:block;position:relative;z-index:1}
+.gtek-cam img.git{display:block;z-index:0}
+/* geçişler: sırayla kay, yakınlaş, yüksel, çevir */
+.gtek-cam img.g-kay{animation:g-kay .6s cubic-bezier(.22,1,.36,1)}
+.gtek-cam img.c-kay{animation:c-kay .6s cubic-bezier(.22,1,.36,1) both}
+.gtek-cam img.g-yak{animation:g-yak .6s cubic-bezier(.22,1,.36,1)}
+.gtek-cam img.c-yak{animation:c-yak .6s ease-out both}
+.gtek-cam img.g-yuk{animation:g-yuk .6s cubic-bezier(.22,1,.36,1)}
+.gtek-cam img.c-yuk{animation:c-yuk .6s cubic-bezier(.22,1,.36,1) both}
+.gtek-cam img.g-cev{animation:g-cev .6s linear both}
+.gtek-cam img.c-cev{animation:c-cev .6s linear both}
+@keyframes g-kay{from{transform:translateX(calc(var(--yon,1)*100%))}}
+@keyframes c-kay{to{transform:translateX(calc(var(--yon,1)*-35%));opacity:.4}}
+@keyframes g-yak{from{opacity:0;transform:scale(.72)}55%{opacity:1}}
+@keyframes c-yak{to{opacity:0;transform:scale(1.12)}}
+@keyframes g-yuk{from{transform:translateY(100%)}}
+@keyframes c-yuk{to{transform:scale(.9);opacity:.35}}
+@keyframes g-cev{0%,45%{opacity:0;transform:perspective(1100px) rotateY(calc(var(--yon,1)*80deg))}46%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1)}100%{opacity:1;transform:perspective(1100px) rotateY(0)}}
+@keyframes c-cev{0%{opacity:1;transform:perspective(1100px) rotateY(0);animation-timing-function:ease-in}45%{opacity:1;transform:perspective(1100px) rotateY(calc(var(--yon,1)*-80deg))}46%,100%{opacity:0}}
+.gtek-cam::after{content:"";position:absolute;top:0;bottom:0;left:-75%;width:250%;z-index:2;pointer-events:none;background:linear-gradient(115deg,rgba(255,236,190,0) 42%,rgba(255,236,190,.35) 50%,rgba(255,236,190,0) 58%);transform:translateX(-60%)}
+.gtek-cam.flas::after{animation:g-flas .6s ease-out}
+@keyframes g-flas{to{transform:translateX(60%)}}
+.gtek-nav{display:flex;align-items:center;justify-content:center;gap:16px;width:100%}
+.gtek-sayac{display:grid;justify-items:center;gap:8px;width:112px}
+.gtek-no{color:var(--mute);font-size:16px;line-height:1;font-variant-numeric:tabular-nums}
+.gtek-no b{color:var(--w)}
+.gtek-cubuk{display:block;width:100%;height:4px;border-radius:9px;background:var(--line);overflow:hidden}
+.gtek-cubuk i{display:block;width:100%;height:100%;border-radius:9px;background:var(--y);transform-origin:0 50%;transition:transform .5s ease}
+.gtek-yazi{position:relative;z-index:1;display:grid;width:100%;max-width:340px;text-align:center}
+.gtek-yazi p{grid-row:1;grid-column:1;margin:0;visibility:hidden;opacity:0;transform:translateY(6px);transition:opacity .4s ease .1s,transform .4s ease .1s}
+.gtek-yazi p.on{visibility:visible;opacity:1;transform:none}
+.gtek-yazi b{display:block;font:400 22px/1.15 var(--fd);letter-spacing:.01em}
+.gtek-yazi span{display:block;color:var(--mute);font-size:16px;line-height:1.5;margin-top:4px}
+@media (min-width:1000px){
+  .gtek{display:block;min-height:686px;padding-top:150px}
+  .gtek-yazi{max-width:420px;margin:26px 0 30px;text-align:left}
+  .gtek-nav{justify-content:flex-start}
+  .gtek-tel{position:absolute;top:0;right:var(--pad);width:316px}
+  .gtek-yazi b{font-size:30px}
+  .gtek-yazi span{font-size:18px}
+}
+@media (prefers-reduced-motion:reduce){.gtek-cam img,.gtek-cam.flas::after{animation:none!important}.gtek-yazi p,.gtek-cubuk i{transition:none}}
