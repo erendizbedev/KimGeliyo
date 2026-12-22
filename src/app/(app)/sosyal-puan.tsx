@@ -3,56 +3,75 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect } from 'react-native-svg';
 
-import { AppHeader, Body, Screen } from '@/components/drawer/brand-ui';
+import { AppHeader, Screen } from '@/components/drawer/brand-ui';
 import { TonluIkonKutu, type SevdigimIkonAdi } from '@/components/drawer/sevdigim-ikon';
 import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
-import { Icon } from '@/components/kimgeliyo/icon';
+import { BosDurumKarti } from '@/components/kimgeliyo/bos-durum-karti';
+import { ListeIskelet } from '@/components/kimgeliyo/iskelet-kart';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { RankRow, usePeople } from '@/components/kimgeliyo/person';
-import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
 import { Sheet } from '@/components/kimgeliyo/sheet';
 import {
   BolumBasligi,
+  CizgiDugme,
   EtkinlikIkonu,
   GradyanDugme,
   GradyanKenarKart,
   GradyanYazi,
   Hap,
   Kart,
+  OkIsareti,
   pastelDuraklar,
   SayfaBasligi,
   SegmentHap,
   useSvgId,
 } from '@/components/sevdigim';
 import { Brand, BrandFonts, PASTEL_TON, type PastelTon } from '@/constants/brand';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk, Kose, SAYFA_KENAR } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { topAttendees, topOrganizers, type Ranked } from '@/lib/activity';
 import { useAuth } from '@/lib/auth';
-import { BADGES } from '@/lib/badges';
+import { BADGES, type BadgeRule, type PersonStats } from '@/lib/badges';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { myInvite } from '@/lib/kimgeliyo-service';
 import { attendeeDelta, SCORE_RULES } from '@/lib/social-score';
 
 const pts = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
 
-type Kural = { k: string; t: string; label: string; n: number; ikon: SevdigimIkonAdi; ton: PastelTon };
+type Kural = { k: string; t: string; label: string; ikon: SevdigimIkonAdi; ton: PastelTon };
 
-/** Kısa ad, açıklama (dokununca alt pencerede), puan, işaret, ikon ve ton (Tasarım 54 "Nasıl puan kazanırım?"). */
+/** Kısa ad, açıklama (dokununca alt pencerede), puan, ikon ve ton (Tasarım 54 "Nasıl puan kazanırım?"). Kurallar: event-points.ts ve social-score.ts. */
 const RULES: Kural[] = [
-  { k: 'Etkinliğe katıl', t: '"Katılıyorum" deyip gelmek (Evde · Dışarıda · Hareket · Büyük gün)', label: '+10…+25', n: 1, ikon: 'tik', ton: 'nane' },
-  { k: 'Etkinlik oluştur', t: 'Organizatör: etkinlik puanı + gelen kişi başı +2 + katılım bonusu (%70 +5, %90 +10)', label: '+', n: 1, ikon: 'arti', ton: 'lavanta' },
-  { k: 'Kalabalık topla', t: 'Organizatör yoğunluk çarpanı: 5–9 kişi geldi x2, 10 ve üstü x3', label: 'x2…x3', n: 1, ikon: 'arkadaslar', ton: 'seftali' },
-  { k: 'Rozet çarpanı', t: 'Rozet çarpanı: Sözüne Sadık · Kesin Gelir · Gerçek Dost · Ortamın Arananı', label: 'x1,25…x2', n: 1, ikon: 'yildiz', ton: 'mavi' },
-  ...(
-    [
-      ['Mazeretle katılamamak', 'Mazeretini yazarak "Katılamıyorum" demek', SCORE_RULES.declinedWithExcuse, 'saat', 'mavi'],
-      ['Mazeretsiz katılamamak', 'Mazeretsiz "Katılamıyorum"', SCORE_RULES.declinedNoExcuse, 'carpi', 'pembe'],
-      ['Söz verip gelmemek', '"Katılıyorum" deyip gelmemek (çarpılmaz)', SCORE_RULES.brokePromise, 'carpi', 'pembe'],
-    ] as const
-  ).map(([k, t, n, ikon, ton]): Kural => ({ k, t, label: pts(n), n, ikon, ton })),
+  { k: 'Etkinliğe katıl', t: '"Katılıyorum" deyip gelince kazanırsın: evde +10, dışarıda +15, spor ve doğada +20, büyük günlerde +25.', label: '+10…+25', ikon: 'tik', ton: 'nane' },
+  { k: 'Etkinlik oluştur', t: 'Etkinliğin kendi puanı (+10…+25) ve gelen her kişi için +2 senin. "Katılıyorum" diyenlerin %70\'i gelirse +5, %90\'ı gelirse +10 daha.', label: '+12 ve üstü', ikon: 'arti', ton: 'lavanta' },
+  { k: 'Kalabalık topla', t: 'Oluşturduğun etkinliğe 5–9 kişi gelirse puanın 2 katı, 10 ve üstü gelirse 3 katı yazılır.', label: 'x2…x3', ikon: 'arkadaslar', ton: 'seftali' },
+  { k: 'Rozet kazan', t: 'Rozetin varsa katıldığın etkinliklerin puanı büyür: Sözüne Sadık x1,25, Kesin Gelir x1,5, Gerçek Dost x1,75, Ortamın Arananı x2.', label: 'x1,25…x2', ikon: 'yildiz', ton: 'mavi' },
+  {
+    k: 'Gelemezsen haber ver',
+    t: `Mazeretini yazıp "Katılamıyorum" dersen puanın değişmez. Mazeret yazmazsan ${pts(SCORE_RULES.declinedNoExcuse)}, "Katılıyorum" deyip gelmezsen ${pts(SCORE_RULES.brokePromise)} puan.`,
+    label: `0…${pts(SCORE_RULES.brokePromise)}`,
+    ikon: 'saat',
+    ton: 'pembe',
+  },
 ];
+
+/** "a, b ve c" */
+const birlestir = (p: string[]) => (p.length > 1 ? `${p.slice(0, -1).join(', ')} ve ${p[p.length - 1]}` : (p[0] ?? ''));
+
+/** Sıradaki rozete ne kaldı: puan ve rozetin öteki koşulları, sunucudan gelen sayılarla. */
+function rozeteKalan(b: BadgeRule, s: PersonStats): string {
+  const eksik = [
+    [b.minScore - s.score, 'puan'],
+    [b.minKept - s.kept, 'katılım'],
+    [b.minOrganizers - s.organizers, 'farklı kişinin daveti'],
+    [b.minInvited - s.invited, 'davet'],
+  ] as const;
+  const parca = eksik.filter(([n]) => n > 0).map(([n, ad]) => `${n} ${ad}`);
+  const oran = s.kept + s.broke > 0 && s.keepRate < b.minKeepRate ? `Gelme oranı hedefi %${Math.round(b.minKeepRate * 100)}.` : '';
+  if (!parca.length) return oran || 'Koşullar tamam!';
+  return `${birlestir(parca)} kaldı.${oran ? ` ${oran}` : ''}`;
+}
 
 const GUN = 86_400_000;
 
@@ -68,10 +87,10 @@ function gunYazisi(iso: string, now: number) {
   return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
 }
 
-/** İlerleme çubuğu: öne çıkan puan kartında pastel gradyan; `duz` iken (rozet karosu) sade lavanta (Madde 3). */
+/** İlerleme çubuğu (puan / hedef; 0 iken boş): öne çıkan puan kartında pastel gradyan; `duz` iken (rozet karosu) sade lavanta (Madde 3). */
 function GradyanCubuk({ oran, duz }: { oran: number; duz?: boolean }) {
   const id = useSvgId('cubuk');
-  const yuzde = `${Math.round(Math.max(0.04, Math.min(1, oran)) * 100)}%`;
+  const yuzde = oran > 0 ? `${Math.round(Math.max(0.06, Math.min(1, oran)) * 100)}%` : '0%';
   return (
     <View style={styles.cubuk} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(oran * 100) }}>
       <View style={{ width: yuzde as `${number}%`, height: '100%' }}>
@@ -111,8 +130,8 @@ export default function SosyalPuanScreen() {
   if (!myStats) {
     return (
       <Screen header={<AppHeader />}>
-        <SayfaBasligi baslik="Sosyal Puan" alt="Sözünü tut, puanın büyüsün." />
-        {myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="sosyal-puan-hata" /> : <Body>Yükleniyor…</Body>}
+        <SayfaBasligi baslik="Sosyal puan" alt="Sözünü tut, puanın büyüsün." />
+        {myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="sosyal-puan-hata" /> : <ListeIskelet adet={5} etiket="Sosyal puanın yükleniyor" testID="sosyal-puan-iskelet" />}
       </Screen>
     );
   }
@@ -123,7 +142,7 @@ export default function SosyalPuanScreen() {
   const earnedKeys = new Set(earned.map((b) => b.key));
   const all = [...BADGES, ...earned.filter((b) => !BADGES.some((x) => x.key === b.key))].slice(0, 4);
   const progress = next ? Math.min(1, stats.score / Math.max(1, next.minScore)) : 1;
-  const kalan = next ? next.minScore - stats.score : 0;
+  const katildi = stats.kept + stats.broke > 0;
 
   // Yanıt bekleyen en yakın davet (alışkanlık döngüsü: puan kazanmanın yolu).
   const me = session?.userId ?? '';
@@ -141,39 +160,67 @@ export default function SosyalPuanScreen() {
 
   const rankList = (list: Ranked[], unit: string) =>
     list.length ? (
-      list.slice(0, 4).map((r, i) => {
-        const p = person(r.id);
-        return p ? <RankRow key={r.id} rank={i + 1} person={p} count={r.count} unit={unit} /> : null;
-      })
+      <Kart dolgu={Bosluk.b8}>
+        {list.slice(0, 4).map((r, i) => {
+          const p = person(r.id);
+          return p ? <RankRow key={r.id} rank={i + 1} person={p} count={r.count} unit={unit} /> : null;
+        })}
+      </Kart>
     ) : (
-      <Body>Henüz etkinlik yok.</Body>
+      <BosDurumKarti
+        testID="sosyal-puan-sira-bos"
+        ikon="users"
+        baslik="Sıralama seni bekliyor"
+        aciklama="Arkadaşlarınla ilk etkinliğin bitince en çok katılanlar ve düzenleyenler burada görünür."
+        eylemler={<CizgiDugme etiket="Arkadaş bul" yukseklik={52} ikon="user-plus" ikonRengi={Brand.lavanta} onPress={() => router.push('/kisi-bul')} />}
+      />
     );
 
   return (
     <Screen header={<AppHeader />}>
-      <SayfaBasligi baslik="Sosyal Puan" />
+      <SayfaBasligi baslik="Sosyal puan" />
 
-      <GradyanKenarKart dolgu={Bosluk.b20}>
-        <View style={styles.puanKart} accessibilityLabel={`Sosyal puanın ${stats.score}`}>
+      <GradyanKenarKart dolgu={Bosluk.b16}>
+        <View style={styles.puanKart}>
           <Text style={styles.toplam}>Toplam puanın</Text>
-          <GradyanYazi boyut={Yazi.devSayi + 24} testID="sosyal-puan-deger">
+          <GradyanYazi boyut={Yazi.devSayi + 12} testID="sosyal-puan-deger">
             {stats.score.toLocaleString('tr-TR')}
           </GradyanYazi>
-          <Text style={styles.seviye} numberOfLines={2}>
-            Gelme oranı %{Math.round(stats.keepRate * 100)}
-            {next ? ` · ${next.name}` : ' · Tüm rozetler'}
-          </Text>
+          <Text style={styles.oran}>{katildi ? `Gelme oranın %${Math.round(stats.keepRate * 100)}` : 'Henüz katıldığın etkinlik yok'}</Text>
           <GradyanCubuk oran={progress} />
-          <Text style={styles.kalan} numberOfLines={2}>
-            {next ? (kalan > 0 ? `${next.name} için ${kalan} puan kaldı` : 'Puan yeterli; diğer koşul eksik') : 'Bütün rozetler sende!'}
-          </Text>
+          {next ? (
+            <Pressable
+              testID="sosyal-puan-hedef"
+              onPress={() => setAcik({ baslik: next.name, metin: next.condition })}
+              accessibilityRole="button"
+              accessibilityLabel={`Sıradaki rozet: ${next.name}. ${rozeteKalan(next, stats)}`}
+              accessibilityHint="Rozetin koşullarını gösterir"
+              style={({ pressed }) => [styles.hedef, pressed && { opacity: 0.75 }]}>
+              <BadgeIcon badgeKey={next.key} earned size={40} />
+              <View style={styles.hedefOrta}>
+                <Text style={styles.hedefAd}>Sıradaki rozet: {next.name}</Text>
+                <Text style={styles.hedefAlt}>{rozeteKalan(next, stats)}</Text>
+              </View>
+              <OkIsareti />
+            </Pressable>
+          ) : (
+            <Text style={styles.hedefAd}>Bütün rozetler sende!</Text>
+          )}
         </View>
       </GradyanKenarKart>
+
+      {/* Sıradaki adım: puan kazandıran tek ana düğme, kaydırmadan görünür. */}
+      <GradyanDugme
+        testID="sosyal-puan-eylem"
+        style={styles.eylem}
+        etiket={bekleyen ? 'Yanıt ver, puan kazan' : 'Etkinlik oluştur, puan kazan'}
+        onPress={() => (bekleyen ? router.push({ pathname: '/etkinlik/[id]', params: { id: bekleyen.id } }) : router.push('/yeni-etkinlik'))}
+      />
 
       <View testID="puan-sekme-kural">
         <BolumBasligi baslik="Nasıl puan kazanırım?" />
       </View>
-      <Kart dolgu={Bosluk.b6}>
+      <Kart dolgu={Bosluk.b4}>
         {RULES.map((r, i) => (
           <Pressable
             key={r.k}
@@ -182,15 +229,14 @@ export default function SosyalPuanScreen() {
             accessibilityLabel={`${r.k}: ${r.label}`}
             accessibilityHint="Ayrıntıyı gösterir"
             style={({ pressed }) => [styles.kural, i > 0 && styles.kuralCizgi, pressed && { opacity: 0.75 }]}>
-            <TonluIkonKutu ad={r.ikon} ton={r.ton} boyut={44} />
-            <Text style={styles.kuralYazi} numberOfLines={2}>
-              {r.k}
-            </Text>
-            <Hap etiket={r.label} ton={r.n < 0 ? 'pembe' : r.ton} style={styles.hapOrta} />
+            <TonluIkonKutu ad={r.ikon} ton={r.ton} boyut={40} />
+            <Text style={styles.kuralYazi}>{r.k}</Text>
+            <Hap etiket={r.label} ton={r.ton} style={styles.hapOrta} />
+            <OkIsareti />
           </Pressable>
         ))}
       </Kart>
-      <Text style={styles.not}>Herkes {SCORE_RULES.start} puanla başlar. Satıra dokun, ayrıntıyı gör.</Text>
+      <Text style={styles.not}>Herkes {SCORE_RULES.start} puanla başlar.</Text>
 
       {sonPuanlar.length ? (
         <>
@@ -199,9 +245,9 @@ export default function SosyalPuanScreen() {
             {sonPuanlar.map(({ e, d }) => (
               <Kart key={e.id} dolgu={Bosluk.b12} onPress={() => router.push({ pathname: '/etkinlik/[id]', params: { id: e.id } })} etiket={`${e.title}, ${pts(d)} puan`}>
                 <View style={styles.son}>
-                  <EtkinlikIkonu reason={e.reason} boyut={56} />
+                  <EtkinlikIkonu reason={e.reason} boyut={48} />
                   <View style={styles.sonOrta}>
-                    <Text style={styles.sonBaslik} numberOfLines={1}>
+                    <Text style={styles.sonBaslik} numberOfLines={2}>
                       {e.title}
                     </Text>
                     <Text style={styles.sonAlt}>{gunYazisi(e.startsAt, now)}</Text>
@@ -215,7 +261,7 @@ export default function SosyalPuanScreen() {
               </Kart>
             ))}
           </View>
-          <Text style={styles.not}>Rozet çarpanı hariç taban puan.</Text>
+          <Text style={styles.not}>Rozet çarpanı bu sayılara eklenmedi.</Text>
         </>
       ) : null}
 
@@ -235,11 +281,11 @@ export default function SosyalPuanScreen() {
               style={({ pressed }) => [styles.karo, sirada && styles.karoSirada, pressed && { backgroundColor: Brand.surfaceRaised }]}>
               <View style={styles.karoUst}>
                 <View style={!on && !sirada ? { opacity: 0.45 } : undefined}>
-                  <BadgeIcon badgeKey={b.key} earned={on || sirada} size={44} />
+                  <BadgeIcon badgeKey={b.key} earned={on || sirada} size={40} />
                 </View>
-                <Hap etiket={on ? 'Alındı' : sirada ? `${stats.score}/${b.minScore}` : 'Kilitli'} ton={on ? 'nane' : sirada ? 'lavanta' : 'pembe'} />
+                <Hap etiket={on ? 'Alındı' : sirada ? `${Math.min(stats.score, b.minScore)}/${b.minScore}` : `${b.minScore} puan`} ton={on ? 'nane' : 'lavanta'} style={styles.rozetHap} />
               </View>
-              <Text style={[styles.karoAd, !on && !sirada && { color: Brand.textMuted }]} numberOfLines={1}>
+              <Text style={[styles.karoAd, !on && !sirada && { color: Brand.textMuted }]} numberOfLines={2}>
                 {b.name}
               </Text>
               {sirada ? <GradyanCubuk oran={progress} duz /> : null}
@@ -259,49 +305,46 @@ export default function SosyalPuanScreen() {
         secili={sira}
         onSec={(k) => setSira(k as 'katilan' | 'duzenleyen')}
       />
-      <Kart dolgu={Bosluk.b8} style={{ marginTop: Bosluk.b12 }}>
+      <View style={styles.siraListe}>
         {sira === 'katilan' ? rankList(topAttendees(events, 4, now), 'katılım') : rankList(topOrganizers(events, 4), 'etkinlik')}
-      </Kart>
-      <Text style={styles.not}>Birlikte olduğun etkinliklerden.</Text>
-
-      <GradyanDugme
-        style={{ marginTop: Bosluk.b20 }}
-        etiket={bekleyen ? 'Yanıt ver, puan kazan' : 'Buluşma kur, puan kazan'}
-        onPress={() => (bekleyen ? router.push({ pathname: '/etkinlik/[id]', params: { id: bekleyen.id } }) : router.push('/yeni-etkinlik'))}
-      />
-      <SiteYazisi />
+      </View>
 
       <Sheet visible={!!acik} title={acik?.baslik ?? ''} onClose={() => setAcik(null)}>
-        <View style={{ paddingHorizontal: Bosluk.b20, paddingBottom: Bosluk.b12, flexDirection: 'row', gap: Bosluk.b10 }}>
-          <Icon name="info" size={18} color={Brand.textMuted} />
-          <Body style={{ flex: 1, fontSize: Yazi.metin, lineHeight: 20 }}>{acik?.metin ?? ''}</Body>
-        </View>
+        <Text style={styles.pencere}>{acik?.metin ?? ''}</Text>
       </Sheet>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  puanKart: { alignItems: 'center', gap: Bosluk.b8 },
-  toplam: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.bolum, color: Brand.text },
-  seviye: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum + 2, color: Brand.text, textAlign: 'center' },
-  cubuk: { alignSelf: 'stretch', height: 16, borderRadius: Kose.k8, backgroundColor: Brand.surfaceRaised, borderWidth: 1, borderColor: Brand.line, overflow: 'hidden', marginTop: Bosluk.b4 },
-  kalan: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text, textAlign: 'center' },
-  kural: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, minHeight: 64, paddingHorizontal: Bosluk.b10, paddingVertical: Bosluk.b8 },
+  /** Dar kartta hap kartın dışına taşmaz, yazısı küçülür. */
+  rozetHap: { flexShrink: 1, minWidth: 0 },
+  puanKart: { alignItems: 'center', gap: Bosluk.b6 },
+  toplam: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted },
+  oran: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.text, textAlign: 'center' },
+  cubuk: { alignSelf: 'stretch', height: 14, borderRadius: Kose.k8, backgroundColor: Brand.surfaceRaised, borderWidth: 1, borderColor: Brand.line, overflow: 'hidden', marginTop: Bosluk.b4 },
+  hedef: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 52, marginTop: Bosluk.b6 },
+  hedefOrta: { flex: 1, minWidth: 0, gap: Bosluk.b2 },
+  hedefAd: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.text },
+  hedefAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
+  eylem: { marginTop: Bosluk.b14 },
+  pencere: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.text, paddingHorizontal: SAYFA_KENAR, paddingBottom: Bosluk.b12 },
+  siraListe: { marginTop: Bosluk.b10 },
+  kural: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 56, paddingHorizontal: Bosluk.b10, paddingVertical: Bosluk.b6 },
   kuralCizgi: { borderTopWidth: 1, borderTopColor: Brand.line },
   hapOrta: { alignSelf: 'center' },
-  kuralYazi: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.bolum - 1, color: Brand.text },
+  kuralYazi: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
   not: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b8 },
   liste: { gap: Bosluk.b10 },
   son: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
   sonOrta: { flex: 1, minWidth: 0, gap: Bosluk.b2 },
-  sonBaslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum - 1, color: Brand.text },
-  sonAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted },
+  sonBaslik: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.text },
+  sonAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
   cubukDuz: { flex: 1, borderRadius: Kose.k8, backgroundColor: Brand.lavanta },
-  arti: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayac, color: Brand.lavanta },
-  eksi: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayac, color: PASTEL_TON.pembe.renk },
+  arti: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfa, color: Brand.lavanta },
+  eksi: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfa, color: PASTEL_TON.pembe.renk },
   karolar: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b10 },
-  karo: { width: '47%', flexGrow: 1, minHeight: 138, justifyContent: 'space-between', gap: Bosluk.b8, padding: Bosluk.b14, borderRadius: Kose.k24, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
+  karo: { width: '47%', flexGrow: 1, minHeight: 104, justifyContent: 'space-between', gap: Bosluk.b8, padding: Bosluk.b14, borderRadius: Kose.k24, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
   karoSirada: { borderColor: Brand.lavanta },
   karoUst: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b6 },
   karoAd: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },

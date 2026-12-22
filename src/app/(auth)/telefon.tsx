@@ -1,19 +1,14 @@
 import { router } from 'expo-router';
-import { Alert } from 'react-native';
 
 import { TelefonGirisEkrani } from '@/components/giris';
 
+/** Telefonla giriş henüz açık değil: `onKodGonder` verilmediği için ekran formu değil "Yakında" halini gösterir. */
 export default function PhoneSignInScreen() {
-  function kodGonder() {
-    Alert.alert('Henüz açık değil', 'Telefonla giriş henüz açık değil. Şimdilik kullanıcı adı ve şifre ile giriş yapabilirsin.');
-  }
-
   return (
     <TelefonGirisEkrani
-      onGeri={() => router.back()}
-      onKodGonder={kodGonder}
-      onHesapOlustur={() => router.replace('/kayit')}
+      onGeri={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       onKullaniciAdiyla={() => router.replace('/giris')}
+      onUyeOl={() => router.replace('/kayit')}
     />
   );
 }

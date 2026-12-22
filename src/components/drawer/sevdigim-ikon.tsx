@@ -2,12 +2,13 @@ import { View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { Icon } from '@/components/kimgeliyo/icon';
+import { OkIsareti } from '@/components/sevdigim/hap';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 
 import { Brand, PASTEL_TON, type PastelTon } from '@/constants/brand';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 
-/** Menü (53), Ayarlar (55) ve Sosyal Puan (54) için çizgi ikonlar (lucide çizimi). */
+/** Menü (53), Ayarlar (55) ve Sosyal puan (54) için çizgi ikonlar (lucide çizimi). */
 export type SevdigimIkonAdi =
   | 'bilgi'
   | 'yildiz'
@@ -129,7 +130,7 @@ export function SevdigimIkon({ ad, renk = Brand.text, boyut = 22, kalinlik = 2 }
   );
 }
 
-/** Satır solundaki ikon kutusu: koyu tonlu yuvarlak kare + pastel çizgi ikon. `sari`: Sosyal Puan yıldızı (görsel 53). */
+/** Satır solundaki ikon kutusu: koyu tonlu yuvarlak kare + pastel çizgi ikon. `sari`: Sosyal puan yıldızı (görsel 53). */
 export function TonluIkonKutu({ ad, ton = 'lavanta', boyut = 48, sari }: { ad: SevdigimIkonAdi; ton?: PastelTon; boyut?: number; sari?: boolean }) {
   const t = PASTEL_TON[ton];
   const b = boyut * ETKIN_OLCEK;
@@ -143,9 +144,9 @@ export function TonluIkonKutu({ ad, ton = 'lavanta', boyut = 48, sari }: { ad: S
 /** Logo sarısının koyu tonu (yıldız ikon kutusu). */
 const SARI_ZEMIN = Brand.premiumSurface;
 
-/** Satır sonundaki ok. */
+/** Satır sonundaki ok (ortak OkIsareti). */
 export function SagOk() {
-  return <SevdigimIkon ad="ok" renk={Brand.text} boyut={22 * ETKIN_OLCEK} kalinlik={2.4} />;
+  return <OkIsareti />;
 }
 
 /**

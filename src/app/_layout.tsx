@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 
 import { ConnectionErrorScreen } from '@/components/error-screens';
 import { KurtarmaKoduModal } from '@/components/kurtarma-kodu';
+import { OnayPenceresi } from '@/components/takip/onay-penceresi';
 import { useBrandFonts } from '@/hooks/use-brand-fonts';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { ErisilebilirlikAgaci, ErisilebilirlikProvider } from '@/lib/erisilebilirlik-context';
@@ -51,6 +52,8 @@ function RootNavigator() {
     </Stack>
     {/* Üye olunca / şifre sıfırlanınca / yeni kod alınınca bir kez gösterilen kurtarma kodu */}
     <KurtarmaKoduModal />
+    {/* Silme, çıkış ve vazgeçme soruları (confirmAction) */}
+    <OnayPenceresi />
     </>
   );
 }

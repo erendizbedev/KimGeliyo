@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import Svg, { Defs, LinearGradient, Text as SvgText } from 'react-native-svg';
 
 import { pastelDuraklar, useSvgId } from '@/components/sevdigim/arka-plan';
-import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { olcekli, YUKSEK_KONTRAST } from '@/lib/arayuz-olcegi';
@@ -13,7 +13,7 @@ export function LogoYazi({ boyut = Yazi.sayfa, style }: { boyut?: number; style?
   const yazi = olcekli({ fontSize: boyut, lineHeight: Math.round(boyut * 1.25) });
   return (
     <View style={style} accessible accessibilityRole="header" accessibilityLabel="KimGeliyo?">
-      <Text style={[styles.logo, yazi]} maxFontSizeMultiplier={1.2} numberOfLines={1}>
+      <Text style={[styles.logo, yazi]} maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         Kim<Text style={styles.logoSari}>Geliyo</Text>?
       </Text>
     </View>
@@ -119,12 +119,12 @@ export function SayfaBasligi({
 export function BolumBasligi({ baslik, tumu = 'Tümü', onTumu, testID }: { baslik: string; tumu?: string; onTumu?: () => void; testID?: string }) {
   return (
     <View style={styles.bolum}>
-      <Text style={styles.bolumBaslik} accessibilityRole="header" numberOfLines={1}>
+      <Text style={styles.bolumBaslik} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.25}>
         {baslik}
       </Text>
       {onTumu ? (
-        <Pressable testID={testID} onPress={onTumu} hitSlop={8} accessibilityRole="link" accessibilityLabel={`${baslik}: ${tumu}`} style={styles.tumu}>
-          <Text style={styles.tumuYazi}>{tumu}</Text>
+        <Pressable testID={testID} onPress={onTumu} hitSlop={14} accessibilityRole="link" accessibilityLabel={`${baslik}: ${tumu}`} style={styles.tumu}>
+          <Text style={styles.tumuYazi} numberOfLines={1} maxFontSizeMultiplier={1.2}>{tumu}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -134,12 +134,12 @@ export function BolumBasligi({ baslik, tumu = 'Tümü', onTumu, testID }: { basl
 const styles = StyleSheet.create({
   logo: { fontFamily: BrandFonts.bold, color: Brand.text, letterSpacing: -0.3 },
   logoSari: { color: Brand.logoSari },
-  sayfa: { gap: Bosluk.b6, marginBottom: Bosluk.b16 },
+  sayfa: { gap: Bosluk.b4, marginBottom: Bosluk.b14 },
   sayfaSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
-  sayfaBaslik: { flex: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.sayfaBaslik, lineHeight: 44, letterSpacing: -0.6, color: Brand.text },
-  sayfaAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.textMuted },
-  bolum: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Bosluk.b20, marginBottom: Bosluk.b12 },
-  bolumBaslik: { flex: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.bolum + 2, color: Brand.text, letterSpacing: -0.3 },
-  tumu: { minHeight: TOUCH_MIN, justifyContent: 'center', paddingLeft: Bosluk.b12 },
-  tumuYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.lavanta },
+  sayfaBaslik: { flex: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.sayfaBaslik, lineHeight: 36, letterSpacing: -0.6, color: Brand.text },
+  sayfaAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.metin + 1, lineHeight: 21, color: Brand.textMuted },
+  bolum: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32, marginTop: Bosluk.b18, marginBottom: Bosluk.b10 },
+  bolumBaslik: { flex: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, lineHeight: 24, color: Brand.text, letterSpacing: -0.3 },
+  tumu: { justifyContent: 'center', paddingLeft: Bosluk.b12 },
+  tumuYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin + 1, color: Brand.lavanta },
 });

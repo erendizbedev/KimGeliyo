@@ -4,26 +4,24 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/kimgeliyo/icon';
 import { openPerson } from '@/components/kimgeliyo/person';
+import { HarfAvatar } from '@/components/sevdigim';
 import { confirmAction } from '@/components/takip/onay';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { followActionFor, personSubtitle, type PersonSummary } from '@/lib/people-service';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { dokunus } from '@/lib/dokunus';
 
-/** Sunucudaki üyenin resmi: fotoğrafı varsa o, yoksa adının baş harfi. */
+/** Sunucudaki üyenin resmi: fotoğrafı varsa o, yoksa adının baş harfi (her ekranda aynı pastel ton). `size` ekrandaki gerçek ölçüdür. */
 export function UyeAvatar({ person, size }: { person: Pick<PersonSummary, 'full_name' | 'avatar_url'>; size: number }) {
   const uri = person.avatar_url;
   if (uri && /^https:\/\//i.test(uri)) {
     return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2 }} accessibilityIgnoresInvertColors />;
   }
-  return (
-    <View style={[styles.initial, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Text style={[styles.initialText, { fontSize: size * 0.42 }]}>{person.full_name.charAt(0).toLocaleUpperCase('tr')}</Text>
-    </View>
-  );
+  return <HarfAvatar ad={person.full_name} boyut={size / ETKIN_OLCEK} />;
 }
 
 /**
@@ -78,8 +76,8 @@ export function useFollowPress(onError: (message: string) => void) {
   const { toggleFollow, person } = useFollow();
   return async (id: string, name: string) => {
     const action = followActionFor(person(id)?.status ?? 'none');
-    if (action === 'cancel' && !(await confirmAction('İsteği geri al?', `${name} için gönderdiğin takip isteği geri alınacak.`, 'Geri al'))) return;
-    if (action === 'unfollow' && !(await confirmAction('Takibi bırak?', `${name} artık takip ettiklerin arasında olmayacak.`, 'Bırak'))) return;
+    if (action === 'cancel' && !(await confirmAction('İstek geri alınsın mı?', `${name} için gönderdiğin arkadaşlık isteği geri alınacak.`, 'Geri al'))) return;
+    if (action === 'unfollow' && !(await confirmAction('Takip bırakılsın mı?', `${name} arkadaş listenden çıkacak. Sonra yeniden istek gönderebilirsin.`, 'Bırak'))) return;
     try {
       onError('');
       await toggleFollow(id);
@@ -123,8 +121,6 @@ export function KucukButon({
 }
 
 const styles = StyleSheet.create({
-  initial: { backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
-  initialText: { fontFamily: BrandFonts.bodySemiBold, color: Brand.black },
   row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, minHeight: 62, paddingVertical: Bosluk.b10, paddingHorizontal: Bosluk.b14 },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
   right: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8 },

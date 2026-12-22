@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 
-import { Brand } from '@/components/auth-ui';
+import { Brand } from '@/constants/brand';
 
 export default function AuthLayout() {
   return (

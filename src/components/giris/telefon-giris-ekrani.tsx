@@ -3,18 +3,18 @@ import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AuthScreen, AuthSus, FormKarti, PrimaryButton } from '@/components/auth-ui';
 import { Icon } from '@/components/kimgeliyo/icon';
-import { CizgiDugme } from '@/components/sevdigim';
+import { CizgiDugme, Hap } from '@/components/sevdigim';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk, Ikon, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 
 type Props = {
   onGeri: () => void;
-  /** Numara E.164 biçiminde gelir, ör. +905324180700 */
-  onKodGonder: (telefon: string) => void;
-  onHesapOlustur: () => void;
-  /** Özellik kapalıyken sarı düğme: kullanıcı adıyla giriş ekranı. */
-  onKullaniciAdiyla?: () => void;
+  /** Numara E.164 biçiminde gelir, ör. +905324180700. Verilmezse özellik kapalıdır: numara sorulmaz, "Yakında" gösterilir. */
+  onKodGonder?: (telefon: string) => void;
+  onKullaniciAdiyla: () => void;
+  onUyeOl: () => void;
   gonderiliyor?: boolean;
 };
 
@@ -25,28 +25,60 @@ function bicimle(rakamlar: string) {
 }
 
 /**
- * Telefonla giriş (yeni-1 tasarımı 4). Özellik henüz kapalı: "Kod gönder" ikincil ve numara geçerli olunca çalışır,
- * sarı düğme kullanıcı adıyla giriş ekranına götürür.
+ * Telefonla giriş. Özellik kapalıyken çalışmayan form ve düğme gösterilmez; ekran durumu açıkça söyler
+ * ve çalışan yola (kullanıcı adı) götürür.
  */
-export function TelefonGirisEkrani({ onGeri, onKodGonder, onKullaniciAdiyla, gonderiliyor }: Props) {
-  const [rakamlar, setRakamlar] = useState('');
-  const gecerli = /^5\d{9}$/.test(rakamlar);
-
+export function TelefonGirisEkrani({ onGeri, onKodGonder, onKullaniciAdiyla, onUyeOl, gonderiliyor }: Props) {
+  if (onKodGonder) return <TelefonFormu onGeri={onGeri} onKodGonder={onKodGonder} onKullaniciAdiyla={onKullaniciAdiyla} gonderiliyor={gonderiliyor} />;
   return (
     <AuthScreen
       title="Telefonla giriş"
-      subtitle="Numarana 6 haneli bir doğrulama kodu göndereceğiz."
-      sus={<AuthSus ikon="smartphone" boyut={124} />}
-      susUstte
+      subtitle="Henüz açık değil, hazırlıyoruz."
+      ortali
+      sus={<AuthSus ikon="smartphone" />}
       onGeri={onGeri}
-      alt={onKullaniciAdiyla ? <PrimaryButton testID="telefon-kullanici-adi" title="Kullanıcı adıyla gir" onPress={onKullaniciAdiyla} ok /> : null}>
+      alt={
+        <View style={stil.dugmeler}>
+          <PrimaryButton testID="telefon-kullanici-adi" title="Kullanıcı adıyla gir" onPress={onKullaniciAdiyla} />
+          <CizgiDugme testID="telefon-uye-ol" etiket="Üye ol" onPress={onUyeOl} />
+        </View>
+      }>
+      <FormKarti>
+        <Hap etiket="Yakında" ton="seftali" tur="cerceve" ikon="clock" />
+        <Text style={stil.metin} maxFontSizeMultiplier={1.3}>
+          Açıldığında numarana gelen kodla, şifre yazmadan gireceksin. Şimdilik kullanıcı adın ve şifrenle girebilirsin.
+        </Text>
+      </FormKarti>
+    </AuthScreen>
+  );
+}
+
+/** Özellik açılınca kullanılacak numara formu. */
+function TelefonFormu({ onGeri, onKodGonder, onKullaniciAdiyla, gonderiliyor }: Required<Pick<Props, 'onGeri' | 'onKodGonder' | 'onKullaniciAdiyla'>> & Pick<Props, 'gonderiliyor'>) {
+  const [rakamlar, setRakamlar] = useState('');
+  const gecerli = /^5\d{9}$/.test(rakamlar);
+  return (
+    <AuthScreen
+      title="Telefonla giriş"
+      subtitle="Numarana 6 haneli bir kod göndereceğiz."
+      ortali
+      sus={<AuthSus ikon="smartphone" />}
+      onGeri={onGeri}
+      alt={
+        <>
+          <PrimaryButton title="Kod gönder" kapali={!gecerli} loading={gonderiliyor} onPress={() => onKodGonder(`+90${rakamlar}`)} />
+          <PrimaryButton variant="text" testID="telefon-kullanici-adi" title="Kullanıcı adıyla gir" onPress={onKullaniciAdiyla} />
+        </>
+      }>
       <FormKarti>
         <View style={stil.satir}>
           <View style={stil.onek}>
-            <Text style={stil.onekYazi}>TR +90</Text>
+            <Text style={stil.onekYazi} maxFontSizeMultiplier={1.3}>
+              +90
+            </Text>
           </View>
           <View style={stil.alan}>
-            <Icon name="phone" size={20} color={Brand.textMuted} />
+            <Icon name="phone" size={Ikon.orta * ETKIN_OLCEK} color={Brand.textMuted} />
             <TextInput
               value={bicimle(rakamlar)}
               onChangeText={(t) => setRakamlar(t.replace(/\D/g, '').replace(/^0/, '').slice(0, 10))}
@@ -62,36 +94,20 @@ export function TelefonGirisEkrani({ onGeri, onKodGonder, onKullaniciAdiyla, gon
             />
           </View>
         </View>
-        <View style={stil.ipucu}>
-          <Icon name="lock" size={16} color={Brand.textMuted} />
-          <Text style={stil.ipucuYazi}>Numaran profilinde görünmez, sadece giriş için kullanılır.</Text>
-        </View>
-      </FormKarti>
-      <View style={stil.yakinda}>
-        <Icon name="clock" size={16} color={Brand.seftali} />
-        <Text style={stil.yakindaYazi} numberOfLines={1} adjustsFontSizeToFit>
-          Yakında açılıyor, şimdilik kullanıcı adıyla gir.
+        <Text style={stil.metin} maxFontSizeMultiplier={1.3}>
+          Numaran profilinde görünmez, sadece giriş için kullanılır.
         </Text>
-      </View>
-      <CizgiDugme
-        etiket={gonderiliyor ? 'Gönderiliyor…' : 'Kod gönder'}
-        kapali={!gecerli || gonderiliyor}
-        ikon="send"
-        ikonRengi={gecerli ? Brand.lavanta : Brand.textFaint}
-        onPress={() => onKodGonder(`+90${rakamlar}`)}
-      />
+      </FormKarti>
     </AuthScreen>
   );
 }
 
 const stil = StyleSheet.create({
+  dugmeler: { gap: Bosluk.b10 },
+  metin: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 22, color: Brand.textMuted },
   satir: { flexDirection: 'row', gap: Bosluk.b8 },
-  onek: { height: 52, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.kenarGuclu, backgroundColor: Brand.black, justifyContent: 'center' },
+  onek: { minHeight: 52, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.kenarGuclu, backgroundColor: Brand.black, justifyContent: 'center' },
   onekYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  alan: { flex: 1, minWidth: 0, height: 52, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingLeft: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.kenarGuclu, backgroundColor: Brand.black },
-  girdi: { flex: 1, minWidth: 0, height: '100%', borderWidth: 0, fontFamily: BrandFonts.body, fontSize: Yazi.kart, letterSpacing: 0.4, color: Brand.text },
-  ipucu: { flexDirection: 'row', gap: Bosluk.b8, alignItems: 'flex-start', paddingHorizontal: Bosluk.b4 },
-  ipucuYazi: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted },
-  yakinda: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b6, paddingHorizontal: Bosluk.b8, paddingVertical: Bosluk.b10, borderRadius: Kose.k20, borderWidth: 1, borderColor: Brand.seftali, backgroundColor: Brand.seftaliZemin },
-  yakindaYazi: { flexShrink: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.seftali },
+  alan: { flex: 1, minWidth: 0, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingLeft: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.kenarGuclu, backgroundColor: Brand.black },
+  girdi: { flex: 1, minWidth: 0, borderWidth: 0, fontFamily: BrandFonts.body, fontSize: Yazi.kart, letterSpacing: 0.4, color: Brand.text },
 });

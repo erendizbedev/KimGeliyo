@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/kimgeliyo/icon';
 import { FORM_YAZI_SINIRI } from '@/components/kimgeliyo/form-row';
-import { Dugme } from '@/components/ui/dugme';
+import { GradyanDugme } from '@/components/sevdigim';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { errorToMessage } from '@/lib/errors';
@@ -178,15 +178,16 @@ export function ParolaGirKarti({ tamam, onGonder }: { tamam: boolean; onGonder: 
           {hata}
         </Text>
       ) : null}
-      <Dugme etiket="Gönder" onPress={() => void gonder()} yukleniyor={gonderiliyor} yukseklik={48} testID="parola-gonder" />
+      <GradyanDugme etiket="Gönder" onPress={() => void gonder()} yukleniyor={gonderiliyor} yukseklik={52} testID="parola-gonder" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   box: { marginTop: Bosluk.b18, padding: Bosluk.b16, gap: Bosluk.b12, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.line, backgroundColor: Brand.surface },
-  askBox: { borderWidth: 1.5, borderColor: Brand.line },
-  okBox: { borderColor: Brand.success },
+  // Etkinlik ekranındaki kart: diğer kartlarla aynı aralık, köşe ve kenar.
+  askBox: { marginTop: Bosluk.b10, borderRadius: Kose.k24, borderWidth: 1, padding: Bosluk.b14, gap: Bosluk.b10 },
+  okBox: { marginTop: Bosluk.b10, borderRadius: Kose.k24, borderWidth: 1, padding: Bosluk.b14, borderColor: Brand.success },
   toggleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Bosluk.b12 },
   check: {
     width: 26,

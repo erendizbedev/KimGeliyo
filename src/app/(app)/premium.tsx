@@ -3,16 +3,15 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader, Body, Label, Screen } from '@/components/drawer/brand-ui';
-import { DugmeIkonu } from '@/components/drawer/sevdigim-ikon';
+import { AppHeader, Body, Screen } from '@/components/drawer/brand-ui';
 import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { PremiumCodeCard } from '@/components/kimgeliyo/premium-code-card';
-import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
 import { Sheet } from '@/components/kimgeliyo/sheet';
-import { GradyanDugme, GradyanKenarKart, Hap, IkonKutu, Kart, SayfaBasligi } from '@/components/sevdigim';
-import { Brand, BrandFonts, TOUCH_MIN, type PastelTon } from '@/constants/brand';
+import { BolumBasligi, CizgiDugme, GradyanDugme, GradyanKenarKart, Hap, IkonKutu, Kart, OkIsareti, SayfaBasligi } from '@/components/sevdigim';
+import { Brand, BrandFonts, type PastelTon } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { ETKIN_OLCEK, olcekli } from '@/lib/arayuz-olcegi';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import {
   PREMIUM_FEATURES,
@@ -23,7 +22,7 @@ import {
   yearlySavingsPercent,
   type PlanId,
 } from '@/lib/premium';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk, Ikon, Kose, SAYFA_KENAR } from '@/constants/olcu';
 import { dokunus } from '@/lib/dokunus';
 
 const CROWN = require('@/assets/images/menu-icons/crown.png');
@@ -77,24 +76,38 @@ export default function PremiumScreen() {
     <Screen
       header={<AppHeader />}
       footer={
-        <>
-          {premium.isPremium ? null : (
-            <View style={{ gap: Bosluk.b10 }}>
-              {notice ? (
-                <Pressable onPress={() => setNotice(null)} accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.notice}>
-                  <Label>Yakında</Label>
-                  <Body style={{ color: Brand.text, marginTop: Bosluk.b4 }}>{notice}</Body>
-                </Pressable>
-              ) : null}
-              <GradyanDugme testID="premium-gec" etiket="Premium'a geç" ikon={<DugmeIkonu ad="crown" />} yukleniyor={busy} onPress={buy} />
-            </View>
-          )}
-          <SiteYazisi />
-        </>
+        premium.isPremium ? undefined : (
+          <View style={{ gap: Bosluk.b10 }}>
+            {notice ? (
+              <Pressable onPress={() => setNotice(null)} accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.notice}>
+                <Body style={{ color: Brand.text }}>{notice}</Body>
+              </Pressable>
+            ) : null}
+            <GradyanDugme testID="premium-gec" etiket="Premium'a geç" ikon="crown" yukleniyor={busy} onPress={buy} />
+          </View>
+        )
       }>
       <SayfaBasligi baslik="Premium" alt="Arkadaşlığın hakkını ver, daha çok buluş." />
 
-      <Kart dolgu={Bosluk.b6}>
+      {premium.isPremium ? (
+        <GradyanKenarKart style={styles.etkinKart} dolgu={Bosluk.b14} testID="premium-etkin">
+          <View style={styles.active} accessibilityLiveRegion="polite">
+            <Image source={CROWN} style={olcekli({ width: 32, height: 32 })} tintColor={Brand.seftali} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.activeText}>Premium üyesisin</Text>
+              <Text style={styles.activeSub}>
+                {premium.source === 'code'
+                  ? 'Premium kodunla açıldı. Aşağıdakilerin hepsi senin.'
+                  : premium.source === 'test'
+                    ? 'Test hesabı: tüm Premium özellikleri açık, sınırsız etkinlik.'
+                    : 'Teşekkürler! Aşağıdakilerin hepsi senin.'}
+              </Text>
+            </View>
+          </View>
+        </GradyanKenarKart>
+      ) : null}
+
+      <Kart dolgu={Bosluk.b4}>
         {PREMIUM_FEATURES.map((f, i) => (
           <Pressable
             key={f.title}
@@ -103,31 +116,18 @@ export default function PremiumScreen() {
             accessibilityLabel={f.title}
             accessibilityHint="Ayrıntıyı gösterir"
             style={({ pressed }) => [styles.feature, i > 0 && styles.featureCizgi, pressed && { opacity: 0.75 }]}>
-            <IkonKutu ikon={FEATURE_ICONS[i] ?? 'star'} ton={FEATURE_TONS[i % FEATURE_TONS.length]} boyut={44} />
-            <Text style={styles.featureTitle} numberOfLines={1}>
+            <IkonKutu ikon={FEATURE_ICONS[i] ?? 'star'} ton={FEATURE_TONS[i % FEATURE_TONS.length]} boyut={40} />
+            <Text style={styles.featureTitle}>
               {f.title}
             </Text>
-            <Icon name="info" size={20} color={Brand.textMuted} />
+            <OkIsareti />
           </Pressable>
         ))}
       </Kart>
 
-      {premium.isPremium ? (
-        <GradyanKenarKart style={{ marginTop: Bosluk.b20 }} testID="premium-etkin">
-          <View style={styles.active} accessibilityLiveRegion="polite">
-          <Image source={CROWN} style={{ width: 28, height: 28 }} tintColor={Brand.seftali} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.activeText}>Premium üyesisin. Teşekkürler!</Text>
-            {premium.source === 'code' ? <Text style={styles.activeSub}>Premium kodunla açıldı.</Text> : null}
-            {premium.source === 'test' ? (
-              <Text style={styles.activeSub}>Test hesabı: tüm Premium özellikleri açık, sınırsız etkinlik.</Text>
-            ) : null}
-          </View>
-          </View>
-        </GradyanKenarKart>
-      ) : (
+      {premium.isPremium ? null : (
         <>
-          <Text style={styles.planHeader}>Planını seç</Text>
+          <BolumBasligi baslik="Planını seç" />
           <View style={styles.plans} accessibilityRole="radiogroup">
             {planlar.map((p) => {
               const on = p.id === selected;
@@ -135,14 +135,14 @@ export default function PremiumScreen() {
                 <>
                   <View style={styles.planHead}>
                     <Text style={styles.planTitle}>{p.title}</Text>
-                    <View style={[styles.radio, on && styles.radioOn]}>{on ? <Icon name="check" size={14} strokeWidth={3} color={Brand.koyuYazi} /> : null}</View>
+                    <View style={[styles.radio, on && styles.radioOn]}>{on ? <Icon name="check" size={Ikon.kucuk * ETKIN_OLCEK} strokeWidth={3} color={Brand.koyuYazi} /> : null}</View>
                   </View>
                   {p.id === 'yearly' && savings > 0 ? <Hap etiket={`%${savings} kazançlı`} ton="nane" /> : <View style={styles.saveBos} />}
                   <Text style={styles.price} numberOfLines={1} adjustsFontSizeToFit>
                     {formatTry(p.price).replace('₺', '')}
                     <Text style={styles.per}> TL/{p.period}</Text>
                   </Text>
-                  <Text style={styles.planSub} numberOfLines={1}>
+                  <Text style={styles.planSub}>
                     {p.id === 'yearly' ? `Ayda ${formatTry(yearlyPerMonth()).replace('₺', '')} TL` : 'İstediğin an bırak'}
                   </Text>
                 </>
@@ -168,13 +168,13 @@ export default function PremiumScreen() {
       )}
 
       {!premium.isPremium ? (
-        <Pressable testID="premium-kod-ac" onPress={() => setCodeOpen(true)} accessibilityRole="button" accessibilityLabel="Premium kodun var mı? Kodu gir" style={styles.codeLink}>
-          <Text style={styles.codeLinkText}>Premium kodun var mı?</Text>
-        </Pressable>
+        <>
+          <CizgiDugme testID="premium-kod-ac" etiket="Premium kodun var mı?" yukseklik={52} ikon="key-round" ikonRengi={Brand.lavanta} onPress={() => setCodeOpen(true)} style={styles.kodDugme} />
+        </>
       ) : null}
 
       <Sheet visible={codeOpen} title="Premium kodu" onClose={() => setCodeOpen(false)}>
-        <View style={{ paddingHorizontal: Bosluk.b20 }}>
+        <View style={styles.pencere}>
           <PremiumCodeCard
             onRedeemed={async () => {
               setNotice(null);
@@ -185,7 +185,7 @@ export default function PremiumScreen() {
       </Sheet>
 
       <Sheet visible={!!detay} title={detay?.title ?? ''} onClose={() => setFeatureOpen(null)}>
-        <Body style={{ paddingHorizontal: Bosluk.b20, paddingBottom: Bosluk.b12 }}>{detay?.text ?? ''}</Body>
+        <Text style={[styles.pencere, styles.pencereYazi]}>{detay?.text ?? ''}</Text>
       </Sheet>
     </Screen>
   );
@@ -195,28 +195,29 @@ const FEATURE_ICONS: IconName[] = ['users', 'sparkles', 'star', 'gem', 'calendar
 const FEATURE_TONS: PastelTon[] = ['lavanta', 'seftali', 'nane', 'pembe', 'mavi'];
 
 const styles = StyleSheet.create({
-  feature: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, minHeight: 64, paddingHorizontal: Bosluk.b10, paddingVertical: Bosluk.b8 },
+  feature: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 54, paddingHorizontal: Bosluk.b10, paddingVertical: Bosluk.b6 },
   featureCizgi: { borderTopWidth: 1, borderTopColor: Brand.line },
-  featureTitle: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart + 1, color: Brand.text },
-  planHeader: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum + 2, color: Brand.text, marginTop: Bosluk.b20, marginBottom: Bosluk.b12 },
-  plans: { flexDirection: 'row', gap: Bosluk.b12 },
+  featureTitle: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
+  etkinKart: { marginBottom: Bosluk.b10 },
+  kodDugme: { marginTop: Bosluk.b12 },
+  pencere: { paddingHorizontal: SAYFA_KENAR, paddingBottom: Bosluk.b12 },
+  pencereYazi: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.text },
+  plans: { flexDirection: 'row', gap: Bosluk.b10 },
   planDis: { flex: 1 },
   plan: { flex: 1, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, borderRadius: Kose.k24, padding: Bosluk.b14 + 1.5 },
-  planIc: { gap: Bosluk.b8 },
+  planIc: { gap: Bosluk.b6 },
   planHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  planTitle: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, color: Brand.text },
+  planTitle: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.text },
   radio: { width: 24, height: 24, borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.kenarGuclu, alignItems: 'center', justifyContent: 'center' },
   radioOn: { borderColor: Brand.lavanta, backgroundColor: Brand.lavanta },
   /** Seçili plan: sade lavanta kenar + koyu lavanta zemin (gradyan yalnız ana düğmede). */
   planSecili: { borderColor: Brand.lavanta, borderWidth: 2, padding: Bosluk.b14 + 0.5, backgroundColor: Brand.lavantaZemin },
-  saveBos: { height: 32 },
+  saveBos: { height: 30 },
   price: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfa + 2, color: Brand.text },
-  per: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
+  per: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
   planSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
-  codeLink: { alignSelf: 'center', minHeight: TOUCH_MIN, justifyContent: 'center', marginTop: Bosluk.b12 },
-  codeLinkText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.lavanta, textDecorationLine: 'underline' },
   active: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
   activeText: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, color: Brand.text },
-  activeSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  activeSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: Bosluk.b2 },
   notice: { borderWidth: 1.5, borderColor: Brand.seftali, borderRadius: Kose.k20, padding: Bosluk.b14, backgroundColor: Brand.seftaliZemin },
 });

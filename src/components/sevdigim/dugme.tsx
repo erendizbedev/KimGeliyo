@@ -1,8 +1,8 @@
 import { isValidElement, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect } from 'react-native-svg';
+import { Defs, LinearGradient, Rect } from 'react-native-svg';
 
-import { pastelDuraklar, useSvgId } from '@/components/sevdigim/arka-plan';
+import { pastelDuraklar, TamDolgu, useSvgId } from '@/components/sevdigim/arka-plan';
 import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
@@ -29,14 +29,14 @@ function ikonCiz(ikon: IkonGirdi | undefined, renk: string, boyut = 20) {
 function GradyanDolgu({ yaricap, saydamlik = 1 }: { yaricap: number; saydamlik?: number }) {
   const id = useSvgId('dolgu');
   return (
-    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
+    <TamDolgu>
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
           {pastelDuraklar(saydamlik)}
         </LinearGradient>
       </Defs>
       <Rect x={0} y={0} width="100%" height="100%" rx={yaricap} ry={yaricap} fill={`url(#${id})`} />
-    </Svg>
+    </TamDolgu>
   );
 }
 
@@ -67,7 +67,7 @@ export function GradyanDugme({ etiket, onPress, ikon, kapali, yukleniyor, testID
       style={({ pressed }) => [styles.dugme, { height: h, borderRadius: h / 2 }, !kapali && styles.dugmeParilti, pressed && styles.basili, style]}>
       {kapali ? <View style={[StyleSheet.absoluteFill, styles.kapaliZemin, { borderRadius: h / 2 }]} /> : <GradyanDolgu yaricap={h / 2} />}
       {yukleniyor ? <ActivityIndicator color={Brand.koyuYazi} /> : ikonCiz(ikon, kapali ? Brand.disabledText : Brand.koyuYazi)}
-      <Text style={[styles.yazi, { color: kapali ? Brand.disabledText : Brand.koyuYazi }, yukleniyor && styles.soluk]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.yazi, { color: kapali ? Brand.disabledText : Brand.koyuYazi }, yukleniyor && styles.soluk]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
         {etiket}
       </Text>
     </Pressable>
@@ -117,7 +117,7 @@ export function CizgiDugme({
         </>
       ) : null}
       {yukleniyor ? <ActivityIndicator color={yaziRengi} /> : ikonCiz(ikon, ikonRengi ?? yaziRengi)}
-      <Text style={[styles.yazi, { color: yaziRengi }, yukleniyor && styles.soluk]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.yazi, { color: yaziRengi }, yukleniyor && styles.soluk]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
         {etiket}
       </Text>
     </Pressable>
@@ -160,7 +160,7 @@ export function TehlikeDugme({
       accessibilityState={{ disabled: !!kapali, busy: !!yukleniyor }}
       style={({ pressed }) => [styles.tehlike, { height: h, borderRadius: h / 2 }, kapali && styles.tehlikeKapali, pressed && styles.tehlikeBasili, style]}>
       {yukleniyor ? <ActivityIndicator size="small" color={renk} /> : ikonCiz(ikon, renk, 16)}
-      <Text style={[styles.tehlikeYazi, { color: renk }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.tehlikeYazi, { color: renk }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
         {etiket}
       </Text>
     </Pressable>

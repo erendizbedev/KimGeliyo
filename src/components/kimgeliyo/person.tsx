@@ -89,10 +89,10 @@ export function RankRow({ rank, person, count, unit }: { rank: number; person: P
       onPress={() => openPerson(person.id)}
       accessibilityRole="button"
       accessibilityLabel={`${rank}. ${person.name}, ${count} ${unit}. Profili aç`}
-      style={({ pressed }) => [styles.rank, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+      style={({ pressed }) => [styles.rank, rank > 1 && styles.rankCizgi, pressed && { backgroundColor: Brand.surfaceRaised }]}>
       <Text style={[styles.rankN, rank === 1 && { color: Brand.yellow }]}>{rank}</Text>
       {person.avatar(40)}
-      <Text style={styles.rankName} numberOfLines={1}>
+      <Text style={styles.rankName} numberOfLines={2}>
         {person.isSelf ? `${person.name} (sen)` : person.name}
       </Text>
       <Text style={styles.rankCount}>
@@ -108,9 +108,10 @@ const styles = StyleSheet.create({
   badgeOn: { backgroundColor: Brand.surfaceRaised },
   badgeName: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
   cond: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: Bosluk.b2 },
-  rank: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 60, borderBottomWidth: 1, borderBottomColor: Brand.line },
+  rank: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 58, paddingHorizontal: Bosluk.b6, paddingVertical: Bosluk.b6 },
+  rankCizgi: { borderTopWidth: 1, borderTopColor: Brand.line },
   rankN: { width: 22, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.textMuted, textAlign: 'center' },
-  rankName: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.text },
+  rankName: { flex: 1, minWidth: 0, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
   rankCount: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.yellow },
   rankUnit: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
 });

@@ -7,7 +7,7 @@ import { pastelDuraklar, useSvgId } from '@/components/sevdigim/arka-plan';
 import { Icon, ReasonBadge } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { Brand, BrandFonts, PASTEL_TON, TOUCH_MIN, type PastelTon } from '@/constants/brand';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk, Ikon, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { dokunus } from '@/lib/dokunus';
@@ -45,7 +45,7 @@ export function Hap({
       style={[styles.hap, { backgroundColor: dolu ? t.renk : t.zemin }, tur === 'cerceve' && { borderWidth: 1, borderColor: t.renk }, style]}>
       {nokta ? <View style={[styles.nokta, { backgroundColor: yazi }]} /> : null}
       {ikon ? <Icon name={ikon} size={16 * ETKIN_OLCEK} color={yazi} strokeWidth={2.6} /> : null}
-      <Text style={[styles.hapYazi, { color: yazi }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+      <Text style={[styles.hapYazi, { color: yazi }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} maxFontSizeMultiplier={1.2}>
         {etiket}
       </Text>
     </View>
@@ -72,7 +72,7 @@ export function SegmentHap({ secenekler, secili, onSec }: { secenekler: SegmentS
             accessibilityState={{ selected: acik }}
             accessibilityLabel={s.sayi ? `${s.etiket}, ${s.sayi}` : s.etiket}
             style={({ pressed }) => [styles.parca, acik && styles.parcaSecili, pressed && !acik && styles.parcaBasili]}>
-            <Text style={[styles.parcaYazi, { color: acik ? Brand.koyuYazi : Brand.text }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+            <Text style={[styles.parcaYazi, { color: acik ? Brand.koyuYazi : Brand.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
               {s.etiket}
             </Text>
             {s.sayi ? (
@@ -88,6 +88,20 @@ export function SegmentHap({ secenekler, secili, onSec }: { secenekler: SegmentS
     </View>
   );
 }
+
+/**
+ * Tek ok simgesi: satır sonu, "daha fazla" ve açılır başlıklarda her ekranda aynı boy (20), kalınlık ve soluk renk.
+ * Üst çubuktaki geri düğmesi AppHeader'dadır; yazı içinde "›" kullanılmaz.
+ */
+export function OkIsareti({ yon = 'sag', renk = Brand.textMuted }: { yon?: 'sag' | 'sol' | 'asagi' | 'yukari'; renk?: string }) {
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Icon name={OK_ADI[yon]} size={Ikon.orta * ETKIN_OLCEK} color={renk} strokeWidth={2.4} />
+    </View>
+  );
+}
+
+const OK_ADI = { sag: 'chevron-right', sol: 'chevron-left', asagi: 'chevron-down', yukari: 'chevron-up' } as const;
 
 /** Liste satırının solundaki ikon kutusu: koyu tonlu yuvarlak kare içinde pastel çizgi ikon. */
 export function IkonKutu({ ikon, ton = 'lavanta', boyut = 48 }: { ikon: IconName; ton?: PastelTon; boyut?: number }) {
@@ -252,14 +266,14 @@ export function Satir({ sol, children, sag, onPress, testID }: { sol?: ReactNode
 }
 
 const styles = StyleSheet.create({
-  hap: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b6, alignSelf: 'flex-start', minHeight: 32, paddingHorizontal: Bosluk.b14, borderRadius: Kose.tam },
-  hapYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.metin + 1 },
+  hap: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b6, alignSelf: 'flex-start', maxWidth: '100%', minHeight: 30, paddingHorizontal: Bosluk.b12, borderRadius: Kose.tam },
+  hapYazi: { flexShrink: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.metin },
   nokta: { width: 8, height: 8, borderRadius: Kose.k4 },
   segment: { flexDirection: 'row', padding: Bosluk.b4, borderRadius: Kose.tam, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, gap: Bosluk.b4 },
   parca: { flex: 1, minHeight: TOUCH_MIN, borderRadius: Kose.tam, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b6, paddingHorizontal: Bosluk.b8, overflow: 'hidden' },
   parcaSecili: { backgroundColor: Brand.lavanta },
   parcaBasili: { backgroundColor: Brand.surfaceRaised },
-  parcaYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart + 1 },
+  parcaYazi: { flexShrink: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.kart },
   segmentNokta: { width: 8, height: 8, borderRadius: Kose.k4, backgroundColor: Brand.pembe, marginTop: -Bosluk.b12 },
   sayi: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: Bosluk.b4, backgroundColor: Brand.pembe, alignItems: 'center', justifyContent: 'center' },
   sayiYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.kucuk, color: Brand.koyuYazi },

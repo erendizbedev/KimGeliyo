@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { createContext, useContext } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, LinearGradient } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
 import { MenuIkon409, type Ikon409Ad } from '@/components/kimgeliyo/menu-ikon-409';
@@ -46,6 +46,24 @@ export function useListeAltBoslugu(): number {
   const altMenu = useAltMenuBoslugu();
   const insets = useSafeAreaInsets();
   return altMenu ? Math.ceil(altMenu + ORTA_TASMA * ETKIN_OLCEK + LISTE_ALT_PAY) : insets.bottom + LISTE_ALT_PAY + Bosluk.b8;
+}
+
+/** Menünün arkasında yukarı doğru sönen siyah: kayan yazılar menünün içinden ve altından görünmez. Dokunmayı engellemez. */
+function MenuGolgesi() {
+  return (
+    <View style={styles.golge} pointerEvents="none">
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id="altMenuGolge" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={Brand.black} stopOpacity={0} />
+            <Stop offset="0.45" stopColor={Brand.black} stopOpacity={0.92} />
+            <Stop offset="1" stopColor={Brand.black} stopOpacity={1} />
+          </LinearGradient>
+        </Defs>
+        <Rect x={0} y={0} width="100%" height="100%" fill="url(#altMenuGolge)" />
+      </Svg>
+    </View>
+  );
 }
 
 /** Ortadaki pastel gradyan daire: yeni etkinlik oluşturur. */
@@ -129,6 +147,7 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: insets.bottom + MENU_ALT_BOSLUK }]}>
+      <MenuGolgesi />
       <View style={styles.bar} accessibilityRole="tablist">
         <MenuOgesi testID="alt-menu-index" label="Ana Sayfa" ikon="ev" secili={aktif === 'index'} onPress={() => git('index')} />
         <MenuOgesi testID="alt-menu-etkinlikler" label="Etkinlikler" ikon="takvim" secili={aktif === 'etkinlikler'} onPress={() => git('etkinlikler')} />
@@ -142,12 +161,13 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: Bosluk.b8 },
+  golge: { position: 'absolute', left: 0, right: 0, bottom: 0, top: -Bosluk.b32 },
   bar: {
     height: MENU_YUKSEKLIK,
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: Kose.tam,
-    backgroundColor: Brand.glass,
+    backgroundColor: Brand.surface,
     borderWidth: 1,
     borderColor: Brand.line,
     paddingHorizontal: Bosluk.b2,

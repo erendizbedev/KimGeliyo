@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/kimgeliyo/icon';
+import { IkonKutu, Kart } from '@/components/sevdigim';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { PRIVACY_HINTS, PRIVACY_LABELS, PRIVACY_LEVELS, type FollowCounts, type ProfilePrivacy } from '@/lib/follow-service';
@@ -135,15 +136,19 @@ export function PrivacyPicker({
 /** Gizli profil uyarısı. "Takipçiler" seçili profilde takip isteği kabul edilince açılır. */
 export function PrivateNotice({ privacy = 'private' }: { privacy?: ProfilePrivacy }) {
   return (
-    <View style={styles.notice} testID="gizli-profil">
-      <Text style={styles.lock}>🔒</Text>
-      <Text style={styles.noticeTitle}>Bu profil gizli</Text>
-      <Text style={styles.noticeText}>
+    <Kart style={styles.notice} testID="gizli-profil">
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <IkonKutu ikon="lock" boyut={56} />
+      </View>
+      <Text style={styles.noticeTitle} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
+        Bu profil gizli
+      </Text>
+      <Text style={styles.noticeText} maxFontSizeMultiplier={1.3}>
         {privacy === 'followers'
           ? 'Hakkında yazısı, sosyal puan, rozetler ve etkinlik geçmişi yalnızca takipçilerine açık. Takip isteğin kabul edilince görebilirsin.'
           : 'Hakkında yazısı, sosyal puan, rozetler ve etkinlik geçmişi yalnızca profil sahibine açık.'}
       </Text>
-    </View>
+    </Kart>
   );
 }
 
@@ -167,8 +172,7 @@ const styles = StyleSheet.create({
   segOn: { backgroundColor: Brand.yellow },
   segText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin },
   hint: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: Bosluk.b8 },
-  notice: { alignItems: 'center', gap: Bosluk.b6, backgroundColor: Brand.surface, borderWidth: 1.5, borderColor: Brand.line, borderRadius: Kose.k16, padding: Bosluk.b22, marginTop: Bosluk.b24 },
-  lock: { fontSize: Yazi.sayac },
-  noticeTitle: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, color: Brand.text },
+  notice: { alignItems: 'center', gap: Bosluk.b6, marginTop: Bosluk.b14 },
+  noticeTitle: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, marginTop: Bosluk.b6, color: Brand.text },
   noticeText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, textAlign: 'center' },
 });

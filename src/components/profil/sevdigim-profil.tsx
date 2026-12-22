@@ -1,18 +1,18 @@
 import { Image } from 'expo-image';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient } from 'react-native-svg';
 
 import { BadgeIcon } from '@/components/kimgeliyo/badge-icon';
 import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
-import { EtkinlikIkonu, GradyanKenarKart, GradyanYazi, HarfAvatar, pastelDuraklar, useSvgId } from '@/components/sevdigim';
+import { EtkinlikIkonu, GradyanKenarKart, GradyanYazi, HarfAvatar, OkIsareti, pastelDuraklar, useSvgId } from '@/components/sevdigim';
 import { Brand, BrandFonts, PASTEL_TON, TOUCH_MIN, type PastelTon } from '@/constants/brand';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk, Ikon, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { HISTORY_LABELS, type HistoryItem, type HistoryStatus } from '@/lib/activity';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
-import { BADGES, type StatsView } from '@/lib/badges';
+import { BADGES, type BadgeRule, type StatsView } from '@/lib/badges';
 import { formatTrDay } from '@/lib/date-utils';
 
 /**
@@ -37,7 +37,7 @@ export function KisiAvatar({ ad, url, boyut = 44 }: { ad: string; url?: string |
 export function DugmeIkonu({ ad, renk = Brand.koyuYazi }: { ad: IconName; renk?: string }) {
   return (
     <View>
-      <Icon name={ad} size={20 * ETKIN_OLCEK} color={renk} strokeWidth={2.4} />
+      <Icon name={ad} size={Ikon.orta * ETKIN_OLCEK} color={renk} strokeWidth={2.4} />
     </View>
   );
 }
@@ -76,7 +76,7 @@ export function HapDugme({
       accessibilityLabel={a11y ?? etiket}
       accessibilityState={{ disabled: !!kapali }}
       style={({ pressed }) => [styles.hap, { backgroundColor: t.zemin, borderColor: t.kenar }, sade && styles.hapSade, pressed && { opacity: 0.75 }, kapali && { opacity: 0.6 }]}>
-      {ikon ? <Icon name={ikon} size={16} color={t.renk} strokeWidth={2.6} /> : null}
+      {ikon ? <Icon name={ikon} size={Ikon.kucuk * ETKIN_OLCEK} color={t.renk} strokeWidth={2.6} /> : null}
       <Text style={[styles.hapYazi, { color: t.renk }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
         {etiket}
       </Text>
@@ -85,7 +85,7 @@ export function HapDugme({
 }
 
 /** Pastel gradyan halkalı büyük avatar (tasarım 52). */
-function HalkaliAvatar({ ad, url, boyut }: { ad: string; url?: string | null; boyut: number }) {
+export function HalkaliAvatar({ ad, url, boyut }: { ad: string; url?: string | null; boyut: number }) {
   const id = useSvgId('profilHalka');
   const b = boyut * ETKIN_OLCEK;
   const k = 3;
@@ -109,6 +109,7 @@ function HalkaliAvatar({ ad, url, boyut }: { ad: string; url?: string | null; bo
 export function ProfilKahraman({
   ad,
   kullanici,
+  kullaniciEk,
   bio,
   url,
   onAvatar,
@@ -121,6 +122,8 @@ export function ProfilKahraman({
 }: {
   ad: string;
   kullanici?: string | null;
+  /** Kullanıcı adının yanında gri kısa bilgi (ör. "1.284 takipçi"). */
+  kullaniciEk?: string | null;
   bio?: string | null;
   url?: string | null;
   onAvatar?: () => void;
@@ -150,12 +153,13 @@ export function ProfilKahraman({
         {ad}
       </Text>
       {kullanici ? (
-        <Text style={styles.kullanici} numberOfLines={1}>
+        <Text style={styles.kullanici} numberOfLines={2} maxFontSizeMultiplier={1.3}>
           @{kullanici}
+          {kullaniciEk ? <Text style={styles.kullaniciEk}> · {kullaniciEk}</Text> : null}
         </Text>
       ) : null}
       {bio ? (
-        <Text style={styles.bio} numberOfLines={3} testID={bioTestID}>
+        <Text style={styles.bio} testID={bioTestID} maxFontSizeMultiplier={1.3}>
           {bio}
         </Text>
       ) : null}
@@ -175,7 +179,7 @@ export function SayiKarti({ ogeler, testID }: { ogeler: SayiOgesi[]; testID?: st
           const ic = (
             <>
               <GradyanYazi boyut={26}>{o.n == null ? '–' : o.n.toLocaleString('tr-TR')}</GradyanYazi>
-              <Text style={styles.sayiEtiket} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+              <Text style={styles.sayiEtiket} numberOfLines={2} maxFontSizeMultiplier={1.2}>
                 {o.etiket}
               </Text>
             </>
@@ -205,49 +209,95 @@ export function SayiKarti({ ogeler, testID }: { ogeler: SayiOgesi[]; testID?: st
   );
 }
 
-/** Bölüm başlığı (tasarım 52 "Rozetler", "Geçmiş etkinlikler"); sağda isteğe bağlı bağlantı. */
-export function ProfilBolum({ baslik, sag }: { baslik: string; sag?: ReactNode }) {
-  return (
-    <View style={styles.bolum}>
-      <Text style={styles.bolumYazi} accessibilityRole="header" numberOfLines={1}>
-        {baslik}
-      </Text>
-      {sag}
-    </View>
-  );
+/** Rozetin eksik kalan koşulları: ["15 puan", "2 katılım"]. Boşsa yalnız sunucunun hesabı bekleniyor. */
+function rozetEksikleri(b: BadgeRule, { stats: s }: StatsView): string[] {
+  const sozTutma = s.kept + s.broke > 0 && s.keepRate < b.minKeepRate;
+  return [
+    b.minScore > s.score ? `${b.minScore - s.score} puan` : null,
+    b.minKept > s.kept ? `${b.minKept - s.kept} katılım` : null,
+    b.minOrganizers > s.organizers ? `${b.minOrganizers - s.organizers} farklı kişinin daveti` : null,
+    b.minInvited > s.invited ? `${b.minInvited - s.invited} davet` : null,
+    sozTutma ? `%${Math.round(b.minKeepRate * 100)} söz tutma` : null,
+  ].filter((x) => x !== null);
 }
 
-/** Rozetler: dört rozet gradyan halkada, altında adı; kazanılmayan kilitli (kesikli) görünür. Dokununca ayrıntı. */
+const veIle = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} ve ${l[l.length - 1]}`);
+
+/**
+ * Rozetler (tasarım 52): dört rozet gradyan halkada, adı iki dengeli satırda; kazanılmayan kilitli.
+ * `onPress` verilirse (kendi profilin) rozete dokununca alttaki satır o rozet için ne gerektiğini yazar
+ * (başta sıradaki rozet); satıra dokununca Sosyal puan açılır.
+ */
 export function RozetSirasi({ view, onPress, testID }: { view: StatsView | null; onPress?: () => void; testID?: string }) {
+  const [secili, setSecili] = useState<string | null>(null);
   const kazanilan = new Set(view?.badges.map((b) => b.key));
+  const siradaki = view?.nextBadge ?? BADGES.find((b) => !kazanilan.has(b.key)) ?? null;
+  const bilgi = BADGES.find((b) => b.key === secili) ?? siradaki;
+  const gosterilen = onPress && view ? (bilgi?.key ?? null) : null;
+
+  let baslik = 'Bütün rozetler sende!';
+  let aciklama = 'Sosyal puanının ayrıntısını gör.';
+  if (view && bilgi) {
+    const eksik = rozetEksikleri(bilgi, view);
+    baslik = kazanilan.has(bilgi.key) ? `${bilgi.name} senin` : bilgi.key === siradaki?.key ? `Sıradaki: ${bilgi.name}` : bilgi.name;
+    aciklama = kazanilan.has(bilgi.key) ? 'Sözünü tuttukça sende kalır.' : eksik.length ? `${veIle(eksik)} kaldı.` : 'Koşullar tamam, birazdan açılır.';
+  }
+
   return (
-    <Pressable
-      testID={testID}
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`Rozetler: ${view?.badges.length ? view.badges.map((b) => b.name).join(', ') : 'henüz rozet yok'}`}
-      style={({ pressed }) => [styles.rozetler, pressed && { opacity: 0.8 }]}>
-      {BADGES.map((b) => {
-        const var_ = kazanilan.has(b.key);
-        return (
-          <View key={b.key} style={styles.rozet}>
-            <RozetHalkasi acik={var_}>
-              <BadgeIcon badgeKey={b.key} earned={var_} size={42 * ETKIN_OLCEK} />
-            </RozetHalkasi>
-            <Text style={[styles.rozetAd, !var_ && { color: Brand.textMuted }]} numberOfLines={2} maxFontSizeMultiplier={1.15}>
-              {b.name}
-            </Text>
-          </View>
-        );
-      })}
-    </Pressable>
+    <View testID={testID}>
+      <View style={styles.rozetler}>
+        {BADGES.map((b) => {
+          const var_ = kazanilan.has(b.key);
+          const etiket = `${b.name} rozeti: ${var_ ? 'alındı' : 'henüz alınmadı'}`;
+          const ic = (
+            <>
+              <RozetHalkasi acik={var_}>
+                <BadgeIcon badgeKey={b.key} earned={var_} size={40 * ETKIN_OLCEK} />
+              </RozetHalkasi>
+              <Text style={[styles.rozetAd, !var_ && { color: Brand.textMuted }, gosterilen === b.key && { color: Brand.lavanta }]} maxFontSizeMultiplier={1.15}>
+                {b.name.replace(' ', '\n')}
+              </Text>
+            </>
+          );
+          return onPress && view ? (
+            <Pressable
+              key={b.key}
+              testID={`rozet-${b.key}`}
+              onPress={() => setSecili(b.key)}
+              accessibilityRole="button"
+              accessibilityLabel={etiket}
+              accessibilityHint="Bu rozet için ne gerektiğini gösterir"
+              accessibilityState={{ selected: gosterilen === b.key }}
+              style={({ pressed }) => [styles.rozet, pressed && { opacity: 0.75 }]}>
+              {ic}
+            </Pressable>
+          ) : (
+            <View key={b.key} style={styles.rozet} accessible accessibilityLabel={etiket}>
+              {ic}
+            </View>
+          );
+        })}
+      </View>
+      {onPress && view ? (
+        <Pressable
+          testID="profil-rozet-bilgi"
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`${baslik}. ${aciklama} Sosyal puanı aç`}
+          style={({ pressed }) => [styles.rozetBilgi, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+          <Text style={styles.rozetBilgiYazi} maxFontSizeMultiplier={1.25} accessibilityLiveRegion="polite">
+            <Text style={styles.rozetBilgiAd}>{baslik}</Text> · {aciklama}
+          </Text>
+          <OkIsareti />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
 function RozetHalkasi({ acik, children }: { acik: boolean; children: ReactNode }) {
   const id = useSvgId('rozetHalka');
-  const b = 56 * ETKIN_OLCEK;
+  const b = 52 * ETKIN_OLCEK;
   return (
     <View style={{ width: b, height: b, borderRadius: b / 2, backgroundColor: Brand.surface, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={b} height={b} style={StyleSheet.absoluteFill}>
@@ -275,37 +325,55 @@ const DURUM_TONU: Record<HistoryStatus, PastelTon> = {
   unmarked: 'mavi',
 };
 
-/** Geçmiş etkinlikler (tasarım 52): 3D ikon renkli çerçevede, ikonlar ince çizgiyle bağlı; "Başlık · Yer", "14 Aralık · 18 kişi". */
+/** Etkinlikleri şimdiye göre ayırır: `yaklasan` en yakın önde, `gecmis` yeniden eskiye (kişi geçmişi zaten bu sırada). */
+export function zamanaGoreAyir(items: readonly HistoryItem[], now: number): { yaklasan: HistoryItem[]; gecmis: HistoryItem[] } {
+  const gelecekte = (x: HistoryItem) => !x.event.closedAt && Date.parse(x.event.startsAt) > now;
+  return { yaklasan: items.filter(gelecekte).reverse(), gecmis: items.filter((x) => !gelecekte(x)) };
+}
+
+/**
+ * Etkinlik akışı (tasarım 52): 3D ikon renkli çerçevede, ikonlar ince çizgiyle bağlı. Üstte yalnız etkinlik adı,
+ * altta "14 Aralık · 18 kişi · Yer" (yer uzunsa yalnız yer kısalır). `durumGoster`: kişinin durumu renkli yazılır, yer yazılmaz.
+ */
 export function GecmisAkisi({ items, onOpen, durumGoster }: { items: readonly HistoryItem[]; onOpen: (id: string) => void; durumGoster?: boolean }) {
   return (
     <View testID="profil-zaman-cizelgesi">
       {items.map(({ event: e, status, excuse }, i) => {
         const t = PASTEL_TON[DURUM_TONU[status]];
         const kisi = (e.ownerId ? 1 : 0) + e.invitees.filter((x) => x.rsvp === 'going' && x.id !== e.ownerId).length;
-        const baslik = [e.title, e.location?.name].filter(Boolean).join(' · ');
-        const alt = [formatTrDay(Date.parse(e.startsAt)), `${kisi} kişi`, durumGoster ? HISTORY_LABELS[status] : null].filter(Boolean).join(' · ');
+        const yer = e.location?.name;
+        const alt = `${formatTrDay(Date.parse(e.startsAt))} · ${kisi} kişi`;
         return (
           <Pressable
             key={e.id}
             onPress={() => onOpen(e.id)}
             accessibilityRole="button"
-            accessibilityLabel={`${baslik}, ${alt}, ${HISTORY_LABELS[status]}${excuse && status === 'excused' ? `, mazeret: ${excuse}` : ''}`}
+            accessibilityLabel={`${e.title}, ${[alt, yer].filter(Boolean).join(' · ')}, ${HISTORY_LABELS[status]}${excuse && status === 'excused' ? `, mazeret: ${excuse}` : ''}`}
             style={({ pressed }) => [styles.akis, pressed && { opacity: 0.75 }]}>
             <View style={styles.akisSol}>
               {i > 0 ? <View style={[styles.akisCizgi, styles.akisCizgiUst]} /> : null}
               {i < items.length - 1 ? <View style={[styles.akisCizgi, styles.akisCizgiAlt]} /> : null}
               <View style={[styles.akisCerceve, { borderColor: t.renk }]}>
-                <EtkinlikIkonu reason={e.reason} boyut={42} />
+                <EtkinlikIkonu reason={e.reason} boyut={40} />
               </View>
             </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.akisBaslik} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-                {baslik}
+            <View style={styles.akisYazi}>
+              <Text style={styles.akisBaslik} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+                {e.title}
               </Text>
-              <Text style={styles.akisAlt} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+              <Text style={styles.akisAlt} numberOfLines={durumGoster ? 2 : 1} maxFontSizeMultiplier={1.2}>
                 {alt}
+                {durumGoster ? (
+                  <>
+                    {' · '}
+                    <Text style={{ color: t.renk }}>{HISTORY_LABELS[status]}</Text>
+                  </>
+                ) : yer ? (
+                  ` · ${yer}`
+                ) : null}
               </Text>
             </View>
+            <OkIsareti />
           </Pressable>
         );
       })}
@@ -326,26 +394,41 @@ const styles = StyleSheet.create({
   },
   hapSade: { borderWidth: 1 },
   hapYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart },
-  kahraman: { alignItems: 'center', gap: Bosluk.b4, marginTop: Bosluk.b4 },
-  ad: { fontFamily: BrandFonts.bold, fontSize: Yazi.baslik - 2, lineHeight: 36, letterSpacing: -0.5, color: Brand.text, textAlign: 'center', marginTop: Bosluk.b6 },
-  kullanici: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.lavanta },
-  bio: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 22, color: Brand.textMuted, textAlign: 'center' },
-  sayiKart: { marginTop: Bosluk.b12 },
+  kahraman: { alignItems: 'center', gap: Bosluk.b2 },
+  ad: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayac, lineHeight: 33, letterSpacing: -0.5, color: Brand.text, textAlign: 'center', marginTop: Bosluk.b4 },
+  kullanici: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, lineHeight: 21, color: Brand.lavanta, textAlign: 'center' },
+  kullaniciEk: { fontFamily: BrandFonts.body, color: Brand.textMuted },
+  bio: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, textAlign: 'center' },
+  sayiKart: { marginTop: Bosluk.b10 },
   sayiSatir: { flexDirection: 'row', alignItems: 'center' },
-  sayi: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: TOUCH_MIN + 12, gap: 0 },
-  sayiAyrac: { width: 1, height: 40, backgroundColor: Brand.line },
-  sayiEtiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  bolum: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b10, marginTop: Bosluk.b20, marginBottom: Bosluk.b10 },
-  bolumYazi: { flex: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.bolum + 2, letterSpacing: -0.3, color: Brand.text },
+  sayi: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: TOUCH_MIN + 4 },
+  sayiAyrac: { width: 1, height: 34, backgroundColor: Brand.line },
+  sayiEtiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text, textAlign: 'center' },
   rozetler: { flexDirection: 'row', justifyContent: 'space-between', gap: Bosluk.b4 },
-  rozet: { flex: 1, alignItems: 'center', gap: Bosluk.b6 },
-  rozetAd: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, lineHeight: 18, color: Brand.text, textAlign: 'center' },
-  akis: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 64 },
+  rozet: { flex: 1, alignItems: 'center', gap: Bosluk.b4 },
+  rozetAd: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, lineHeight: 17, color: Brand.text, textAlign: 'center' },
+  rozetBilgi: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Bosluk.b8,
+    minHeight: TOUCH_MIN,
+    marginTop: Bosluk.b8,
+    paddingVertical: Bosluk.b6,
+    paddingHorizontal: Bosluk.b14,
+    borderRadius: Kose.k16,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    backgroundColor: Brand.surface,
+  },
+  rozetBilgiYazi: { flex: 1, minWidth: 0, fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted },
+  rozetBilgiAd: { fontFamily: BrandFonts.bodySemiBold, color: Brand.text },
+  akis: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 56 },
   akisSol: { alignSelf: 'stretch', justifyContent: 'center' },
   akisCizgi: { position: 'absolute', left: '50%', width: 2, marginLeft: -1, backgroundColor: Brand.line },
   akisCizgiUst: { top: 0, height: '50%' },
   akisCizgiAlt: { bottom: 0, height: '50%' },
   akisCerceve: { padding: Bosluk.b2, borderRadius: Kose.k16, borderWidth: 2, backgroundColor: Brand.black },
-  akisBaslik: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text },
-  akisAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  akisYazi: { flex: 1, minWidth: 0, paddingVertical: Bosluk.b4 },
+  akisBaslik: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, lineHeight: 21, color: Brand.text },
+  akisAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted },
 });

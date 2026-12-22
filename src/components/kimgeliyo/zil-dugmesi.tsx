@@ -48,15 +48,15 @@ export function ZilDugmesi() {
 
 const stil = StyleSheet.create({
   kapsul: {
-    height: 44,
-    minWidth: 44,
+    height: 48,
+    minWidth: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Bosluk.b8,
     paddingHorizontal: Bosluk.b10,
     borderRadius: Kose.tam,
-    backgroundColor: Brand.surface,
+    backgroundColor: Brand.ikonDugme,
     borderWidth: 1,
     borderColor: Brand.line,
   },
