@@ -46,16 +46,19 @@ export function ZodiacBadge({
   birthDate,
   testID = 'burc-rozet',
   align = 'center',
+  satirIci,
 }: {
   birthDate: string | null | undefined;
   testID?: string;
   /** Rozetin yatay hizası (varsayılan ortada). */
   align?: 'center' | 'flex-start';
+  /** Rozet satırında (9.12): üst boşluk yok, diğer rozetlerle aynı hizada. */
+  satirIci?: boolean;
 }) {
   const sign = zodiacFromBirthDate(birthDate);
   if (!sign) return null;
   return (
-    <View style={[styles.badge, { alignSelf: align }]} testID={testID} accessible accessibilityLabel={`${sign.name} burcu`}>
+    <View style={[styles.badge, { alignSelf: align }, satirIci && { marginTop: 0 }]} testID={testID} accessible accessibilityLabel={`${sign.name} burcu`}>
       <View style={[styles.iconWrap, { backgroundColor: ELEMENT_RENGI[sign.id] }]}>
         <ZodiacIcon sign={sign.id} size={15} color={KOYU} />
       </View>

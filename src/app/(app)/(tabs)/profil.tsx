@@ -9,6 +9,7 @@ import { AppHeader, Screen } from '@/components/drawer/brand-ui';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { ProfilIkon } from '@/components/profil/profil-ikon';
+import { KonumRozeti, RozetSatiri, SevdigiEtkinlikler, SevdigiSecici } from '@/components/profil/profil-rozetleri';
 import { DugmeIkonu, GecmisAkisi, ProfilBolum, ProfilKahraman, RozetSirasi, SayiKarti } from '@/components/profil/sevdigim-profil';
 import { CizgiDugme, GradyanDugme, Hap, YuvarlakIkonDugme } from '@/components/sevdigim';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
@@ -23,6 +24,7 @@ import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { profilBaglantisi } from '@/lib/paylasim-baglantisi';
+import { CITY_MAX, normalizeCity } from '@/lib/profil-ekleri';
 import { BIO_MAX, isValidUsername, normalizeBio, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
 
 const EMPTY_STATS: PersonStats = {
@@ -62,6 +64,8 @@ export default function ProfileScreen() {
   const [username, setUsername] = useState(profile?.username ?? '');
   const [birthDate, setBirthDate] = useState<string | null>(profile?.birth_date ?? null);
   const [bio, setBio] = useState(profile?.bio ?? '');
+  const [city, setCity] = useState(profile?.city ?? '');
+  const [favorites, setFavorites] = useState<string[]>(profile?.favorite_reasons ?? []);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [photoLoading, setPhotoLoading] = useState(false);
@@ -105,6 +109,8 @@ export default function ProfileScreen() {
     setUsername(profile?.username ?? '');
     setBirthDate(profile?.birth_date ?? null);
     setBio(profile?.bio ?? '');
+    setCity(profile?.city ?? '');
+    setFavorites(profile?.favorite_reasons ?? []);
     setError('');
     setInfo('');
     setEditing(true);
@@ -122,7 +128,7 @@ export default function ProfileScreen() {
     if (about.length > BIO_MAX) return setError(`Hakkında yazısı en fazla ${BIO_MAX} karakter olabilir.`);
     setSaving(true);
     try {
-      await updateProfile({ full_name: name, username: uname, bio: about, birth_date: birthDate });
+      await updateProfile({ full_name: name, username: uname, bio: about, birth_date: birthDate, city: normalizeCity(city), favorite_reasons: favorites });
       setEditing(false);
       setInfo('Profil kaydedildi.');
     } catch (e) {
@@ -193,6 +199,8 @@ export default function ProfileScreen() {
               placeholder="Kendinden kısaca bahset"
               style={styles.bioInput}
             />
+            <Field testID="profil-sehir" label="Şehir (isteğe bağlı)" value={city} onChangeText={setCity} maxLength={CITY_MAX} placeholder="Ör. Bursa" />
+            <SevdigiSecici secili={favorites} onChange={setFavorites} />
           </View>
           <View style={styles.actions}>
             <ErrorText>{error}</ErrorText>
@@ -215,18 +223,19 @@ export default function ProfileScreen() {
             avatarEk={kamera}
             bioTestID="profil-bio-metin"
             ek={
-              <View style={styles.cipler}>
+              <RozetSatiri>
                 {premium.isPremium ? (
                   <Pressable onPress={() => router.push('/premium')} accessibilityRole="button" accessibilityLabel="Premium üyesin. Ayrıntıyı aç" testID="profil-premium" hitSlop={12}>
-                    <Hap etiket="Premium" ton="seftali" tur="cerceve" ikon="crown" />
+                    <Hap etiket="Premium" ton="seftali" tur="cerceve" ikon="crown" style={styles.premiumHap} />
                   </Pressable>
                 ) : (
                   <Pressable onPress={() => router.push('/premium')} accessibilityRole="link" accessibilityLabel="Premium'u keşfet" testID="profil-premium-kesfet" hitSlop={12}>
-                    <Hap etiket="Premium ›" ton="seftali" />
+                    <Hap etiket="Premium ›" ton="seftali" style={styles.premiumHap} />
                   </Pressable>
                 )}
-                <ZodiacBadge birthDate={profile?.birth_date} align="center" />
-              </View>
+                <ZodiacBadge birthDate={profile?.birth_date} align="center" satirIci />
+                <KonumRozeti city={profile?.city} />
+              </RozetSatiri>
             }
           />
 
@@ -257,6 +266,8 @@ export default function ProfileScreen() {
               },
             ]}
           />
+
+          <SevdigiEtkinlikler reasons={profile?.favorite_reasons} />
 
           {myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="profil-puan-hata" /> : null}
 
@@ -308,7 +319,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cipler: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b8 },
+  // 9.12: Premium yazısı biraz sola (taç ile yazı arası ve sol iç boşluk daraltıldı).
+  premiumHap: { minHeight: 30, paddingLeft: Bosluk.b10, paddingRight: Bosluk.b12, gap: Bosluk.b4 },
   muted: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted },
   linkDugme: { minHeight: TOUCH_MIN, justifyContent: 'center' },
   link: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.lavanta },

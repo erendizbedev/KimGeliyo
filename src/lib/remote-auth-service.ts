@@ -10,6 +10,7 @@ import {
 } from '@/lib/auth-service';
 import type { ProfilePrivacy } from '@/lib/follow-service';
 import { TOKEN_KEY, type KeyValueStore } from '@/lib/session-store';
+import { normalizeCity, normalizeFavoriteReasons } from '@/lib/profil-ekleri';
 import { normalizeUsername } from '@/lib/validation';
 
 /**
@@ -54,6 +55,8 @@ export function parseProfile(u: unknown): Profile | null {
     avatar_url: str(r.avatar_url),
     bio: str(r.bio),
     birth_date: str(r.birth_date),
+    city: normalizeCity(r.city),
+    favorite_reasons: normalizeFavoriteReasons(r.favorite_reasons),
     privacy: PRIVACIES.includes(r.privacy as string) ? (r.privacy as ProfilePrivacy) : 'public',
   };
 }
@@ -154,13 +157,15 @@ export function createRemoteAuthService(deps: RemoteAuthDeps): AuthService {
       return startSession(await request('POST', '/auth/signin', { username: normalizeUsername(username), password }));
     },
 
-    async signUp({ fullName, username, password, birthDate }: SignUpInput) {
+    async signUp({ fullName, username, password, birthDate, city }: SignUpInput) {
+      const sehir = normalizeCity(city);
       return startSession(
         await request('POST', '/auth/signup', {
           fullName: fullName.trim(),
           username: normalizeUsername(username),
           password,
           birthDate: birthDate || null,
+          ...(sehir ? { city: sehir } : {}),
         }),
       );
     },

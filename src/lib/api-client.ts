@@ -35,13 +35,23 @@ export class ApiError extends Error {
   readonly retryAfterMs?: number;
   /** 'monthly_limit_reached' için: hakkın yenileneceği an (unix ms). */
   readonly resetsAt?: number;
-  constructor(code: string, opts: { status?: number; retryAfterMs?: number; resetsAt?: number } = {}) {
-    super(authErrorMessage({ code, retryAfterMs: opts.retryAfterMs, resetsAt: opts.resetsAt }));
+  /** Sınır hataları için (type_month_limit_reached, open_event_cap_reached, daily_invite_limit_reached). */
+  readonly limit?: number;
+  readonly reason?: string;
+  readonly month?: string;
+  constructor(
+    code: string,
+    opts: { status?: number; retryAfterMs?: number; resetsAt?: number; limit?: number; reason?: string; month?: string } = {},
+  ) {
+    super(authErrorMessage({ code, retryAfterMs: opts.retryAfterMs, resetsAt: opts.resetsAt, limit: opts.limit, reason: opts.reason }));
     this.name = 'ApiError';
     this.code = code;
     this.status = opts.status ?? 0;
     this.retryAfterMs = opts.retryAfterMs;
     this.resetsAt = opts.resetsAt;
+    this.limit = opts.limit;
+    this.reason = opts.reason;
+    this.month = opts.month;
   }
 }
 
@@ -127,7 +137,10 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
       // Yalnızca isteği gönderen oturum hâlâ açıksa kapatılır (bu arada çıkış yapıp yeniden giren
       // kişinin yeni oturumu eski bir isteğin 401'iyle kapanmasın).
       if (code === 'not_signed_in' && (await deps.getToken().catch(() => null)) === token) deps.onUnauthorized?.();
-      throw new ApiError(code, { status: res.status, retryAfterMs, resetsAt });
+      const limit = typeof err.limit === 'number' ? err.limit : undefined;
+      const reason = typeof err.reason === 'string' ? err.reason : undefined;
+      const month = typeof err.month === 'string' ? err.month : undefined;
+      throw new ApiError(code, { status: res.status, retryAfterMs, resetsAt, limit, reason, month });
     },
   };
 

@@ -12,6 +12,7 @@ import { FORM_YAZI_SINIRI, TextRow } from '@/components/kimgeliyo/form-row';
 import { LocationSheet } from '@/components/kimgeliyo/location-sheet';
 import { PremiumLockSheet, type LockTopic } from '@/components/kimgeliyo/premium-lock';
 import { EtkinlikParolaSecimi } from '@/components/kimgeliyo/parola';
+import { KapakSecici } from '@/components/kimgeliyo/etkinlik-kapak';
 import { ReasonPicker } from '@/components/kimgeliyo/reason-picker';
 import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
@@ -29,6 +30,7 @@ import {
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
+import { pickCover, prepareCover } from '@/lib/avatar';
 import { formatEventDate, formatTrDay } from '@/lib/date-utils';
 import { isPerkEnabled, isReasonLocked } from '@/lib/entitlements';
 import { findReason } from '@/lib/event-reasons';
@@ -126,6 +128,8 @@ export default function NewEventScreen() {
   const [notes, setNotes] = useState('');
   const [parolaAcik, setParolaAcik] = useState(false);
   const [parola, setParola] = useState('');
+  const [kapak, setKapak] = useState<string | null>(null);
+  const [kapakHazir, setKapakHazir] = useState(false);
   const [error, setError] = useState<EventFieldError | null>(null);
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -167,13 +171,28 @@ export default function NewEventScreen() {
     if (premium.isPremium && isPerkEnabled('inviteCards') && findCard(cardId)?.reasonKey !== key) setCardId(cardsForReason(key)[0]?.id ?? null);
   }
 
+  async function kapakSec() {
+    if (kapakHazir) return;
+    try {
+      const asset = await pickCover();
+      if (!asset) return;
+      setKapakHazir(true);
+      setKapak(await prepareCover(asset));
+      setSaveError('');
+    } catch (e) {
+      setSaveError(errorToMessage(e, 'Görsel eklenemedi. Başka bir görsel dene.'));
+    } finally {
+      setKapakHazir(false);
+    }
+  }
+
   async function onSave() {
     if (saving) return;
     if (limitReached) {
       setLock({ kind: 'limit' });
       return;
     }
-    const input = { reason: reason ?? '', title, startsAt: startsAt ?? '', inviteeIds, location, details, notes, inviteCardId: cardId, parola: parolaAcik ? parola : null };
+    const input = { reason: reason ?? '', title, startsAt: startsAt ?? '', inviteeIds, location, details, notes, inviteCardId: cardId, parola: parolaAcik ? parola : null, coverImage: kapak };
     const err = validateEvent(input);
     setError(err);
     setSaveError('');
@@ -211,8 +230,9 @@ export default function NewEventScreen() {
   const turler = reason && !TURLER.includes(reason) ? [...TURLER.slice(0, -1), reason] : TURLER;
 
   const hakCipi = quota.isPremium ? (
-    <View accessibilityLabel="Premium, sınırsız buluşma">
-      <Hap etiket="Premium · sınırsız" ton="lavanta" ikon="crown" />
+    // metin Doktor onayı bekliyor
+    <View accessibilityLabel="Premium, her türden ayda 5 etkinlik">
+      <Hap etiket="Premium · türde ayda 5" ton="lavanta" ikon="crown" />
     </View>
   ) : quota.limit !== null ? (
     <Pressable
@@ -246,6 +266,9 @@ export default function NewEventScreen() {
         Adım {Math.min(doneCount + 1, 3)} / 3 · {adimAdi}
       </Text>
       {hakCipi ? <View style={styles.hakSatir}>{hakCipi}</View> : null}
+      <View style={styles.kapakAlan}>
+        <KapakSecici uri={kapak} yukleniyor={kapakHazir} onSec={kapakSec} onKaldir={() => setKapak(null)} />
+      </View>
 
       <BolumBasligi baslik="Etkinlik türü" tumu={reason && !TURLER.includes(reason) ? 'Değiştir' : 'Tümü'} onTumu={() => setSheet('reason')} testID="sebep-tumu" />
       <View style={[styles.turler, error === 'reason' && styles.hataCerceve]}>
@@ -570,6 +593,7 @@ const styles = StyleSheet.create({
   adimlar: { flexDirection: 'row', gap: Bosluk.b8, marginTop: Bosluk.b12 },
   adim: { flex: 1, height: 6, borderRadius: 3, backgroundColor: Brand.line, overflow: 'hidden' },
   hakSatir: { flexDirection: 'row', marginTop: Bosluk.b8 },
+  kapakAlan: { marginTop: Bosluk.b12, marginBottom: Bosluk.b4 },
   adimYazi: { marginTop: Bosluk.b10, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart + 1, color: Brand.textMuted },
   turler: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -Bosluk.b4, rowGap: Bosluk.b8, borderRadius: Kose.k24 },
   turHucre: { width: '50%', paddingHorizontal: Bosluk.b4 },

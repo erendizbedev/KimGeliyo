@@ -63,3 +63,20 @@ describe('isNetworkError', () => {
     expect(isNetworkError({ message: 'Invalid login credentials' })).toBe(false);
   });
 });
+
+describe('sınır hataları (9.18)', () => {
+  it('tür/ay sınırı: sebep adı ve sayı yazılır', () => {
+    expect(authErrorMessage({ code: 'type_month_limit_reached', limit: 5, reason: 'hali-saha' })).toBe(
+      'Bu ay Halı saha için 5 etkinlik sınırına ulaştın. Sonraki ay yine kurabilirsin.',
+    );
+    expect(authErrorMessage({ code: 'type_month_limit_reached' })).toBe(
+      'Bu ay bu tür için 5 etkinlik sınırına ulaştın. Sonraki ay yine kurabilirsin.',
+    );
+  });
+  it('açık etkinlik tavanı ve günlük davet sınırı', () => {
+    expect(authErrorMessage({ code: 'open_event_cap_reached', limit: 20 })).toContain('Aynı anda en çok 20 açık etkinliğin olabilir.');
+    expect(authErrorMessage({ code: 'daily_invite_limit_reached', limit: 50 })).toBe(
+      'Bugün en çok 50 kişiyi davet edebilirsin. Yarın yeniden dene.',
+    );
+  });
+});

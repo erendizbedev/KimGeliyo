@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { AuthError } from '@/lib/auth-service';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
 import { errorToMessage } from '@/lib/errors';
+import { CITY_MAX, normalizeCity } from '@/lib/profil-ekleri';
 import { MAX_PASSWORD_LENGTH, normalizeUsername, validateSignUp, type SignUpErrors, type SignUpForm } from '@/lib/validation';
 import { Bosluk } from '@/constants/olcu';
 
@@ -22,6 +23,7 @@ export default function SignUpScreen() {
   const { signUp, setAvatar } = useAuth();
   const [form, setForm] = useState<SignUpForm>({ fullName: '', username: '', password: '', passwordAgain: '' });
   const [birthDate, setBirthDate] = useState<string | null>(null);
+  const [city, setCity] = useState('');
   const [photo, setPhoto] = useState<ImagePickerAsset | null>(null);
   /** Hatası gösterilecek alanlar: kullanıcı alandan çıkınca ya da "Hesap oluştur"a basınca açılır. */
   const [touched, setTouched] = useState<Partial<Record<Alan, boolean>>>({});
@@ -68,7 +70,7 @@ export default function SignUpScreen() {
     }
     setLoading(true);
     try {
-      await signUp({ fullName: form.fullName.trim(), username: normalizeUsername(form.username), password: form.password, birthDate });
+      await signUp({ fullName: form.fullName.trim(), username: normalizeUsername(form.username), password: form.password, birthDate, city: normalizeCity(city) });
       if (photo) {
         // Fotoğraf kaydedilemezse hesap yine açılır; Profil'den tekrar eklenebilir.
         await setAvatar(await prepareAvatar(photo)).catch(() => {});
@@ -201,6 +203,19 @@ export default function SignUpScreen() {
           </View>
         </View>
         <BirthDateField sade value={birthDate} onChange={setBirthDate} testID="kayit-dogum" />
+        {/* 9.11: isteğe bağlı şehir (profilde konum rozeti). */}
+        <Field
+          ikon="map-pin"
+          kompakt
+          testID="kayit-sehir"
+          label="Şehir (isteğe bağlı)"
+          value={city}
+          onChangeText={setCity}
+          placeholder="Şehir (isteğe bağlı, ör. Bursa)"
+          maxLength={CITY_MAX}
+          autoComplete="off"
+          returnKeyType="done"
+        />
       </FormKarti>
       <ErrorText>{error || (submitted && hasErrors ? 'Kırmızı işaretli alanları düzelt.' : '')}</ErrorText>
     </AuthScreen>

@@ -114,7 +114,7 @@ export default function PremiumScreen() {
             <Text style={styles.activeText}>Premium üyesisin. Teşekkürler!</Text>
             {premium.source === 'code' ? <Text style={styles.activeSub}>Premium kodunla açıldı.</Text> : null}
             {premium.source === 'test' ? (
-              <Text style={styles.activeSub}>Test hesabı: tüm Premium özellikleri açık, sınırsız etkinlik.</Text>
+              <Text style={styles.activeSub}>Test hesabı: tüm Premium özellikleri açık, her türden ayda 5 etkinlik.</Text>
             ) : null}
           </View>
           </View>

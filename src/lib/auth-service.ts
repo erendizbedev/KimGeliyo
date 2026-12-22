@@ -11,6 +11,10 @@ export type Profile = {
   birth_date?: string | null;
   /** Kısa tanıtım yazısı (en fazla BIO_MAX karakter) */
   bio?: string | null;
+  /** Şehir (konum rozeti, 9.11); girilmemişse null. */
+  city?: string | null;
+  /** Sevdiği etkinlik türleri (sebep kimlikleri, en çok 3; 9.13). */
+  favorite_reasons?: string[];
   privacy: ProfilePrivacy;
 };
 
@@ -66,12 +70,24 @@ export type SignUpInput = {
   password: string;
   /** "YYYY-AA-GG", isteğe bağlı. Gelecek ya da takvimde olmayan tarih reddedilir. */
   birthDate?: string | null;
+  /** Şehir, isteğe bağlı (9.11). */
+  city?: string | null;
 };
 /** Şifremi unuttum: kullanıcı adı, kurtarma kodu ve yeni şifre. */
 export type ResetPasswordInput = { username: string; recoveryCode: string; newPassword: string };
 
 /** birth_date: null gönderilirse doğum tarihi silinir. */
-export type ProfilePatch = { full_name?: string; username?: string; bio?: string; birth_date?: string | null; privacy?: ProfilePrivacy };
+export type ProfilePatch = {
+  full_name?: string;
+  username?: string;
+  bio?: string;
+  birth_date?: string | null;
+  privacy?: ProfilePrivacy;
+  /** null gönderilirse şehir silinir (9.11). */
+  city?: string | null;
+  /** Sevdiği etkinlik türleri, en çok 3 (9.13). */
+  favorite_reasons?: string[];
+};
 
 /**
  * Hesap arayüzü: Kim Geliyo? sunucusu (remote-auth-service.ts). Telefonda yalnızca oturum

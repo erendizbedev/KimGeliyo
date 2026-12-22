@@ -33,7 +33,7 @@ describe('premium', () => {
 
   it('özellikler yalnızca planlananlar; sponsorluk/komisyon yok', () => {
     expect(PREMIUM_FEATURES.map((f) => f.title)).toEqual([
-      'Sınırsız etkinlik ve davetli',
+      'Her türden ayda 5 etkinlik',
       'Özel sebepler ve davet kartları',
       'Sana özel burç, rozet ve tema',
       'Gelişmiş sosyal puan geçmişi',

@@ -1,7 +1,22 @@
-import { monthlyLimitMessage, PREMIUM_REQUIRED_MESSAGE } from '@/lib/entitlements';
+import {
+  dailyInviteLimitMessage,
+  monthlyLimitMessage,
+  openEventCapMessage,
+  PREMIUM_REQUIRED_MESSAGE,
+  typeMonthLimitMessage,
+} from '@/lib/entitlements';
 
 type ErrorLike =
-  | { message?: string; code?: string; status?: number; name?: string; retryAfterMs?: number; resetsAt?: number }
+  | {
+      message?: string;
+      code?: string;
+      status?: number;
+      name?: string;
+      retryAfterMs?: number;
+      resetsAt?: number;
+      limit?: number;
+      reason?: string;
+    }
   | null
   | undefined;
 
@@ -115,6 +130,9 @@ export function authErrorMessage(error: ErrorLike): string {
   if (error.code === 'too_many_attempts') return tooManyAttemptsMessage(error.retryAfterMs);
   if (error.code === 'too_many_requests') return tooManyRequestsMessage(error.retryAfterMs);
   if (error.code === 'monthly_limit_reached') return monthlyLimitMessage(error.resetsAt);
+  if (error.code === 'type_month_limit_reached') return typeMonthLimitMessage(error.limit, error.reason);
+  if (error.code === 'open_event_cap_reached') return openEventCapMessage(error.limit);
+  if (error.code === 'daily_invite_limit_reached') return dailyInviteLimitMessage(error.limit);
   const known = error.code ? MESSAGES[error.code] : undefined;
   if (known) return known;
   // Bilinmeyen hatanın iç metni (dosya yolu, yerel hata vb.) kullanıcıya gösterilmez.

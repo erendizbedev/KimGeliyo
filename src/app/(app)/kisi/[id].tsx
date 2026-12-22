@@ -10,6 +10,7 @@ import { DugmeIkonu, GecmisAkisi, ProfilBolum, ProfilKahraman, RozetSirasi, Sayi
 import { CizgiDugme, GradyanDugme, GradyanKenarKart, Hap } from '@/components/sevdigim';
 import { PrivateNotice } from '@/components/takip/takip-ui';
 import { useFollowPress } from '@/components/takip/uye-ui';
+import { KonumRozeti, RozetSatiri, SevdigiEtkinlikler } from '@/components/profil/profil-rozetleri';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
@@ -66,9 +67,16 @@ function SelfProfile() {
         url={profile?.avatar_url}
         adTestID="kisi-ad"
         bioTestID="kisi-bio"
-        ek={<ZodiacBadge birthDate={profile?.birth_date ?? null} testID="kisi-burc" align="center" />}
+        ek={
+          <RozetSatiri>
+            <ZodiacBadge birthDate={profile?.birth_date ?? null} testID="kisi-burc" align="center" satirIci />
+            <KonumRozeti city={profile?.city} testID="kisi-konum" />
+          </RozetSatiri>
+        }
       />
-      <ProfileDetails personId={profile?.id ?? ''} view={myStats} error={myStatsError} onRetry={refreshStats} following={myCounts.following} followers={myCounts.followers} />
+      <ProfileDetails
+        favorites={profile?.favorite_reasons}
+        personId={profile?.id ?? ''} view={myStats} error={myStatsError} onRetry={refreshStats} following={myCounts.following} followers={myCounts.followers} />
     </Screen>
   );
 }
@@ -81,7 +89,9 @@ function ProfileDetails({
   onRetry,
   followers,
   following,
+  favorites,
 }: {
+  favorites?: readonly string[] | null;
   personId: string;
   view: StatsView | null;
   error: string | null;
@@ -107,6 +117,7 @@ function ProfileDetails({
           { n: stats.score, etiket: 'Sosyal puan', testID: 'profil-puan', a11y: `Sosyal puan ${stats.score}` },
         ]}
       />
+      <SevdigiEtkinlikler reasons={favorites} testID="kisi-sevdigi" />
       <View style={styles.haplar}>
         {followers != null ? <Hap etiket={`${followers} takipçi`} ton="mavi" /> : null}
         <Hap etiket={`Düzenledi ${stats.organized}`} ton="lavanta" />
@@ -223,11 +234,18 @@ function MemberProfile({ id }: { id: string }) {
         adTestID="kisi-ad"
         bioTestID="kisi-bio"
         ek={
-          p.followsMe && canSee ? (
-            <Hap etiket="Seni takip ediyor" ton="nane" ikon="user-check" style={styles.ortala} />
-          ) : status === 'requested' ? (
-            <Text style={styles.sub}>İsteğin gönderildi. Kabul edince takip başlar.</Text>
-          ) : null
+          <>
+            {canSee && member.city ? (
+              <RozetSatiri>
+                <KonumRozeti city={member.city} testID="kisi-konum" />
+              </RozetSatiri>
+            ) : null}
+            {p.followsMe && canSee ? (
+              <Hap etiket="Seni takip ediyor" ton="nane" ikon="user-check" style={styles.ortala} />
+            ) : status === 'requested' ? (
+              <Text style={styles.sub}>İsteğin gönderildi. Kabul edince takip başlar.</Text>
+            ) : null}
+          </>
         }
       />
       {pending ? null : status === 'none' ? (
@@ -249,6 +267,7 @@ function MemberProfile({ id }: { id: string }) {
         <PrivateNotice privacy={p.privacy} />
       ) : (
         <ProfileDetails
+          favorites={member.favorite_reasons}
           personId={id}
           view={view.view}
           error={view.error}

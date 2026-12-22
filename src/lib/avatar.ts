@@ -47,3 +47,37 @@ export async function prepareAvatar(asset: Pick<ImagePicker.ImagePickerAsset, 'u
   }
   throw new AuthError('invalid_image');
 }
+
+/** Etkinlik kapak görseli (9.15): en uzun kenar ve sunucuya giden en büyük JPEG (bayt). */
+export const COVER_SIZE = 1080;
+export const COVER_MAX_BYTES = 300_000;
+
+/** Galeriden yatay (16:9) bir kapak görseli seçtirir. İptal edilirse null. */
+export async function pickCover(): Promise<ImagePicker.ImagePickerAsset | null> {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    allowsEditing: true,
+    aspect: [16, 9],
+    quality: 0.8,
+  });
+  if (result.canceled) return null;
+  return result.assets[0] ?? null;
+}
+
+/** Kapak görselini küçültüp sıkıştırır; data:image/jpeg;base64,... döner (300 KB altı). */
+export async function prepareCover(asset: Pick<ImagePicker.ImagePickerAsset, 'uri' | 'width' | 'height'>): Promise<string> {
+  try {
+    for (const [size, compress] of [[COVER_SIZE, 0.75], [COVER_SIZE, 0.55], [720, 0.5], [540, 0.4]] as const) {
+      const context = ImageManipulator.manipulate(asset.uri);
+      const wide = (asset.width ?? 0) >= (asset.height ?? 0);
+      if (wide) context.resize({ width: size, height: null });
+      else context.resize({ width: null, height: size });
+      const image = await context.renderAsync();
+      const result = await image.saveAsync({ format: SaveFormat.JPEG, compress, base64: true });
+      if (result.base64 && base64Bytes(result.base64) <= COVER_MAX_BYTES) return `data:image/jpeg;base64,${result.base64}`;
+    }
+  } catch {
+    // Aşağıda kullanıcıya anlaşılır hata verilir.
+  }
+  throw new AuthError('invalid_image');
+}

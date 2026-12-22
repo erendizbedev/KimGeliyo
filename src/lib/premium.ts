@@ -26,7 +26,8 @@ export const PREMIUM_PLANS: PremiumPlan[] = [
 ];
 
 export const PREMIUM_FEATURES: { title: string; text: string }[] = [
-  { title: 'Sınırsız etkinlik ve davetli', text: 'Ücretsizde ayda 2 buluşma kurulur; Premium\'da sınır yok. Kalabalık aile sofrası da olur, sınıf buluşması da.' },
+  // metin Doktor onayı bekliyor
+  { title: 'Her türden ayda 5 etkinlik', text: 'Ücretsizde ayda 2 buluşma kurulur; Premium\'da her türden ayda 5 etkinlik. Kalabalık aile sofrası da olur, sınıf buluşması da.' },
   { title: 'Özel sebepler ve davet kartları', text: 'Yastık partisi gibi kilitli sebepler açılır. Her davetliye adının yazdığı özel tasarım bir kart gider.' },
   { title: 'Sana özel burç, rozet ve tema', text: 'Profilin seni anlatsın. Özel burç simgeleri, rozetler ve temalarla arkadaşların seni hemen tanısın.' },
   { title: 'Gelişmiş sosyal puan geçmişi', text: 'Kime sözünü tuttun, kim sana geldi? Puanının nasıl değiştiğini ay ay, buluşma buluşma gör.' },

@@ -78,12 +78,32 @@ export function GradyanYazi({
 }
 
 /** Büyük sayfa başlığı (Inter Bold ~36) + isteğe bağlı gri alt yazı; sağda isteğe bağlı düğme. */
-export function SayfaBasligi({ baslik, alt, sag, ust }: { baslik: string; alt?: string; sag?: ReactNode; /** Başlığın üstünde (ör. LogoYazi). */ ust?: ReactNode }) {
+export function SayfaBasligi({
+  baslik,
+  alt,
+  sag,
+  ust,
+  tekSatir,
+}: {
+  baslik: string;
+  alt?: string;
+  sag?: ReactNode;
+  /** Başlığın üstünde (ör. LogoYazi). */
+  ust?: ReactNode;
+  /** Başlık tek satıra sığsın (gerekirse yazı küçülür). */
+  tekSatir?: boolean;
+}) {
   return (
     <View style={styles.sayfa}>
       {ust}
       <View style={styles.sayfaSatir}>
-        <Text style={styles.sayfaBaslik} accessibilityRole="header" maxFontSizeMultiplier={1.15}>
+        <Text
+          style={[styles.sayfaBaslik, tekSatir && styles.tekSatir]}
+          accessibilityRole="header"
+          maxFontSizeMultiplier={1.15}
+          numberOfLines={tekSatir ? 1 : undefined}
+          adjustsFontSizeToFit={tekSatir}
+          minimumFontScale={tekSatir ? 0.6 : undefined}>
           {baslik}
         </Text>
         {sag}
@@ -114,6 +134,7 @@ export function BolumBasligi({ baslik, tumu = 'Tümü', onTumu, testID }: { basl
 }
 
 const styles = StyleSheet.create({
+  tekSatir: { flexShrink: 1 },
   logo: { fontFamily: BrandFonts.bold, color: Brand.text, letterSpacing: -0.3 },
   logoSari: { color: Brand.logoSari },
   sayfa: { gap: Bosluk.b6, marginBottom: Bosluk.b16 },

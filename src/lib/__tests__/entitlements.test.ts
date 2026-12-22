@@ -73,7 +73,7 @@ describe('aylık hak ve Premium sunucudan (GET /me/entitlement)', () => {
     expect(parseEntitlement({ premium: 'evet' })).toBeNull();
   });
   it('hak dolu metni yenilenme gününü Türkçe yazar', () => {
-    expect(monthlyLimitMessage(RESETS)).toBe("Bu ay 2 etkinlik hakkını kullandın. Yeni hakkın 1 Ocak tarihinde gelir; Premium'da sınır yok.");
+    expect(monthlyLimitMessage(RESETS)).toBe("Bu ay 2 etkinlik hakkını kullandın. Yeni hakkın 1 Ocak tarihinde gelir; Premium'da her türden ayda 5 etkinlik kurabilirsin.");
     expect(monthlyLimitMessage()).toContain("ayın 1'inde");
     expect(errorToMessage(new ApiError('monthly_limit_reached', { resetsAt: RESETS }))).toContain('1 Ocak');
     expect(errorToMessage(new ApiError('premium_required'))).toBe(PREMIUM_REQUIRED_MESSAGE);

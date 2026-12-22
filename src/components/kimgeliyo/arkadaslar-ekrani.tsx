@@ -9,9 +9,7 @@ import { Icon } from '@/components/kimgeliyo/icon';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { openPerson } from '@/components/kimgeliyo/person';
 import { DugmeIkonu, HapDugme, KisiAvatar } from '@/components/profil/sevdigim-profil';
-import { TehlikeDugme } from '@/components/sevdigim/dugme';
 import { CizgiDugme, GradyanDugme, GradyanKenarKart, GradyanYazi, Hap, Kart, SayfaBasligi, SegmentHap, YuvarlakIkonDugme } from '@/components/sevdigim';
-import { confirmAction } from '@/components/takip/onay';
 import { useFollowPress } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
@@ -39,7 +37,7 @@ type SearchState =
 /**
  * Arkadaşlar (Sevdiğim Tasarım 50): sağ üstteki aramayla kullanıcı adıyla arama, Arkadaşlar / İstekler hapı,
  * öne çıkan "Yeni arkadaşlık isteği" kartı (Kabul et / Reddet), "Arkadaşların (N)" kişi kartları ("Davet et"),
- * takipçiler (küçük sade "Çıkar", onaylı). Alt menüde dördüncü sekme; Profil'deki "Arkadaş" sayısından da açılır.
+ * (9.16: "Takipçilerin" bölümü ve "Çıkar" burada yok; takipçi çıkarma yalnız Profil içindeki listede). Alt menüde dördüncü sekme; Profil'deki "Arkadaş" sayısından da açılır.
  * İçerik uzunsa kayar; son satır alt menünün ve + düğmesinin altında kalmaz (Screen → useListeAltBoslugu).
  * "Davet et" satır düğmeleri sade ikincil (gradyan yalnız öne çıkan istek kartı ve ana eylemde).
  * Kişi yalnızca kullanıcı adıyla bulunur. Takip bir istektir; karşı taraf kabul edince başlar.
@@ -60,7 +58,6 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
     refresh,
     acceptRequest,
     rejectRequest,
-    removeFollower,
   } = useFollow();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState<SearchState>({ kind: 'idle' });
@@ -137,17 +134,6 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
       else await rejectRequest(r.id);
     } catch (e) {
       setActionError(errorToMessage(e, 'İstek yanıtlanamadı. Tekrar dene.'));
-    }
-  }
-
-  async function remove(f: PersonSummary) {
-    // Geri alınamaz sosyal işlem: onay penceresi (Vazgeç / Çıkar) olmadan hiçbir şey yapılmaz.
-    if (!(await confirmAction(`${f.full_name} takipçilerinden çıkarılsın mı?`, `${f.full_name} artık seni takip etmeyecek.`, 'Çıkar'))) return;
-    setActionError('');
-    try {
-      await removeFollower(f.id);
-    } catch (e) {
-      setActionError(errorToMessage(e, 'Takipçi çıkarılamadı. Tekrar dene.'));
     }
   }
 
@@ -324,32 +310,6 @@ export function FriendsScreen({ back = false }: { back?: boolean }) {
                       );
                     })}
               </View>
-              {followers.length ? (
-                <>
-                  <Text style={styles.bolum} accessibilityRole="header">
-                    Takipçilerin ({followers.length})
-                  </Text>
-                  <View testID="takipci-listesi">
-                    {followers.map((f) => (
-                      <Kart key={f.id} dolgu={Bosluk.b12} style={styles.kartArasi}>
-                        <KisiSatiri
-                          person={serverPerson(f.id) ?? f}
-                          alt={f.username ? `@${f.username}` : 'Gizli profil'}
-                          sag={
-                            <TehlikeDugme
-                              etiket="Çıkar"
-                              onPress={() => void remove(f)}
-                              testID={`takipci-cikar-${f.id}`}
-                              erisimEtiketi={`${f.full_name} takipçilerinden çıkar. Onay sorulur`}
-                              style={styles.cikar}
-                            />
-                          }
-                        />
-                      </Kart>
-                    ))}
-                  </View>
-                </>
-              ) : null}
               <View style={{ marginTop: Bosluk.b16 }}>
                 <ArkadasDavetDugmesi />
               </View>
@@ -418,6 +378,5 @@ const styles = StyleSheet.create({
   altSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b6, marginTop: Bosluk.b2 },
   altYazi: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted },
   bos: { alignItems: 'center', gap: Bosluk.b12, marginTop: Bosluk.b48 },
-  cikar: { alignSelf: 'center' },
   bosYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, textAlign: 'center' },
 });

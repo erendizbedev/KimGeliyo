@@ -104,6 +104,10 @@ export type KimGeliyoEvent = {
   hasParola: boolean;
   /** Bakan davetli parolayı girdi mi (sahipte hep false). */
   myParolaOk: boolean;
+  /** Kapak görseli (data:image/jpeg;base64,...); yalnızca detayda gelir, yoksa null (9.15). */
+  coverImage: string | null;
+  /** Kapak görseli var mı (listede cover_image gelmez, has_cover gelir). */
+  hasCover: boolean;
   /** Davetliler, davet sırasıyla. */
   invitees: Invitee[];
   inviteeIds: string[];
@@ -129,6 +133,8 @@ export type NewEventInput = {
   inviteCardId?: string | null;
   /** İsteğe bağlı etkinlik parolası (en az 4 karakter); yoksa null. */
   parola?: string | null;
+  /** İsteğe bağlı kapak görseli: data:image/jpeg;base64,... (~300 KB altı). */
+  coverImage?: string | null;
 };
 
 export type EventFieldError = 'reason' | 'startsAt' | 'past' | 'invitees' | 'title' | 'parola';
@@ -271,6 +277,12 @@ function parsePermissions(raw: unknown): EventPermissions {
   };
 }
 
+/** Kapak görseli yalnızca data:image/... ya da https adresi olarak kabul edilir; değilse null. */
+export function parseCoverImage(v: unknown): string | null {
+  if (typeof v !== 'string' || !v) return null;
+  return /^data:image\/(jpeg|jpg|png|webp);base64,/.test(v) || v.startsWith('https://') ? v : null;
+}
+
 /** Sunucunun Event nesnesi → uygulamadaki etkinlik; bozuksa null. */
 export function parseEvent(raw: unknown): KimGeliyoEvent | null {
   if (!isObj(raw) || typeof raw.id !== 'string' || !raw.id) return null;
@@ -300,6 +312,8 @@ export function parseEvent(raw: unknown): KimGeliyoEvent | null {
     inviteCode: typeof raw.invite_code === 'string' ? raw.invite_code : null,
     hasParola: bool(raw.has_parola),
     myParolaOk: bool(raw.my_parola_ok),
+    coverImage: parseCoverImage(raw.cover_image),
+    hasCover: bool(raw.has_cover) || !!parseCoverImage(raw.cover_image),
     invitees,
     inviteeIds: invitees.map((i) => i.id),
     attendees: Object.fromEntries(
@@ -380,6 +394,7 @@ export function createKimGeliyoService(deps: ApiClientDeps & { now?: () => numbe
           notes: input.notes.trim(),
           invite_card_id: input.inviteCardId || null,
           parola: input.parola?.trim() || null,
+          ...(input.coverImage ? { cover_image: input.coverImage } : {}),
         }),
       );
     },

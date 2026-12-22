@@ -43,7 +43,15 @@ describe('profil okuma', () => {
       avatar_url: 'https://api.test/avatars/u1?v=2',
       bio: 'Selam',
       birth_date: '1995-03-15',
+      city: null,
+      favorite_reasons: [],
       privacy: 'followers',
+    });
+  });
+  it('şehir ve sevdiği etkinlikler (9.11, 9.13): eski sunucu göndermezse boş', () => {
+    expect(parseProfile(user({ city: ' Bursa ', favorite_reasons: ['kahve', 'x', 'sinema'] }))).toMatchObject({
+      city: 'Bursa',
+      favorite_reasons: ['kahve', 'sinema'],
     });
   });
   it('boş metinler null, bilinmeyen gizlilik public; kimliksiz null', () => {
@@ -67,6 +75,12 @@ describe('üye olma ve giriş', () => {
     const { svc, calls } = make([{ status: 201, body: { token: 't', user: user() } }], null);
     await svc.signUp({ fullName: 'Ali', username: 'ali', password: 'gizlisifre1' });
     expect((calls[0].body as { birthDate: unknown }).birthDate).toBeNull();
+    expect(calls[0].body).not.toHaveProperty('city');
+  });
+  it('şehir isteğe bağlı: doluysa city gider (9.11)', async () => {
+    const { svc, calls } = make([{ status: 201, body: { token: 't', user: user() } }], null);
+    await svc.signUp({ fullName: 'Ali', username: 'ali', password: 'gizlisifre1', city: '  Bursa ' });
+    expect((calls[0].body as { city: unknown }).city).toBe('Bursa');
   });
   it('giriş: anahtar saklanır', async () => {
     const { svc, calls, store } = make([{ status: 200, body: { token: 'giris', user: user() } }], null);

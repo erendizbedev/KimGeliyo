@@ -10,7 +10,7 @@
  * - 5.3 Yardımcı etkinlik sorumlusu, 5.5 özel davet kodu: yalnızca veri modelinde yer var.
  */
 import { formatTrDay } from '@/lib/date-utils';
-import { isPremiumReason } from '@/lib/event-reasons';
+import { findReason, isPremiumReason } from '@/lib/event-reasons';
 
 /** Ücretsiz kullanıcının bir takvim ayında oluşturabileceği etkinlik sayısı (sunucuyla aynı). */
 export const FREE_MONTHLY_EVENT_LIMIT = 2;
@@ -20,7 +20,8 @@ export const FREE_MONTHLY_EVENT_LIMIT = 2;
  * arayüz bunları göstermez.
  */
 export const PREMIUM_PERKS = {
-  unlimitedEvents: { enabled: true, note: '5.1: ücretsizde ayda 2 etkinlik, Premium sınırsız' },
+  // metin Doktor onayı bekliyor
+  unlimitedEvents: { enabled: true, note: '5.1: ücretsizde ayda 2 etkinlik; Premium her türden ayda 5 etkinlik (9.18)' },
   lockedReasons: { enabled: true, note: '4.1-4.2: kilitli sebepler (ör. Yastık partisi)' },
   inviteCards: { enabled: true, note: '5.4: kilitli sebeplerde özel davet kartları (tasarımlar taslak)' },
   helperOrganizer: { enabled: false, note: '5.3: konuşma bekliyor' },
@@ -43,10 +44,10 @@ export const FREE_STATUS: PremiumStatus = { isPremium: false, source: 'none' };
 
 export type EventQuota = {
   isPremium: boolean;
-  /** null = sınırsız (Premium) */
+  /** null = aylık toplam sayaç yok (Premium; tür başına ayda 5 sınırı sunucuda, 9.18) */
   limit: number | null;
   used: number;
-  /** null = sınırsız */
+  /** null = aylık toplam sayaç yok (Premium) */
   remaining: number | null;
   canCreate: boolean;
   /** Hakkın yenileneceği an (unix ms, ayın 1'i 00:00 Türkiye saati) */
@@ -84,5 +85,28 @@ export const PREMIUM_REQUIRED_MESSAGE = 'Bu buluşma sebebi ya da davet kartı K
 /** Sunucu "monthly_limit_reached" dönünce (resetsAt: hakkın yenileneceği an). */
 export function monthlyLimitMessage(resetsAt?: number): string {
   const when = resetsAt ? formatTrDay(resetsAt) : '';
-  return `Bu ay ${FREE_MONTHLY_EVENT_LIMIT} etkinlik hakkını kullandın. Yeni hakkın ${when ? `${when} tarihinde` : "ayın 1'inde"} gelir; Premium'da sınır yok.`;
+  return `Bu ay ${FREE_MONTHLY_EVENT_LIMIT} etkinlik hakkını kullandın. Yeni hakkın ${when ? `${when} tarihinde` : "ayın 1'inde"} gelir; Premium'da her türden ayda ${TYPE_MONTHLY_EVENT_LIMIT} etkinlik kurabilirsin.`; // metin Doktor onayı bekliyor
+}
+
+/** Herkes için: aynı türden, aynı takvim ayında en fazla bu kadar açık etkinlik (9.18, sunucuyla aynı). */
+export const TYPE_MONTHLY_EVENT_LIMIT = 5;
+
+/** 403 type_month_limit_reached {limit, reason, month}. */
+export function typeMonthLimitMessage(limit?: number, reasonKey?: string): string {
+  const n = typeof limit === 'number' && limit > 0 ? limit : TYPE_MONTHLY_EVENT_LIMIT;
+  const label = findReason(reasonKey)?.label;
+  const tur = label ? `${label} için` : 'bu tür için';
+  return `Bu ay ${tur} ${n} etkinlik sınırına ulaştın. Sonraki ay yine kurabilirsin.`;
+}
+
+/** 403 open_event_cap_reached {limit}. */
+export function openEventCapMessage(limit?: number): string {
+  const n = typeof limit === 'number' && limit > 0 ? limit : 20;
+  return `Aynı anda en çok ${n} açık etkinliğin olabilir. Biri bitince yenisini kurabilirsin.`;
+}
+
+/** 429 daily_invite_limit_reached {limit, resets_at}. */
+export function dailyInviteLimitMessage(limit?: number): string {
+  const n = typeof limit === 'number' && limit > 0 ? limit : 50;
+  return `Bugün en çok ${n} kişiyi davet edebilirsin. Yarın yeniden dene.`;
 }

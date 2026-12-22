@@ -1,6 +1,7 @@
 import { authErrorMessage } from '@/lib/errors';
 import { canSeeProfileDetails, type ProfilePrivacy } from '@/lib/follow-service';
 import { TOKEN_KEY, type KeyValueStore } from '@/lib/session-store';
+import { normalizeCity, normalizeFavoriteReasons } from '@/lib/profil-ekleri';
 
 /**
  * Kişi arama, takip istekleri ve bildirimler: Kim Geliyo? sunucusunda (api.kimgeliyo.com).
@@ -29,6 +30,10 @@ export type PersonSummary = {
 
 export type PersonView = PersonSummary & {
   bio: string | null;
+  /** Şehir (9.11); gizliyse ya da yoksa null. */
+  city: string | null;
+  /** Sevdiği etkinlik türleri (9.13); yoksa boş. */
+  favorite_reasons: string[];
   followers_count: number | null;
   following_count: number | null;
 };
@@ -234,6 +239,8 @@ function parsePersonView(raw: unknown): PersonView | null {
   return {
     ...p,
     bio: typeof raw.bio === 'string' && raw.bio ? raw.bio : null,
+    city: normalizeCity(raw.city),
+    favorite_reasons: normalizeFavoriteReasons(raw.favorite_reasons),
     followers_count: count(raw.followers_count),
     following_count: count(raw.following_count),
   };
