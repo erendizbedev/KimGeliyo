@@ -1,0 +1,24 @@
+import os,sys
+from fontTools.ttLib import TTFont
+from fontTools import subset
+from fontTools.merge import Merger
+TR="ABCÇDEFGĞHIİJKLMNOÖPQRSŞTUÜVWXYZabcçdefgğhıijklmnoöpqrsştuüvwxyzâîûÂÎÛ0123456789 .,:;!?'’\"“”-–·&/()"
+O='/home/user/kimgeliyo/assets/fonts/'
+F={'dynapuff':(700,'Davet-DogumGunu'),'pacifico':(400,'Davet-Kahvalti'),'teko':(600,'Davet-HaliSaha'),'limelight':(400,'Davet-Sinema'),'parisienne':(400,'Davet-Dugun'),'yeseva-one':(400,'Davet-Kina'),'fraunces':(600,'Davet-Kahve'),'righteous':(400,'Davet-Konser'),'gluten':(600,'Davet-Kamp'),'bungee':(400,'Davet-Oyun')}
+tot=0
+for f,(w,ad) in F.items():
+    ps=[];gor=set()
+    for s in('latin','latin-ext'):
+        t=TTFont(f'node_modules/@fontsource/{f}/files/{f}-{s}-{w}-normal.woff2');c=t.getBestCmap()
+        k=[x for x in TR if ord(x) in c and x not in gor];gor|=set(k)
+        o=subset.Options();o.layout_features=['kern','liga','calt','mark','ccmp','locl'];o.hinting=False;sb=subset.Subsetter(o);sb.populate(text=''.join(k));sb.subset(t);t.flavor=None
+        for tb in ('STAT','DSIG','gasp','prep','fpgm','cvt ','vhea','vmtx','MVAR','HVAR','avar','fvar'):
+            if tb in t: del t[tb]
+        p=f'/tmp/{ad}-{s}.ttf';t.save(p);ps.append(p)
+    m=Merger().merge(ps)
+    for r in m['name'].names[:]:
+        if r.nameID in(1,16):r.string=ad.replace('-',' ')
+        elif r.nameID in(4,6):r.string=ad
+    m.save(O+ad+'.ttf');t=TTFont(O+ad+'.ttf');mis=[x for x in TR if ord(x) not in t.getBestCmap()];n=os.path.getsize(O+ad+'.ttf');tot+=n
+    u=t['head'].unitsPerEm;h=t['hhea'];print(ad,n//1024,'KB eksik:',mis,'boy',round((h.ascent-h.descent)/u,2), [r.toUnicode()[:60] for r in t['name'].names if r.nameID==0][:1])
+print(tot//1024,'KB')

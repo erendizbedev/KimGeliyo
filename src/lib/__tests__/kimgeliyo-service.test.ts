@@ -92,6 +92,23 @@ describe('form denetimi (sunucuya gitmeden)', () => {
   });
 });
 
+describe('davet kartını sunucu tanımıyorsa', () => {
+  it('etkinlik kartsız kurulur', async () => {
+    const { svc, calls } = make([fail(400, 'invalid_invite_card'), ok()]);
+    await svc.createEvent(input({ inviteCardId: 'hali-saha-isik' }));
+    expect(calls).toHaveLength(2);
+    expect(calls.map((c) => (c.body as { invite_card_id: unknown }).invite_card_id)).toEqual(['hali-saha-isik', null]);
+  });
+  it('başka hatada ya da kartsız istekte yeniden denenmez', async () => {
+    const bir = make([fail(403, 'premium_required')]);
+    expect(await codeOf(bir.svc.createEvent(input({ inviteCardId: 'hali-saha-isik' })))).toBe('premium_required');
+    expect(bir.calls).toHaveLength(1);
+    const iki = make([fail(400, 'invalid_invite_card')]);
+    expect(await codeOf(iki.svc.createEvent(input()))).toBe('invalid_invite_card');
+    expect(iki.calls).toHaveLength(1);
+  });
+});
+
 describe('sunucu etkinliğini okuma', () => {
   it('alanlar uygulama biçimine çevrilir', () => {
     const raw = serverEvent({
@@ -329,10 +346,10 @@ describe('harita bağlantısı', () => {
 
 describe('davet metni', () => {
   it('başlık, tarih ve yeri içerir', () => {
-    const m = inviteMessage({ title: 'Halı saha', location: { name: 'Moda', address: 'Kadıköy' } }, 'Fambo', '12 Aralık');
-    expect(m).toContain('Fambo seni çağırıyor: "Halı saha"');
-    expect(m).toContain('📅 12 Aralık');
-    expect(m).toContain('📍 Moda, Kadıköy');
+    const m = inviteMessage({ reason: 'hali-saha', title: 'Perşembe Maçı', location: { name: 'Moda', address: 'Kadıköy' } }, 'Fambo', '12 Aralık', 'https://kimgeliyo.com/e/42');
+    expect(m).toBe(
+      ['⚽ Kadro kuruluyor, formanın numarasını sen seç!', '', 'Perşembe Maçı', '📅 12 Aralık', '📍 Moda, Kadıköy', '', 'Fambo takımı topluyor. Sahada mısın?', 'https://kimgeliyo.com/e/42'].join('\n'),
+    );
   });
 });
 
