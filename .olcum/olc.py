@@ -6,11 +6,11 @@ def srv(p): return json.load(urllib.request.urlopen('http://127.0.0.1:8787'+p))
 os.makedirs('sonuc',exist_ok=True)
 def dur(): adb(f'am force-stop {P}'); time.sleep(1.2)
 def ac(isaret,bekle):
-    dur(); sh('adb logcat -c'); srv('/__sayac'); o=adb(f'am start -W -n {P}/.MainActivity')
+    dur(); sh('adb logcat -b all -c'); srv('/__sayac'); o=adb(f'am start -W -n {P}/.MainActivity')
     tt=int((re.search(r'TotalTime: (\d+)',o) or [0,'0'])[1]); son=time.time()+bekle; an=None
     while time.time()<son:
         L=sh('adb logcat -d -v epoch -b main,events,system')
-        a=re.search(r'\s([\d.]+)\s.*am_proc_start:.*'+P,L); b=re.search(r'\s([\d.]+)\s.*OLCUM '+isaret,L)
+        a=re.search(r'(\d{9,}\.\d+)\s.*am_proc_start:.*'+P,L); b=re.search(r'(\d{9,}\.\d+)\s.*OLCUM '+isaret,L)
         if a and b: an=round((float(b[1])-float(a[1]))*1000); break
         time.sleep(.25)
     return tt,an,L
@@ -28,8 +28,7 @@ def cek(ad): sh(f'adb exec-out screencap -p > sonuc/{ad}.png')
 def gfx():
     o=adb(f'dumpsys gfxinfo {P}'); g=lambda k:(re.search(k+r': ([\d.]+)',o) or [0,'-1'])[1]
     return dict(kare=int(g('Total frames rendered')),takilan=int(g('Janky frames')),p50=int(g('50th percentile')),p90=int(g('90th percentile')),p95=int(g('95th percentile')),p99=int(g('99th percentile')))
-def tur(ad,apk,n,ilk):
-    R={}
+def tur(ad,apk,n,ilk,R):
     adb(f'pm uninstall {P}'); print(sh(f'adb install -r {apk}',180)); sh('adb reverse tcp:8787 tcp:8787'); olcek(0); srv('/__ayar?ms=400')
     ac('karsilama',40); time.sleep(3)
     if ilk: cek(ad+'-karsilama')
@@ -44,7 +43,13 @@ def tur(ad,apk,n,ilk):
         if ilk and ms==2500: dur(); adb(f'am start -n {P}/.MainActivity'); time.sleep(1.8); cek(ad+'-beklerken')
     srv('/__ayar?ms=400'); _,_,L=ac('ana-ready',40); time.sleep(5); open(f'sonuc/{ad}-logcat.txt','w').write(sh('adb logcat -d'))
     if ilk: cek(ad+'-ana')
-    d=dugum(); print({k:v for k,v in d.items() if 'alt-menu' in k}); w,h=map(int,re.search(r'(\d+)x(\d+)',adb('wm size')).groups())
+    d={}
+    for _ in range(4):
+        d=dugum()
+        if 'alt-menu-profil' in d: break
+        time.sleep(2)
+    else: print('dump yok'); d={'alt-menu-index':(131,2211),'alt-menu-etkinlikler':(335,2211),'alt-menu-etkinlik-olustur':(540,2211),'alt-menu-arkadaslar':(744,2211),'alt-menu-profil':(949,2211)}
+    print({k:v for k,v in d.items() if 'alt-menu' in k}); w,h=map(int,re.search(r'(\d+)x(\d+)',adb('wm size')).groups())
     olcek(1); time.sleep(1); S=('alt-menu-etkinlikler','alt-menu-arkadaslar','alt-menu-profil','alt-menu-index')
     for s in S:
         adb('input tap %d %d'%d[s]); time.sleep(3)
@@ -70,6 +75,16 @@ def tur(ad,apk,n,ilk):
 T={}
 for i in range(2):
     for ad in ('once','sonra'):
-        try: T.setdefault(ad,[]).append(tur(ad,f'apk/{ad}.apk',6,i==0))
-        except Exception as e: import traceback; traceback.print_exc(); T.setdefault(ad,[]).append({'hata':repr(e)})
+        R={}; T.setdefault(ad,[]).append(R)
+        try: tur(ad,f'apk/{ad}.apk',6 if i==0 else 4,i==0,R)
+        except Exception as e: import traceback; traceback.print_exc(); R['hata']=repr(e)
         json.dump(T,open('sonuc/olcum.json','w'),indent=1)
+
+print('SONUC '+json.dumps(T))
+import base64,io,glob
+from PIL import Image
+for f in sorted(glob.glob('sonuc/*.png')):
+    try:
+        g=Image.open(f).convert('RGB'); g=g.resize((720,g.height*720//g.width),Image.LANCZOS); b=io.BytesIO(); g.save(b,'WEBP',quality=88); print('RESIM '+f[6:-4]+' '+base64.b64encode(b.getvalue()).decode())
+    except Exception as e: print('resim yok',f,e)
+for f in glob.glob('sonuc/*-ses.txt'): print(open(f).read()[-6000:])
