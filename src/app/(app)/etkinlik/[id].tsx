@@ -42,6 +42,7 @@ import { useAuth } from '@/lib/auth';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { countdownParts, formatEventDate } from '@/lib/date-utils';
 import { errorToMessage } from '@/lib/errors';
+import { reasonPoints } from '@/lib/event-points';
 import { gecenSure } from '@/lib/etkinlik-gruplari';
 import { findCard } from '@/lib/invite-cards';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
@@ -282,6 +283,12 @@ export default function EventDetailScreen() {
             <BilgiSatiri ikon="lock" ton="nane" yazi="Başlayınca parola sorulur" />
           ) : null}
         </View>
+        {/* Türünün puanı (event-points.ts, sunucuyla aynı kural); kapanınca gerçek puan sosyal puanda görünür. */}
+        {!closed ? (
+          <Text style={styles.puan} testID="etkinlik-puani" accessibilityLabel={`Etkinlik puanı artı ${reasonPoints(ev.reason)}`} maxFontSizeMultiplier={1.2}>
+            Etkinlik puanı <Text style={styles.puanSayi}>+{reasonPoints(ev.reason)}</Text>
+          </Text>
+        ) : null}
       </GradyanKenarKart>
       {/* Kısa bildirim (bağlantı kopyalandı, harita açılamadı) üst kartın altında belirir. */}
       <View>{notice.node}</View>
@@ -808,6 +815,8 @@ const styles = StyleSheet.create({
   aralik: { marginTop: Bosluk.b10 },
   ustSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
   ustYazi: { flex: 1, minWidth: 0 },
+  puan: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: Bosluk.b10 },
+  puanSayi: { fontFamily: BrandFonts.bold, color: Brand.nane },
   kalanEtiket: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
   title: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfa + 2, lineHeight: 30, letterSpacing: -0.5, color: Brand.text, marginTop: Bosluk.b10 },
   bilgiler: { marginTop: Bosluk.b8, gap: Bosluk.b6 },
