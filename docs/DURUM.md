@@ -44,6 +44,8 @@ Kodlama bitti. En güncel kod: `main` dalı (PR 22, 25, 27, 23, 26 birleştirild
 - Premium altyapısı: yetki servisi (`src/lib/entitlements.ts`), kilitli sebepler, ücretsizde ayda 2 etkinlik sınırı, Premium davet kartları (taslak tasarımlar), yardımcı sorumlu ve özel davet kodu için veri modelinde boş alan.
 - Menüye "Sorumluluk Reddi" sayfası (`src/app/(app)/yasal.tsx`, metinler `src/lib/legal.ts`): sorumluluk reddi, kullanıcılar arası ilişkiler, KVKK aydınlatma metni, gizlilik ve özel hayat, kullanım koşulları, iletişim. Taslak; hukukçu kontrolü bekliyor.
 
+> Sesler 22 Aralık 2026'da tamamen değişti (doğal set v5, titreşim eklendi): `docs/ses/dogal-v5/README.md`. Aşağıdaki ses notları tarihçedir.
+
 ### 1.2 PR 27: Etkinlik bildirimine "kim, kim" sesi ve sürüm 0.6.0 (birleştirildi)
 
 - Ses: "İkili ahenk" (ince çocuk sesi ile kadın sesi iki notada birlikte "kim, kim", yaklaşık 1,1 saniye). Fambo'nun seçimi, 10 Aralık 2026.

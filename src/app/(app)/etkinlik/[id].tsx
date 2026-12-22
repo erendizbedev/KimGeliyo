@@ -53,7 +53,7 @@ import {
   type KimGeliyoEvent,
 } from '@/lib/kimgeliyo-service';
 import { etkinlikBaglantisi } from '@/lib/paylasim-baglantisi';
-import { sesCal, type SesAdi } from '@/lib/ses';
+import { dokunus, type Dokunus } from '@/lib/dokunus';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 /** event: ekranın sunucudan okuduğu hâli (liste okunamasa da etkinlik açık kalır). */
@@ -139,15 +139,15 @@ export default function EventDetailScreen() {
     place: ev.location ? [ev.location.name, ev.location.address].filter(Boolean).join(', ') : '',
   };
 
-  /** İşlem başarılı olunca `ses` çalar; hata olursa hata sesi ve mesaj. */
+  /** İşlem başarılı olunca `an` dokunuşu (ses/titreşim); hata olursa "olmadı" ve mesaj. */
   const fail = (e: unknown) => {
     setErr(errorToMessage(e, 'Kaydedilemedi.'));
-    sesCal('hata');
+    dokunus('olmadi');
   };
-  const run = (p: Promise<void>, ses?: SesAdi) => {
+  const run = (p: Promise<void>, an?: Dokunus) => {
     setErr('');
     p.then(() => {
-      if (ses) sesCal(ses);
+      if (an) dokunus(an);
     }).catch(fail);
   };
 
@@ -263,7 +263,7 @@ export default function EventDetailScreen() {
                 secili={mine.rsvp === 'going'}
                 testID="yanit-katiliyorum"
                 onPress={() => {
-                  if (mine.rsvp !== 'going') run(respond(ev.id, 'going'), 'isaret_geliyor');
+                  if (mine.rsvp !== 'going') run(respond(ev.id, 'going'), 'geliyorum');
                 }}
               />
               <YanitDugmesi
@@ -273,6 +273,7 @@ export default function EventDetailScreen() {
                 secili={mine.rsvp === 'notGoing'}
                 testID="yanit-katilamiyorum"
                 onPress={() => {
+                  dokunus('hafif');
                   setExcuse(mine.excuse ?? '');
                   setExcuseOpen(true);
                 }}
@@ -328,7 +329,7 @@ export default function EventDetailScreen() {
           tamam={ev.myParolaOk}
           onGonder={async (p) => {
             await submitParola(ev.id, p);
-            sesCal('isaret_geliyor');
+            dokunus('geliyorum');
           }}
         />
       ) : null}
@@ -432,6 +433,7 @@ export default function EventDetailScreen() {
               testID="etkinlik-sil"
               erisimEtiketi="Etkinliği sil. Onay sorulur"
               onPress={() => {
+                dokunus('uyari');
                 setPanel(null);
                 setConfirmDelete(true);
               }}
@@ -488,6 +490,7 @@ export default function EventDetailScreen() {
                   label="Geldi"
                   on={pick.attended === true}
                   onPress={() => {
+                    dokunus('hafif');
                     run(setAttendance(ev.id, pick.id, pick.attended === true ? null : true));
                     setPickFor(null);
                   }}
@@ -497,6 +500,7 @@ export default function EventDetailScreen() {
                   danger
                   on={pick.attended === false}
                   onPress={() => {
+                    dokunus('hafif');
                     run(setAttendance(ev.id, pick.id, pick.attended === false ? null : false));
                     setPickFor(null);
                   }}
@@ -524,7 +528,7 @@ export default function EventDetailScreen() {
           <SheetButton
             label="Katılamıyorum de"
             onPress={() => {
-              run(respond(ev.id, 'notGoing', excuse), 'isaret_gelmiyor');
+              run(respond(ev.id, 'notGoing', excuse), 'gelemem');
               setExcuseOpen(false);
             }}
           />
@@ -554,10 +558,7 @@ export default function EventDetailScreen() {
               setConfirmClose(false);
               setErr('');
               closeEvent(ev.id)
-                .then(() => {
-                  // Puan işlendi: gelmeyen varsa düşüş, hepsi geldiyse artış sesi (etkinlik_kapandi yalnızca bildirimdir).
-                  if (going.length) sesCal(absent ? 'puan_dustu' : 'puan_artti');
-                })
+                .then(() => dokunus('oldu'))
                 .catch(fail);
             }}
           />
@@ -579,6 +580,7 @@ export default function EventDetailScreen() {
               setConfirmDelete(false);
               deleteEvent(ev.id)
                 .then(() => {
+                  dokunus('uyari');
                   router.replace('/');
                 })
                 .catch(fail);

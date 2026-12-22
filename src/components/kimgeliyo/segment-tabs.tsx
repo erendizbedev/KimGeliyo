@@ -2,7 +2,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
-import { sesCal } from '@/lib/ses';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 export type SegmentOption<K extends string> = { key: K; label: string; testID?: string; /** Yalnızca 'kutu': etiketin yanındaki sayı (0 ise gizli). */ count?: number; /** Yalnızca 'yeni': etiketin sağ üstünde sarı nokta (yeni istek/davet). */ nokta?: boolean };
@@ -40,7 +39,6 @@ export function SegmentTabs<K extends string>({
               key={o.key}
               testID={o.testID}
               onPress={() => {
-                sesCal('sekme_gecis');
                 onChange(o.key);
               }}
               accessibilityRole="tab"
@@ -71,7 +69,6 @@ export function SegmentTabs<K extends string>({
               key={o.key}
               testID={o.testID}
               onPress={() => {
-                sesCal('sekme_gecis');
                 onChange(o.key);
               }}
               accessibilityRole="tab"
@@ -103,7 +100,6 @@ export function SegmentTabs<K extends string>({
             key={o.key}
             testID={o.testID}
             onPress={() => {
-              sesCal('sekme_gecis');
               onChange(o.key);
             }}
             accessibilityRole="tab"

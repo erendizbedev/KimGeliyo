@@ -11,6 +11,7 @@ import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { followActionFor, personSubtitle, type PersonSummary } from '@/lib/people-service';
 import { Bosluk, Kose } from '@/constants/olcu';
+import { dokunus } from '@/lib/dokunus';
 
 /** Sunucudaki üyenin resmi: fotoğrafı varsa o, yoksa adının baş harfi. */
 export function UyeAvatar({ person, size }: { person: Pick<PersonSummary, 'full_name' | 'avatar_url'>; size: number }) {
@@ -82,7 +83,9 @@ export function useFollowPress(onError: (message: string) => void) {
     try {
       onError('');
       await toggleFollow(id);
+      dokunus(action === 'cancel' || action === 'unfollow' ? 'uyari' : 'hafif');
     } catch (e) {
+      dokunus('olmadi');
       onError(errorToMessage(e, 'İşlem yapılamadı. Tekrar dene.'));
     }
   };

@@ -9,20 +9,29 @@ import { accountService } from '@/lib/kimgeliyo-backend';
  * google-services.json yoksa (Firebase kurulmamış) anahtar alınamaz; uygulama sessizce devam eder.
  */
 
-/** Sunucunun gönderdiği bildirimlerin Android kanalı (api/src: PUSH_CHANNEL ile aynı olmalı). "kim, kim" kanalına dokunulmaz. */
-export const PUSH_CHANNEL = 'sosyal-v1';
-const PUSH_SOUND = 'davet_geldi.wav';
+/**
+ * Sunucudan gelen bildirimlerin Android kanalı. Anahtarla birlikte sunucuya da yollanır: sunucu her telefona kendi kanalıyla
+ * gönderir (eski uygulama 'sosyal-v1' ile sürer). Sunucu henüz güncellenmediyse 'sosyal-v1' ister; o kanal bu sürümde olmadığı
+ * için Firebase app.json'daki `defaultChannel`ı (bununla aynı) kullanır.
+ */
+export const PUSH_CHANNEL = 'sosyal-v2';
+const ESKI_PUSH_KANALLARI = ['sosyal-v1'] as const;
+/** Mesaj sesi (706). */
+export const PUSH_SOUND = 'yeni_bildirim.wav';
 
 let current: string | null = null;
 let listener: { remove(): void } | null = null;
 
 async function ensureReady(): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
+  for (const eski of ESKI_PUSH_KANALLARI) await Notifications.deleteNotificationChannelAsync(eski).catch(() => {});
   await Notifications.setNotificationChannelAsync(PUSH_CHANNEL, {
     name: 'Arkadaşlık ve tepkiler',
     sound: PUSH_SOUND,
     // eslint-disable-next-line import/namespace -- dışa aktarılıyor (export *), eslint çözemiyor; tsc denetliyor
     importance: Notifications.AndroidImportance.HIGH,
+    vibrationPattern: [0, 120],
+    enableVibrate: true,
     lightColor: '#E8B64C',
   });
   // Burada izin istenmez, yalnızca bakılır: izin ilk etkinlikten sonra ana sayfadaki kartla istenir (bildirim-izni-native.ts).
@@ -31,7 +40,7 @@ async function ensureReady(): Promise<boolean> {
 
 async function send(token: string) {
   current = token;
-  await accountService.savePushToken(token, Platform.OS);
+  await accountService.savePushToken(token, Platform.OS, PUSH_CHANNEL);
 }
 
 /** Girişten sonra ve bildirim izni verilince çağrılır; hata olursa (izin yok, Firebase yok, bağlantı yok) sessizce geçer. */

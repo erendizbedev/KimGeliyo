@@ -18,8 +18,9 @@ import { useErisilebilirlik } from '@/lib/erisilebilirlik-context';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { PRIVACY_HINTS, PRIVACY_LABELS, PRIVACY_LEVELS, type ProfilePrivacy } from '@/lib/follow-service';
-import { sesCal } from '@/lib/ses';
+import { dokunus } from '@/lib/dokunus';
 import { useUygulamaSesleri } from '@/lib/use-ses-tercihi';
+import { useTitresim } from '@/lib/use-titresim-tercihi';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 /** Ayarlar (Sevdiğim Tasarım 55): lavanta bölüm başlıkları, gruplu kartlar, tonlu ikon kutuları, sade lavanta toggle. Görünüm: yazı boyutu ve yüksek kontrast (telefonda saklanır). */
@@ -31,6 +32,7 @@ export default function SettingsScreen() {
   const [hasCode, setHasCode] = useState<boolean | null>(null);
   const [codeBusy, setCodeBusy] = useState(false);
   const [sesAcik, sesAyarla, sesHata] = useUygulamaSesleri();
+  const [titresimAcik, titresimAyarla] = useTitresim();
   const { yaziBoyutu, setYaziBoyutu, yuksekKontrast, setYuksekKontrast } = useErisilebilirlik();
   const yaziEtiketi = YAZI_BOYUTU_SECENEKLERI.find((s) => s.anahtar === yaziBoyutu)?.etiket ?? 'Standart';
 
@@ -123,7 +125,7 @@ export default function SettingsScreen() {
         <Text style={styles.ipucu}>Yüksek kontrast yazıları ve kenarları belirginleştirir. Seçimin bu telefonda saklanır, bütün ekranlara hemen uygulanır.</Text>
       </View>
 
-      <Etiket>Bildirimler ve ses</Etiket>
+      <Etiket>Ses ve titreşim</Etiket>
       <View style={styles.card}>
         <Row
           icon="ses"
@@ -137,13 +139,31 @@ export default function SettingsScreen() {
               deger={sesAcik}
               onDegis={(v) => {
                 sesAyarla(v);
-                if (v) sesCal('ayar_anahtari');
+                dokunus(v ? 'sesAcildi' : 'hafif');
               }}
               etiket="Uygulama sesleri"
             />
           }
         />
         {sesHata ? <Text style={[styles.rowSub, styles.hata]}>Ayar kaydedilemedi. Tekrar dene.</Text> : null}
+        <View style={styles.cizgi} />
+        <Row
+          sol={<IkonKutu ikon="smartphone" ton="seftali" boyut={44} />}
+          label="Titreşim"
+          sub={titresimAcik ? 'Açık' : 'Kapalı'}
+          subTon={titresimAcik ? 'seftali' : undefined}
+          sag={
+            <Toggle
+              testID="ayar-titresim"
+              deger={titresimAcik}
+              onDegis={(v) => {
+                titresimAyarla(v);
+                if (v) dokunus('hafif');
+              }}
+              etiket="Titreşim"
+            />
+          }
+        />
       </View>
 
       <Etiket>Gizlilik</Etiket>
@@ -204,7 +224,10 @@ export default function SettingsScreen() {
 
       <Pressable
         testID="profil-cikis"
-        onPress={signOut}
+        onPress={() => {
+          dokunus('uyari');
+          void signOut();
+        }}
         accessibilityRole="button"
         accessibilityLabel="Çıkış yap"
         style={({ pressed }) => [styles.cikis, pressed && { backgroundColor: Brand.surfaceRaised }]}>

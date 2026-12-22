@@ -20,6 +20,7 @@ import { personHistory } from '@/lib/activity';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
 import type { PersonStats } from '@/lib/badges';
+import { dokunus } from '@/lib/dokunus';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
@@ -84,7 +85,9 @@ export default function ProfileScreen() {
       // 256 px JPEG'e küçültülüp sunucuya yüklenir; telefonda kopyası tutulmaz.
       await setAvatar(await prepareAvatar(asset));
       setInfo('Fotoğraf güncellendi.');
+      dokunus('tamam');
     } catch (e) {
+      dokunus('eksik');
       setError(errorToMessage(e, 'Fotoğraf kaydedilemedi.'));
     } finally {
       setPhotoLoading(false);
@@ -149,7 +152,9 @@ export default function ProfileScreen() {
       }
       setEditing(false);
       setInfo('Profil kaydedildi.');
+      dokunus('tamam');
     } catch (e) {
+      dokunus('eksik');
       setError(errorToMessage(e, 'Profil kaydedilemedi.'));
     } finally {
       setSaving(false);

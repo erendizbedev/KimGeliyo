@@ -13,7 +13,7 @@ import { formatShortDate } from '@/lib/date-utils';
 import { errorToMessage } from '@/lib/errors';
 import { gecenSure, gelenAdlari } from '@/lib/etkinlik-gruplari';
 import { myInvite, needsParola, type KimGeliyoEvent } from '@/lib/kimgeliyo-service';
-import { sesCal } from '@/lib/ses';
+import { dokunus } from '@/lib/dokunus';
 
 export type EtkinlikSekmesi = 'siradaki' | 'davetler' | 'gecmis';
 
@@ -85,12 +85,12 @@ export function EtkinlikSekmeleri({
     setRsvpErr('');
     respond(e.id, rsvp)
       .then(() => {
-        sesCal(rsvp === 'going' ? 'isaret_geliyor' : 'isaret_gelmiyor');
+        dokunus(rsvp === 'going' ? 'geliyorum' : 'gelemem');
         void refreshEvents();
       })
       .catch((err: unknown) => {
         setRsvpErr(errorToMessage(err, 'Kaydedilemedi.'));
-        sesCal('hata');
+        dokunus('olmadi');
       });
   };
 
@@ -180,7 +180,7 @@ export function EtkinlikSekmeleri({
 /** Sekmeye göre yol gösteren boş ekran (Madde 1): ikon + açıklama + eylem. */
 function BosSekme({ sekme, arama, onAramaTemizle }: { sekme: EtkinlikSekmesi; arama: boolean; onAramaTemizle?: () => void }) {
   const yeni = () => {
-    sesCal('etkinlik_olustur');
+    dokunus('olustur');
     router.push('/yeni-etkinlik');
   };
   if (arama)

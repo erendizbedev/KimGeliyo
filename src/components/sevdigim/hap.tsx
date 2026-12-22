@@ -10,6 +10,7 @@ import { Brand, BrandFonts, PASTEL_TON, TOUCH_MIN, type PastelTon } from '@/cons
 import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
+import { dokunus } from '@/lib/dokunus';
 
 /**
  * Durum hapı. `tur`:
@@ -63,7 +64,10 @@ export function SegmentHap({ secenekler, secili, onSec }: { secenekler: SegmentS
           <Pressable
             key={s.anahtar}
             testID={s.testID}
-            onPress={() => onSec(s.anahtar)}
+            onPress={() => {
+              dokunus('hafif');
+              onSec(s.anahtar);
+            }}
             accessibilityRole="tab"
             accessibilityState={{ selected: acik }}
             accessibilityLabel={s.sayi ? `${s.etiket}, ${s.sayi}` : s.etiket}

@@ -9,6 +9,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { Bosluk, Kose } from '@/constants/olcu';
+import { dokunus } from '@/lib/dokunus';
 
 // WhatsApp logosu: Simple Icons (CC0).
 export const WHATSAPP_PATH =
@@ -162,6 +163,7 @@ export function ShareSheet({
       ),
       run: async () => {
         await Clipboard.setStringAsync(link ?? message).catch(() => undefined);
+        dokunus('tamam');
         onNotice('Bağlantı kopyalandı');
       },
     },
@@ -196,6 +198,7 @@ export function ShareSheet({
                 accessibilityRole="button"
                 accessibilityLabel={it.a11y}
                 onPress={() => {
+                  if (it.key !== 'copy') dokunus('hafif');
                   onClose();
                   void it.run();
                 }}

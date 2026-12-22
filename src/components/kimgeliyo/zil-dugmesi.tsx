@@ -6,6 +6,7 @@ import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { olcekli } from '@/lib/arayuz-olcegi';
+import { dokunus } from '@/lib/dokunus';
 import { useFollow } from '@/lib/follow-context';
 
 /**
@@ -19,7 +20,10 @@ export function ZilDugmesi() {
   return (
     <Pressable
       testID="ust-bildirimler"
-      onPress={() => router.push('/bildirimler')}
+      onPress={() => {
+        dokunus('hafif');
+        router.push('/bildirimler');
+      }}
       hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={sayi ? `Bildirimler, ${sayi} okunmamış` : 'Bildirimler'}
