@@ -6,8 +6,9 @@ import type { Ctx } from './auth';
  * FCM_SERVICE_ACCOUNT gizli değeri yoksa hiçbir şey yapılmaz. Hata isteği asla bozmaz.
  */
 
-/** Uygulamadaki Android kanalı (src/lib/push-native.ts PUSH_CHANNEL ile aynı). */
-export const PUSH_CHANNEL = 'sosyal-v1';
+/** Kanal göndermeyen eski uygulamanın Android kanalı. Yeni uygulama kendi kanalını anahtarla kaydeder (src/lib/push-native.ts PUSH_CHANNEL). */
+export const DEFAULT_PUSH_CHANNEL = 'sosyal-v1';
+export const isPushChannel = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v);
 /** Bir hesapta en çok bu kadar telefon anahtarı tutulur (eskiler silinir). */
 export const MAX_TOKENS_PER_USER = 10;
 
@@ -30,7 +31,7 @@ export function pushLater(c: Ctx, userId: string, kind: PushKind, payload: Recor
 }
 
 async function sendPush(db: D1Database, saJson: string, userId: string, kind: PushKind, payload: Record<string, string>) {
-  const tokens = (await db.prepare('SELECT token FROM push_tokens WHERE user_id = ?').bind(userId).all<{ token: string }>()).results;
+  const tokens = (await db.prepare('SELECT token, channel FROM push_tokens WHERE user_id = ?').bind(userId).all<{ token: string; channel: string }>()).results;
   if (tokens.length === 0) return;
   const msg = await messageFor(db, kind, payload);
   if (!msg) return;
@@ -38,7 +39,7 @@ async function sendPush(db: D1Database, saJson: string, userId: string, kind: Pu
   const access = await accessToken(sa);
   const url = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(sa.project_id)}/messages:send`;
   await Promise.all(
-    tokens.map(async ({ token }) => {
+    tokens.map(async ({ token, channel }) => {
       const res = await fetch(url, {
         method: 'POST',
         headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' },
@@ -48,7 +49,7 @@ async function sendPush(db: D1Database, saJson: string, userId: string, kind: Pu
             notification: { title: msg.title, body: msg.body },
             // Dokununca açılacak sayfa (uygulama: notification-opener.tsx).
             data: { ...msg.data, type: kind, body: JSON.stringify(msg.data) },
-            android: { priority: 'high', notification: { channel_id: PUSH_CHANNEL } },
+            android: { priority: 'high', notification: { channel_id: channel } },
           },
         }),
       });

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 
-import { MAX_TOKENS_PER_USER } from './push';
+import { DEFAULT_PUSH_CHANNEL, isPushChannel, MAX_TOKENS_PER_USER } from './push';
 import { AVATAR_V_COL, body, fail, originOf, toProfile, type Env, type UserRow } from './auth';
 import { authed, canSee, paramId, validId } from './people';
 import { FREE_MONTHLY_EVENT_LIMIT, nextPeriodStart, periodOf, premiumStatus, usedThisPeriod } from './premium';
@@ -115,15 +115,17 @@ export function accountRoutes(now: () => number = Date.now) {
       const token = typeof b.token === 'string' ? b.token.trim() : '';
       const platform = b.platform === undefined ? 'android' : b.platform;
       if (!token || token.length > 4096 || (platform !== 'android' && platform !== 'ios')) return fail(c, 400, 'invalid_push_token');
+      // Kanal isteğe bağlı: eski uygulama göndermez, tanınmayan değer eski kanala düşer.
+      const channel = isPushChannel(b.channel) ? b.channel : DEFAULT_PUSH_CHANNEL;
       const db = c.env.DB;
       await db.batch([
         // Aynı telefona başka hesap girdiyse anahtar yeni hesaba geçer.
         db
           .prepare(
-            `INSERT INTO push_tokens (token, user_id, platform, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)
-             ON CONFLICT(token) DO UPDATE SET user_id = ?2, platform = ?3, updated_at = ?4`,
+            `INSERT INTO push_tokens (token, user_id, platform, created_at, updated_at, channel) VALUES (?1, ?2, ?3, ?4, ?4, ?5)
+             ON CONFLICT(token) DO UPDATE SET user_id = ?2, platform = ?3, updated_at = ?4, channel = ?5`,
           )
-          .bind(token, me.id, platform, t),
+          .bind(token, me.id, platform, t, channel),
         db
           .prepare(
             `DELETE FROM push_tokens WHERE user_id = ?1 AND token NOT IN

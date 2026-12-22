@@ -71,6 +71,13 @@ export const INVITE_CARDS: readonly { id: string; reasonKey: string }[] = [
   { id: 'kina-bordo', reasonKey: 'kina' },
   { id: 'dogum-konfeti', reasonKey: 'dogum-gunu' },
   { id: 'mezuniyet-kep', reasonKey: 'mezuniyet' },
+  { id: 'kahvalti-cay', reasonKey: 'kahvalti' },
+  { id: 'hali-saha-isik', reasonKey: 'hali-saha' },
+  { id: 'sinema-perde', reasonKey: 'sinema' },
+  { id: 'kahve-fincan', reasonKey: 'kahve' },
+  { id: 'konser-sahne', reasonKey: 'konser' },
+  { id: 'kamp-yildiz', reasonKey: 'kamp' },
+  { id: 'oyun-zar', reasonKey: 'oyun-gecesi' },
 ];
 
 export function isCardForReason(cardId: string, reasonKey: string): boolean {

@@ -602,6 +602,11 @@ describe('Premium ve aylık hak', () => {
     expect((await call('GET', '/me/entitlement', free.token)).json.used_this_month).toBe(0);
     expect((await createEvent(free, [ali], { reason: 'dugun', invite_card_id: null })).json.event.invite_card_id).toBeNull();
 
+    for (const [reason, kart] of [['kahvalti', 'kahvalti-cay'], ['hali-saha', 'hali-saha-isik'], ['sinema', 'sinema-perde'], ['kahve', 'kahve-fincan'], ['konser', 'konser-sahne'], ['kamp', 'kamp-yildiz'], ['oyun-gecesi', 'oyun-zar']]) {
+      r = await createEvent(prem, [ali], { reason, invite_card_id: kart });
+      expect(r.status).toBe(201);
+      expect(r.json.event.invite_card_id).toBe(kart);
+    }
     r = await createEvent(prem, [ali], { reason: 'dugun', invite_card_id: 'nisan-sampanya' });
     expect(r.status).toBe(400);
     expect(r.json.error).toBe('invalid_invite_card');

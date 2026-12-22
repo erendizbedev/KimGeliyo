@@ -310,7 +310,8 @@ Rozetler: `sozune-sadik` (≥130 puan, ≥3 gelme), `kesin-gelir` (≥180, ≥8 
 ### 6.5 Telefon bildirimi (push)
 
 #### `PUT /me/push-token`
-Gövde: `{ "token": "<FCM cihaz anahtarı>", "platform": "android" }` → `200 { "ok": true }`.
+Gövde: `{ "token": "<FCM cihaz anahtarı>", "platform": "android", "channel": "sosyal-v2" }` → `200 { "ok": true }`.
+`channel` isteğe bağlı: uygulama sürümünün Android kanalı; yoksa ya da geçersizse `sosyal-v1`.
 Aynı anahtar başka hesaptaysa bu hesaba geçer; hesap başına en çok 10 anahtar (eskiler silinir).
 Hata: `400 invalid_push_token`.
 
@@ -319,7 +320,7 @@ Gövde: `{ "token": "..." }` → `200 { "ok": true }` (uygulama çıkıştan ön
 
 `follow_request`, `follow_accepted` ve `event_reaction` bildirimleri uygulama içine yazıldıktan sonra
 FCM HTTP v1 ile telefona da gönderilir (`ctx.waitUntil`, hata isteği bozmaz). Android kanalı
-`sosyal-v1`; `data`: tepkide `eventId`, takipte `open: "bildirimler"`. Geçersiz anahtar silinir.
+anahtarla kaydedilen `channel`; `data`: tepkide `eventId`, takipte `open: "bildirimler"`. Geçersiz anahtar silinir.
 Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push gönderilmez.
 
 ## 7. Etkinlikler (`/events`)
@@ -471,7 +472,10 @@ Gövde:
 - `invite_card_id` (null, `""` ya da yok → kartsız). Kartlar (invite-cards.ts):
   `yastik-partisi`: `yastik-gece-yarisi`, `yastik-pamuk`, `yastik-kavga`, `yastik-film-gecesi`;
   `nisan`: `nisan-sampanya`; `dugun`: `dugun-fildisi`; `kina`: `kina-bordo`;
-  `dogum-gunu`: `dogum-konfeti`; `mezuniyet`: `mezuniyet-kep`.
+  `dogum-gunu`: `dogum-konfeti`; `mezuniyet`: `mezuniyet-kep`;
+  `kahvalti`: `kahvalti-cay`; `hali-saha`: `hali-saha-isik`; `sinema`: `sinema-perde`;
+  `kahve`: `kahve-fincan`; `konser`: `konser-sahne`; `kamp`: `kamp-yildiz`;
+  `oyun-gecesi`: `oyun-zar`.
 - Başarı: `201 { "event": Event }`; her davetliye `event_invite` bildirimi.
 
 #### `DELETE /events/:id`
