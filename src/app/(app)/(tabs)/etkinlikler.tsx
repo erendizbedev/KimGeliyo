@@ -2,23 +2,25 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { AppHeader, Body, Screen } from '@/components/drawer/brand-ui';
+import { AppHeader, Screen } from '@/components/drawer/brand-ui';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { EtkinlikSekmeleri, type EtkinlikSekmesi } from '@/components/kimgeliyo/etkinlik-listesi';
 import { Icon } from '@/components/kimgeliyo/icon';
+import { ListeIskelet } from '@/components/kimgeliyo/iskelet-kart';
 import { SayfaBasligi, YuvarlakIkonDugme } from '@/components/sevdigim';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk, Ikon, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 
 const SEKMELER: readonly EtkinlikSekmesi[] = ['siradaki', 'davetler', 'gecmis'];
 
 /**
  * Alt menüdeki "Etkinlikler" (Sevdiğim Tasarım 46): büyük başlık + arama, Yaklaşan / Davetler / Geçmiş segmenti ve etkinlik kartları.
- * `?sekme=gecmis` ile doğrudan bir sekme açılır (Ana sayfa "Son buluşmalar → Tümü").
+ * `?sekme=gecmis` ile doğrudan bir sekme açılır (Ana sayfa "Son etkinlikler → Tümü").
  */
 export default function EtkinliklerScreen() {
   const now = useNow();
@@ -52,7 +54,7 @@ export default function EtkinliklerScreen() {
       />
       {araAcik ? (
         <View style={styles.ara}>
-          <Icon name="search" size={18} color={Brand.textMuted} />
+          <Icon name="search" size={Ikon.orta * ETKIN_OLCEK} color={Brand.textMuted} />
           <TextInput
             testID="etkinlik-ara"
             value={arama}
@@ -84,7 +86,7 @@ export default function EtkinliklerScreen() {
       ) : eventsStatus === 'error' ? (
         <LoadError message={eventsError ?? ''} onRetry={refreshEvents} testID="etkinlikler-hata" />
       ) : (
-        <Body>Yükleniyor…</Body>
+        <ListeIskelet adet={5} etiket="Etkinlikler yükleniyor" testID="etkinlikler-iskelet" />
       )}
     </Screen>
   );

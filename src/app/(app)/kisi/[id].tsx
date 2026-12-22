@@ -5,11 +5,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ErrorText } from '@/components/auth-ui';
 import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { KonumRozeti, SevdigiEtkinlikler } from '@/components/profil/profil-ekleri';
-import { AppHeader, Body, Screen } from '@/components/drawer/brand-ui';
+import { AppHeader, Screen } from '@/components/drawer/brand-ui';
+import { BosDurumKarti } from '@/components/kimgeliyo/bos-durum-karti';
+import { ListeIskelet } from '@/components/kimgeliyo/iskelet-kart';
 import { LoadError } from '@/components/kimgeliyo/load-error';
-import { DugmeIkonu, GecmisAkisi, ProfilBolum, ProfilKahraman, RozetSirasi, SayiKarti } from '@/components/profil/sevdigim-profil';
-import { CizgiDugme, GradyanDugme, GradyanKenarKart, Hap } from '@/components/sevdigim';
-import { PrivateNotice } from '@/components/takip/takip-ui';
+import { DugmeIkonu, GecmisAkisi, ProfilKahraman, RozetSirasi, SayiKarti, zamanaGoreAyir } from '@/components/profil/sevdigim-profil';
+import { BolumBasligi, CizgiDugme, GradyanDugme, GradyanKenarKart, Hap } from '@/components/sevdigim';
 import { useFollowPress } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk } from '@/constants/olcu';
@@ -24,14 +25,14 @@ import { accountService } from '@/lib/kimgeliyo-backend';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { FOLLOW_BUTTON_LABELS, PeopleError } from '@/lib/people-service';
 
-/** İlk anda gösterilen ortak etkinlik sayısı; fazlası "Daha fazla göster" ile açılır. */
-const ILK_SATIR = 5;
+/** İlk anda gösterilen geçmiş etkinlik sayısı; fazlası "Daha fazla göster" ile açılır. */
+const ILK_SATIR = 3;
 
 /**
  * Kişi profili (Sevdiğim Tasarım 52 dili, sunucudan): ortalanmış halkalı avatar, ad, @kullanıcı adı, hakkında;
- * Takip et; gizli profilde yalnızca ad + fotoğraf; açık profilde Etkinlik / Arkadaş / Sosyal puan kartı,
- * ayrıntı hapları, rozetler (GET /users/:id/stats) ve birlikte olunan etkinlikler
- * (yalnızca senin de içinde olduğun etkinlikler görünür). İçerik uzunsa kayar.
+ * Takip et ya da (takiptesin) Davet et + Takiptesin; gizli profilde yalnızca ad + fotoğraf + açıklama; açık profilde
+ * Etkinlik / Arkadaş / Sosyal puan kartı, altında tek satır döküm, sevdiği etkinlikler, rozetler (GET /users/:id/stats)
+ * ve birlikte olunan etkinlikler: yaklaşanlar ayrı, geçmişler ayrı (yalnızca senin de içinde olduğun etkinlikler görünür).
  */
 export default function PersonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,11 +41,25 @@ export default function PersonScreen() {
   if (!pid) {
     return (
       <Screen header={<AppHeader />}>
-        <Body>Kişi bulunamadı.</Body>
+        <KisiYok />
       </Screen>
     );
   }
   return pid === selfId ? <SelfProfile /> : <MemberProfile id={pid} />;
+}
+
+/** Silinmiş hesap ya da bozuk bağlantı: çıkmaz sokak yerine Arkadaşlar'a dönüş. */
+function KisiYok() {
+  return (
+    <BosDurumKarti
+      testID="kisi-yok"
+      ikon="user-x"
+      ton="seftali"
+      baslik="Bu kişi bulunamadı"
+      aciklama="Hesabını kapatmış ya da açtığın bağlantı eskimiş olabilir."
+      eylemler={<GradyanDugme testID="kisi-arkadaslara-don" etiket="Arkadaşlara dön" ikon={<DugmeIkonu ad="users" />} yukseklik={52} onPress={() => router.navigate('/arkadaslar')} />}
+    />
+  );
 }
 
 /** Kendi profilin (başkalarının gördüğü gibi). */
@@ -74,13 +89,14 @@ function SelfProfile() {
           </View>
         }
       />
-      <ProfileDetails favoriler={profile?.favorite_reasons} personId={profile?.id ?? ''} view={myStats} error={myStatsError} onRetry={refreshStats} following={myCounts.following} followers={myCounts.followers} />
+      <ProfileDetails kendi favoriler={profile?.favorite_reasons} personId={profile?.id ?? ''} view={myStats} error={myStatsError} onRetry={refreshStats} following={myCounts.following} followers={myCounts.followers} />
     </Screen>
   );
 }
 
-/** Sayı kartı, ayrıntı hapları, rozetler ve birlikte olunan etkinlikler. */
+/** Sayı kartı, tek satır döküm, sevdiği etkinlikler, rozetler ve birlikte olunan etkinlikler. */
 function ProfileDetails({
+  kendi,
   favoriler,
   personId,
   view,
@@ -89,6 +105,8 @@ function ProfileDetails({
   followers,
   following,
 }: {
+  /** Kendi sayfan: başlıklar "birlikte" demez. */
+  kendi?: boolean;
   favoriler?: readonly string[] | null;
   personId: string;
   view: StatsView | null;
@@ -97,14 +115,25 @@ function ProfileDetails({
   followers?: number | null;
   following?: number | null;
 }) {
-  const { events } = useKimGeliyo();
+  const { events, eventsStatus } = useKimGeliyo();
   const now = useNow(60_000);
   const [hepsi, setHepsi] = useState(false);
-  const items = personHistory(personId, events, now);
-  if (error) return <LoadError message={error} onRetry={onRetry} />;
-  if (!view) return <Body style={{ marginTop: Bosluk.b18 }}>Yükleniyor…</Body>;
+  const { yaklasan, gecmis } = zamanaGoreAyir(personHistory(personId, events, now), now);
+  if (error)
+    return (
+      <View style={styles.bosluk}>
+        <LoadError message={error} onRetry={onRetry} />
+      </View>
+    );
+  if (!view)
+    return (
+      <View style={styles.bosluk}>
+        <ListeIskelet adet={3} etiket="Profil yükleniyor" />
+      </View>
+    );
   const stats = view.stats;
-  const gorunen = hepsi ? items : items.slice(0, ILK_SATIR);
+  const gorunen = hepsi ? gecmis : gecmis.slice(0, ILK_SATIR);
+  const etkinligiAc = (id: string) => router.push({ pathname: '/etkinlik/[id]', params: { id } });
   return (
     <>
       <SayiKarti
@@ -115,23 +144,49 @@ function ProfileDetails({
           { n: stats.score, etiket: 'Sosyal puan', testID: 'profil-puan', a11y: `Sosyal puan ${stats.score}` },
         ]}
       />
+      {/* Eski beş renkli hap yerine sessiz tek satır döküm. */}
+      <Text style={styles.dokum} testID="kisi-dokum" maxFontSizeMultiplier={1.3}>
+        {[
+          `Düzenledi ${stats.organized}`,
+          `Katıldı ${stats.kept}`,
+          `Gelmedi ${stats.broke}`,
+          `Katılmadı ${stats.declinedWithExcuse + stats.declinedNoExcuse}`,
+        ]
+          .map((x) => x.replace(' ', '\u00A0'))
+          .join(' · ')}
+      </Text>
       <SevdigiEtkinlikler keys={favoriler} testID="kisi-sevdigi" />
-      <View style={styles.haplar}>
-        {followers != null ? <Hap etiket={`${followers} takipçi`} ton="mavi" /> : null}
-        <Hap etiket={`Düzenledi ${stats.organized}`} ton="lavanta" />
-        <Hap etiket={`Katıldı ${stats.kept}`} ton="nane" />
-        <Hap etiket={`Gelmedi ${stats.broke}`} ton="pembe" />
-        <Hap etiket={`Katılmadı ${stats.declinedWithExcuse + stats.declinedNoExcuse}`} ton="seftali" />
-      </View>
 
-      <ProfilBolum baslik="Rozetler" />
+      <BolumBasligi baslik="Rozetler" />
       <RozetSirasi view={view} testID="kisi-rozetler" />
 
-      <ProfilBolum baslik="Birlikte olduğunuz etkinlikler" />
-      {!items.length ? <Body style={{ fontSize: Yazi.kart }}>Birlikte olduğunuz bir etkinlik yok.</Body> : null}
-      <GecmisAkisi items={gorunen} durumGoster onOpen={(id) => router.push({ pathname: '/etkinlik/[id]', params: { id } })} />
-      {items.length > ILK_SATIR && !hepsi ? (
-        <CizgiDugme testID="kisi-sayfa" etiket={`Daha fazla göster (${items.length - ILK_SATIR})`} yukseklik={48} onPress={() => setHepsi(true)} style={{ marginTop: Bosluk.b12 }} />
+      {yaklasan.length ? (
+        <>
+          <BolumBasligi baslik={kendi ? 'Yaklaşan etkinlikler' : 'Birlikte gideceğiniz etkinlikler'} />
+          <GecmisAkisi items={yaklasan} durumGoster onOpen={etkinligiAc} />
+        </>
+      ) : null}
+      {gecmis.length ? (
+        <>
+          <BolumBasligi baslik={kendi ? 'Geçmiş etkinlikler' : 'Birlikte olduğunuz etkinlikler'} />
+          <GecmisAkisi items={gorunen} durumGoster onOpen={etkinligiAc} />
+        </>
+      ) : null}
+      {gecmis.length > ILK_SATIR && !hepsi ? (
+        <CizgiDugme testID="kisi-sayfa" etiket={`Daha fazla göster (${gecmis.length - ILK_SATIR})`} yukseklik={52} onPress={() => setHepsi(true)} style={styles.dahaFazla} />
+      ) : null}
+      {!gecmis.length && !yaklasan.length && eventsStatus === 'ready' ? (
+        <View style={styles.bosluk}>
+          <BosDurumKarti
+            testID="kisi-etkinlik-yok"
+            ikon="calendar-days"
+            baslik={kendi ? 'Henüz etkinliğin yok' : 'Henüz birlikte etkinliğiniz yok'}
+            aciklama={kendi ? 'İlk etkinliğini kur, arkadaşlarını topla.' : 'Birlikte bir etkinlikte buluşunca burada görünür.'}
+            eylemler={
+              <CizgiDugme testID="kisi-etkinlik-olustur" etiket="Etkinlik oluştur" ikon="plus" yukseklik={52} onPress={() => router.push('/yeni-etkinlik')} />
+            }
+          />
+        </View>
       ) : null}
     </>
   );
@@ -184,8 +239,8 @@ function MemberProfile({ id }: { id: string }) {
   if (!member || !p || state.notFound || (state.error && !state.loading)) {
     return (
       <Screen header={<AppHeader />}>
-        {state.loading && !state.notFound ? <Body>Yükleniyor…</Body> : null}
-        {state.notFound ? <ErrorText>{state.error || 'Kişi bulunamadı.'}</ErrorText> : null}
+        {state.loading && !state.notFound ? <ListeIskelet adet={4} tur="kart" etiket="Profil yükleniyor" testID="kisi-yukleniyor" /> : null}
+        {state.notFound ? <KisiYok /> : null}
         {!state.loading && !state.notFound ? <LoadError message={state.error} onRetry={load} testID="kisi-hata" /> : null}
       </Screen>
     );
@@ -219,46 +274,78 @@ function MemberProfile({ id }: { id: string }) {
   }
 
   const status = p.status;
-  const followLabel = status === 'none' ? (p.followsMe ? 'Sen de takip et' : canSee ? 'Takip et' : 'Takip isteği gönder') : FOLLOW_BUTTON_LABELS[status];
+  // Tik karakteri yerine ikon: "Takiptesin" (dokununca onaylı "Takibi bırak"), "İstek gönderildi" (dokununca geri alma).
+  const followLabel =
+    status === 'none' ? (p.followsMe ? 'Sen de takip et' : canSee ? 'Takip et' : 'Takip isteği gönder') : FOLLOW_BUTTON_LABELS[status].replace(' ✓', '');
+  const takipciSayisi = canSee && member.followers_count != null && p.counts.followers != null ? `${p.counts.followers.toLocaleString('tr-TR')} takipçi` : null;
 
-  const takipOrtak = { testID: 'takip-butonu', etiket: followLabel, yukleniyor: busy, onPress: follow, yukseklik: 48, style: { marginTop: Bosluk.b16 } };
+  const takipOrtak = { testID: 'takip-butonu', etiket: followLabel, yukleniyor: busy, onPress: follow, yukseklik: 52 };
   return (
     <Screen header={<AppHeader />}>
       <ProfilKahraman
         ad={member.full_name}
         kullanici={canSee ? member.username : null}
+        kullaniciEk={takipciSayisi}
         bio={canSee ? p.bio : null}
         url={member.avatar_url}
         adTestID="kisi-ad"
         bioTestID="kisi-bio"
         ek={
-          <>
-            {canSee ? <KonumRozeti city={member.city} testID="kisi-konum" /> : null}
-            {p.followsMe && canSee ? (
-              <Hap etiket="Seni takip ediyor" ton="nane" ikon="user-check" style={styles.ortala} />
-            ) : status === 'requested' ? (
-              <Text style={styles.sub}>İsteğin gönderildi. Kabul edince takip başlar.</Text>
-            ) : null}
-          </>
+          canSee && (p.followsMe || member.city) ? (
+            <View style={styles.rozetler}>
+              {p.followsMe ? <Hap etiket="Seni takip ediyor" ton="nane" /> : null}
+              <KonumRozeti city={member.city} testID="kisi-konum" />
+            </View>
+          ) : null
         }
       />
       {pending ? null : status === 'none' ? (
-        <GradyanDugme {...takipOrtak} ikon={<DugmeIkonu ad="user-plus" />} />
+        <GradyanDugme {...takipOrtak} ikon={<DugmeIkonu ad="user-plus" />} style={styles.eylem} />
+      ) : status === 'following' ? (
+        <View style={[styles.yarimlar, styles.eylem]}>
+          <GradyanDugme
+            testID="kisi-davet"
+            etiket="Davet et"
+            ikon={<DugmeIkonu ad="calendar-days" />}
+            yukseklik={52}
+            onPress={() => router.push({ pathname: '/yeni-etkinlik', params: { davetli: id } })}
+            style={styles.yarim}
+          />
+          <CizgiDugme {...takipOrtak} ikon="user-check" ikonRengi={Brand.nane} style={styles.yarim} />
+        </View>
       ) : (
-        <CizgiDugme {...takipOrtak} />
+        <>
+          <CizgiDugme {...takipOrtak} ikon="clock" ikonRengi={Brand.seftali} style={styles.eylem} />
+          <Text style={styles.sub} maxFontSizeMultiplier={1.3}>
+            Kabul edince takip başlar. İsteği geri almak için düğmeye dokun.
+          </Text>
+        </>
       )}
       <ErrorText>{actionError}</ErrorText>
       {pending ? (
-        <GradyanKenarKart style={{ marginTop: Bosluk.b14 }} testID="kisi-istek">
-          <Text style={styles.requestText}>{member.full_name} seni takip etmek istiyor.</Text>
+        <GradyanKenarKart dolgu={Bosluk.b16} style={styles.eylem} testID="kisi-istek">
+          <Text style={styles.requestText} maxFontSizeMultiplier={1.3}>
+            Seni takip etmek istiyor
+          </Text>
           <View style={styles.yarimlar}>
-            <GradyanDugme etiket="Kabul et" ikon={<DugmeIkonu ad="check" />} yukseklik={48} onPress={() => answer(true)} testID="kisi-istek-kabul" style={{ flex: 1 }} />
-            <CizgiDugme etiket="Reddet" ikon="x" ikonRengi={Brand.pembe} yukseklik={48} onPress={() => answer(false)} testID="kisi-istek-reddet" style={{ flex: 1 }} />
+            <GradyanDugme etiket="Kabul et" ikon={<DugmeIkonu ad="check" />} yukseklik={52} onPress={() => answer(true)} testID="kisi-istek-kabul" style={styles.yarim} />
+            <CizgiDugme etiket="Reddet" ikon="x" renk={Brand.pembe} yukseklik={52} onPress={() => answer(false)} testID="kisi-istek-reddet" style={styles.yarim} />
           </View>
         </GradyanKenarKart>
       ) : null}
       {!canSee || view.hidden ? (
-        <PrivateNotice privacy={p.privacy} />
+        <View style={styles.bosluk}>
+          <BosDurumKarti
+            testID="gizli-profil"
+            ikon="lock"
+            baslik="Bu profil gizli"
+            aciklama={
+              p.privacy === 'followers'
+                ? 'Hakkında yazısı, puanı, rozetleri ve etkinlikleri yalnız takipçilerine açık. İsteğin kabul edilince görürsün.'
+                : 'Hakkında yazısı, puanı, rozetleri ve etkinlikleri yalnız kendisine açık.'
+            }
+          />
+        </View>
       ) : (
         <ProfileDetails
           favoriler={member.favorite_reasons}
@@ -275,10 +362,13 @@ function MemberProfile({ id }: { id: string }) {
 }
 
 const styles = StyleSheet.create({
-  rozetler: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: Bosluk.b8 },
-  ortala: { alignSelf: 'center', marginTop: Bosluk.b8 },
-  sub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, textAlign: 'center', marginTop: Bosluk.b6 },
-  haplar: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b8, marginTop: Bosluk.b12 },
-  requestText: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, color: Brand.text },
-  yarimlar: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b14 },
+  rozetler: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: Bosluk.b6, marginTop: Bosluk.b6 },
+  sub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, textAlign: 'center', marginTop: Bosluk.b8 },
+  dokum: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, textAlign: 'center', marginTop: Bosluk.b8 },
+  bosluk: { marginTop: Bosluk.b14 },
+  eylem: { marginTop: Bosluk.b12 },
+  dahaFazla: { marginTop: Bosluk.b10 },
+  requestText: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, lineHeight: 24, color: Brand.text, textAlign: 'center', marginBottom: Bosluk.b12 },
+  yarimlar: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b10 },
+  yarim: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
 });

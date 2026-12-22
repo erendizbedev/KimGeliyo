@@ -1,63 +1,42 @@
-import { useEffect, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Defs, LinearGradient, Rect } from 'react-native-svg';
 
+import { pastelDuraklar, TamDolgu, useSvgId } from '@/components/sevdigim/arka-plan';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
-import { Bosluk } from '@/constants/olcu';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 
 /**
- * Ortak düğmeler (onaylanan düğme tasarımı, 14 Aralık 2026; /mnt/project-files/tasarim/dugmeler/).
- * 1 ana: sarı dolgu, koyu yazı · 2 ikinci: çerçeveli, açık yazı · 3 metin: yalnızca sarı yazı
- * 4 tehlike: kırmızı dolgu (çıkış, silme). Hepsinde: basılı (koyulaşır + %97), kapalı (gri), yükleniyor (halka + soluk yazı).
- * 5 IkonDugme: yuvarlak kısayol (zil: sarı + yeni bildirim noktası).
+ * Türü parametreyle seçilen ortak düğme (parola, bildirim izni, marka düğmesi). Görünüm Sevdiğim Tasarım düğmeleriyle aynıdır
+ * (src/components/sevdigim/dugme.tsx): hap biçimi, Inter Bold.
+ * ana: pastel gradyan, koyu yazı · ikinci: koyu yüzey + ince kenar · metin: lavanta yazı · tehlike: pembe yazı + ince pembe kenar.
+ * Yeni ekranlarda doğrudan GradyanDugme / CizgiDugme / TehlikeDugme kullanılır.
  */
 export type DugmeTuru = 'ana' | 'ikinci' | 'metin' | 'tehlike';
 
-/** Düğme renkleri (palet: "Yumuşak gece"). */
+/** Kapalı düğmenin renkleri (düğmenin içine ikon koyan ekranlar için). */
 export const DugmeRenk = {
-  anaBasili: Brand.yellowDark,
-  tehlike: Brand.dangerStrong,
-  tehlikeBasili: Brand.dangerPressed,
   kapaliZemin: Brand.surfaceRaised,
   kapaliYazi: Brand.disabledText,
   kapaliCizgi: Brand.disabledLine,
 } as const;
 
-type Renk = { zemin: string; basili: string; yazi: string; kenar?: string; basiliKenar?: string };
+const YAZI_RENGI: Record<DugmeTuru, string> = { ana: Brand.koyuYazi, ikinci: Brand.text, metin: Brand.lavanta, tehlike: Brand.pembe };
 
-const RENK: Record<DugmeTuru, Renk> = {
-  ana: { zemin: Brand.yellow, basili: DugmeRenk.anaBasili, yazi: Brand.black },
-  ikinci: { zemin: 'transparent', basili: Brand.surfaceRaised, yazi: Brand.text, kenar: Brand.line, basiliKenar: Brand.yellow },
-  metin: { zemin: 'transparent', basili: Brand.surfaceRaised, yazi: Brand.yellow },
-  tehlike: { zemin: DugmeRenk.tehlike, basili: DugmeRenk.tehlikeBasili, yazi: Brand.black },
-};
-
-/** Dönen küçük yükleme halkası. */
-export function YuklemeHalkasi({ renk, boyut = 16 }: { renk: string; boyut?: number }) {
-  const donus = useSharedValue(0);
-  useEffect(() => {
-    donus.set(withRepeat(withTiming(1, { duration: 800, easing: Easing.linear, reduceMotion: ReduceMotion.Never }), -1, false, undefined, ReduceMotion.Never));
-    return () => cancelAnimation(donus);
-  }, [donus]);
-  const donusStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${donus.get() * 360}deg` }] }));
+/** Ana düğmenin pastel gradyan dolgusu. */
+function Gradyan() {
+  const id = useSvgId('dugme');
   return (
-    <Animated.View
-      accessibilityElementsHidden
-      importantForAccessibility="no"
-      style={[
-        {
-          width: boyut,
-          height: boyut,
-          borderRadius: boyut / 2,
-          borderWidth: 2.5,
-          borderColor: renk,
-          borderRightColor: 'transparent',
-          opacity: 0.8,
-        },
-        donusStyle,
-      ]}
-    />
+    <TamDolgu>
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+          {pastelDuraklar()}
+        </LinearGradient>
+      </Defs>
+      <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
+    </TamDolgu>
   );
 }
 
@@ -90,117 +69,53 @@ export function Dugme({
   maxFontSizeMultiplier?: number;
   style?: StyleProp<ViewStyle>;
 }) {
-  const r = RENK[tur];
-  const dolgulu = tur === 'ana' || tur === 'tehlike';
-  const yaziRengi = kapali ? (dolgulu ? DugmeRenk.kapaliYazi : DugmeRenk.kapaliCizgi) : r.yazi;
+  const pasif = kapali || yukleniyor;
+  const yaziRengi = kapali ? Brand.disabledText : YAZI_RENGI[tur];
   return (
     <Pressable
       testID={testID}
       onPress={onPress}
-      disabled={kapali || yukleniyor}
+      disabled={pasif}
+      hitSlop={4}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? etiket}
       accessibilityState={{ disabled: !!kapali, busy: !!yukleniyor }}
       style={({ pressed }) => [
         stil.dugme,
-        { minHeight: Math.max(yukseklik, tur === 'metin' ? 44 : TOUCH_MIN), borderRadius: yukseklik >= 52 ? 16 : 14 },
-        r.kenar ? { borderWidth: 1.5, borderColor: r.kenar } : null,
-        tur === 'metin' && stil.metin,
-        { backgroundColor: r.zemin },
-        pressed && { backgroundColor: r.basili, transform: [{ scale: 0.97 }] },
-        pressed && r.basiliKenar ? { borderColor: r.basiliKenar } : null,
-        kapali && (dolgulu ? { backgroundColor: DugmeRenk.kapaliZemin } : { borderColor: Brand.surfaceRaised }),
+        { minHeight: Math.max(TOUCH_MIN, yukseklik * ETKIN_OLCEK) },
+        stil[tur],
+        kapali && (tur === 'ana' ? stil.anaKapali : tur === 'metin' ? null : stil.cizgiKapali),
+        pressed && stil.basili,
+        pressed && tur !== 'ana' && stil.zeminBasili,
         style,
       ]}>
-      {yukleniyor ? <YuklemeHalkasi renk={yaziRengi} /> : ikon}
+      {tur === 'ana' && !kapali ? <Gradyan /> : null}
+      {/* zIndex: web'de mutlak gradyan katmanı ikonun üstüne binmesin. */}
+      {yukleniyor ? <ActivityIndicator color={yaziRengi} /> : ikon ? <View style={stil.ikon}>{ikon}</View> : null}
       <Text
-        style={[stil.etiket, { color: yaziRengi }, yukleniyor && { opacity: 0.55 }]}
+        style={[stil.etiket, { color: yaziRengi }, yukleniyor && stil.soluk]}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.75}
         maxFontSizeMultiplier={maxFontSizeMultiplier}>
         {etiket}
       </Text>
-      {yukleniyor ? null : sagIkon}
-    </Pressable>
-  );
-}
-
-/**
- * Yuvarlak ikon düğmesi (Ekle, Paylaş, Daha fazla, Zil). `vurgu`: sarı zemin (zil).
- * `nokta` > 0 ise sağ üstte yeni bildirim noktası (sayıyla).
- */
-export function IkonDugme({
-  ikon,
-  etiket,
-  onPress,
-  vurgu,
-  nokta,
-  kapali,
-  boyut = 44,
-  testID,
-  noktaTestID,
-}: {
-  ikon: ReactNode;
-  etiket: string;
-  onPress?: () => void;
-  vurgu?: boolean;
-  nokta?: number;
-  kapali?: boolean;
-  boyut?: number;
-  testID?: string;
-  noktaTestID?: string;
-}) {
-  const sayi = nokta && nokta > 0 ? nokta : 0;
-  return (
-    <Pressable
-      testID={testID}
-      onPress={onPress}
-      disabled={kapali}
-      hitSlop={4}
-      accessibilityRole="button"
-      accessibilityLabel={etiket}
-      accessibilityState={{ disabled: !!kapali }}
-      style={stil.ikonKutu}>
-      {({ pressed }) => (
-        <View
-          style={[
-            { width: boyut, height: boyut, borderRadius: boyut / 2, alignItems: 'center', justifyContent: 'center' },
-            { backgroundColor: vurgu ? Brand.yellow : Brand.surfaceRaised },
-            pressed && { backgroundColor: vurgu ? DugmeRenk.anaBasili : Brand.line, transform: [{ scale: 0.97 }] },
-            kapali && { backgroundColor: Brand.surfaceRaised, opacity: 0.45 },
-          ]}>
-          {ikon}
-          {sayi ? (
-            <View style={[stil.nokta, { borderColor: Brand.black }]} testID={noktaTestID}>
-              <Text style={stil.noktaYazi} maxFontSizeMultiplier={1.1}>
-                {sayi > 99 ? '99+' : sayi}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      )}
+      {!yukleniyor && sagIkon ? <View style={stil.ikon}>{sagIkon}</View> : null}
     </Pressable>
   );
 }
 
 const stil = StyleSheet.create({
-  dugme: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b10, paddingHorizontal: Bosluk.b18 },
+  dugme: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b8, paddingHorizontal: Bosluk.b20, borderRadius: Kose.tam, overflow: 'hidden' },
+  ana: { boxShadow: `0px 0px 18px 0px ${Brand.parilti}` },
+  anaKapali: { backgroundColor: Brand.surfaceRaised, boxShadow: 'none' },
+  ikinci: { borderWidth: 1, borderColor: Brand.kenarGuclu, backgroundColor: Brand.surface },
+  tehlike: { borderWidth: 1, borderColor: Brand.pinkLine },
   metin: { paddingHorizontal: Bosluk.b10 },
-  etiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, flexShrink: 1 },
-  ikonKutu: { width: TOUCH_MIN, height: TOUCH_MIN, alignItems: 'center', justifyContent: 'center' },
-  nokta: {
-    position: 'absolute',
-    top: -3,
-    right: -4,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    paddingHorizontal: Bosluk.b4,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: DugmeRenk.tehlike,
-  },
-  noktaYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.minik, lineHeight: 12, color: Brand.black },
+  cizgiKapali: { borderColor: Brand.disabledLine },
+  basili: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+  zeminBasili: { backgroundColor: Brand.surfaceRaised },
+  ikon: { zIndex: 1 },
+  etiket: { flexShrink: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, letterSpacing: -0.2 },
+  soluk: { opacity: 0.5 },
 });

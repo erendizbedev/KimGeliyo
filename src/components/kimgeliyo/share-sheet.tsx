@@ -1,14 +1,16 @@
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Linking, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
+import { Sheet } from '@/components/kimgeliyo/sheet';
+import { OkIsareti } from '@/components/sevdigim';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk, Ikon, Kose, SAYFA_KENAR } from '@/constants/olcu';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 
 // WhatsApp logosu: Simple Icons (CC0).
 export const WHATSAPP_PATH =
@@ -71,7 +73,7 @@ const KUTU_ZEMIN: Record<string, string> = {
 
 type Item = { key: string; label: string; a11y: string; glyph: ReactNode; run: () => Promise<void> | void };
 
-const G = { width: 24, height: 24, viewBox: '0 0 24 24' } as const;
+const G = { width: Ikon.buyuk * ETKIN_OLCEK, height: Ikon.buyuk * ETKIN_OLCEK, viewBox: '0 0 24 24' } as const;
 const stroke = (color: string) => ({ fill: 'none', stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const });
 
 /** Etkinlik paylaşım sayfası: alttan açılan, sosyal medya seçenekli. */
@@ -86,7 +88,6 @@ export function ShareSheet({
   message: string;
   onNotice: (text: string) => void;
 }) {
-  const insets = useSafeAreaInsets();
   const link = firstLink(message);
   const text = encodeURIComponent(message);
 
@@ -181,71 +182,46 @@ export function ShareSheet({
   ];
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.root}>
-        <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel="Kapat" />
-        <View style={[styles.sheet, { paddingBottom: Bosluk.b20 + insets.bottom }]}>
-          <View style={styles.handle} />
-          <Text style={styles.title} accessibilityRole="header">
-            Bağlantı paylaş
-          </Text>
-          <View style={styles.liste}>
-            {items.map((it) => (
-              <Pressable
-                key={it.key}
-                accessibilityRole="button"
-                accessibilityLabel={it.a11y}
-                onPress={() => {
-                  onClose();
-                  void it.run();
-                }}
-                style={({ pressed }) => [styles.item, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-                <View style={[styles.circle, { backgroundColor: KUTU_ZEMIN[it.key] ?? Brand.lavantaZemin }]}>{it.glyph}</View>
-                <Text style={styles.label} numberOfLines={1}>
-                  {it.key === 'wa' ? 'WhatsApp ile paylaş' : it.label}
-                </Text>
-                <Svg {...G} width={20} height={20} {...stroke(Brand.text)}>
-                  <Path d="m9 18 6-6-6-6" />
-                </Svg>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      </View>
-    </Modal>
+    <Sheet visible={visible} title="Bağlantı paylaş" onClose={onClose}>
+      <ScrollView contentContainerStyle={styles.liste} showsVerticalScrollIndicator={false}>
+        {items.map((it) => (
+          <Pressable
+            key={it.key}
+            accessibilityRole="button"
+            accessibilityLabel={it.a11y}
+            onPress={() => {
+              onClose();
+              void it.run();
+            }}
+            style={({ pressed }) => [styles.item, pressed && { backgroundColor: Brand.surfaceRaised }]}>
+            <View style={[styles.circle, { backgroundColor: KUTU_ZEMIN[it.key] ?? Brand.lavantaZemin }]}>{it.glyph}</View>
+            <Text style={styles.label} numberOfLines={2} maxFontSizeMultiplier={1.3}>
+              {it.key === 'wa' ? 'WhatsApp ile paylaş' : it.label}
+            </Text>
+            <OkIsareti />
+          </Pressable>
+        ))}
+      </ScrollView>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  scrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: Brand.scrim },
-  sheet: {
-    backgroundColor: Brand.black,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    borderWidth: 1.5,
-    borderBottomWidth: 0,
-    borderColor: Brand.line,
-    paddingHorizontal: Bosluk.b20,
-    paddingTop: Bosluk.b10,
-  },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: Kose.k4, backgroundColor: Brand.line, marginBottom: Bosluk.b14 },
-  title: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum + 4, letterSpacing: -0.4, color: Brand.text, marginBottom: Bosluk.b14 },
-  liste: { gap: Bosluk.b10 },
+  liste: { gap: Bosluk.b8, paddingHorizontal: SAYFA_KENAR, paddingBottom: Bosluk.b8 },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Bosluk.b14,
-    minHeight: 64,
+    minHeight: 60,
     paddingHorizontal: Bosluk.b12,
-    paddingVertical: Bosluk.b8,
+    paddingVertical: Bosluk.b6,
     borderRadius: Kose.k24,
     borderWidth: 1,
     borderColor: Brand.line,
-    backgroundColor: Brand.surface,
+    backgroundColor: Brand.black,
   },
-  circle: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  label: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text },
+  circle: { width: 44, height: 44, borderRadius: Kose.k12, alignItems: 'center', justifyContent: 'center' },
+  label: { flex: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.text },
   notice: {
     position: 'absolute',
     left: 0,

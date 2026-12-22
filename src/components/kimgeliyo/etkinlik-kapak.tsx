@@ -50,8 +50,8 @@ export function EtkinlikKapak({ url, testID = 'etkinlik-kapak' }: { url: string 
 }
 
 const styles = StyleSheet.create({
-  kutu: { width: '100%', borderRadius: Kose.k24, overflow: 'hidden', backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, marginBottom: Bosluk.b12 },
-  gorselKutu: { aspectRatio: 16 / 9 },
-  logoKutu: { aspectRatio: 2.8, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.lavantaZemin },
+  kutu: { width: '100%', borderRadius: Kose.k24, overflow: 'hidden', backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, marginBottom: Bosluk.b8 },
+  gorselKutu: { aspectRatio: 2.6 },
+  logoKutu: { aspectRatio: 5.6, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.lavantaZemin },
   logo: { width: '78%', height: '60%' },
 });

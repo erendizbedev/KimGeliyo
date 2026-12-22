@@ -5,8 +5,9 @@ import { ICONS, type IconName } from '@/components/kimgeliyo/icon-data';
 import { InviteMotif } from '@/components/kimgeliyo/invite-motifs';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { renderCard, type CardTextInput, type InviteCardTemplate } from '@/lib/invite-cards';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk, Ikon, Kose } from '@/constants/olcu';
 
 const iconOf = (n: string): IconName => (n in ICONS ? (n as IconName) : 'sparkles');
 
@@ -21,7 +22,7 @@ export function InviteCard({ template, text, mini, locked }: { template: InviteC
     <View
       accessibilityLabel={`${template.name} davet kartı. ${c.greeting} ${c.line} ${c.title}, ${c.when}. ${c.signature}`}
       style={[styles.card, mini && styles.mini, { backgroundColor: background, borderColor: accent }]}>
-      {template.motif ? null : <View style={[styles.corner, { borderColor: accent }]} />}
+      {template.motif ? null : <View style={[styles.corner, mini && styles.cornerMini, { borderColor: accent }]} />}
       {template.frame ? <View pointerEvents="none" style={[styles.frame, mini && { inset: 5, borderRadius: Kose.k12 }, { borderColor: accent }]} /> : null}
       {template.motif ? (
         <View style={styles.motif}>
@@ -29,30 +30,29 @@ export function InviteCard({ template, text, mini, locked }: { template: InviteC
         </View>
       ) : null}
       <View style={styles.top}>
-        {template.motif ? null : <Icon name={iconOf(template.icon)} size={mini ? 20 : 30} color={accent} />}
+        {template.motif ? null : <Icon name={iconOf(template.icon)} size={(mini ? Ikon.orta : Ikon.dev) * ETKIN_OLCEK} color={accent} />}
         <Text style={[styles.headline, mini && styles.headlineMini, template.motif && styles.headlineCentered, { color: accent }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
           {c.headline}
         </Text>
       </View>
-      <Text style={[styles.greeting, mini && { fontSize: Yazi.metin }, { color: ink }]} numberOfLines={mini ? 1 : 2}>
+      <Text style={[styles.greeting, mini && { fontSize: Yazi.metin }, { color: ink }]} numberOfLines={2}>
         {c.greeting}
       </Text>
       {!mini ? <Text style={[styles.line, { color: ink }]}>{c.line}</Text> : null}
       <View style={[styles.rule, { backgroundColor: accent }]} />
-      <Text style={[styles.title, mini && { fontSize: Yazi.metin }, { color: ink }]} numberOfLines={1}>
+      <Text style={[styles.title, mini && { fontSize: Yazi.metin }, { color: ink }]} numberOfLines={2}>
         {c.title}
       </Text>
       {c.when ? (
-        <Text style={[styles.meta, mini && { fontSize: Yazi.kucuk }, { color: ink }]} numberOfLines={1}>
+        <Text style={[styles.meta, mini && { fontSize: Yazi.kucuk }, { color: ink }]} numberOfLines={2}>
           {c.when}
         </Text>
       ) : null}
       {!mini && c.place ? <Text style={[styles.meta, { color: ink }]}>{c.place}</Text> : null}
       {!mini ? <Text style={[styles.signature, { color: accent }]}>{c.signature}</Text> : null}
-      {template.draft && !mini ? <Text style={[styles.draft, { color: ink }]}>Taslak tasarım</Text> : null}
       {locked ? (
         <View style={styles.lock}>
-          <Icon name="lock" size={16} color={Brand.black} />
+          <Icon name="lock" size={Ikon.kucuk * ETKIN_OLCEK} color={Brand.black} />
         </View>
       ) : null}
     </View>
@@ -85,7 +85,7 @@ export function InviteCardOption({
       <Text style={styles.optName} numberOfLines={1}>
         {template.name}
       </Text>
-      <Text style={styles.optMood} numberOfLines={1}>
+      <Text style={styles.optMood} numberOfLines={2}>
         {template.mood}
       </Text>
     </Pressable>
@@ -96,6 +96,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: Kose.k20, borderWidth: 2, padding: Bosluk.b20, gap: Bosluk.b6, overflow: 'hidden' },
   mini: { borderRadius: Kose.k12, padding: Bosluk.b12, gap: 3, minHeight: 150 },
   corner: { position: 'absolute', right: -26, top: -26, width: 70, height: 70, borderRadius: 35, borderWidth: 2, opacity: 0.5 },
+  cornerMini: { right: -22, top: -22, width: 48, height: 48, borderRadius: Kose.k24 },
   frame: { position: 'absolute', inset: 8, borderWidth: 1, borderRadius: Kose.k16, opacity: 0.55 },
   motif: { alignItems: 'center', marginBottom: Bosluk.b2 },
   headlineCentered: { textAlign: 'center' },
@@ -108,7 +109,6 @@ const styles = StyleSheet.create({
   title: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart },
   meta: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, opacity: 0.85 },
   signature: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, marginTop: Bosluk.b10 },
-  draft: { position: 'absolute', right: 14, bottom: 10, fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, opacity: 0.55 },
   lock: {
     position: 'absolute',
     right: 8,

@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-
-import { AuthScreen, AuthSus, ErrorText, Field, FormKarti, PrimaryButton, type TextInputRef } from '@/components/auth-ui';
+import { AuthScreen, AuthSus, Field, FormHatasi, FormKarti, PrimaryButton, type TextInputRef } from '@/components/auth-ui';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts } from '@/constants/brand';
-import { Bosluk } from '@/constants/olcu';
+import { Bosluk, Ikon } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
 import { acilisSesiniAtla, sesCal } from '@/lib/ses';
@@ -54,15 +54,18 @@ export default function ForgotPasswordScreen() {
     <AuthScreen
       title="Şifremi unuttum"
       subtitle="Kurtarma kodunla yeni şifre belirle."
-      sus={<AuthSus ikon="key-round" boyut={112} />}
+      ortali
+      sus={<AuthSus ikon="key-round" />}
       onGeri={geri}
       alt={
         <>
-          <Pressable onPress={geri} accessibilityRole="link" accessibilityLabel="Giriş ekranına dön" hitSlop={8} style={styles.don}>
-            <Icon name="chevron-left" size={18} color={Brand.textMuted} />
-            <Text style={styles.donYazi}>Giriş ekranına dön</Text>
-          </Pressable>
-          <PrimaryButton testID="sifirla-gonder" title="Şifreyi sıfırla" onPress={onSubmit} loading={loading} ok />
+          <PrimaryButton testID="sifirla-gonder" title="Şifreyi sıfırla" onPress={onSubmit} loading={loading} />
+          <View style={styles.not}>
+            <Icon name="info" size={Ikon.kucuk * ETKIN_OLCEK} color={Brand.textMuted} />
+            <Text style={styles.notYazi} maxFontSizeMultiplier={1.3}>
+              Kurtarma kodun üye olurken gösterildi. Hesabın başka telefonda açıksa Ayarlar&apos;dan yeni kod alabilirsin.
+            </Text>
+          </View>
         </>
       }>
       <FormKarti>
@@ -100,6 +103,7 @@ export default function ForgotPasswordScreen() {
           ikon="lock"
           testID="sifirla-sifre"
           label="Yeni şifre"
+          hint={`En az ${MIN_PASSWORD_LENGTH} karakter`}
           value={password}
           onChangeText={setPassword}
           secureTextEntry
@@ -123,18 +127,12 @@ export default function ForgotPasswordScreen() {
           onSubmitEditing={onSubmit}
         />
       </FormKarti>
-      <View style={styles.not}>
-        <Icon name="info" size={16} color={Brand.textMuted} />
-        <Text style={styles.notYazi}>Kurtarma kodu kayıt olurken verildi.</Text>
-      </View>
-      <ErrorText>{error}</ErrorText>
+      <FormHatasi>{error}</FormHatasi>
     </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  not: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, marginTop: -Bosluk.b4, paddingHorizontal: Bosluk.b4 },
-  notYazi: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
-  don: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b6, minHeight: 44 },
-  donYazi: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted },
+  not: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, paddingHorizontal: Bosluk.b4, marginTop: Bosluk.b8 },
+  notYazi: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
 });

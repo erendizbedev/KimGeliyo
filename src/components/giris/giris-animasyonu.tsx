@@ -173,7 +173,7 @@ export function OrnekDavetKarti() {
           </View>
         </View>
         <View style={styles.kartAlt2}>
-          <AvatarDizisi adlar={ornekAdlar(d.gelen)} en={4} boyut={24} />
+          <AvatarDizisi adlar={ornekAdlar(d.gelen)} en={3} boyut={36} />
           <Hap etiket={`${d.gelen} kişi geliyor`} ton="nane" tur="cerceve" />
         </View>
       </Animated.View>
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   yay: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: Bosluk.b6, minHeight: 150 },
   ikon: { overflow: 'hidden', backgroundColor: Brand.surfaceRaised },
   hucre: { position: 'absolute', backgroundColor: Brand.surfaceRaised },
-  kartAlani: { height: 112, marginTop: Bosluk.b20, overflow: 'hidden' },
+  kartAlani: { height: 124, marginTop: Bosluk.b20, overflow: 'hidden' },
   kart: {
     position: 'absolute',
     left: 0,

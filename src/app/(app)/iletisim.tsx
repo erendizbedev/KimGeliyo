@@ -1,30 +1,33 @@
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppHeader, Screen } from '@/components/drawer/brand-ui';
-import { DugmeIkonu } from '@/components/drawer/sevdigim-ikon';
+import { SecimHapi } from '@/components/drawer/secim-hapi';
 import { Icon } from '@/components/kimgeliyo/icon';
-import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
-import { CizgiDugme, GradyanDugme, SayfaBasligi, SegmentHap } from '@/components/sevdigim';
+import { CizgiDugme, GradyanDugme, SayfaBasligi } from '@/components/sevdigim';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { API_BASE_URL } from '@/lib/api-config';
 import { getToken } from '@/lib/auth-backend';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { ekHazirla } from '@/lib/geri-bildirim-ek';
 import { GONDERIM_ACIK, KONULAR, geriBildirimGonder, onayMetni, MESAJ_EN_COK, konuBul, mesajHatasi, type KonuId } from '@/lib/iletisim';
+import { goBackOrHome } from '@/lib/navigation';
 import { Yazi } from '@/constants/yazi';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk, Ikon, Kose } from '@/constants/olcu';
 
 const UYGULAMA_SURUMU = Constants.expoConfig?.version ?? '';
 /** Tasarımdaki üç konu (yeni-1 / 21). */
 const SEGMENT: KonuId[] = ['hata', 'eksik', 'fikir'];
-const IPUCU_VARSAYILAN = 'Örn: Doğum günlerinde arkadaşlara otomatik hatırlatma gelsin.';
+/** Açılışta seçili konu: kutu hiç boş görünmez, isteyen değiştirir. */
+const ILK_KONU: KonuId = 'fikir';
 
 /** Menüdeki "Bize ulaşın" (tasarım yeni-1 / 21): tek ekranlık form, gönderince aynı ekranda teşekkür. */
 export default function IletisimScreen() {
-  const [konu, setKonu] = useState<KonuId | null>(null);
+  const [konu, setKonu] = useState<KonuId>(ILK_KONU);
   const [taslak, setTaslak] = useState('');
   const [hata, setHata] = useState<string | null>(null);
   const [foto, setFoto] = useState<string | null>(null);
@@ -45,10 +48,6 @@ export default function IletisimScreen() {
 
   const gonder = async () => {
     if (gonderiliyor) return;
-    if (!konu) {
-      setHata('Önce konu seç: Hata, Eksik özellik ya da Fikir.');
-      return;
-    }
     const h = mesajHatasi(taslak);
     setHata(h);
     if (h) return;
@@ -77,7 +76,7 @@ export default function IletisimScreen() {
 
   const bastan = () => {
     setBitti(null);
-    setKonu(null);
+    setKonu(ILK_KONU);
     setTaslak('');
     setFoto(null);
     setHata(null);
@@ -89,14 +88,14 @@ export default function IletisimScreen() {
       <Screen
         header={<AppHeader />}
         footer={
-          <>
-            <GradyanDugme testID="iletisim-yeni" etiket="Tamam" onPress={bastan} />
-            <SiteYazisi />
-          </>
+          <View style={styles.altDugmeler}>
+            <CizgiDugme testID="iletisim-yeni" etiket="Yeni mesaj" yukseklik={52} onPress={bastan} style={styles.yarim} />
+            <GradyanDugme testID="iletisim-tamam" etiket="Tamam" yukseklik={52} onPress={() => goBackOrHome(router)} style={styles.yarim} />
+          </View>
         }>
         <View style={styles.tesekkur} testID="iletisim-bitti">
           <View style={styles.tesekkurIkon}>
-            <Icon name={GONDERIM_ACIK ? 'circle-check' : 'clock'} size={36} color={Brand.nane} />
+            <Icon name={GONDERIM_ACIK ? 'circle-check' : 'clock'} size={Ikon.dev * ETKIN_OLCEK} color={Brand.nane} />
           </View>
           <Text style={styles.tesekkurBaslik}>{GONDERIM_ACIK ? 'Kapını çaldık, duyduk!' : 'Çok yakında!'}</Text>
           <Text style={styles.tesekkurAlt}>
@@ -112,23 +111,27 @@ export default function IletisimScreen() {
       header={<AppHeader />}
       footer={
         <>
-          {gonderHata ? <Text style={styles.hataYazi}>{gonderHata}</Text> : null}
-          <GradyanDugme testID="iletisim-gonder" etiket="Gönder" yukleniyor={gonderiliyor} ikon={<DugmeIkonu ad="send" />} onPress={gonder} />
-          <SiteYazisi />
+          {gonderHata ? (
+            <Text style={styles.hataYazi} accessibilityRole="alert" accessibilityLiveRegion="polite">
+              {gonderHata}
+            </Text>
+          ) : null}
+          <GradyanDugme testID="iletisim-gonder" etiket="Gönder" yukleniyor={gonderiliyor} ikon="send" onPress={gonder} />
         </>
       }>
-      <SayfaBasligi baslik="Bize ulaşın" alt="Hata mı buldun, bir şey mi eksik, yoksa aklına bir fikir mi geldi?" />
+      <SayfaBasligi baslik="Bize ulaşın" alt="Her mesajı okuyoruz. Konunu seç, kısaca yaz." />
 
-      <SegmentHap
+      <SecimHapi
+        etiket="Konu"
         secenekler={SEGMENT.map((id) => ({ anahtar: id, etiket: KONULAR.find((x) => x.id === id)?.baslik ?? id, testID: `iletisim-konu-${id}` }))}
-        secili={konu ?? ''}
+        secili={konu}
         onSec={(id) => {
-          setKonu(id as KonuId);
+          setKonu(id);
           if (hata) setHata(null);
         }}
       />
 
-      <View style={styles.mesajKutu}>
+      <View style={[styles.mesajKutu, hata ? styles.mesajHatali : null]}>
         <TextInput
           testID="iletisim-mesaj"
           value={taslak}
@@ -136,7 +139,7 @@ export default function IletisimScreen() {
             setTaslak(t);
             if (hata) setHata(null);
           }}
-          placeholder={secili?.ipucu ?? IPUCU_VARSAYILAN}
+          placeholder={secili?.ipucu}
           placeholderTextColor={Brand.textMuted}
           accessibilityLabel="Mesajın"
           accessibilityHint={`En çok ${MESAJ_EN_COK} karakter`}
@@ -145,20 +148,27 @@ export default function IletisimScreen() {
           style={styles.input}
           textAlignVertical="top"
         />
-        <Text style={[styles.sayac, hata && { color: Brand.danger }]}>{hata ?? `${taslak.trim().length}/${MESAJ_EN_COK}`}</Text>
+        <View style={styles.kutuAlt}>
+          <Text style={styles.kutuHata} accessibilityRole="alert" accessibilityLiveRegion="polite">
+            {hata ?? ''}
+          </Text>
+          <Text style={styles.sayac}>
+            {taslak.trim().length}/{MESAJ_EN_COK}
+          </Text>
+        </View>
       </View>
 
       {foto ? (
         <View style={styles.ekSatir}>
           <Image source={{ uri: foto }} style={styles.ekOnizleme} contentFit="cover" />
-          <Text style={styles.ekYazi} numberOfLines={1}>
+          <Text style={styles.ekYazi} numberOfLines={2}>
             1 ekran görüntüsü
           </Text>
           <Pressable onPress={fotoSec} accessibilityRole="button" accessibilityLabel="Ekran görüntüsünü değiştir" style={styles.ekBag} hitSlop={6}>
             <Text style={styles.ekBagYazi}>Değiştir</Text>
           </Pressable>
           <Pressable testID="iletisim-foto-kaldir" onPress={() => setFoto(null)} accessibilityRole="button" accessibilityLabel="Görüntüyü kaldır" style={styles.ekBag} hitSlop={6}>
-            <Icon name="x" size={18} color={Brand.textMuted} />
+            <Icon name="x" size={Ikon.orta * ETKIN_OLCEK} color={Brand.textMuted} />
           </Pressable>
         </View>
       ) : (
@@ -169,29 +179,33 @@ export default function IletisimScreen() {
           ikon="plus"
           ikonRengi={Brand.lavanta}
           onPress={fotoSec}
-          style={{ marginTop: Bosluk.b16 }}
+          style={{ marginTop: Bosluk.b12 }}
         />
       )}
 
-      <Text style={styles.not}>Her mesajı okuyoruz. KimGeliyo?&apos;yu birlikte büyütüyoruz.</Text>
       {!GONDERIM_ACIK ? <Text style={styles.not}>Önizleme: mesaj gönderme yakında açılıyor.</Text> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  mesajKutu: { height: 180, marginTop: Bosluk.b16, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.kenarGuclu, borderRadius: Kose.k24, padding: Bosluk.b16 },
+  mesajKutu: { height: 240, marginTop: Bosluk.b12, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.kenarGuclu, borderRadius: Kose.k24, padding: Bosluk.b16 },
   input: { flex: 1, fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 22, color: Brand.text, padding: 0 },
-  sayac: { alignSelf: 'flex-end', fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.textMuted },
-  ekSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: TOUCH_MIN, marginTop: Bosluk.b16 },
+  mesajHatali: { borderColor: Brand.danger },
+  kutuAlt: { flexDirection: 'row', alignItems: 'flex-end', gap: Bosluk.b10, marginTop: Bosluk.b6 },
+  kutuHata: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.danger },
+  sayac: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
+  altDugmeler: { flexDirection: 'row', gap: Bosluk.b10 },
+  yarim: { flex: 1 },
+  ekSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: TOUCH_MIN, marginTop: Bosluk.b12 },
   ekOnizleme: { width: 40, height: 40, borderRadius: Kose.k8, backgroundColor: Brand.surfaceRaised },
   ekYazi: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
   ekBag: { minHeight: TOUCH_MIN, minWidth: TOUCH_MIN, alignItems: 'center', justifyContent: 'center' },
   ekBagYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.lavanta },
-  not: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, lineHeight: 19, color: Brand.textMuted, marginTop: Bosluk.b16 },
-  hataYazi: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk + 1, color: Brand.danger, textAlign: 'center', marginBottom: Bosluk.b8 },
+  not: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: Bosluk.b16 },
+  hataYazi: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.danger, textAlign: 'center', marginBottom: Bosluk.b8 },
   tesekkur: { alignItems: 'center', marginTop: Bosluk.b48, gap: Bosluk.b12, paddingHorizontal: Bosluk.b16 },
   tesekkurIkon: { width: 80, height: 80, borderRadius: 40, backgroundColor: Brand.naneZemin, alignItems: 'center', justifyContent: 'center' },
-  tesekkurBaslik: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayac, color: Brand.text, textAlign: 'center' },
-  tesekkurAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.metin + 1, lineHeight: 22, color: Brand.textMuted, textAlign: 'center' },
+  tesekkurBaslik: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfa, color: Brand.text, textAlign: 'center' },
+  tesekkurAlt: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.textMuted, textAlign: 'center' },
 });

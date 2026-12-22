@@ -1,9 +1,7 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 
-import { AltBaglanti, AuthScreen, AuthSus, ErrorText, Field, FormKarti, PrimaryButton, SagBaglanti, VeyaCizgisi, type TextInputRef } from '@/components/auth-ui';
-import { CizgiDugme } from '@/components/sevdigim';
-import { Brand } from '@/constants/brand';
+import { AltBaglanti, AuthScreen, AuthYelpaze, Field, FormHatasi, FormKarti, PrimaryButton, SagBaglanti, type TextInputRef } from '@/components/auth-ui';
 import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
 import { acilisSesiniAtla, sesCal } from '@/lib/ses';
@@ -33,17 +31,18 @@ export default function SignInScreen() {
     }
   }
 
-  // Sevdiğim Tasarım 44 dili: Google düğmesi yok; "veya" altında çerçeveli Telefonla giriş.
+  // Telefonla giriş henüz çalışmadığı için burada yok (/telefon ekranı duruyor); açılınca buraya eklenir.
   return (
     <AuthScreen
       title="Giriş yap"
       subtitle="Tekrar hoş geldin."
-      sus={<AuthSus ikon="bell" />}
+      ortali
+      sus={<AuthYelpaze buyuk sebepler={['kahve', 'dogum-gunu', 'sinema']} />}
       onGeri={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       alt={
         <>
-          <AltBaglanti soru="Hesabın yok mu?" eylem="Kayıt ol" onPress={() => router.replace('/kayit')} />
-          <PrimaryButton testID="giris-gonder" title="Giriş yap" onPress={onSubmit} loading={loading} ok />
+          <PrimaryButton testID="giris-gonder" title="Giriş yap" onPress={onSubmit} loading={loading} />
+          <AltBaglanti testID="giris-uye-ol" soru="Hesabın yok mu?" eylem="Üye ol" onPress={() => router.replace('/kayit')} />
         </>
       }>
       <FormKarti>
@@ -76,9 +75,7 @@ export default function SignInScreen() {
         />
         <SagBaglanti testID="giris-sifremi-unuttum" title="Şifremi unuttum" onPress={() => router.push('/sifremi-unuttum')} />
       </FormKarti>
-      <ErrorText>{error}</ErrorText>
-      <VeyaCizgisi />
-      <CizgiDugme testID="giris-telefon" etiket="Telefonla giriş" ikon="phone" ikonRengi={Brand.lavanta} onPress={() => router.push('/telefon')} />
+      <FormHatasi>{error}</FormHatasi>
     </AuthScreen>
   );
 }

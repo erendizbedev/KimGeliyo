@@ -8,7 +8,7 @@ import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { Brand, PASTEL_TON, type PastelTon } from '@/constants/brand';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 
-/** Menü (53), Ayarlar (55) ve Sosyal Puan (54) için çizgi ikonlar (lucide çizimi). */
+/** Menü (53), Ayarlar (55) ve Sosyal puan (54) için çizgi ikonlar (lucide çizimi). */
 export type SevdigimIkonAdi =
   | 'bilgi'
   | 'yildiz'
@@ -130,7 +130,7 @@ export function SevdigimIkon({ ad, renk = Brand.text, boyut = 22, kalinlik = 2 }
   );
 }
 
-/** Satır solundaki ikon kutusu: koyu tonlu yuvarlak kare + pastel çizgi ikon. `sari`: Sosyal Puan yıldızı (görsel 53). */
+/** Satır solundaki ikon kutusu: koyu tonlu yuvarlak kare + pastel çizgi ikon. `sari`: Sosyal puan yıldızı (görsel 53). */
 export function TonluIkonKutu({ ad, ton = 'lavanta', boyut = 48, sari }: { ad: SevdigimIkonAdi; ton?: PastelTon; boyut?: number; sari?: boolean }) {
   const t = PASTEL_TON[ton];
   const b = boyut * ETKIN_OLCEK;
