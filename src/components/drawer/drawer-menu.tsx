@@ -8,7 +8,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SagOk, TonluIkonKutu, type SevdigimIkonAdi } from '@/components/drawer/sevdigim-ikon';
-import { AuroraArkaPlan, GradyanKenarKart, HarfAvatar, Hap, LogoYazi, SayfaBasligi, YuvarlakIkonDugme } from '@/components/sevdigim';
+import { AuroraArkaPlan, GradyanKenarKart, HarfAvatar, Hap, LogoYazi, OkIsareti, SayfaBasligi, YuvarlakIkonDugme } from '@/components/sevdigim';
 import { confirmAction } from '@/components/takip/onay';
 import { Brand, BrandFonts, TOUCH_MIN, type PastelTon } from '@/constants/brand';
 import { Bosluk, Kose, SAYFA_KENAR } from '@/constants/olcu';
@@ -140,7 +140,7 @@ function DrawerPanel({ progress, onClose }: { progress: SharedValue<number>; onC
                 </Text>
               ) : null}
             </View>
-            <Hap etiket="Profil" ton="lavanta" style={styles.hap} />
+            <OkIsareti />
           </View>
         </GradyanKenarKart>
 
