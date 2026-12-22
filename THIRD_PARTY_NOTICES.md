@@ -52,11 +52,10 @@ CC0 1.0 Universal. https://simpleicons.org — WhatsApp adı ve logosu Meta'nın
 
 ---
 
-## "kim, kim" bildirim sesi (assets/sounds/kim_kim_2.wav)
+## Uygulama sesleri (assets/sounds/)
 
-Ses, espeak-ng ve MBROLA programı ile MBROLA "tr2" Türkçe ses veritabanı kullanılarak sentezlendi, sonra işlendi (üretici: assets/sounds/kim_kim_2.gen.py.txt). Uygulamada veritabanının kendisi yok; yalnızca ondan üretilen kısa ses dosyası var.
-
-MBROLA tr2 veritabanı: Copyright (C) 1996-2008 Faculte Polytechnique de Mons - mbrola team. Asıl difon veritabanı Baris Bozkurt - Faculte Polytechnique de Mons'a aittir. Lisans koşulu: veritabanı yalnızca MBROLA programıyla konuşma sentezi için kullanılabilir; veritabanının kendisi önceden izin alınmadan satılamaz ya da satılan bir ürüne konamaz.
+Çalgı ve ahşap kayıtları: Versilian Community Sample Library (VCSL), Versilian Studios LLC, CC0 1.0 Universal (atıf gerekmez). https://github.com/sgossner/VCSL
+kim_geliyor.wav: Fambo'nun kendi ses kaydı ve VCSL ahşap vuruşu. Üretici: docs/ses/dogal-v5/uret.py.txt.
 
 ---
 

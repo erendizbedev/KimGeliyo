@@ -23,6 +23,7 @@ import {
   type PlanId,
 } from '@/lib/premium';
 import { Bosluk, Ikon, Kose, SAYFA_KENAR } from '@/constants/olcu';
+import { dokunus } from '@/lib/dokunus';
 
 const CROWN = require('@/assets/images/menu-icons/crown.png');
 
@@ -49,14 +50,19 @@ export default function PremiumScreen() {
     setBusy(true);
     try {
       const res = await startPremiumPurchase(plan);
-      if (res.status === 'not_available') setNotice(res.message);
+      if (res.status === 'not_available') {
+        dokunus('eksik');
+        setNotice(res.message);
+      }
       else if (res.status === 'success') {
         // Ödeme sağlayıcısı onaylayınca Premium sunucuda bu hesaba yazılır; durum sunucudan yeniden okunur.
         await refreshPremium();
         setNotice('Premium açıldı. Hoş geldin!');
+        dokunus('oldu');
       }
       else setNotice(null);
     } catch {
+      dokunus('eksik');
       setNotice('Şu an işlem yapılamadı. Biraz sonra tekrar dene.');
     } finally {
       setBusy(false);
@@ -145,6 +151,7 @@ export default function PremiumScreen() {
                 <Pressable
                   key={p.id}
                   onPress={() => {
+                    dokunus('hafif');
                     setSelected(p.id);
                     setNotice(null);
                   }}

@@ -67,16 +67,11 @@
         {
           "icon": "./assets/images/notification-icon.png",
           "color": "#E8B64C",
+          "defaultChannel": "sosyal-v2",
           "sounds": [
-            "./assets/sounds/kim_kim_2.wav",
-            "./assets/sounds/davet_geldi.wav",
-            "./assets/sounds/yanit_geliyor.wav",
-            "./assets/sounds/yanit_gelmiyor.wav",
-            "./assets/sounds/hatirlat_1_gun.wav",
-            "./assets/sounds/hatirlat_1_saat.wav",
-            "./assets/sounds/hatirlat_yaklasti.wav",
-            "./assets/sounds/etkinlik_kapandi.wav",
-            "./assets/sounds/yorum_geldi.wav"
+            "./assets/sounds/yeni_bildirim.wav",
+            "./assets/sounds/hatirlatma.wav",
+            "./assets/sounds/kim_geliyor.wav"
           ]
         }
       ],

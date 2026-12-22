@@ -58,7 +58,7 @@ import {
   type KimGeliyoEvent,
 } from '@/lib/kimgeliyo-service';
 import { etkinlikBaglantisi } from '@/lib/paylasim-baglantisi';
-import { sesCal, type SesAdi } from '@/lib/ses';
+import { dokunus, type Dokunus } from '@/lib/dokunus';
 import { Bosluk, Ikon, Kose, SAYFA_KENAR } from '@/constants/olcu';
 
 /** event: ekranın sunucudan okuduğu hâli (liste okunamasa da etkinlik açık kalır). */
@@ -155,15 +155,15 @@ export default function EventDetailScreen() {
     place: ev.location ? [ev.location.name, ev.location.address].filter(Boolean).join(', ') : '',
   };
 
-  /** İşlem başarılı olunca `ses` çalar; hata olursa hata sesi ve mesaj. */
+  /** İşlem başarılı olunca `an` dokunuşu (ses/titreşim); hata olursa "olmadı" ve mesaj. */
   const fail = (e: unknown) => {
     setErr(errorToMessage(e, 'Kaydedilemedi.'));
-    sesCal('hata');
+    dokunus('olmadi');
   };
-  const run = (p: Promise<void>, ses?: SesAdi) => {
+  const run = (p: Promise<void>, an?: Dokunus) => {
     setErr('');
     p.then(() => {
-      if (ses) sesCal(ses);
+      if (an) dokunus(an);
     }).catch(fail);
   };
   const haritadaAc = () => {
@@ -178,6 +178,7 @@ export default function EventDetailScreen() {
     setErr('');
     try {
       await deleteEvent(ev.id);
+      dokunus('uyari');
       router.replace('/');
     } catch (e) {
       fail(e);
@@ -301,7 +302,7 @@ export default function EventDetailScreen() {
                 secili={mine.rsvp === 'going'}
                 testID="yanit-katiliyorum"
                 onPress={() => {
-                  if (mine.rsvp !== 'going') run(respond(ev.id, 'going'), 'isaret_geliyor');
+                  if (mine.rsvp !== 'going') run(respond(ev.id, 'going'), 'geliyorum');
                 }}
               />
               <YanitDugmesi
@@ -311,6 +312,7 @@ export default function EventDetailScreen() {
                 secili={mine.rsvp === 'notGoing'}
                 testID="yanit-katilamiyorum"
                 onPress={() => {
+                  dokunus('hafif');
                   setExcuse(mine.excuse ?? '');
                   setExcuseOpen(true);
                 }}
@@ -342,7 +344,7 @@ export default function EventDetailScreen() {
           tamam={ev.myParolaOk}
           onGonder={async (p) => {
             await submitParola(ev.id, p);
-            sesCal('isaret_geliyor');
+            dokunus('geliyorum');
           }}
         />
       ) : null}
@@ -481,7 +483,10 @@ export default function EventDetailScreen() {
               etiket="Etkinliği sil"
               testID="etkinlik-sil"
               erisimEtiketi="Etkinliği sil. Onay sorulur"
-              onPress={() => void sil()}
+              onPress={() => {
+                dokunus('uyari');
+                void sil();
+              }}
               ikon="trash-2"
               style={{ marginTop: Bosluk.b20 }}
             />
@@ -548,6 +553,7 @@ export default function EventDetailScreen() {
                   ton="nane"
                   secili={pick.attended === true}
                   onPress={() => {
+                    dokunus('hafif');
                     run(setAttendance(ev.id, pick.id, pick.attended === true ? null : true));
                     setPickFor(null);
                   }}
@@ -558,6 +564,7 @@ export default function EventDetailScreen() {
                   ton="pembe"
                   secili={pick.attended === false}
                   onPress={() => {
+                    dokunus('hafif');
                     run(setAttendance(ev.id, pick.id, pick.attended === false ? null : false));
                     setPickFor(null);
                   }}
@@ -585,7 +592,7 @@ export default function EventDetailScreen() {
           <SheetButton
             label="Gelemiyorum de"
             onPress={() => {
-              run(respond(ev.id, 'notGoing', excuse), 'isaret_gelmiyor');
+              run(respond(ev.id, 'notGoing', excuse), 'gelemem');
               setExcuseOpen(false);
             }}
           />
@@ -615,10 +622,7 @@ export default function EventDetailScreen() {
               setConfirmClose(false);
               setErr('');
               closeEvent(ev.id)
-                .then(() => {
-                  // Puan işlendi: gelmeyen varsa düşüş, hepsi geldiyse artış sesi (etkinlik_kapandi yalnızca bildirimdir).
-                  if (going.length) sesCal(absent ? 'puan_dustu' : 'puan_artti');
-                })
+                .then(() => dokunus('oldu'))
                 .catch(fail);
             }}
           />

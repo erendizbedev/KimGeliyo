@@ -14,6 +14,7 @@ import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { useAuth } from '@/lib/auth';
 import { AuthError } from '@/lib/auth-service';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
+import { dokunus } from '@/lib/dokunus';
 import { errorToMessage } from '@/lib/errors';
 import { SITE_ADRESI } from '@/lib/paylasim-baglantisi';
 import { CITY_MAX, normalizeCity } from '@/lib/profil-ekleri';
@@ -69,6 +70,7 @@ export default function SignUpScreen() {
     const first = (['fullName', 'username', 'password', 'passwordAgain'] as const).find((k) => errors[k]);
     if (first) {
       setSubmitted(true);
+      dokunus('eksik');
       if (first === 'fullName') fullNameRef.current?.focus();
       else if (first === 'username') usernameRef.current?.focus();
       else if (first === 'password') passwordRef.current?.focus();
@@ -78,11 +80,13 @@ export default function SignUpScreen() {
     setLoading(true);
     try {
       await signUp({ fullName: form.fullName.trim(), username: normalizeUsername(form.username), password: form.password, birthDate, city: normalizeCity(city) || null });
+      dokunus('oldu');
       if (photo) {
         // Fotoğraf kaydedilemezse hesap yine açılır; Profil'den tekrar eklenebilir.
         await setAvatar(await prepareAvatar(photo)).catch(() => {});
       }
     } catch (e) {
+      dokunus('olmadi');
       if (e instanceof AuthError && (e.code === 'username_taken' || e.code === 'invalid_username')) {
         setServerErrors({ username: errorToMessage(e) });
         usernameRef.current?.focus();

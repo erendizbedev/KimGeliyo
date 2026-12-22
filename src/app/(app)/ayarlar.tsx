@@ -18,9 +18,10 @@ import { useErisilebilirlik } from '@/lib/erisilebilirlik-context';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { PRIVACY_HINTS, PRIVACY_LABELS, PRIVACY_LEVELS, type ProfilePrivacy } from '@/lib/follow-service';
-import { sesCal } from '@/lib/ses';
+import { dokunus } from '@/lib/dokunus';
 import { useUygulamaSesleri } from '@/lib/use-ses-tercihi';
 import { Bosluk, Ikon, Kose } from '@/constants/olcu';
+import { useTitresim } from '@/lib/use-titresim-tercihi';
 
 /** Ayarlar (Sevdiğim Tasarım 55): lavanta bölüm başlıkları, gruplu kartlar, tonlu ikon kutuları, sade lavanta toggle. Görünüm: yazı boyutu ve yüksek kontrast (telefonda saklanır). */
 export default function SettingsScreen() {
@@ -30,6 +31,7 @@ export default function SettingsScreen() {
   const [hasCode, setHasCode] = useState<boolean | null>(null);
   const [codeBusy, setCodeBusy] = useState(false);
   const [sesAcik, sesAyarla, sesHata] = useUygulamaSesleri();
+  const [titresimAcik, titresimAyarla] = useTitresim();
   const { yaziBoyutu, setYaziBoyutu, yuksekKontrast, setYuksekKontrast } = useErisilebilirlik();
 
   // Kod ekranı kapanınca (ya da açılışta) kodun olup olmadığı sunucudan okunur.
@@ -74,6 +76,7 @@ export default function SettingsScreen() {
   }
 
   async function cikis() {
+    dokunus('uyari');
     if (await cikisSor()) await signOut();
   }
 
@@ -121,13 +124,30 @@ export default function SettingsScreen() {
               deger={sesAcik}
               onDegis={(v) => {
                 sesAyarla(v);
-                if (v) sesCal('ayar_anahtari');
+                dokunus(v ? 'sesAcildi' : 'hafif');
               }}
               etiket="Uygulama sesleri"
             />
           }
         />
         {sesHata ? <KartHatasi>Ayar kaydedilemedi. Tekrar dene.</KartHatasi> : null}
+        <View style={styles.cizgi} />
+        <Row
+          sol={<IkonKutu ikon="smartphone" ton="seftali" boyut={44} />}
+          label="Titreşim"
+          sub="Dokununca kısa titreşim"
+          sag={
+            <Toggle
+              testID="ayar-titresim"
+              deger={titresimAcik}
+              onDegis={(v) => {
+                titresimAyarla(v);
+                if (v) dokunus('hafif');
+              }}
+              etiket="Titreşim"
+            />
+          }
+        />
       </View>
 
       <Etiket>Gizlilik</Etiket>

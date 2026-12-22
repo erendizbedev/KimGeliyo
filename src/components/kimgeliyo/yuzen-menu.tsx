@@ -14,13 +14,13 @@ import { MIN_YAZI } from '@/constants/olcek';
 import { Yazi } from '@/constants/yazi';
 import { useKlavyeAcik } from '@/hooks/use-klavye';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
-import { sesCal } from '@/lib/ses';
+import { dokunus } from '@/lib/dokunus';
 
 /**
  * Alt menü = Sevdiğim Tasarım (Fambo, 19 Ara 2026; tasarım 45-52; iyileştirme Madde 4): yüzen koyu hap çubuk, 5 öğe:
  * Ana Sayfa, Etkinlikler, ortada büyük pastel gradyan daire "+ Oluştur", Arkadaşlar, Profil.
  * Bildirimler üst çubukta, Tasarım 413 kapsül düğmesiyle (AppHeader; çan + okunmamış sayısı, Fambo 20 Ara).
- * Seçili öğe: ikonun arkasında koyu lavanta hap + lavanta yazı. Ortadaki düğme yeni etkinlik oluşturur ve zil sesini çalar; sekme geçişinde ses yok.
+ * Seçili öğe: ikonun arkasında koyu lavanta hap + lavanta yazı. Ortadaki düğme yeni etkinlik oluşturur (tok sesi ve titreşim); sekme geçişinde ses ve titreşim yok.
  */
 export const MENU_YUKSEKLIK = 76;
 /** Çubuğun ekran altından (güvenli alanın üstünden) boşluğu. */
@@ -66,14 +66,14 @@ function MenuGolgesi() {
   );
 }
 
-/** Ortadaki pastel gradyan daire: yeni etkinlik oluşturur (resepsiyon zili sesi). */
+/** Ortadaki pastel gradyan daire: yeni etkinlik oluşturur. */
 function OrtaDugme() {
   const b = ORTA * ETKIN_OLCEK;
   return (
     <Pressable
       testID="alt-menu-etkinlik-olustur"
       onPress={() => {
-        sesCal('etkinlik_olustur');
+        dokunus('olustur');
         router.push('/yeni-etkinlik');
       }}
       hitSlop={6}

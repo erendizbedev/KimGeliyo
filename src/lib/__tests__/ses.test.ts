@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import appJson from '../../../app.json';
 
-import { REMINDER_PROFILES } from '@/lib/event-reminders';
-import { MARKA_SESLERI, SESLER, UYGULAMA_ICI_SESLER, sesGrubu, type SesAdi } from '@/lib/ses-katalog';
+import { OLD_REMINDER_CHANNELS, REMINDER_PROFILES } from '@/lib/event-reminders';
+import { SESLER } from '@/lib/ses-katalog';
 
 const mockPlayer = { seekTo: jest.fn(async (_s: number) => {}), play: jest.fn((): void => {}), pause: jest.fn((): void => {}), remove: jest.fn((): void => {}) };
 const mockCreate = jest.fn((..._a: unknown[]) => mockPlayer);
@@ -24,56 +24,40 @@ jest.mock('expo-sqlite/kv-store', () => ({
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const fs = require('fs') as { readdirSync(p: string): string[]; readFileSync(p: string, e: string): string; existsSync(p: string): boolean };
+const fs = require('fs') as { readdirSync(p: string): string[]; readFileSync(p: string, e: string): string };
 const KOK = process.cwd();
-const SES_DIZINI = `${KOK}/assets/sounds`;
-// Envanter: v2 belgesi ve earshot (v3) belgesi birlikte.
-const README =
-  fs.readFileSync(`${KOK}/docs/ses/ses-sistemi-v2/README.md`, 'utf8') +
-  fs.readFileSync(`${KOK}/docs/ses/earshot-v1/README.md`, 'utf8');
+const BELGE = fs.readFileSync(`${KOK}/docs/ses/dogal-v5/README.md`, 'utf8');
 
-describe('ses kataloğu (v2)', () => {
-  const adlar = Object.keys(SESLER) as SesAdi[];
+describe('doğal ses seti (v5)', () => {
+  const bildirimEklentisi = (appJson.expo.plugins as unknown[]).find(
+    (p): p is [string, { sounds?: string[]; defaultChannel?: string }] => Array.isArray(p) && p[0] === 'expo-notifications',
+  )?.[1];
+  const bildirimSesleri = [...new Set([...Object.values(REMINDER_PROFILES).map((p) => p.sound), 'yeni_bildirim.wav'])];
 
-  it('her ses adı için dosya assets/sounds içinde var ve v2 envanterinde (tik-tik/kapı zili hariç)', () => {
-    const dosyalar = fs.readdirSync(SES_DIZINI);
-    const istisna = new Set<string>(['tik_tik', 'kapi_zili']);
-    for (const ad of adlar) {
-      if (istisna.has(ad)) continue;
-      expect(dosyalar).toContain(`${ad}.wav`);
-      expect(README).toContain(`| ${ad} |`);
+  it('klasörde yalnızca kullanılan sekiz ses var ve hepsi belgede', () => {
+    const beklenen = [...Object.keys(SESLER).map((ad) => `${ad}.wav`), ...bildirimSesleri].sort();
+    expect(fs.readdirSync(`${KOK}/assets/sounds`).sort()).toEqual(beklenen);
+    expect(beklenen).toHaveLength(8);
+    for (const ad of beklenen) {
+      expect(BELGE).toContain(ad.replace('.wav', ''));
+      expect(ad).toMatch(/^[a-z][a-z0-9_]*\.wav$/);
     }
-    expect(dosyalar).toContain('tik-tik.wav');
-    expect(dosyalar).toContain('kapi-zili.mp3');
   });
 
-  it('bağlanan her ses eşlemede ve grupları doğru', () => {
-    for (const ad of Object.keys(UYGULAMA_ICI_SESLER)) expect(sesGrubu(ad as SesAdi)).toBe('uygulama-ici');
-    for (const ad of Object.keys(MARKA_SESLERI)) expect(sesGrubu(ad as SesAdi)).toBe('marka');
+  it('app.json tam olarak bildirim seslerini paketliyor', () => {
+    expect([...(bildirimEklentisi?.sounds ?? [])].sort()).toEqual(bildirimSesleri.map((s) => `./assets/sounds/${s}`).sort());
   });
 
-  it('bildirim sesleri dosya olarak var, app.json kayıtlı ve hatırlatma profillerinde kullanılıyor', () => {
-    const plugin = (appJson.expo.plugins as unknown[]).find(
-      (p): p is [string, { sounds?: string[] }] => Array.isArray(p) && p[0] === 'expo-notifications',
-    );
-    const kayitli = plugin?.[1].sounds ?? [];
-    const bildirimler = ['davet_geldi', 'yanit_geliyor', 'yanit_gelmiyor', 'hatirlat_1_gun', 'hatirlat_1_saat', 'hatirlat_yaklasti', 'etkinlik_kapandi', 'yorum_geldi'];
-    for (const ad of bildirimler) {
-      expect(fs.existsSync(`${SES_DIZINI}/${ad}.wav`)).toBe(true);
-      expect(kayitli).toContain(`./assets/sounds/${ad}.wav`);
-    }
-    for (const p of Object.values(REMINDER_PROFILES)) expect(kayitli).toContain(`./assets/sounds/${p.sound}`);
+  it('push kanalı app.json varsayılan kanalıyla aynı ve eskisinden farklı', () => {
+    const kaynak = fs.readFileSync(`${KOK}/src/lib/push-native.ts`, 'utf8');
+    expect(kaynak).toContain(`PUSH_CHANNEL = '${bildirimEklentisi?.defaultChannel}'`);
+    expect(bildirimEklentisi?.defaultChannel).not.toBe('sosyal-v1');
   });
 
-  it('hatırlatma kanalları benzersiz', () => {
+  it('hatırlatma kanalları benzersiz ve silinecekler listesinde değil', () => {
     const kanallar = Object.values(REMINDER_PROFILES).map((p) => p.channel);
     expect(new Set(kanallar).size).toBe(kanallar.length);
-  });
-
-  it('v1 dosyaları assets/sounds içinde kalmadı', () => {
-    const v1 = ['geliyor_isaret.wav', 'tepki_kalp.wav', 'giris_kapi_zili.mp3', 'premium_hosgeldin.mp3', 'sil_onay.wav'];
-    const dosyalar = fs.readdirSync(SES_DIZINI);
-    for (const f of v1) expect(dosyalar).not.toContain(f);
+    for (const k of kanallar) expect(OLD_REMINDER_CHANNELS as readonly string[]).not.toContain(k);
   });
 });
 
@@ -97,24 +81,25 @@ describe('sesCal', () => {
 
   it('çalar: oynatıcı tembel yaratılır, tekrar çağrıda baştan çalar', () => {
     expect(mockCreate).not.toHaveBeenCalled();
-    ses.sesCal('tepki');
-    ses.sesCal('tepki');
+    ses.sesCal('geliyorum');
+    ses.sesCal('geliyorum');
     expect(mockCreate).toHaveBeenCalledTimes(1);
     expect(mockPlayer.seekTo).toHaveBeenCalledWith(0);
     expect(mockPlayer.play).toHaveBeenCalledTimes(2);
   });
 
   it('sessiz modda çalma kapalı ve diğer uygulamalarla karışır', () => {
-    ses.sesCal('hata');
+    ses.sesCal('olmadi');
     expect(mockSetMode).toHaveBeenCalledWith(expect.objectContaining({ playsInSilentMode: false }));
   });
 
-  it('"Uygulama sesleri" kapalıyken uygulama içi sesler çalmaz, marka sesi çalar', async () => {
+  it('"Uygulama sesleri" kapalıyken hiçbir ses çalmaz (giriş dahil), açılınca çalar', async () => {
     await tercih.uygulamaSesleriniAyarla(false);
-    ses.sesCal('tepki');
-    ses.sesCal('tik_tik');
+    ses.sesCal('geliyorum');
+    ses.sesCal('oldu');
     expect(mockPlayer.play).not.toHaveBeenCalled();
-    ses.sesCal('giris_basarili');
+    await tercih.uygulamaSesleriniAyarla(true);
+    ses.sesCal('dugme_tok');
     expect(mockPlayer.play).toHaveBeenCalledTimes(1);
   });
 
@@ -161,7 +146,7 @@ describe('sesCal', () => {
     mockCreate.mockImplementation(() => {
       throw new Error('ses yok');
     });
-    expect(() => ses.sesCal('puan_artti')).not.toThrow();
+    expect(() => ses.sesCal('oldu')).not.toThrow();
     mockCreate.mockImplementation(() => mockPlayer);
     mockPlayer.seekTo.mockImplementation(async () => {
       throw new Error('seek');
@@ -169,19 +154,13 @@ describe('sesCal', () => {
     mockPlayer.play.mockImplementation(() => {
       throw new Error('play');
     });
-    expect(() => ses.sesCal('puan_dustu')).not.toThrow();
+    expect(() => ses.sesCal('gelemem')).not.toThrow();
     mockPlayer.play.mockImplementation(() => {});
   });
 
-  it('açılış sesi süreç başına bir kez; giriş sesi öncesi atlanabilir', () => {
-    ses.acilisSesiniAtla();
-    ses.acilisSesiniCal();
-    expect(mockPlayer.play).not.toHaveBeenCalled();
-  });
-
-  it('marka sesleri çakışmaz: yeni marka sesi eskisini durdurur', () => {
-    ses.acilisSesiniCal();
-    ses.sesCal('giris_basarili');
+  it('aynı anda tek ses: yeni ses eskisini durdurur', () => {
+    ses.sesCal('dugme_tok');
+    ses.sesCal('oldu');
     expect(mockPlayer.pause).toHaveBeenCalledTimes(1);
   });
 });

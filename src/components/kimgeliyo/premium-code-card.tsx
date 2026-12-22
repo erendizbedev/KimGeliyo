@@ -6,6 +6,7 @@ import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { formatPremiumCodeInput, isPremiumCodeComplete } from '@/lib/account-service';
+import { dokunus } from '@/lib/dokunus';
 import { errorToMessage } from '@/lib/errors';
 import { accountService } from '@/lib/kimgeliyo-backend';
 
@@ -25,8 +26,10 @@ export function PremiumCodeCard({ onRedeemed }: { onRedeemed: () => Promise<void
     try {
       const res = await accountService.redeemPremiumCode(code);
       setDone(res);
+      dokunus('oldu');
       await onRedeemed();
     } catch (e) {
+      dokunus('eksik');
       setError(errorToMessage(e));
     } finally {
       setBusy(false);

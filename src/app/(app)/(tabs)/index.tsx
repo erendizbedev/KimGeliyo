@@ -24,7 +24,7 @@ import {
   OkIsareti,
   SayfaBasligi,
 } from '@/components/sevdigim';
-import { sesCal } from '@/lib/ses';
+import { dokunus } from '@/lib/dokunus';
 import { Brand, BrandFonts, TOUCH_MIN, type PastelTon } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
@@ -97,7 +97,7 @@ function haberMetni(n: AppNotification): string {
 
 /** Yeni etkinlik: alt menüdeki + ile aynı ses ve sayfa. */
 function yeniEtkinlik() {
-  sesCal('etkinlik_olustur');
+  dokunus('olustur');
   router.push('/yeni-etkinlik');
 }
 
@@ -171,12 +171,12 @@ export default function HomeScreen() {
     setRsvpErr('');
     respond(e.id, rsvp)
       .then(() => {
-        sesCal(rsvp === 'going' ? 'isaret_geliyor' : 'isaret_gelmiyor');
+        dokunus(rsvp === 'going' ? 'geliyorum' : 'gelemem');
         void refreshEvents();
       })
       .catch((err: unknown) => {
         setRsvpErr(errorToMessage(err, 'Kaydedilemedi.'));
-        sesCal('hata');
+        dokunus('olmadi');
       });
   };
 
@@ -440,7 +440,11 @@ function OdakKarti({ e, me, now, ana, onYanit }: { e: KimGeliyoEvent; me: string
         <Text style={styles.gelenSayi} numberOfLines={2} maxFontSizeMultiplier={1.2}>
           {e.counts.going ? `${e.counts.going} kişi geliyor` : 'Henüz gelen yok'}
         </Text>
-        <OkDugme onPress={() => open(e)} etiket={`${e.title} etkinliğini aç`} />
+        <OkDugme
+          onPress={() => {
+            dokunus('hafif');
+            open(e);
+          }} etiket={`${e.title} etkinliğini aç`} />
       </View>
       {davet ? (
         <View style={styles.dugmeler}>

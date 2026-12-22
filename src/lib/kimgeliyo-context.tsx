@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { withAllBadges, type StatsView } from '@/lib/badges';
 import { FREE_STATUS, type Entitlement, type EventQuota, type PremiumStatus } from '@/lib/entitlements';
 import { errorToMessage } from '@/lib/errors';
+import { hatirlatmasiKurulacaklar } from '@/lib/bildirim-izni';
 import { nativeReminders } from '@/lib/event-reminders-native';
 import { accountService, kimGeliyoService } from '@/lib/kimgeliyo-backend';
 import type { KimGeliyoEvent, NewEventInput, ReactionKind } from '@/lib/kimgeliyo-service';
@@ -76,6 +77,7 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
   const [stats, setStats] = useState<{ userId: string | null; view: StatsView | null; error: string | null } | null>(null);
   // Eski liste cevabı daha yeni yenilemeyi ya da yerel değişikliği (replace/drop) ezmesin.
   const [eventsSeq] = useState(createRequestSeq);
+  const tasindi = useRef(false);
   const userRef = useRef(userId);
   useEffect(() => {
     userRef.current = userId;
@@ -96,7 +98,13 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
         (e: unknown): [KimGeliyoEvent[], LoadStatus, string | null] => [[], 'error', errorToMessage(e)],
       ),
     );
-    if (res) commitEvents(uid, ...res.value);
+    if (!res) return;
+    commitEvents(uid, ...res.value);
+    // Güncellemeden sonra: eski ses kanalına kurulmuş hatırlatmalar yeni kanala taşınır.
+    if (!tasindi.current && res.value[1] === 'ready') {
+      tasindi.current = true;
+      void nativeReminders.eskileriTasi(hatirlatmasiKurulacaklar(res.value[0], Date.now())).catch(() => {});
+    }
   }, [userId, commitEvents, eventsSeq]);
 
   const commitEnt = useCallback((uid: string, e: Entitlement) => {

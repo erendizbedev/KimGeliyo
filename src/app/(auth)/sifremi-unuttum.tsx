@@ -9,8 +9,8 @@ import { Bosluk, Ikon } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { useAuth } from '@/lib/auth';
+import { dokunus } from '@/lib/dokunus';
 import { errorToMessage } from '@/lib/errors';
-import { acilisSesiniAtla, sesCal } from '@/lib/ses';
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@/lib/validation';
 
 /** Şifremi unuttum: kullanıcı adı + kurtarma kodu ile yeni şifre (api/API.md, POST /auth/reset-password). */
@@ -31,20 +31,24 @@ export default function ForgotPasswordScreen() {
   async function onSubmit() {
     if (loading) return;
     setError('');
-    if (!username.trim()) return setError('Kullanıcı adını yaz.');
-    if (!code.trim()) return setError('Kurtarma kodunu yaz.');
+    const eksik = (mesaj: string) => {
+      dokunus('eksik');
+      setError(mesaj);
+    };
+    if (!username.trim()) return eksik('Kullanıcı adını yaz.');
+    if (!code.trim()) return eksik('Kurtarma kodunu yaz.');
     if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
-      return setError(`Yeni şifre ${MIN_PASSWORD_LENGTH}-${MAX_PASSWORD_LENGTH} karakter olmalı.`);
+      return eksik(`Yeni şifre ${MIN_PASSWORD_LENGTH}-${MAX_PASSWORD_LENGTH} karakter olmalı.`);
     }
-    if (password !== passwordAgain) return setError('Yeni şifreler aynı değil.');
+    if (password !== passwordAgain) return eksik('Yeni şifreler aynı değil.');
     setLoading(true);
     try {
-      acilisSesiniAtla();
       // Başarılıysa oturum açılır, yeni kurtarma kodu gösterilir ve ana akış açılır.
       await resetPassword({ username, recoveryCode: code, newPassword: password });
-      sesCal('giris_basarili');
+      dokunus('oldu');
     } catch (e) {
       setError(errorToMessage(e));
+      dokunus('olmadi');
     } finally {
       setLoading(false);
     }

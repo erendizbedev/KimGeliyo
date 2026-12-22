@@ -5,8 +5,8 @@ import { AltBaglanti, AuthScreen, AuthSus, Field, FormHatasi, FormKarti, Primary
 import { CizgiDugme } from '@/components/sevdigim';
 import { Brand } from '@/constants/brand';
 import { useAuth } from '@/lib/auth';
+import { dokunus } from '@/lib/dokunus';
 import { errorToMessage } from '@/lib/errors';
-import { acilisSesiniAtla, sesCal } from '@/lib/ses';
 
 export default function SignInScreen() {
   const { signIn } = useAuth();
@@ -19,15 +19,17 @@ export default function SignInScreen() {
   async function onSubmit() {
     if (loading) return;
     setError('');
-    if (!username.trim() || !password) return setError('Kullanıcı adını ve şifreni yaz.');
+    if (!username.trim() || !password) {
+      dokunus('eksik');
+      return setError('Kullanıcı adını ve şifreni yaz.');
+    }
     setLoading(true);
     try {
-      // Oturum açılınca ana akış açılır; giriş sesi çalacağı için açılış sesi (marka) çakışmasın.
-      acilisSesiniAtla();
       await signIn(username, password); // Başarılıysa yönlendirme otomatik.
-      sesCal('giris_basarili');
+      dokunus('oldu');
     } catch (e) {
       setError(errorToMessage(e));
+      dokunus('olmadi');
     } finally {
       setLoading(false);
     }

@@ -33,6 +33,7 @@ import { Bosluk, Ikon, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
+import { dokunus } from '@/lib/dokunus';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { peopleService } from '@/lib/kimgeliyo-backend';
@@ -160,7 +161,9 @@ export function FriendsScreen({ back = false, takipciler = false }: { back?: boo
         await acceptRequest(r.id);
         setKabulEdilen((person(r.id)?.status ?? r.follow_status) === 'none' ? r : null);
       } else await rejectRequest(r.id);
+      dokunus(accept ? 'tamam' : 'hafif');
     } catch (e) {
+      dokunus('olmadi');
       setActionError(errorToMessage(e, 'İstek yanıtlanamadı. Tekrar dene.'));
     }
   }
@@ -171,6 +174,7 @@ export function FriendsScreen({ back = false, takipciler = false }: { back?: boo
     setActionError('');
     try {
       await removeFollower(f.id);
+      dokunus('uyari');
     } catch (e) {
       setActionError(errorToMessage(e, 'Takipçi çıkarılamadı. Tekrar dene.'));
     }

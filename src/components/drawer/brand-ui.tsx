@@ -66,6 +66,7 @@ export function AppHeader({ right, back, zil }: { right?: ReactNode; back?: bool
         <YuvarlakIkonDugme
           testID="menu-ac"
           onPress={open}
+          titresim={false}
           etiket="Menüyü aç"
           ikon={
             <Image

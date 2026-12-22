@@ -11,6 +11,7 @@ import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { Bosluk, Ikon, Kose, SAYFA_KENAR } from '@/constants/olcu';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
+import { dokunus } from '@/lib/dokunus';
 
 // WhatsApp logosu: Simple Icons (CC0).
 export const WHATSAPP_PATH =
@@ -163,6 +164,7 @@ export function ShareSheet({
       ),
       run: async () => {
         await Clipboard.setStringAsync(link ?? message).catch(() => undefined);
+        dokunus('tamam');
         onNotice('Bağlantı kopyalandı');
       },
     },
@@ -190,6 +192,7 @@ export function ShareSheet({
             accessibilityRole="button"
             accessibilityLabel={it.a11y}
             onPress={() => {
+              if (it.key !== 'copy') dokunus('hafif');
               onClose();
               void it.run();
             }}

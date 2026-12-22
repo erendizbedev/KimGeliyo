@@ -27,6 +27,7 @@ import {
   ZAMAN_ADIMI,
 } from '@/lib/zaman-secici';
 import { Bosluk, Kose, SAYFA_KENAR } from '@/constants/olcu';
+import { dokunus } from '@/lib/dokunus';
 
 /** Cetvel çizgi aralığı (dp). Satır içi stilde kullanılır: kaydırma hesabı ölçekten bağımsız kalsın. */
 const CIZGI = 20;
@@ -82,10 +83,19 @@ export function DateTimePicker({
   const picked = new Date(s.y, s.m, s.day, Math.floor(s.dk / 60), s.dk % 60);
   const past = picked.getTime() < now;
   const setDk = (dk: number) => setS((p) => ({ ...p, dk }));
-  const pick = (d: Date) => setS((p) => ({ ...p, y: d.getFullYear(), m: d.getMonth(), day: d.getDate() }));
+  /** Düğmeyle seçim: hafif titreşim (cetvel sürüklenirken yalnızca saat başında, aşağıda). */
+  const secDk = (dk: number) => {
+    dokunus('hafif');
+    setDk(dk);
+  };
+  const pick = (d: Date) => {
+    dokunus('hafif');
+    setS((p) => ({ ...p, y: d.getFullYear(), m: d.getMonth(), day: d.getDate() }));
+  };
 
   const canBack = new Date(view.y, view.m, 1) > new Date(today.getFullYear(), today.getMonth(), 1);
   const shift = (k: number) => {
+    dokunus('hafif');
     const d = new Date(view.y, view.m + k, 1);
     setView({ y: d.getFullYear(), m: d.getMonth() });
   };
@@ -155,7 +165,7 @@ export function DateTimePicker({
             return (
               <Pressable
                 key={q}
-                onPress={() => setDk(q)}
+                onPress={() => secDk(q)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 hitSlop={2}
@@ -184,14 +194,14 @@ export function DateTimePicker({
         {ozelSaat ? (
           <>
             <View style={styles.timeRow}>
-              <Stepper label="−" yon={-1} onPress={() => setDk(adimla(s.dk, -1))} />
+              <Stepper label="−" yon={-1} onPress={() => secDk(adimla(s.dk, -1))} />
               <Text
                 style={[styles.big, past && { color: Brand.danger }]}
                 maxFontSizeMultiplier={1.15}
                 accessibilityLabel={`Saat ${saatYazisi(s.dk)}`}>
                 {saatYazisi(s.dk)}
               </Text>
-              <Stepper label="+" yon={1} onPress={() => setDk(adimla(s.dk, 1))} />
+              <Stepper label="+" yon={1} onPress={() => secDk(adimla(s.dk, 1))} />
             </View>
             <Cetvel visible={visible} dk={s.dk} onChange={setDk} />
           </>
@@ -274,6 +284,7 @@ function Cetvel({ visible, dk, onChange }: { visible: boolean; dk: number; onCha
     const yeni = cetveldenDakika(e.nativeEvent.contentOffset.x, CIZGI);
     if (yeni !== sonDk.current) {
       sonDk.current = yeni;
+      if (yeni % 60 === 0) dokunus('hafif');
       onChange(yeni);
     }
   };

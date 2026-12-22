@@ -18,6 +18,7 @@ import { GONDERIM_ACIK, KONULAR, geriBildirimGonder, onayMetni, MESAJ_EN_COK, ko
 import { goBackOrHome } from '@/lib/navigation';
 import { Yazi } from '@/constants/yazi';
 import { Bosluk, Ikon, Kose } from '@/constants/olcu';
+import { dokunus } from '@/lib/dokunus';
 
 const UYGULAMA_SURUMU = Constants.expoConfig?.version ?? '';
 /** Tasarımdaki üç konu (yeni-1 / 21). */
@@ -50,7 +51,10 @@ export default function IletisimScreen() {
     if (gonderiliyor) return;
     const h = mesajHatasi(taslak);
     setHata(h);
-    if (h) return;
+    if (h) {
+      dokunus('eksik');
+      return;
+    }
     const mesaj = taslak.trim();
     if (GONDERIM_ACIK) {
       setGonderiliyor(true);
@@ -67,11 +71,13 @@ export default function IletisimScreen() {
       );
       setGonderiliyor(false);
       if (sonuc) {
+        dokunus('eksik');
         setGonderHata(sonuc);
         return;
       }
     }
     setBitti({ konu, ek: Boolean(foto) });
+    dokunus('tamam');
   };
 
   const bastan = () => {
