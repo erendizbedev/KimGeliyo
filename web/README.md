@@ -7,12 +7,14 @@ Saf statik HTML/CSS (çerçeve yok, derleme yok). Tüm yollar göreli; klasör h
 - `assets/site.css` tek stil dosyası · `assets/site.js` mobil menü, menüde etkin bölüm ve kaydırınca beliriş (JS kapalıyken de site çalışır)
 - `indir/KimGeliyo.apk` sitedeki tüm indirme düğmelerinin bağlandığı Android APK (şu an v0.7)
 - İkonlar `index.html` başındaki tek SVG ikon setinde (`<symbol id="i-…">`); kullanım: `<svg class="i"><use href="#i-door"/></svg>`
-- `assets/fonts/` Anton ve Inter (Türkçe karakter alt kümesi, woff2) · `assets/img/` logo, paylaşım görseli
+- `assets/galeri/` uygulama ekranları (720×1600 webp, 6 dosya). Slayt ve "Nasıl çalışır" pencereleri AYNI dosyaları kullanır: yeni görüntüyü aynı adla koymak yeter. Pencerede görünen parça kayarsa `index.html` içindeki `--kay` yüzdesini değiştir (genişliğin yüzdesi kadar aşağıdan başlar)
+- `assets/ikon3d/` uygulamadaki 3B etkinlik ikonları
+- `assets/fonts/` Inter (başlık 700), üst animasyon için Bricolage Grotesque, slayt başlığı için Oswald (Türkçe karakter alt kümesi, woff2) · `assets/img/` logo, paylaşım görseli
 
 ## Yayına almadan önce
-1. **İndirme (APK):** Tüm "APK indir" / "Android için indir" düğmeleri `indir/KimGeliyo.apk` dosyasına bağlı. Yeni sürümde yalnızca bu dosyayı yenisiyle değiştir ve sayfalardaki `data-surum` alanlarındaki sürüm numarasını güncelle (`grep -rn data-surum web/`). Google Play'e çıkınca düğmelerin `href` değerini Play adresiyle değiştir.
+1. **İndirme (APK):** Tüm indirme düğmeleri `indir/KimGeliyo.apk` dosyasına bağlı. Yeni sürümde yalnızca bu dosyayı yenisiyle değiştir ve sayfalardaki `data-surum` alanlarındaki sürüm numarasını güncelle (`grep -rn data-surum web/`). Google Play'e çıkınca düğmelerin `href` değerini Play adresiyle değiştir.
 2. **Gizlilik ve koşullar:** `[ ]` içindeki alanları (ad/unvan, adres, e-posta, tarih) doldur. Metinler taslaktır, hukuki danışmanlık değildir; bir hukukçuya kontrol ettir.
-3. **İletişim e-postası:** `hakkimizda.html` ve `sss.html` içindeki `[iletisim@alanadiniz.com]`.
+3. **İletişim:** Hakkımızda ve S.S.S uygulamadaki "Bize ulaşın"a yönlendirir; e-posta belli olunca eklenebilir.
 4. **Paylaşım görseli (isteğe bağlı):** Alan adı belli olunca `og:image` değerini tam adresle yaz (ör. `https://alanadiniz.com/assets/img/og.png`); bazı uygulamalar göreli adresi okumaz.
 
 ## Yerelde bakmak

@@ -26,7 +26,7 @@
     Object.keys(secs).forEach(function (k) { spy.observe(secs[k]); });
   }
   // Kaydırınca beliriş: hareket azaltma açıksa ya da tarayıcı desteklemiyorsa hiçbir şey gizlenmez
-  var gz = document.querySelectorAll('.step,.tiles li,.badge,.feat li,.checks li');
+  var gz = document.querySelectorAll('.adim,.kimler li,.rozet li,.oz li');
   if (gz.length && 'IntersectionObserver' in window && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
     document.documentElement.classList.add('rv');
     var io = new IntersectionObserver(function (g) {
