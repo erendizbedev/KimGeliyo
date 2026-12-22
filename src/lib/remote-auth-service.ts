@@ -180,8 +180,8 @@ export function createRemoteAuthService(deps: RemoteAuthDeps): AuthService {
     async signOut() {
       const t = await token();
       await store.removeItem(TOKEN_KEY);
-      // Sunucudaki oturumu da kapat; internet yoksa telefondaki anahtar yine silinir.
-      if (t) await request('POST', '/auth/signout', undefined, t).catch(() => {});
+      // Sunucudaki oturum arkada kapanır: yavaş bağlantıda çıkış ekranı beklemez, internet yoksa da çıkılır.
+      if (t) void request('POST', '/auth/signout', undefined, t).catch(() => {});
     },
 
     async resetPassword({ username, recoveryCode, newPassword }: ResetPasswordInput) {

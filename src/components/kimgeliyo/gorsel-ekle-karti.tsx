@@ -35,18 +35,26 @@ export function GorselEkleKarti({ value, onChange }: { value: SecilenGorsel | nu
     }
   }
 
+  function kaldir() {
+    setHata('');
+    onChange(null);
+  }
+
   if (value) {
     return (
-      <View style={styles.dolu} testID="gorsel-onizleme">
-        <Image source={{ uri: value.uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
-        <View style={styles.eylemler}>
-          <Pressable onPress={sec} style={styles.kucukDugme} accessibilityRole="button" accessibilityLabel="Görseli değiştir" testID="gorsel-degistir" hitSlop={6}>
-            <Text style={styles.kucukYazi} maxFontSizeMultiplier={1.3}>Değiştir</Text>
-          </Pressable>
-          <Pressable onPress={() => onChange(null)} style={styles.kucukDugme} accessibilityRole="button" accessibilityLabel="Görseli kaldır" testID="gorsel-kaldir" hitSlop={6}>
-            <Text style={styles.kucukYazi} maxFontSizeMultiplier={1.3}>Kaldır</Text>
-          </Pressable>
+      <View>
+        <View style={styles.dolu} testID="gorsel-onizleme">
+          <Image source={{ uri: value.uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
+          <View style={styles.eylemler}>
+            <Pressable onPress={sec} disabled={busy} style={styles.kucukDugme} accessibilityRole="button" accessibilityLabel="Görseli değiştir" testID="gorsel-degistir" hitSlop={6}>
+              {busy ? <ActivityIndicator size="small" color={Brand.text} /> : <Text style={styles.kucukYazi} maxFontSizeMultiplier={1.3}>Değiştir</Text>}
+            </Pressable>
+            <Pressable onPress={kaldir} disabled={busy} style={styles.kucukDugme} accessibilityRole="button" accessibilityLabel="Görseli kaldır" testID="gorsel-kaldir" hitSlop={6}>
+              <Text style={styles.kucukYazi} maxFontSizeMultiplier={1.3}>Kaldır</Text>
+            </Pressable>
+          </View>
         </View>
+        {hata ? <Text style={styles.hata} accessibilityLiveRegion="polite">{hata}</Text> : null}
       </View>
     );
   }

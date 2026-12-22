@@ -1,4 +1,4 @@
-import { useLastNotificationResponse, type Notification } from 'expo-notifications';
+import { clearLastNotificationResponse, useLastNotificationResponse, type Notification } from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
@@ -24,6 +24,12 @@ export function NotificationOpener() {
     const key = res.notification.request.identifier + res.notification.date;
     if (handled.current === key) return;
     handled.current = key;
+    // İşlenen dokunuş silinir: çıkıp girince ya da görünüm ayarı değişince aynı sayfa yeniden açılmaz.
+    try {
+      clearLastNotificationResponse();
+    } catch {
+      // Desteklenmiyorsa yukarıdaki kontrol yeter.
+    }
     const data = dataOf(res.notification);
     const id = eventIdFromData(data);
     if (id) router.push({ pathname: '/etkinlik/[id]', params: { id } });

@@ -83,7 +83,9 @@ export default function SignUpScreen() {
       dokunus('oldu');
       if (photo) {
         // Fotoğraf kaydedilemezse hesap yine açılır; Profil'den tekrar eklenebilir.
-        await setAvatar(await prepareAvatar(photo)).catch(() => {});
+        await prepareAvatar(photo)
+          .then(setAvatar)
+          .catch(() => {});
       }
     } catch (e) {
       dokunus('olmadi');
