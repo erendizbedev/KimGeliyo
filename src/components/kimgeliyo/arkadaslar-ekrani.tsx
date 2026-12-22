@@ -505,7 +505,7 @@ function KisiSatiri({ person, sayi, alt, sag }: { person: PersonSummary; sayi?: 
             {person.full_name}
           </Text>
           {sayi != null || alt ? (
-            <Text style={styles.altYazi} numberOfLines={sayi != null ? 2 : 1} maxFontSizeMultiplier={1.2}>
+            <Text style={styles.altYazi} numberOfLines={sayi != null || !alt?.startsWith('@') ? 2 : 1} maxFontSizeMultiplier={1.2}>
               {sayi != null ? ortak : alt}
             </Text>
           ) : null}

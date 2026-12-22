@@ -283,7 +283,7 @@ export default function SosyalPuanScreen() {
                 <View style={!on && !sirada ? { opacity: 0.45 } : undefined}>
                   <BadgeIcon badgeKey={b.key} earned={on || sirada} size={40} />
                 </View>
-                <Hap etiket={on ? 'Alındı' : sirada ? `${Math.min(stats.score, b.minScore)}/${b.minScore}` : `${b.minScore} puan`} ton={on ? 'nane' : 'lavanta'} />
+                <Hap etiket={on ? 'Alındı' : sirada ? `${Math.min(stats.score, b.minScore)}/${b.minScore}` : `${b.minScore} puan`} ton={on ? 'nane' : 'lavanta'} style={styles.rozetHap} />
               </View>
               <Text style={[styles.karoAd, !on && !sirada && { color: Brand.textMuted }]} numberOfLines={2}>
                 {b.name}
@@ -317,6 +317,8 @@ export default function SosyalPuanScreen() {
 }
 
 const styles = StyleSheet.create({
+  /** Dar kartta hap kartın dışına taşmaz, yazısı küçülür. */
+  rozetHap: { flexShrink: 1, minWidth: 0 },
   puanKart: { alignItems: 'center', gap: Bosluk.b6 },
   toplam: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted },
   oran: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.text, textAlign: 'center' },

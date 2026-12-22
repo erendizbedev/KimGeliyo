@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DugmeIkonu } from '@/components/drawer/sevdigim-ikon';
@@ -7,6 +7,7 @@ import { AuroraArkaPlan, CizgiDugme, GradyanDugme, GradyanYazi, LogoYazi } from 
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk, SAYFA_KENAR } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 
 import { IkonYayi, OrnekDavetKarti } from './giris-animasyonu';
 
@@ -24,6 +25,9 @@ type Props = {
  */
 export function KarsilamaEkrani({ onGiris, onTelefon, onKayitOl, onSifremiUnuttum }: Props) {
   const { top, bottom } = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // Slogan tek satırda kalır: dar ekranda ya da çok büyük yazıda sığan boya iner (yazı yaklaşık 11 em genişlikte).
+  const sloganBoyu = Math.min(Yazi.sayfa + 2, Math.floor((width - 2 * SAYFA_KENAR) / 11.2 / ETKIN_OLCEK));
 
   return (
     <View style={styles.ekran}>
@@ -36,7 +40,7 @@ export function KarsilamaEkrani({ onGiris, onTelefon, onKayitOl, onSifremiUnuttu
 
         <View style={styles.slogan}>
           <LogoYazi boyut={52} />
-          <GradyanYazi boyut={Yazi.sayfa + 2}>Kim geliyor, hemen gör.</GradyanYazi>
+          <GradyanYazi boyut={sloganBoyu}>Kim geliyor, hemen gör.</GradyanYazi>
           <Text style={styles.alt}>Davet et, katılımı anında gör.</Text>
         </View>
         <OrnekDavetKarti />

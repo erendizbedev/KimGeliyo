@@ -13,7 +13,7 @@ export function LogoYazi({ boyut = Yazi.sayfa, style }: { boyut?: number; style?
   const yazi = olcekli({ fontSize: boyut, lineHeight: Math.round(boyut * 1.25) });
   return (
     <View style={style} accessible accessibilityRole="header" accessibilityLabel="KimGeliyo?">
-      <Text style={[styles.logo, yazi]} maxFontSizeMultiplier={1.2} numberOfLines={1}>
+      <Text style={[styles.logo, yazi]} maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         Kim<Text style={styles.logoSari}>Geliyo</Text>?
       </Text>
     </View>

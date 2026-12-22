@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
     color: Brand.text,
   },
   eye: { paddingHorizontal: Bosluk.b14, paddingVertical: Bosluk.b12 },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginVertical: Bosluk.b4 },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginVertical: Bosluk.b8 },
   dividerLine: { flex: 1, height: 1, backgroundColor: Brand.line },
   dividerText: { fontFamily: BrandFonts.body, color: Brand.textMuted, fontSize: Yazi.metin },
   formHatasi: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingHorizontal: Bosluk.b14, paddingVertical: Bosluk.b10, borderRadius: Kose.k16, borderWidth: 1, borderColor: Brand.pinkLine, backgroundColor: Brand.dangerSoft },

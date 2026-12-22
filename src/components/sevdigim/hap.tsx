@@ -45,7 +45,7 @@ export function Hap({
       style={[styles.hap, { backgroundColor: dolu ? t.renk : t.zemin }, tur === 'cerceve' && { borderWidth: 1, borderColor: t.renk }, style]}>
       {nokta ? <View style={[styles.nokta, { backgroundColor: yazi }]} /> : null}
       {ikon ? <Icon name={ikon} size={16 * ETKIN_OLCEK} color={yazi} strokeWidth={2.6} /> : null}
-      <Text style={[styles.hapYazi, { color: yazi }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+      <Text style={[styles.hapYazi, { color: yazi }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} maxFontSizeMultiplier={1.2}>
         {etiket}
       </Text>
     </View>
