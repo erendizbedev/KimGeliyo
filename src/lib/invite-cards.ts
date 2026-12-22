@@ -5,15 +5,27 @@
  * 3-4 özel tasarım kartı çıkar; seçilen kart uygulama içinde dijital şablon olarak hazırlanır
  * ve davetlinin adı kartın üstüne yazılır.
  *
- * DURUM: Kartların son tasarımları ve hangi sebeplerde olacağı BELİRLENMEDİ.
- * Aşağıdaki 4 kart, markanın renkleriyle hazırlanmış TASLAK şablonlardır. Gerçek tasarımlar
- * gelince yalnızca bu listeyi değiştirmek yeter; kart seçici ve önizleme bu veriden çizilir.
- * Yeni bir sebebe kart eklemek için `reasonKey` o sebep olan yeni satırlar yazılır.
+ * `tasarim` alanı olan 10 kart etkinliğe özel çizim ve yazı tipi taşır (Fambo onayı, 22 Ara 2026; görseller 651-660).
+ * Yastık partisi kartları (4) hâlâ TASLAKTIR; nişan ve mezuniyet eski düzendedir.
+ * Kart kimliğini sunucu da denetler (api/src/premium.ts): yeni kimlik önce oraya eklenir, var olan kimlik değişmez.
  */
 import { findReason } from '@/lib/event-reasons';
 
 /** Kart süsü adı (components/kimgeliyo/invite-motifs.tsx). Tür burada tekrarlanır ki lib, bileşene bağımlı olmasın. */
-export type CardMotif = 'rings' | 'double-rings' | 'henna' | 'party' | 'cap';
+export type CardMotif = 'rings' | 'cap';
+
+/** Etkinliğe özel kart: üstte çizim, altta o etkinliğin yazı tipiyle başlık. */
+export type KartTasarimi = {
+  /** assets/images/davet-kartlari içindeki çizim (components/kimgeliyo/davet-gorselleri.ts) */
+  gorsel: 'dogum-gunu' | 'kahvalti' | 'hali-saha' | 'sinema' | 'dugun' | 'kina' | 'kahve' | 'konser' | 'kamp' | 'oyun-gecesi';
+  /** assets/fonts içindeki yazı tipi; Android'de ilk çizildiğinde okunur, açılışta yüklenmez */
+  yaziTipi: string;
+  /** Başlık boyu ve satır yüksekliği (dp) */
+  boy: number;
+  satir: number;
+  /** Kenar geçişinin ve konum ikonunun ikinci rengi */
+  ikincil: string;
+};
 
 export type InviteCardTemplate = {
   id: string;
@@ -37,6 +49,8 @@ export type InviteCardTemplate = {
   frame?: boolean;
   /** Taslak mı (son tasarım gelince false) */
   draft: boolean;
+  /** Varsa kart yeni düzende çizilir */
+  tasarim?: KartTasarimi;
 };
 
 export const INVITE_CARD_TEMPLATES: readonly InviteCardTemplate[] = [
@@ -103,47 +117,6 @@ export const INVITE_CARD_TEMPLATES: readonly InviteCardTemplate[] = [
     draft: false,
   },
   {
-    id: 'dugun-fildisi',
-    reasonKey: 'dugun',
-    name: 'Fildişi',
-    mood: 'Fildişi ve altın, çift halka',
-    colors: { background: '#F8F1E3', ink: '#2A2418', accent: '#7A5C0A' },
-    icon: 'gem',
-    motif: 'double-rings',
-    frame: true,
-    headline: 'DÜĞÜNÜMÜZE DAVETLİSİN',
-    greeting: '{ad}, aramızda ol.',
-    line: 'Hayatımızın en güzel gününü sevdiklerimizle paylaşmak istiyoruz.',
-    draft: false,
-  },
-  {
-    id: 'kina-bordo',
-    reasonKey: 'kina',
-    name: 'Bordo kına',
-    mood: 'Bordo ve altın, kına deseni',
-    colors: { background: '#5A0F1E', ink: '#FBE9DC', accent: '#F0B85A' },
-    icon: 'hand-heart',
-    motif: 'henna',
-    frame: true,
-    headline: 'KINA GECESİ',
-    greeting: 'Sevgili {ad},',
-    line: 'Türküler, eller, bir yürek dolusu dilek. Kına gecemizde bize eşlik et.',
-    draft: false,
-  },
-  {
-    id: 'dogum-konfeti',
-    reasonKey: 'dogum-gunu',
-    name: 'Konfeti',
-    mood: 'Canlı pembe, pasta ve konfeti',
-    colors: { background: '#B80F5C', ink: '#FFFFFF', accent: '#FFE066' },
-    icon: 'cake',
-    motif: 'party',
-    headline: 'DOĞUM GÜNÜ PARTİSİ!',
-    greeting: '{ad}, pasta seni bekliyor!',
-    line: 'Mumlar hazır, konfetiler yolda. Gel, birlikte üfleyelim.',
-    draft: false,
-  },
-  {
     id: 'mezuniyet-kep',
     reasonKey: 'mezuniyet',
     name: 'Kep',
@@ -156,6 +129,136 @@ export const INVITE_CARD_TEMPLATES: readonly InviteCardTemplate[] = [
     greeting: 'Sevgili {ad},',
     line: 'Emeğin karşılığını alıyoruz. Kep havaya atılırken yanımızda ol.',
     draft: false,
+  },
+  {
+    id: 'dogum-konfeti',
+    reasonKey: 'dogum-gunu',
+    name: 'Pasta',
+    mood: 'Pembe, pasta ve balonlar',
+    colors: { background: '#3A1630', ink: '#F3EDE2', accent: '#F5A9C8' },
+    icon: 'cake',
+    headline: 'Pasta kesiyoruz!',
+    greeting: 'Sevgili {ad},',
+    line: 'Bir dilimi senin, dilekler hepimizin.',
+    draft: false,
+    tasarim: { gorsel: 'dogum-gunu', yaziTipi: 'Davet-DogumGunu', boy: 33, satir: 42, ikincil: '#CDB8F5' },
+  },
+  {
+    id: 'kahvalti-cay',
+    reasonKey: 'kahvalti',
+    name: 'Sabah çayı',
+    mood: 'Şeftali, ince belli çay ve simit',
+    colors: { background: '#3B2114', ink: '#F3EDE2', accent: '#F8C6A8' },
+    icon: 'croissant',
+    headline: 'Çaylar demlendi',
+    greeting: 'Sevgili {ad},',
+    line: 'Masada bir yer de senin.',
+    draft: false,
+    tasarim: { gorsel: 'kahvalti', yaziTipi: 'Davet-Kahvalti', boy: 32, satir: 56, ikincil: '#F5CF4A' },
+  },
+  {
+    id: 'hali-saha-isik',
+    reasonKey: 'hali-saha',
+    name: 'Gece maçı',
+    mood: 'Yeşil, ışıklı saha',
+    colors: { background: '#0E3325', ink: '#F3EDE2', accent: '#A9E8CB' },
+    icon: 'ball-football',
+    headline: 'KADRODASIN',
+    greeting: 'Sevgili {ad},',
+    line: 'Bağcıkları sıkı bağla, maç bizim.',
+    draft: false,
+    tasarim: { gorsel: 'hali-saha', yaziTipi: 'Davet-HaliSaha', boy: 52, satir: 60, ikincil: '#A8D4F5' },
+  },
+  {
+    id: 'sinema-perde',
+    reasonKey: 'sinema',
+    name: 'Perde',
+    mood: 'Bordo perde, patlamış mısır',
+    colors: { background: '#33101F', ink: '#F3EDE2', accent: '#F5CF4A' },
+    icon: 'clapperboard',
+    headline: 'Işıklar sönüyor',
+    greeting: 'Sevgili {ad},',
+    line: 'Patlamış mısırını kap, film başlıyor.',
+    draft: false,
+    tasarim: { gorsel: 'sinema', yaziTipi: 'Davet-Sinema', boy: 30, satir: 40, ikincil: '#F5A9C8' },
+  },
+  {
+    id: 'dugun-fildisi',
+    reasonKey: 'dugun',
+    name: 'Çelenk',
+    mood: 'Altın yüzükler ve çiçekler',
+    colors: { background: '#29220F', ink: '#F3EDE2', accent: '#F2D58A' },
+    icon: 'gem',
+    headline: 'Düğünümüz var',
+    greeting: 'Sevgili {ad},',
+    line: 'Bu mutlu günde yanımızda ol.',
+    draft: false,
+    tasarim: { gorsel: 'dugun', yaziTipi: 'Davet-Dugun', boy: 39, satir: 56, ikincil: '#FBE3EC' },
+  },
+  {
+    id: 'kina-bordo',
+    reasonKey: 'kina',
+    name: 'Bordo kına',
+    mood: 'Bordo ve altın, mumlar',
+    colors: { background: '#4A0C1A', ink: '#F3EDE2', accent: '#F0B85A' },
+    icon: 'hand-heart',
+    headline: 'Kınamız var',
+    greeting: 'Sevgili {ad},',
+    line: 'Türküler, eller, bir yürek dolusu dilek.',
+    draft: false,
+    tasarim: { gorsel: 'kina', yaziTipi: 'Davet-Kina', boy: 34, satir: 44, ikincil: '#F28AA3' },
+  },
+  {
+    id: 'kahve-fincan',
+    reasonKey: 'kahve',
+    name: 'Fincan',
+    mood: 'Kahve tonları, sıcak fincan',
+    colors: { background: '#2E1A10', ink: '#F3EDE2', accent: '#F6C9A6' },
+    icon: 'coffee',
+    headline: 'Kırk yıl\nhatırı var',
+    greeting: 'Sevgili {ad},',
+    line: 'Bir fincan kahve, bol bol sohbet.',
+    draft: false,
+    tasarim: { gorsel: 'kahve', yaziTipi: 'Davet-Kahve', boy: 33, satir: 41, ikincil: '#F5A9C8' },
+  },
+  {
+    id: 'konser-sahne',
+    reasonKey: 'konser',
+    name: 'Sahne',
+    mood: 'Mor ışıklar, mikrofon',
+    colors: { background: '#23164A', ink: '#F3EDE2', accent: '#CDB8F5' },
+    icon: 'mic-vocal',
+    headline: 'Sesi aç,\ngeliyoruz',
+    greeting: 'Sevgili {ad},',
+    line: 'Nakaratı hep birlikte söyleriz.',
+    draft: false,
+    tasarim: { gorsel: 'konser', yaziTipi: 'Davet-Konser', boy: 34, satir: 43, ikincil: '#A9E8CB' },
+  },
+  {
+    id: 'kamp-yildiz',
+    reasonKey: 'kamp',
+    name: 'Yıldızlı gece',
+    mood: 'Lacivert gece, çadır ve ateş',
+    colors: { background: '#141B3A', ink: '#F3EDE2', accent: '#A8D4F5' },
+    icon: 'tent',
+    headline: 'Yıldızların\naltında',
+    greeting: 'Sevgili {ad},',
+    line: 'Ateşin başında bir yer de senin.',
+    draft: false,
+    tasarim: { gorsel: 'kamp', yaziTipi: 'Davet-Kamp', boy: 32, satir: 42, ikincil: '#F8C6A8' },
+  },
+  {
+    id: 'oyun-zar',
+    reasonKey: 'oyun-gecesi',
+    name: 'Zarlar',
+    mood: 'Mor, zarlar ve oyun tahtası',
+    colors: { background: '#1E1838', ink: '#F3EDE2', accent: '#CDB8F5' },
+    icon: 'dices',
+    headline: 'Zarlar atıldı',
+    greeting: 'Sevgili {ad},',
+    line: 'Taşını seç, bahaneni evde bırak.',
+    draft: false,
+    tasarim: { gorsel: 'oyun-gecesi', yaziTipi: 'Davet-Oyun', boy: 30, satir: 40, ikincil: '#F5CF4A' },
   },
 ];
 
@@ -188,16 +291,6 @@ export function renderCard(t: InviteCardTemplate, input: CardTextInput) {
     title: input.title.trim() || findReason(t.reasonKey)?.label || '',
     when: input.when,
     place: input.place?.trim() || '',
-    signature: `Sevgilerle, ${host}`,
+    signature: t.tasarim ? `${host} seni bekliyor` : `Sevgilerle, ${host}`,
   };
-}
-
-/** Paylaşım metni: kartın düz metin hâli (WhatsApp / paylaş menüsü). Davetliye özel. */
-export function cardShareText(t: InviteCardTemplate, input: CardTextInput): string {
-  const c = renderCard(t, input);
-  const lines = [c.headline, '', c.greeting, c.line, '', c.title];
-  if (c.when) lines.push(c.when);
-  if (c.place) lines.push(c.place);
-  lines.push('', c.signature);
-  return lines.join('\n');
 }

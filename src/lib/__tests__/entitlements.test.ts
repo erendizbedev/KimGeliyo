@@ -13,7 +13,7 @@ import {
 } from '@/lib/entitlements';
 import { errorToMessage } from '@/lib/errors';
 import { EVENT_REASONS, findReason, isPremiumReason, PREMIUM_REASON_KEYS } from '@/lib/event-reasons';
-import { cardShareText, cardsForReason, INVITE_CARD_TEMPLATES, isCardForReason, renderCard } from '@/lib/invite-cards';
+import { cardsForReason, INVITE_CARD_TEMPLATES, isCardForReason, renderCard } from '@/lib/invite-cards';
 
 // 1 Ocak 2027 00:00 Türkiye saati
 const RESETS = Date.parse('2026-12-31T21:00:00Z');
@@ -98,7 +98,7 @@ describe('Premium davet kartları (5.4)', () => {
       expect(findReason(c.reasonKey)).toBeDefined();
     }
     expect(cards.every((c) => c.draft)).toBe(true);
-    expect(cardsForReason('kahve')).toEqual([]);
+    expect(cardsForReason('toplanti')).toEqual([]);
     expect(cardsForReason(null)).toEqual([]);
   });
 
@@ -113,25 +113,41 @@ describe('Premium davet kartları (5.4)', () => {
   });
 
   it.each([
-    ['nisan', 'nisan-sampanya', 'rings', '#2B2112'],
-    ['dugun', 'dugun-fildisi', 'double-rings', '#F8F1E3'],
-    ['kina', 'kina-bordo', 'henna', '#5A0F1E'],
-    ['dogum-gunu', 'dogum-konfeti', 'party', '#B80F5C'],
-    ['mezuniyet', 'mezuniyet-kep', 'cap', '#0F1B3D'],
-  ])('%s sebebinin özel kartı var ve kilitsiz sebepte kalır', (reason, id, motif, bg) => {
+    ['nisan', 'nisan-sampanya'],
+    ['mezuniyet', 'mezuniyet-kep'],
+    ['dogum-gunu', 'dogum-konfeti'],
+    ['kahvalti', 'kahvalti-cay'],
+    ['hali-saha', 'hali-saha-isik'],
+    ['sinema', 'sinema-perde'],
+    ['dugun', 'dugun-fildisi'],
+    ['kina', 'kina-bordo'],
+    ['kahve', 'kahve-fincan'],
+    ['konser', 'konser-sahne'],
+    ['kamp', 'kamp-yildiz'],
+    ['oyun-gecesi', 'oyun-zar'],
+  ])('%s türünün özel kartı var ve kilitsiz türde kalır', (reason, id) => {
     const [card] = cardsForReason(reason);
-    expect(card).toMatchObject({ id, reasonKey: reason, motif, draft: false });
-    expect(card.colors.background).toBe(bg);
+    expect(card).toMatchObject({ id, reasonKey: reason, draft: false });
     expect(isCardForReason(id, reason)).toBe(true);
     expect(isCardForReason(id, 'yastik-partisi')).toBe(false);
     expect(isPremiumReason(reason)).toBe(false);
     const c = renderCard(card, { guestName: 'Ayşe', hostName: 'Fatih', title: '', when: 'Cumartesi 20:00', place: 'Moda' });
     expect(c.greeting + c.line).not.toContain('{ad}');
     expect(c.title).toBe(findReason(reason)!.label);
-    const text = cardShareText(card, { guestName: 'Ayşe', hostName: 'Fatih', title: '', when: 'Cumartesi 20:00', place: 'Moda' });
-    expect(text).toContain(card.headline);
-    expect(text).toContain('Cumartesi 20:00');
-    expect(text).toContain('Sevgilerle, Fatih');
+    expect(c.signature).toBe(card.tasarim ? 'Fatih seni bekliyor' : 'Sevgilerle, Fatih');
+  });
+
+  it('onaylı 10 kartın çizimi ve yazı tipi depoda, yazı tipi app.json ile gömülü', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require('fs') as { existsSync(p: string): boolean; readFileSync(p: string, e: string): string };
+    const app = fs.readFileSync(`${process.cwd()}/app.json`, 'utf8');
+    const ozel = INVITE_CARD_TEMPLATES.flatMap((c) => (c.tasarim ? [c.tasarim] : []));
+    expect(ozel).toHaveLength(10);
+    for (const t of ozel) {
+      expect(fs.existsSync(`${process.cwd()}/assets/images/davet-kartlari/${t.gorsel}.webp`)).toBe(true);
+      expect(fs.existsSync(`${process.cwd()}/assets/fonts/${t.yaziTipi}.ttf`)).toBe(true);
+      expect(app).toContain(`./assets/fonts/${t.yaziTipi}.ttf`);
+    }
   });
 
   it('yeni kart renkleri okunur: metin ve vurgu zeminle en az 4.5:1', () => {

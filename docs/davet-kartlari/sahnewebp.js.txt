@@ -1,0 +1,3 @@
+const pt=require('puppeteer-core');const S=require('./sahne');const N={dogum:'dogum-gunu',kahvalti:'kahvalti',saha:'hali-saha',sinema:'sinema',dugun:'dugun',kina:'kina',kahve:'kahve',konser:'konser',kamp:'kamp',oyun:'oyun-gecesi'};
+(async()=>{const ch=(await import('@sparticuz/chromium')).default;const br=await pt.launch({args:ch.args,executablePath:await ch.executablePath(),headless:'shell'});const pg=await br.newPage();await pg.setViewport({width:360,height:236,deviceScaleFactor:3});
+for(const k in N){await pg.setContent(`<style>*{margin:0}</style><svg style="display:block" width="360" height="236" viewBox="0 0 360 236">${S[k]()}</svg>`);await pg.screenshot({path:`/tmp/sahne-${N[k]}.png`,omitBackground:true})}await br.close()})();

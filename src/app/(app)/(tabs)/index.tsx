@@ -25,7 +25,7 @@ import {
   SayfaBasligi,
 } from '@/components/sevdigim';
 import { dokunus } from '@/lib/dokunus';
-import { Brand, BrandFonts, TOUCH_MIN, type PastelTon } from '@/constants/brand';
+import { Brand, BrandFonts, type PastelTon } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { YAZI_CARPANI } from '@/lib/arayuz-olcegi';
@@ -39,7 +39,7 @@ import { myInvite, needsParola, type KimGeliyoEvent } from '@/lib/kimgeliyo-serv
 import { notificationEventId, notificationText, timeAgo, type AppNotification } from '@/lib/people-service';
 import { selamMetni } from '@/lib/selamlama';
 import { haftaBasi } from '@/lib/zaman-secici';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk } from '@/constants/olcu';
 
 const GUN_MS = 86400e3;
 const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -103,10 +103,10 @@ function yeniEtkinlik() {
 
 /**
  * Ana sayfa (Sevdiğim Tasarım 45; iyileştirme Madde 1, 3, 6, 9): saate göre selam + ad (Tasarım 355–358), bu haftaki davet sayısı,
- * tek öne çıkan gradyan kenarlı "Yaklaşan etkinlik" kartı (3D ikon, geri sayım, gelenler), gerçek veriden
- * tek satırlık 7 gün özeti, "Sıradaki etkinlikler", "Arkadaşlarından haberler" ve "Son etkinlikler".
+ * en üstte yanıt bekleyen davet (Tasarım 631, Fambo 22 Ara 2026; davet yoksa en yakın etkinlik), altında canlı etkinlik satırı,
+ * "Sıradaki etkinlikler", "Arkadaşlarından haberler" ve "Son etkinlikler".
  * Hiç etkinlik yoksa yol gösteren boş ekran.
- * Canlı/parola kartları en üstte. Üst çubuk: logo + zil + menü (Profil alt menüde, ayrı avatar düğmesi yok).
+ * Bekleyen davet yokken canlı/parola kartları en üstte. Üst çubuk: logo + zil + menü (Profil alt menüde, ayrı avatar düğmesi yok).
  */
 export default function HomeScreen() {
   const now = useNow();
@@ -127,24 +127,16 @@ export default function HomeScreen() {
   // Davetli olduğum, başlamış ve parolası olan etkinlik: parolayı girmem bekleniyor.
   const parolaBekleyen = events.filter((e) => needsParola(e, now));
   const gelecek = [...upcoming, ...invites].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
-  const odak = gelecek[0];
-  const digerleri = gelecek.slice(1, 4);
+  // Öne çıkan (Tasarım 631): yanıtımı bekleyen en yakın davet; yoksa geleceğim ya da düzenlediğim en yakın etkinlik.
+  const bekleyen = invites.filter((e) => myInvite(e, me)?.rsvp === 'pending').sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const odak = bekleyen[0] ?? gelecek.find((e) => upcoming.includes(e));
+  const davetVar = bekleyen.length > 0;
+  const digerleri = gelecek.filter((e) => e !== odak).slice(0, 3);
   const pzt = haftaBasi(new Date(now)).getTime();
-  const buHaftaDavet = invites.filter((e) => {
+  const buHaftaDavet = bekleyen.filter((e) => {
     const t = Date.parse(e.startsAt);
     return t >= pzt && t < pzt + 7 * GUN_MS;
   }).length;
-  const yediGunde = (e: KimGeliyoEvent) => {
-    const t = Date.parse(e.startsAt);
-    return t >= now && t < now + 7 * GUN_MS;
-  };
-  // Önümüzdeki 7 günün özeti (gerçek sayılar, 0 olanlar yazılmaz). Tek etkinlik varsa öne çıkan kart zaten onu anlatır.
-  const ozet: { sayi: number; etiket: string; ton: PastelTon }[] = [
-    { sayi: invites.filter(yediGunde).length, etiket: 'davet', ton: 'seftali' as const },
-    { sayi: upcoming.filter((e) => e.myRole !== 'owner' && yediGunde(e)).length, etiket: 'katılım', ton: 'nane' as const },
-    { sayi: upcoming.filter((e) => e.myRole === 'owner' && yediGunde(e)).length, etiket: 'düzenlediğin', ton: 'lavanta' as const },
-  ].filter((o) => o.sayi > 0);
-  const ozetVar = ozet.reduce((t, o) => t + o.sayi, 0) > 1;
   const hicYok = !events.length;
   // Arkadaş hareketleri: zaten yüklü bildirimlerden en yeni iki (yeni istek yok).
   const haberler = notifications
@@ -153,7 +145,6 @@ export default function HomeScreen() {
     .slice(0, 2);
   // Son etkinlikler: kapanmış geçmiş etkinlikler (en yeni iki; haber varsa sayfa uzamasın diye bir, gerisi "Tümü"nde).
   const sonEtkinlikler = past.filter((e) => e.closedAt).slice(0, haberler.length ? 1 : 2);
-  // Ekranda tek gradyan ana düğme: başlamış etkinlik varsa o, yoksa öne çıkan kart.
   const canliVar = toClose.length + parolaBekleyen.length > 0;
   const altYazi =
     eventsStatus === 'error'
@@ -188,6 +179,18 @@ export default function HomeScreen() {
     router.push({ pathname: '/etkinlik/[id]', params: { id } });
   };
 
+  // Başlamış etkinlikler: davet öndeyken ince satır (ana düğme davette), davet yokken büyük kart en üstte.
+  const canlilar = [
+    ...toClose.map((e) => ({ e, metin: 'Kim geldi? Katılımı işaretle, etkinliği kapat.', dugme: 'Yoklamayı başlat', kisa: 'Yoklama al', ikon: 'bell-ring' as const, testID: undefined })),
+    ...parolaBekleyen.map((e) => ({ e, metin: 'Etkinlik başladı. Düzenleyenin verdiği parolayı gir.', dugme: 'Parolayı gir', kisa: 'Parolayı gir', ikon: 'lock' as const, testID: 'parola-gir-karti' })),
+  ].map((c, i) =>
+    davetVar ? (
+      <CanliSatir key={`${c.kisa}-${c.e.id}`} e={c.e} now={now} eylem={c.kisa} testID={c.testID} />
+    ) : (
+      <CanliKart key={`${c.kisa}-${c.e.id}`} ana={i === 0} testID={c.testID} e={c.e} now={now} metin={c.metin} dugme={c.dugme} ikon={c.ikon} />
+    ),
+  );
+
   return (
     <Screen onRefresh={refreshEvents} header={<AppHeader back={false} />}>
       <SayfaBasligi tekSatir baslik={selamMetni(firstName, new Date(now))} alt={altYazi} />
@@ -196,15 +199,9 @@ export default function HomeScreen() {
 
       {eventsStatus !== 'ready' ? null : (
         <View style={styles.akis}>
-          {toClose.map((e, i) => (
-            <CanliKart key={e.id} ana={i === 0} e={e} now={now} metin="Kim geldi? Katılımı işaretle, etkinliği kapat." dugme="Yoklamayı başlat" ikon="bell-ring" />
-          ))}
-          {parolaBekleyen.map((e, i) => (
-            <CanliKart key={`parola-${e.id}`} ana={i === 0 && !toClose.length} testID="parola-gir-karti" e={e} now={now} metin="Etkinlik başladı. Düzenleyenin verdiği parolayı gir." dugme="Parolayı gir" ikon="lock" />
-          ))}
-
+          {davetVar ? null : canlilar}
           {odak ? (
-            <OdakKarti e={odak} me={me} now={now} ana={!canliVar} onYanit={(r) => yanitla(odak, r)} />
+            <OdakKarti e={odak} me={me} now={now} onYanit={(r) => yanitla(odak, r)} />
           ) : hicYok ? (
             <BosDurumKarti
               testID="ana-bos"
@@ -226,25 +223,9 @@ export default function HomeScreen() {
               {rsvpErr}
             </Text>
           ) : null}
+          {davetVar ? canlilar : null}
 
           <BildirimIzniKarti events={events} />
-
-          {ozetVar ? (
-            <View
-              testID="ana-ozet"
-              style={styles.ozet}
-              accessible
-              accessibilityLabel={`Önümüzdeki 7 gün: ${ozet.map((o) => `${o.sayi} ${o.etiket}`).join(', ')}`}>
-              <Text style={styles.ozetYazi} maxFontSizeMultiplier={1.2}>
-                7 gün içinde
-              </Text>
-              {ozet.map((o) => (
-                <Text key={o.etiket} style={styles.ozetYazi} maxFontSizeMultiplier={1.2}>
-                  <Text style={[styles.ozetSayi, { color: Brand[o.ton] }]}>{o.sayi}</Text> {o.etiket}
-                </Text>
-              ))}
-            </View>
-          ) : null}
 
           {hicYok ? (
             <View style={styles.bolum}>
@@ -270,11 +251,11 @@ export default function HomeScreen() {
           {digerleri.length ? (
             <View style={styles.bolum}>
               <BolumBasligi baslik="Sıradaki etkinlikler" onTumu={() => router.navigate('/etkinlikler')} testID="ana-tum-etkinlikler" />
-              <View style={styles.liste}>
-                {digerleri.map((e) => (
-                  <DigerSatir key={e.id} e={e} me={me} now={now} />
+              <Kart dolgu={Bosluk.b12}>
+                {digerleri.map((e, i) => (
+                  <DigerSatir key={e.id} e={e} me={me} now={now} ilk={i === 0} />
                 ))}
-              </View>
+              </Kart>
             </View>
           ) : null}
 
@@ -337,22 +318,50 @@ function GecmisSatir({ e, now }: { e: KimGeliyoEvent; now: number }) {
   );
 }
 
-/** "Sıradaki etkinlikler" satırı (Tasarım 45): 3D ikon, başlık, "Gün · saat · durum", sağda ok. */
-function DigerSatir({ e, me, now }: { e: KimGeliyoEvent; me: string | undefined; now: number }) {
+/** "Sıradaki etkinlikler" satırı (Tasarım 631): tek kartta ince çizgiyle ayrılır; 3D ikon, başlık, "Gün · saat · durum", sağda ok. */
+function DigerSatir({ e, me, now, ilk }: { e: KimGeliyoEvent; me: string | undefined; now: number; ilk: boolean }) {
   const durum = etkinlikDurumu(e, me);
   const alt = [gunSaat(e.startsAt, now), durum.t === 'Geliyorum' ? 'Geliyorsun' : durum.t].join(' · ');
   return (
-    <Kart testID={`ana-siradaki-${e.id}`} etiket={`${e.title}, ${alt}`} onPress={() => open(e)} dolgu={Bosluk.b14}>
-      <View style={styles.satir}>
-        <EtkinlikIkonu reason={e.reason} boyut={48} />
+    <Pressable
+      testID={`ana-siradaki-${e.id}`}
+      onPress={() => {
+        dokunus('hafif');
+        open(e);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${e.title}, ${alt}`}
+      style={({ pressed }) => [styles.satir, !ilk && styles.haberAyrac, pressed && styles.basili]}>
+      <EtkinlikIkonu reason={e.reason} boyut={48} />
+      <View style={styles.esnek}>
+        <Text style={styles.satirBaslik} numberOfLines={2} maxFontSizeMultiplier={1.25}>
+          {e.title}
+        </Text>
+        <Text style={styles.satirAlt} numberOfLines={2} maxFontSizeMultiplier={1.25}>
+          {alt}
+        </Text>
+      </View>
+      <OkIsareti />
+    </Pressable>
+  );
+}
+
+/** Başlamış etkinlik, davet öndeyken (Tasarım 631): pembe kenarlı tek satır, "Canlı · 2 saat önce", yapılacak iş ve ok. */
+function CanliSatir({ e, now, eylem, testID }: { e: KimGeliyoEvent; now: number; eylem: string; testID?: string }) {
+  const alt = `Canlı · ${gecenSure(e.startsAt, now)} önce`;
+  return (
+    <Kart testID={testID ?? `ana-canli-${e.id}`} dolgu={Bosluk.b10} style={styles.canli} onPress={() => open(e)} etiket={`${e.title}. ${alt}. ${eylem}`}>
+      <View style={styles.canliSira}>
+        <EtkinlikIkonu reason={e.reason} boyut={44} />
         <View style={styles.esnek}>
           <Text style={styles.satirBaslik} numberOfLines={2} maxFontSizeMultiplier={1.25}>
             {e.title}
           </Text>
-          <Text style={styles.satirAlt} numberOfLines={2} maxFontSizeMultiplier={1.25}>
+          <Text style={[styles.satirAlt, styles.canliYazi]} numberOfLines={2} maxFontSizeMultiplier={1.25}>
             {alt}
           </Text>
         </View>
+        <Hap etiket={eylem} ton="pembe" style={styles.ortala} />
         <OkIsareti />
       </View>
     </Kart>
@@ -406,66 +415,76 @@ function SiradaNeVar({ son, ana }: { son: KimGeliyoEvent | undefined; ana: boole
   );
 }
 
-/** Yaklaşan etkinlik kartı (Tasarım 45): gradyan kenar, nane hap, 3D ikon, başlık, gün · saat · yer, geri sayım, gelenler ve ok. */
-function OdakKarti({ e, me, now, ana, onYanit }: { e: KimGeliyoEvent; me: string | undefined; now: number; ana: boolean; onYanit: (r: 'going' | 'notGoing') => void }) {
+/**
+ * Öne çıkan kart (Tasarım 631): solda 3D ikon, hap ve başlık; altında gün · saat ile geri sayım, yer, gelenler.
+ * Yanıt bekleyen davette altta gradyan "Geliyorum" ve çerçeveli "Gelemem"; ötekinde gelenlerin yanında ok.
+ */
+function OdakKarti({ e, me, now, onYanit }: { e: KimGeliyoEvent; me: string | undefined; now: number; onYanit: (r: 'going' | 'notGoing') => void }) {
   const davet = e.myRole === 'invitee' && myInvite(e, me)?.rsvp !== 'going';
   const sahip = (e.owner.full_name || e.owner.username || '').split(' ')[0];
-  const going = e.invitees.filter((p) => p.rsvp === 'going');
-  const adlar = going.map((p) => p.full_name || p.username || '?');
+  const adlar = e.invitees.filter((p) => p.rsvp === 'going').map((p) => p.full_name || p.username || '?');
   // Dar ekranda ya da büyük yazıda daha az avatar: "6 kişi geliyor" tek satırda kalsın.
   const { width, fontScale } = useWindowDimensions();
   const genislik = width / (Math.min(fontScale, 1.2) * YAZI_CARPANI);
   const enAvatar = genislik >= 340 ? 4 : genislik >= 270 ? 3 : 2;
-  const meta = [gunSaat(e.startsAt, now), e.location?.name].filter(Boolean).join(' · ');
+  const zaman = gunSaat(e.startsAt, now);
+  const kalan = geriSayim(Date.parse(e.startsAt), now);
+  const gelen = e.counts.going ? `${e.counts.going} kişi geliyor` : 'Henüz gelen yok';
   return (
-    <GradyanKenarKart testID="ana-odak-karti" dolgu={Bosluk.b18}>
-      <Pressable onPress={() => open(e)} accessibilityRole="button" accessibilityLabel={`${e.title}, ${meta}`}>
+    <GradyanKenarKart testID="ana-odak-karti" dolgu={Bosluk.b16}>
+      <Pressable
+        testID="ana-odak-ac"
+        onPress={() => {
+          dokunus('hafif');
+          open(e);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={[davet ? `${sahip} davet etti` : 'Yaklaşan etkinlik', e.title, zaman, `${kalan} kaldı`, e.location?.name, gelen].filter(Boolean).join(', ')}
+        accessibilityHint="Etkinliği açar"
+        style={({ pressed }) => pressed && styles.basili}>
         <View style={styles.odakUst}>
+          <EtkinlikIkonu reason={e.reason} boyut={76} />
           <View style={styles.odakSol}>
-            <Hap etiket={davet ? `Davet · ${sahip}` : 'Yaklaşan etkinlik'} ton={davet ? 'seftali' : 'nane'} tur="cerceve" nokta style={styles.hapKisit} />
-            <Text style={styles.odakBaslik} numberOfLines={2} maxFontSizeMultiplier={1.15}>
+            <Hap etiket={davet ? `${sahip} davet etti` : 'Yaklaşan etkinlik'} ton={davet ? 'seftali' : 'nane'} tur="cerceve" nokta style={styles.hapKisit} />
+            <Text style={styles.odakBaslik} numberOfLines={3} maxFontSizeMultiplier={1.15}>
               {e.title}
             </Text>
           </View>
-          <EtkinlikIkonu reason={e.reason} boyut={84} />
         </View>
-        <Text style={styles.meta} numberOfLines={2} maxFontSizeMultiplier={1.25}>
-          {meta}
-        </Text>
-        <Text style={styles.kalan} maxFontSizeMultiplier={1.25}>Başlamasına kalan</Text>
-        <GradyanYazi boyut={Yazi.sayfaBaslik + 6}>{geriSayim(Date.parse(e.startsAt), now)}</GradyanYazi>
+        <View style={styles.odakBilgi}>
+          <View style={styles.bilgiSira}>
+            <IkonKutu ikon="clock" ton="lavanta" boyut={32} />
+            <View style={styles.zamanSira}>
+              <Text style={styles.bilgiYazi} maxFontSizeMultiplier={1.2}>
+                {zaman}
+              </Text>
+              <GradyanYazi boyut={Yazi.bolum}>{kalan}</GradyanYazi>
+            </View>
+          </View>
+          {e.location?.name ? (
+            <View style={styles.bilgiSira}>
+              <IkonKutu ikon="map-pin" ton="seftali" boyut={32} />
+              <Text style={[styles.bilgiYazi, styles.esnek]} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+                {e.location.name}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.gelenler}>
+          {adlar.length ? <AvatarDizisi adlar={adlar} en={enAvatar} boyut={32} /> : null}
+          <Text style={styles.gelenSayi} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+            {gelen}
+          </Text>
+          {davet ? null : <OkIsareti />}
+        </View>
       </Pressable>
-      <View style={styles.gelenler}>
-        {adlar.length ? <AvatarDizisi adlar={adlar} en={enAvatar} boyut={34} /> : null}
-        <Text style={styles.gelenSayi} numberOfLines={2} maxFontSizeMultiplier={1.2}>
-          {e.counts.going ? `${e.counts.going} kişi geliyor` : 'Henüz gelen yok'}
-        </Text>
-        <OkDugme
-          onPress={() => {
-            dokunus('hafif');
-            open(e);
-          }} etiket={`${e.title} etkinliğini aç`} />
-      </View>
       {davet ? (
         <View style={styles.dugmeler}>
-          <CizgiDugme etiket="Gelemem" yukseklik={52} renk={Brand.pembe} testID="ana-gelemem" onPress={() => onYanit('notGoing')} style={styles.yarim} />
-          {ana ? (
-            <GradyanDugme etiket="Geliyorum" yukseklik={52} ikon="check" testID="ana-geliyorum" onPress={() => onYanit('going')} style={styles.yarim} />
-          ) : (
-            <CizgiDugme etiket="Geliyorum" yukseklik={52} ikon="check" renk={Brand.nane} testID="ana-geliyorum" onPress={() => onYanit('going')} style={styles.yarim} />
-          )}
+          <GradyanDugme etiket="Geliyorum" ikon="check" testID="ana-geliyorum" onPress={() => onYanit('going')} style={styles.genis} />
+          <CizgiDugme etiket="Gelemem" renk={Brand.pembe} testID="ana-gelemem" onPress={() => onYanit('notGoing')} style={styles.yarim} />
         </View>
       ) : null}
     </GradyanKenarKart>
-  );
-}
-
-/** Kartın sağ altındaki yuvarlak ok düğmesi: sade lavanta (gradyan kartın kenarında ve geri sayımda kalır). */
-function OkDugme({ onPress, etiket }: { onPress: () => void; etiket: string }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={etiket} testID="ana-odak-ac" hitSlop={4} style={({ pressed }) => [styles.ok, pressed && styles.basili]}>
-      <OkIsareti renk={Brand.koyuYazi} />
-    </Pressable>
   );
 }
 
@@ -511,42 +530,24 @@ function CanliKart({
 const styles = StyleSheet.create({
   akis: { gap: Bosluk.b10 },
   esnek: { flex: 1, minWidth: 0 },
-  odakUst: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: Bosluk.b12 },
-  odakSol: { flex: 1, minWidth: 0, gap: Bosluk.b8 },
+  odakUst: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
+  odakSol: { flex: 1, minWidth: 0, gap: Bosluk.b6 },
   hapKisit: { flexShrink: 1, maxWidth: '100%' },
   odakBaslik: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfa + 3, lineHeight: 30, letterSpacing: -0.4, color: Brand.text },
-  meta: { fontFamily: BrandFonts.body, fontSize: Yazi.metin + 1, lineHeight: 21, color: Brand.textMuted, marginTop: Bosluk.b8 },
-  kalan: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 18, color: Brand.textMuted, marginTop: Bosluk.b10 },
-  gelenler: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, marginTop: Bosluk.b6 },
+  odakBilgi: { gap: Bosluk.b8, marginVertical: Bosluk.b12 },
+  bilgiSira: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
+  zamanSira: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: Bosluk.b10 },
+  bilgiYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, lineHeight: 21, color: Brand.text },
+  gelenler: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
   gelenSayi: { flex: 1, minWidth: 0, fontFamily: BrandFonts.bold, fontSize: Yazi.kart, lineHeight: 21, color: Brand.text },
-  ok: {
-    width: TOUCH_MIN + Bosluk.b4,
-    height: TOUCH_MIN + Bosluk.b4,
-    borderRadius: Kose.tam,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Brand.lavanta,
-  },
   basili: { opacity: 0.85 },
   canli: { borderColor: Brand.pembe },
-  ozet: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: Bosluk.b8,
-    rowGap: Bosluk.b4,
-    paddingVertical: Bosluk.b10,
-    paddingHorizontal: Bosluk.b14,
-    borderRadius: Kose.k20,
-    borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: Brand.surface,
-  },
-  ozetYazi: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
-  ozetSayi: { fontFamily: BrandFonts.bold },
+  canliSira: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
+  canliYazi: { color: Brand.pembe },
+  ortala: { alignSelf: 'center' },
   bolum: { marginTop: -Bosluk.b10 },
-  dugmeler: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b10, marginTop: Bosluk.b10 },
+  dugmeler: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b10, marginTop: Bosluk.b14 },
+  genis: { flexGrow: 3, flexShrink: 1, flexBasis: 'auto' },
   yarim: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
   liste: { gap: Bosluk.b10 },
   satir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
