@@ -29,7 +29,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/BricolageGrotesque-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=20261222a">
+<link rel="stylesheet" href="assets/site.css?v=20261222b">
 </head>
 <body class="kisa">
 <a class="skip" href="#icerik">İçeriğe geç</a>
@@ -107,59 +107,73 @@
 
 <main id="icerik">
 
-<!-- EKRANLAR: uygulama ekranları slaytı (kaydırılabilir; JS kapalıyken de çalışır) -->
+<!-- EKRANLAR: uygulama ekranları slaytı (tek çerçeve; ekranlar aynı yerde sırayla değişir) -->
 <section class="galeri" id="ekranlar" aria-labelledby="h-ekranlar" aria-roledescription="carousel" data-galeri>
-  <div class="wrap">
-    <div class="galeri-head">
-      <div>
-        <span class="kicker">Uygulamadan</span>
-        <h2 class="d bt-oswald" id="h-ekranlar">Kapıyı aç, <span class="y">içeri bak.</span></h2>
-      </div>
-      <div class="galeri-oklar">
-        <button type="button" class="galeri-ok" data-prev aria-label="Önceki ekran" aria-controls="galeri-ray"><svg class="i" aria-hidden="true"><use href="#i-sol"/></svg></button>
-        <button type="button" class="galeri-ok" data-next aria-label="Sonraki ekran" aria-controls="galeri-ray"><svg class="i" aria-hidden="true"><use href="#i-sag"/></svg></button>
+  <div class="wrap gtek">
+    <div class="gtek-bas">
+      <span class="kicker">Uygulamadan</span>
+      <h2 class="d bt-oswald" id="h-ekranlar">Kapıyı aç, <span class="y">içeri bak.</span></h2>
+    </div>
+    <div class="gtek-tel">
+      <div class="gtek-cam" id="galeri-ray">
+        <img class="on" src="assets/galeri/yeni-01-acilis.webp" alt="Açılış ekranı: davet et, katılımı anında gör. Giriş yap ya da birkaç dokunuşla üye ol" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-02-giris.webp" alt="Giriş yap ekranı: kullanıcı adın ve şifrenle hemen içeridesin" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-03-uye-ol.webp" alt="Üye ol ekranı: adını, kullanıcı adını ve şifreni yaz; fotoğraf ve doğum tarihi isteğe bağlı" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-04-ana-sayfa.webp" alt="Ana sayfa ekranı: başlayan etkinlik, gelen davetin ve geri sayım tek ekranda" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-05-etkinlikler.webp" alt="Etkinlikler ekranı: yaklaşanlar, gelen davetler ve geçmiş etkinlikler ayrı sekmelerde" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-06-etkinlik-olustur.webp" alt="Etkinlik oluştur ekranı: türünü seç, tarihi ve yeri belirle, davetini gönder" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-07-etkinlik-sayfasi.webp" alt="Etkinlik sayfası ekranı: geri sayım, yer ve katılımcılar bir arada; tek dokunuşla yanıt ver" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-08-bildirimler.webp" alt="Bildirimler ekranı: davetler, takip istekleri ve gelen yanıtlar tek yerde toplanır" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-09-arkadaslar.webp" alt="Arkadaşlar ekranı: istekleri yanıtla, arkadaşını listeden etkinliğine davet et" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-10-kisi-bul.webp" alt="Kişi bul ekranı: kullanıcı adıyla bul ya da davet bağlantısını WhatsApp ve Telegram’dan paylaş" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-11-kisi-sayfasi.webp" alt="Kişi sayfası ekranı: rozetleri, sosyal puanı ve birlikte gideceğiniz etkinlikler" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-12-takipciler.webp" alt="Takipçiler ekranı: seni ekleyenleri gör, istemediğini listeden çıkar" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-13-profil.webp" alt="Profil ekranı: etkinlik sayın, sosyal puanın, rozetlerin ve geçmiş etkinliklerin profilinde" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-14-sosyal-puan.webp" alt="Sosyal puan ekranı: gelme oranını gör, sıradaki rozete kaç puan kaldığını bil" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-15-premium.webp" alt="Premium ekranı: sınırsız etkinlik ve davetli, özel davet kartları, yıllık ya da aylık plan" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-16-menu.webp" alt="Menü ekranı: sosyal puan, Premium, ayarlar ve yardım tek listede" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-17-ayarlar.webp" alt="Ayarlar ekranı: yazı boyutu, ses, titreşim ve profil gizliliği tek sayfada" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-18-kimgeliyo-nedir.webp" alt="KimGeliyo? nedir ekranı: etkinliğini oluştur, arkadaşlarını davet et, yanıtları gör, geri sayım başlasın" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-19-sik-sorulanlar.webp" alt="Sık sorulanlar ekranı: davet linki, hatırlatma ve sosyal puan hakkında kısa cevaplar" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-20-bize-ulasin.webp" alt="Bize ulaşın ekranı: hata, eksik özellik ya da fikir; konunu seç, kısaca anlat" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-21-telefonla-giris.webp" alt="Telefonla giriş ekranı: açıldığında numarana gelen kodla, şifre yazmadan gireceksin" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-22-sifremi-unuttum.webp" alt="Şifremi unuttum ekranı: kurtarma kodunla yeni şifreni kendin belirle" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-23-yasal.webp" alt="Yasal metinler ekranı: kullanım koşulları, gizlilik ve KVKK metinleri uygulamanın içinde" width="716" height="1596" decoding="async">
+        <img data-src="assets/galeri/yeni-24-bulunamayan-kisi.webp" alt="Bulunamayan kişi ekranı: uygulama nedenini söyler, seni arkadaşlarına geri götürür" width="716" height="1596" decoding="async">
       </div>
     </div>
+    <div class="gtek-yazi">
+      <p class="on"><b>Kim geliyor, hemen gör</b><span>Davet et, katılımı anında gör. Giriş yap ya da birkaç dokunuşla üye ol.</span></p>
+      <p><b>Tekrar hoş geldin</b><span>Kullanıcı adın ve şifrenle hemen içeridesin.</span></p>
+      <p><b>Bir dakikada hazırsın</b><span>Adını, kullanıcı adını ve şifreni yaz; fotoğraf ve doğum tarihi isteğe bağlı.</span></p>
+      <p><b>Haftan bir bakışta</b><span>Başlayan etkinlik, gelen davetin ve geri sayım tek ekranda.</span></p>
+      <p><b>Tüm etkinliklerin düzenli</b><span>Yaklaşanlar, gelen davetler ve geçmiş etkinlikler ayrı sekmelerde.</span></p>
+      <p><b>Etkinliğini adım adım kur</b><span>Türünü seç, tarihi ve yeri belirle, davetini gönder.</span></p>
+      <p><b>Kim geliyor, burada</b><span>Geri sayım, yer ve katılımcılar bir arada; tek dokunuşla yanıt ver.</span></p>
+      <p><b>Her şey bildirimlerde</b><span>Davetler, takip istekleri ve gelen yanıtlar tek yerde toplanır.</span></p>
+      <p><b>Arkadaşların bir arada</b><span>İstekleri yanıtla, arkadaşını listeden etkinliğine davet et.</span></p>
+      <p><b>Arkadaşlarını ekle</b><span>Kullanıcı adıyla bul ya da davet bağlantısını WhatsApp ve Telegram’dan paylaş.</span></p>
+      <p><b>Arkadaşını yakından tanı</b><span>Rozetleri, sosyal puanı ve birlikte gideceğiniz etkinlikler.</span></p>
+      <p><b>Takipçilerin senin elinde</b><span>Seni ekleyenleri gör, istemediğini listeden çıkar.</span></p>
+      <p><b>Rozetlerin ve geçmişin</b><span>Etkinlik sayın, sosyal puanın, rozetlerin ve geçmiş etkinliklerin profilinde.</span></p>
+      <p><b>Geldikçe puan kazan</b><span>Gelme oranını gör, sıradaki rozete kaç puan kaldığını bil.</span></p>
+      <p><b>Daha fazlası Premium’da</b><span>Sınırsız etkinlik ve davetli, özel davet kartları, yıllık ya da aylık plan.</span></p>
+      <p><b>Aradığın her şey menüde</b><span>Sosyal puan, Premium, ayarlar ve yardım tek listede.</span></p>
+      <p><b>Sana göre ayarla</b><span>Yazı boyutu, ses, titreşim ve profil gizliliği tek sayfada.</span></p>
+      <p><b>Dört adımda KimGeliyo?</b><span>Etkinliğini oluştur, arkadaşlarını davet et, yanıtları gör, geri sayım başlasın.</span></p>
+      <p><b>Sorunun cevabı burada</b><span>Davet linki, hatırlatma ve sosyal puan hakkında kısa cevaplar.</span></p>
+      <p><b>Fikrini bize yaz</b><span>Hata, eksik özellik ya da fikir; konunu seç, kısaca anlat.</span></p>
+      <p><b>Telefonla giriş yakında</b><span>Açıldığında numarana gelen kodla, şifre yazmadan gireceksin.</span></p>
+      <p><b>Şifreni mi unuttun?</b><span>Kurtarma kodunla yeni şifreni kendin belirle.</span></p>
+      <p><b>Yasal metinler tek yerde</b><span>Kullanım koşulları, gizlilik ve KVKK metinleri uygulamanın içinde.</span></p>
+      <p><b>Kişi bulunamazsa</b><span>Uygulama nedenini söyler, seni arkadaşlarına geri götürür.</span></p>
+    </div>
+    <div class="gtek-nav">
+      <button type="button" class="galeri-ok" data-prev aria-label="Önceki ekran" aria-controls="galeri-ray"><svg class="i" aria-hidden="true"><use href="#i-sol"/></svg></button>
+      <div class="gtek-sayac"><span class="gtek-no"><b data-no>1</b> / 24</span><span class="gtek-cubuk" aria-hidden="true"><i style="transform:scaleX(.0417)"></i></span></div>
+      <button type="button" class="galeri-ok" data-next aria-label="Sonraki ekran" aria-controls="galeri-ray"><svg class="i" aria-hidden="true"><use href="#i-sag"/></svg></button>
+    </div>
   </div>
-  <ul class="galeri-ray" id="galeri-ray" tabindex="0" aria-label="Uygulama ekranları, yatay kaydırılır">
-    <li class="slayt on" role="group" aria-roledescription="slayt" aria-label="1 / 6: Ana sayfa">
-      <figure>
-        <div class="slayt-tel"><img src="assets/galeri/1-ana-sayfa.webp" alt="Ana sayfa: Merhaba karşılaması, yaklaşan buluşma yoksa arkadaşları çağırma kartı, bu haftanın gün şeridi ve tüm etkinlikler bağlantısı" width="720" height="1558" decoding="async"></div>
-        <figcaption><b>Haftan bir bakışta</b><span>Sıradaki buluşma, bu haftanın günleri ve tüm etkinliklerin tek ekranda.</span></figcaption>
-      </figure>
-    </li>
-    <li class="slayt" role="group" aria-roledescription="slayt" aria-label="2 / 6: Etkinlik oluştur">
-      <figure>
-        <div class="slayt-tel"><img src="assets/galeri/2-etkinlik-olustur.webp" alt="Etkinlik oluşturma ekranı: Buluşma kur, kim geliyor? başlığı; buluşma sebebi Halı saha, etkinlik puanı +20, kimler gelsin, tarih ve saat, konum adımları" width="720" height="1558" decoding="async"></div>
-        <figcaption><b>Buluşmayı adım adım kur</b><span>Sebebi seç, kimlerin geleceğini ve zamanı belirle, puanını baştan gör.</span></figcaption>
-      </figure>
-    </li>
-    <li class="slayt" role="group" aria-roledescription="slayt" aria-label="3 / 6: Etkinlikler">
-      <figure>
-        <div class="slayt-tel"><img src="assets/galeri/3-etkinlikler.webp" alt="Etkinlikler ekranı: Sıradaki, Davetler ve Geçmiş sekmeleri, sıradaki buluşma listesi" width="720" height="1558" loading="lazy" decoding="async"></div>
-        <figcaption><b>Tüm buluşmalar düzenli</b><span>Sıradakiler, gelen davetler ve geçmiş buluşmalar ayrı sekmelerde.</span></figcaption>
-      </figure>
-    </li>
-    <li class="slayt" role="group" aria-roledescription="slayt" aria-label="4 / 6: Arkadaşlar">
-      <figure>
-        <div class="slayt-tel"><img src="assets/galeri/4-arkadaslar.webp" alt="Arkadaşlar ekranı: kullanıcı adıyla arama kutusu, davet bağlantısı paylaş düğmesi, WhatsApp, Telegram ve kopyala seçenekleri" width="720" height="1558" loading="lazy" decoding="async"></div>
-        <figcaption><b>Arkadaşlarını ekle</b><span>Kullanıcı adıyla bul ya da davet bağlantısını WhatsApp ve Telegram’dan paylaş.</span></figcaption>
-      </figure>
-    </li>
-    <li class="slayt" role="group" aria-roledescription="slayt" aria-label="5 / 6: Profil">
-      <figure>
-        <div class="slayt-tel"><img src="assets/galeri/5-profil-rozetler.webp" alt="Profil ekranı: profil fotoğrafı ve burç çipi, Sözüne sadık, Kesin gelir, Gerçek dost, Ortamın aranan rozetleri, takipçi sayıları, yıl özeti ve sosyal puan" width="720" height="1558" loading="lazy" decoding="async"></div>
-        <figcaption><b>Rozetlerin ve yıl özetin</b><span>Kazandığın rozetler, sosyal puanın ve yılın buluşma özeti profilinde.</span></figcaption>
-      </figure>
-    </li>
-    <li class="slayt" role="group" aria-roledescription="slayt" aria-label="6 / 6: Bildirimler">
-      <figure>
-        <div class="slayt-tel"><img src="assets/galeri/6-bildirimler.webp" alt="Bildirimler ekranı: takip istekleri, davetler ve yanıtların toplandığı liste" width="720" height="1558" loading="lazy" decoding="async"></div>
-        <figcaption><b>Her şey bildirimlerde</b><span>Takip istekleri, davetler ve gelen yanıtlar tek yerde toplanır.</span></figcaption>
-      </figure>
-    </li>
-  </ul>
-  <div class="galeri-nokta" role="group" aria-label="Ekran seç"><button type="button" data-go="0" aria-label="1. ekran: Ana sayfa" aria-current="true"></button><button type="button" data-go="1" aria-label="2. ekran: Etkinlik oluştur"></button><button type="button" data-go="2" aria-label="3. ekran: Etkinlikler"></button><button type="button" data-go="3" aria-label="4. ekran: Arkadaşlar"></button><button type="button" data-go="4" aria-label="5. ekran: Profil"></button><button type="button" data-go="5" aria-label="6. ekran: Bildirimler"></button></div>
 </section>
 
 <!-- HERO: sade giriş (animasyonsuz) -->
@@ -403,6 +417,6 @@
   <a class="btn btn-p" href="indir/KimGeliyo.apk" download data-apk><svg class="i" aria-hidden="true"><use href="#i-android"/></svg>APK indir</a>
 </div>
 
-<script src="assets/site.js?v=20261221" defer></script>
+<script src="assets/site.js?v=20261222b" defer></script>
 </body>
 </html>
