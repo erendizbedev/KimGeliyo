@@ -469,7 +469,7 @@ export default function NewEventScreen() {
             listeHata
               ? `${listError} Arkadaşların yüklenemedi. Tekrar dene`
               : picked.length
-                ? `${picked.length} kişi davetli. Değiştir`
+                ? `${picked.length} kişi seçildi. Değiştir`
                 : 'Kimler gelsin? Kişi seç'
           }>
           <Satir
@@ -498,7 +498,7 @@ export default function NewEventScreen() {
               </Text>
             ) : (
               <Text style={[styles.alanDeger, !picked.length && styles.bos]} numberOfLines={1} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
-                {picked.length ? `${picked.length} kişi` : 'Kişi seç'}
+                {picked.length ? `${picked.length} kişi seçildi` : 'Kişi seç'}
               </Text>
             )}
           </Satir>
