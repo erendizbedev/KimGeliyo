@@ -1,76 +1,63 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/assets/logo/logo-horizontal.svg" alt="Kim Geliyo!" width="420">
+  <a href="https://kimgeliyo.com"><img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/claude/github-sayfasi-6phzil/assets/logo/kapak-github.png" alt="KimGeliyo? Kim geliyor, hemen gör. Davet et, katılımı anında gör." width="100%"></a>
 </p>
-
-<h3 align="center">Herkesi tek tek arama. Davet et, kim geliyor gör.</h3>
 
 <p align="center">
-  <a href="https://kimgeliyo.com/indir/KimGeliyo.apk"><b>📱 APK indir (v1.0.3)</b></a>
-  &nbsp;·&nbsp;
   <a href="https://kimgeliyo.com"><b>🌐 kimgeliyo.com</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://kimgeliyo.com/indir/KimGeliyo.apk"><b>⬇️ Uygulamayı indir (1.0.3)</b></a>
 </p>
 
-# Kim Geliyo!
+<p align="center">
+  <a href="https://www.instagram.com/kimgeliyo.app">Instagram</a> ·
+  <a href="https://www.tiktok.com/@kimgeliyoapp">TikTok</a> ·
+  <a href="https://x.com/kimgeliyoapp">X</a> ·
+  <a href="https://www.youtube.com/@kimgeliyo">YouTube</a>
+</p>
 
-Etkinlik ve davet uygulaması. Kim geliyor! Buluşmayı kur, kimin geldiğini gör. Herkesi tek tek arama: doğum günü, düğün, parti için davet linkini paylaş, sosyal puan ve rozet kazan.
+# KimGeliyo?
 
-Uygulamanın içinde adı "KimGeliyo?" olarak görünür. Android 7 ve üstü telefonlarda çalışır.
+Etkinlik ve davet uygulaması. Buluşmayı kur, daveti bir kere gönder, kimin geldiğini tek ekranda gör.
 
-## Uygulama ne işe yarar
-
-Bir buluşma ayarlamak çoğu zaman herkesi tek tek aramak, mesaj grubunda cevap beklemek ve son anda kimin gelmeyeceğini öğrenmek demek. Kim Geliyo! bu işi tek yere toplar. Buluşmayı kuran kişi daveti bir kere gönderir, herkes cevabını kendisi verir. Kimin geldiği, kimin gelemediği ve kimin henüz cevap vermediği tek ekranda görünür. Sözünü tutanın sosyal puanı artar, böylece sorumluluk herkesin kendi elinde olur.
-
-## Nasıl çalışır
-
-1. **Sebebi seç.** Konser, halı saha, aile ziyareti, düğün, askerlik uğurlaması ve daha fazlası: 37 hazır buluşma sebebi var. Başlığı, yeri, tarihi ve notunu ekle.
-2. **Davet et.** Takip ettiğin kişilerden davetlileri seç. Daveti istersen bağlantı olarak WhatsApp gibi uygulamalardan da paylaşırsın.
-3. **Cevaplar gelsin.** Davetliler tek dokunuşla "Geliyorum" ya da "Gelmiyorum" der; gelemeyen mazeretini yazar.
-4. **Geri sayım başlar.** Yaklaşan buluşma ana ekranda geri sayılır, zamanı gelince hatırlatılır.
-5. **Kim geldi, işaretle.** Buluşma bitince organizatör gelenleri işaretler. Sözünü tutanın sosyal puanı artar, tutmayanınki düşer.
+Bir buluşma ayarlamak çoğu zaman herkesi tek tek aramak, grupta cevap beklemek ve kimin gelmeyeceğini son anda öğrenmek demek. KimGeliyo? bu işi tek yere toplar: herkes cevabını kendisi verir, sözünü tutanın sosyal puanı artar.
 
 ## Ekranlar
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/1-ana-sayfa.webp" alt="Ana sayfa: bu hafta ve yaklaşan buluşma" width="200">
-  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/2-etkinlik-olustur.webp" alt="Etkinlik oluştur: sebep, kimler gelsin, tarih" width="200">
-  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/3-etkinlikler.webp" alt="Etkinlikler: sıradaki, davetler, geçmiş" width="200">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/claude/github-sayfasi-6phzil/docs/ekranlar/1-ana-sayfa.webp" alt="Ana sayfa: yaklaşan etkinlik, geri sayım ve önümüzdeki 7 gün" width="31%">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/claude/github-sayfasi-6phzil/docs/ekranlar/2-etkinlik-olustur.webp" alt="Etkinlik oluştur: tür, ad, tarih, saat, yer ve davetliler" width="31%">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/claude/github-sayfasi-6phzil/docs/ekranlar/3-etkinlikler.webp" alt="Etkinlikler: yaklaşan, davetler ve geçmiş" width="31%">
 </p>
 <p align="center">
-  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/4-arkadaslar.webp" alt="Arkadaşlar: kullanıcı adıyla bul, davet bağlantısı paylaş" width="200">
-  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/5-profil-rozetler.webp" alt="Profil: rozetler ve yıl özeti" width="200">
-  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/6-bildirimler.webp" alt="Bildirimler" width="200">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/claude/github-sayfasi-6phzil/docs/ekranlar/6-etkinlik-detayi.webp" alt="Etkinlik detayı: geri sayım, yer ve katılımcıların cevapları" width="31%">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/claude/github-sayfasi-6phzil/docs/ekranlar/4-arkadaslar.webp" alt="Arkadaşlar: arkadaş listesi, istekler ve davet et düğmesi" width="31%">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/claude/github-sayfasi-6phzil/docs/ekranlar/5-profil-rozetler.webp" alt="Profil: rozetler, sosyal puan ve geçmiş etkinlikler" width="31%">
 </p>
 
-| Ekran | Ne yapar |
-| --- | --- |
-| Giriş | Giriş yap, hesap oluştur ya da telefonla giriş; hesaplar Kim Geliyo sunucusunda. |
-| Ana ekran | Yaklaşan buluşma, geri sayım, gelenler ve davetlerin. Ortadaki zil düğmesiyle yeni buluşma kurulur. |
-| Etkinlik | Katılıyor / katılmıyor / bekleniyor sayıları, kişi listesi, WhatsApp ile paylaşım. |
-| Sebep seç | Halı sahadan aile ziyaretine hazır buluşma sebepleri; bazıları Premium. |
-| Arkadaşlar | Arkadaş listesi ve sosyal puanları. |
-| Sosyal puan | Sözünü tutan puan ve rozet kazanır. |
-| Profil | Takipçi ve takip sayısı, burç rozeti, herkese açık ya da gizli profil, profil düzenleme. |
-| Premium | Sınırsız etkinlik, özel sebepler ve davet kartları. |
+<p align="center"><sub>Görüntüler 1.0.3 sürümünden, örnek kişi ve etkinliklerle.</sub></p>
 
-## Özellikler
+## Nasıl çalışır
 
-- **Buluşma kur:** sebep, başlık, yer, tarih ve saat, notlar
-- **Davet et:** takip ettiğin kişileri seç, daveti bağlantıyla WhatsApp gibi uygulamalardan paylaş
-- **Cevapları topla:** "Geliyorum" / "Gelmiyorum" (mazeretli), tek dokunuşla
-- **Geri sayım ve hatırlatma**
-- **Kim geldi:** buluşmadan sonra organizatör gelenleri işaretler
-- **Sosyal puan:** sözünü tutanın puanı artar, tutmayanınki düşer
-- **Rozetler:** Sözüne Sadık, Kesin Gelir, Gerçek Dost, Ortamın Arananı
-- **Profil:** buluşma geçmişi zaman akışı olarak, takip, gizli profil, doğum tarihi ve burç rozeti
-- **Ücretsiz kullanım:** ayda 2 etkinlik
-- **Premium (planlanıyor):** sınırsız etkinlik, özel sebepler ve davet kartları. Premium henüz satışta değil; şu an ödeme alınmıyor.
+1. **Türünü seç.** Kahvaltı, halı saha, konser, doğum günü, düğün ve daha fazlası: 40'tan fazla hazır tür var. Adını, yerini, tarihini ve saatini ekle.
+2. **Davet et.** Takip ettiğin kişilerden seç ya da davet bağlantısını paylaş.
+3. **Cevaplar gelsin.** Davetliler tek dokunuşla "Geliyorum" ya da "Gelmiyorum" der; gelemeyen mazeretini yazar.
+4. **Geri sayım başlar.** Yaklaşan etkinlik ana sayfada geri sayılır, zamanı gelince hatırlatılır.
+5. **Kim geldi, işaretle.** Buluşma bitince organizatör gelenleri işaretler; sosyal puanlar buna göre değişir.
+
+## Öne çıkanlar
+
+- **Cevaplar tek ekranda:** kim geliyor, kim gelmiyor, kim henüz cevap vermedi
+- **Sosyal puan ve rozetler:** Sözüne Sadık, Kesin Gelir, Gerçek Dost, Ortamın Arananı
+- **Profil:** geçmiş etkinlikler, takip, açık ya da gizli profil, burç
+- **Rahat okuma:** ayarlardan yazı boyutu ve yüksek kontrast
+- **Ücretsiz kullanım:** ayda 2 etkinlik oluşturma
+- **Premium (planlanıyor):** henüz satışta değil, şu an ödeme alınmıyor
 
 ## İlkelerimiz
 
-- **Uygulama içinde kişiden kişiye özel mesajlaşma yoktur ve olmayacak.** Kim Geliyo! bir sohbet uygulaması değil, buluşma uygulamasıdır.
-- **Kişiler yalnızca kullanıcı adıyla bulunur.**
-- **Her şey sunucuda tutulur, telefonda değil.** Üyelik, profil, kişiler, takip istekleri, buluşmalar, bildirimler ve ayarlar Kim Geliyo sunucusunda; telefonda yalnızca oturum anahtarı kalır.
-- **Kişi ekleme istekle olur.** Eklenen kişi isteği kabul eder ya da reddeder.
+- **Kişiden kişiye özel mesajlaşma yoktur ve olmayacak.** KimGeliyo? bir sohbet uygulaması değil, buluşma uygulamasıdır.
+- **Kişiler yalnızca kullanıcı adıyla bulunur.** Ekleme istekle olur; karşı taraf kabul eder ya da reddeder.
+- **Bilgiler sunucuda tutulur.** Telefonda yalnızca oturum anahtarı kalır.
 
 Misyonumuz, proje sahibinin kendi sözleriyle:
 
@@ -78,32 +65,27 @@ Misyonumuz, proje sahibinin kendi sözleriyle:
 
 ## Son sürümlerde neler var
 
-- **0.21:** yeni karşılama yazısı ("Tek tek arama, Kim geliyo gör!"), ortak renk ve ölçü düzeni, sadeleştirilmiş boyutlar, uygulama hatalarının sunucuya raporlanması.
-- **0.20:** yeni ana sayfa; Etkinlikler, Arkadaşlar ve Profil sekmeleri yenilendi; etkinliğe parola koyma; üst çubuklarda "KimGeliyo?" logo yazısı.
-- **0.19:** yan menüde S.S.S., profilde sekmeler, rozet adları.
-- **0.18:** yeni sesler, paylaş düğmesi, yüzen alt menü ve ortada "etkinlik oluştur" zili, profil zaman çizelgesi.
-- **0.17:** 👀 tepkisi ve tepki verenler, @kimgeliyo rozetleri, tek ekrana sığan sayfalar.
-- **0.16:** kurtarma koduyla "Şifremi unuttum", sebebe göre etkinlik puanı, rozet çarpanı, organizatör özeti, hikâye kartı.
-- **0.15:** "Yumuşak gece" teması, Bricolage Grotesque ve Inter yazı tipleri, renkli madalyon rozetler.
-- **0.14:** kullanıcı adıyla arama, takip istekleri; buluşmalar, bildirimler ve ayarlar sunucuda.
-- **0.12:** üyelik ve giriş sunucuda.
-
-## Sunucu ve web sitesi
-
-- **Sunucu:** [api.kimgeliyo.com](https://api.kimgeliyo.com) — Cloudflare Workers üzerinde çalışır (kod `api/` klasöründe, yayın dalı deponun varsayılan dalı). Veritabanı Cloudflare D1.
-- **Web sitesi:** [kimgeliyo.com](https://kimgeliyo.com) — GitHub Pages. Kaynağı `main` dalındaki `web/` klasörü; değişince otomatik yayınlanır.
-- **İndirme:** sitedeki indirme dosyası her zaman son sürümdür.
+- **1.0.3:** daha okunaklı renkler, ayarlarda yazı boyutu ve yüksek kontrast, alt menüde Arkadaşlar ve Bildirimler.
+- **1.0.2:** baştan sona yeni tasarım: siyah zemin, pastel renkler ve üç boyutlu etkinlik ikonları.
+- **1.0.1:** yeni alt menü, titreme ve taşma düzeltmeleri.
+- **1.0:** yenilenen ekranlar ve açılış animasyonu.
 
 ## Durum
 
-- Geliştirme aşaması, sürüm **1.0.3**.
-- Google Play'de henüz yayında değil; uygulama APK dosyası olarak dağıtılıyor (Android 7 ve üstü).
-- Yukarıdaki indirme bağlantısı **1.0.3** sürümünü indirir (yeni anahtarla imzalı; eski sürüm kuruluysa önce kaldırın).
-- Web sitesi: [kimgeliyo.com](https://kimgeliyo.com)
+- Yayındaki sürüm: **1.0.3**. Geliştirme sürüyor.
+- Uygulama şimdilik [kimgeliyo.com](https://kimgeliyo.com) üzerinden APK dosyası olarak dağıtılıyor (Android 7 ve üstü); Google Play'de henüz yok.
+- 1.0 öncesi bir sürüm kuruluysa önce onu kaldırın, sonra yenisini yükleyin.
 
 ---
 
 # Geliştiriciler için
+
+## Sunucu ve web sitesi
+
+- **Sunucu:** [api.kimgeliyo.com](https://api.kimgeliyo.com), Cloudflare Workers ve D1. Kodu varsayılan daldaki `api/` klasöründe.
+- **Web sitesi:** [kimgeliyo.com](https://kimgeliyo.com), GitHub Pages. Kaynağı `main` dalındaki `web/` klasörü; değişince otomatik yayınlanır.
+- **Uygulama kodu:** `main` dalında.
+- **Bu sayfanın görselleri:** `main` dalında `docs/ekranlar/` ve `assets/logo/kapak-github.png`. Aynı adla değiştirilince sayfa kendiliğinden yenilenir.
 
 ## Teknoloji
 
@@ -131,7 +113,7 @@ Misyonumuz, proje sahibinin kendi sözleriyle:
 Her push'ta **Actions → Android APK** iş akışı çalışır ve APK'yı derler.
 
 - Her derleme [Releases](https://github.com/erendizbedev/kimgeliyo/releases) sayfasına eklenir. Telefondan bu sayfayı açıp `.apk` dosyasına dokunarak indirilir.
-- Proje anahtarıyla imzalı son sürüm: [web/indir/KimGeliyo.apk](web/indir/KimGeliyo.apk).
+- Oradaki derlemeler deneme içindir. Proje anahtarıyla imzalı son sürüm: [kimgeliyo.com/indir/KimGeliyo.apk](https://kimgeliyo.com/indir/KimGeliyo.apk).
 - İş akışını elle başlatmak için Actions sekmesinde **Run workflow** düğmesi var.
 
 APK yalnızca `arm64-v8a` (günümüz Android telefonları) için derlenir.
