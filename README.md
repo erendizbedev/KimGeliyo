@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://kimgeliyo.com"><img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/claude/github-sayfasi-6phzil/assets/logo/kapak-github.png" alt="KimGeliyo? Kim geliyor, hemen gör. Davet et, katılımı anında gör." width="100%"></a>
+  <a href="https://kimgeliyo.com"><img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/assets/logo/kapak-github.png" alt="KimGeliyo? Kim geliyor, hemen gör. Davet et, katılımı anında gör." width="100%"></a>
 </p>
 
 <p align="center">
@@ -24,14 +24,14 @@ Bir buluşma ayarlamak çoğu zaman herkesi tek tek aramak, grupta cevap bekleme
 ## Ekranlar
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/claude/github-sayfasi-6phzil/docs/ekranlar/1-ana-sayfa.webp" alt="Ana sayfa: yaklaşan etkinlik, geri sayım ve önümüzdeki 7 gün" width="31%">
-  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/claude/github-sayfasi-6phzil/docs/ekranlar/2-etkinlik-olustur.webp" alt="Etkinlik oluştur: tür, ad, tarih, saat, yer ve davetliler" width="31%">
-  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/claude/github-sayfasi-6phzil/docs/ekranlar/3-etkinlikler.webp" alt="Etkinlikler: yaklaşan, davetler ve geçmiş" width="31%">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/1-ana-sayfa.webp" alt="Ana sayfa: yaklaşan etkinlik, geri sayım ve önümüzdeki 7 gün" width="31%">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/2-etkinlik-olustur.webp" alt="Etkinlik oluştur: tür, ad, tarih, saat, yer ve davetliler" width="31%">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/3-etkinlikler.webp" alt="Etkinlikler: yaklaşan, davetler ve geçmiş" width="31%">
 </p>
 <p align="center">
-  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/claude/github-sayfasi-6phzil/docs/ekranlar/6-etkinlik-detayi.webp" alt="Etkinlik detayı: geri sayım, yer ve katılımcıların cevapları" width="31%">
-  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/claude/github-sayfasi-6phzil/docs/ekranlar/4-arkadaslar.webp" alt="Arkadaşlar: arkadaş listesi, istekler ve davet et düğmesi" width="31%">
-  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/claude/github-sayfasi-6phzil/docs/ekranlar/5-profil-rozetler.webp" alt="Profil: rozetler, sosyal puan ve geçmiş etkinlikler" width="31%">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/6-etkinlik-detayi.webp" alt="Etkinlik detayı: geri sayım, yer ve katılımcıların cevapları" width="31%">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/4-arkadaslar.webp" alt="Arkadaşlar: arkadaş listesi, istekler ve davet et düğmesi" width="31%">
+  <img src="https://raw.githubusercontent.com/erendizbedev/KimGeliyo/main/docs/ekranlar/5-profil-rozetler.webp" alt="Profil: rozetler, sosyal puan ve geçmiş etkinlikler" width="31%">
 </p>
 
 <p align="center"><sub>Görüntüler 1.0.3 sürümünden, örnek kişi ve etkinliklerle.</sub></p>
