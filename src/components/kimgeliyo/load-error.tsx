@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import { CizgiDugme, IkonKutu, Kart } from '@/components/sevdigim';
+import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk } from '@/constants/olcu';
 
 /**
  * Sunucudan okunamayınca eski veri yerine gösterilen kutu: Türkçe açıklama ve "Tekrar dene".
@@ -23,25 +24,27 @@ export function LoadError({ message, onRetry, testID }: { message: string; onRet
     }
   };
   return (
-    <View style={styles.box} accessibilityRole="alert" testID={testID}>
-      <Text style={styles.title}>Bağlantı kurulamadı</Text>
-      <Text style={styles.text}>{message || 'İnternet bağlantısı yok ya da sunucuya ulaşılamadı.'}</Text>
-      <Pressable
-        onPress={retry}
-        disabled={busy}
-        accessibilityRole="button"
-        accessibilityLabel="Tekrar dene"
-        style={({ pressed }) => [styles.btn, (pressed || busy) && { opacity: 0.75 }]}>
-        {busy ? <ActivityIndicator color={Brand.black} /> : <Text style={styles.btnText}>Tekrar dene</Text>}
-      </Pressable>
-    </View>
+    <Kart testID={testID} style={styles.kart}>
+      <View style={styles.ust} accessibilityRole="alert">
+        <IkonKutu ikon="wifi-off" ton="seftali" boyut={48} />
+        <View style={styles.yazilar}>
+          <Text style={styles.title} maxFontSizeMultiplier={1.3}>
+            Bağlantı kurulamadı
+          </Text>
+          <Text style={styles.text} maxFontSizeMultiplier={1.3}>
+            {message || 'İnternetini kontrol edip tekrar dene.'}
+          </Text>
+        </View>
+      </View>
+      <CizgiDugme etiket="Tekrar dene" yukseklik={52} yukleniyor={busy} onPress={retry} />
+    </Kart>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { marginTop: Bosluk.b16, padding: Bosluk.b16, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.danger, backgroundColor: Brand.surface, gap: Bosluk.b8 },
-  title: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
+  kart: { gap: Bosluk.b14 },
+  ust: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
+  yazilar: { flex: 1, minWidth: 0, gap: Bosluk.b2 },
+  title: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.text },
   text: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
-  btn: { minHeight: TOUCH_MIN, borderRadius: Kose.k12, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center', marginTop: Bosluk.b4 },
-  btnText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.black },
 });

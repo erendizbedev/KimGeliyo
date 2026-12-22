@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { Icon } from '@/components/kimgeliyo/icon';
+import { OkIsareti } from '@/components/sevdigim/hap';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 
 import { Brand, PASTEL_TON, type PastelTon } from '@/constants/brand';
@@ -143,9 +144,9 @@ export function TonluIkonKutu({ ad, ton = 'lavanta', boyut = 48, sari }: { ad: S
 /** Logo sarısının koyu tonu (yıldız ikon kutusu). */
 const SARI_ZEMIN = Brand.premiumSurface;
 
-/** Satır sonundaki ok. */
+/** Satır sonundaki ok (ortak OkIsareti). */
 export function SagOk() {
-  return <SevdigimIkon ad="ok" renk={Brand.text} boyut={22 * ETKIN_OLCEK} kalinlik={2.4} />;
+  return <OkIsareti />;
 }
 
 /**

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect } from 'react-native-svg';
+import { Defs, LinearGradient, Rect } from 'react-native-svg';
 
-import { pastelDuraklar, useSvgId } from '@/components/sevdigim/arka-plan';
+import { pastelDuraklar, TamDolgu, useSvgId } from '@/components/sevdigim/arka-plan';
 import { Brand } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
@@ -47,14 +47,14 @@ export function GradyanKenarKart({ children, style, onPress, testID, etiket, dol
   const kose = Kose.k24 * ETKIN_OLCEK;
   const govde = (pressed: boolean) => (
     <>
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
+      <TamDolgu>
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
             {pastelDuraklar()}
           </LinearGradient>
         </Defs>
         <Rect x={0} y={0} width="100%" height="100%" rx={kose} ry={kose} fill={`url(#${id})`} />
-      </Svg>
+      </TamDolgu>
       <View style={[styles.ic, { borderRadius: kose - KENAR, padding: dolgu * ETKIN_OLCEK }, pressed && styles.icBasili]}>{children}</View>
     </>
   );

@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -16,6 +16,20 @@ export function pastelDuraklar(saydamlik = 1) {
     <Stop key="1" offset="0.5" stopColor={PASTEL_GRADYAN[1]} stopOpacity={saydamlik} />,
     <Stop key="2" offset="1" stopColor={PASTEL_GRADYAN[2]} stopOpacity={saydamlik} />,
   ];
+}
+
+/**
+ * Kutuyu kenardan kenara kaplayan SVG. Mutlak konumlu SVG'ye doğrudan "%100" verilirse Android'de kutunun iç boşluğu
+ * düşülür ve dolgu sağda/altta eksik kalır; bu yüzden ölçüyü saran View (absoluteFill) belirler.
+ */
+export function TamDolgu({ children }: { children: ReactNode }) {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg width="100%" height="100%">
+        {children}
+      </Svg>
+    </View>
+  );
 }
 
 /**
