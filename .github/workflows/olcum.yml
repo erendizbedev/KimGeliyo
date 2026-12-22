@@ -3,9 +3,6 @@ on:
   push:
     branches: ["claude/hiz-akicilik-5dtsl1"]
     paths: [".olcum/**", ".github/workflows/olcum.yml"]
-concurrency:
-  group: olcum
-  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

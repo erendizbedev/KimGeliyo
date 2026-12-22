@@ -33,6 +33,8 @@ def tur(ad,apk,n,ilk):
     adb(f'pm uninstall {P}'); print(sh(f'adb install -r {apk}',180)); sh('adb reverse tcp:8787 tcp:8787'); olcek(0); srv('/__ayar?ms=400')
     ac('karsilama',40); time.sleep(3)
     if ilk: cek(ad+'-karsilama')
+    if ilk:
+        for g in (0.3,0.7): dur(); subprocess.Popen(['adb','shell',f'am start -n {P}/.MainActivity'],stdout=subprocess.DEVNULL); time.sleep(g); cek(f'{ad}-acilis-{g}')
     k=[ac('karsilama',30)[:2] for _ in range(n)]; R['cikis_ilk_kare']=[a for a,_ in k]; R['cikis_ekran']=[b for _,b in k]
     dur(); token()
     for ms,m in ((400,n),(2500,3)):
