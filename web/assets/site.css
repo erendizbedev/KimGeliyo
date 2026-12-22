@@ -870,7 +870,7 @@ html{font-synthesis:none}
 
 /* Başlıkta tanıtım videosu kutusu (Doktor seçimi 1, 21 Ara). Masaüstünde menüye yer kalmadığı için gizli. */
 .tvid{position:relative;flex:1 1 auto;min-width:0;max-width:240px;height:56px;margin-left:14px;padding:0;border:2px solid var(--y);border-radius:12px;overflow:hidden;background:#000;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.tvid-bg{position:absolute;inset:-14px;background:url("video/reklam-kapak.jpg") center/cover;filter:blur(10px) brightness(.62)}
+.tvid-bg{position:absolute;inset:-14px;background:url("video/reklam-13-kapak.jpg") center/cover;filter:blur(10px) brightness(.62)}
 .tvid video{position:relative;display:block;height:100%;width:auto;margin:0 auto}
 .tvid-ses{position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-radius:50%;background:#000;display:grid;place-items:center}
 .tvid-ses svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
