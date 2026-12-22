@@ -864,9 +864,9 @@ html{font-synthesis:none}
 @keyframes c-yuk{to{transform:scale(.9);opacity:.35}}
 @keyframes g-cev{0%,45%{opacity:0;transform:perspective(1100px) rotateY(calc(var(--yon,1)*80deg))}46%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1)}100%{opacity:1;transform:perspective(1100px) rotateY(0)}}
 @keyframes c-cev{0%{opacity:1;transform:perspective(1100px) rotateY(0);animation-timing-function:ease-in}45%{opacity:1;transform:perspective(1100px) rotateY(calc(var(--yon,1)*-80deg))}46%,100%{opacity:0}}
-.gtek-cam::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,0) 35%,rgba(255,236,190,.4) 50%,rgba(255,255,255,0) 65%);transform:translateX(-120%)}
+.gtek-cam::after{content:"";position:absolute;top:0;bottom:0;left:-75%;width:250%;z-index:2;pointer-events:none;background:linear-gradient(115deg,rgba(255,236,190,0) 42%,rgba(255,236,190,.35) 50%,rgba(255,236,190,0) 58%);transform:translateX(-60%)}
 .gtek-cam.flas::after{animation:g-flas .6s ease-out}
-@keyframes g-flas{to{transform:translateX(120%)}}
+@keyframes g-flas{to{transform:translateX(60%)}}
 .gtek-nav{display:flex;align-items:center;justify-content:center;gap:16px;width:100%}
 .gtek-sayac{display:grid;justify-items:center;gap:8px;width:112px}
 .gtek-no{color:var(--mute);font-size:16px;line-height:1;font-variant-numeric:tabular-nums}
