@@ -46,7 +46,7 @@ export default function SignInScreen() {
         <>
           <PrimaryButton testID="giris-gonder" title="Giriş yap" onPress={onSubmit} loading={loading} />
           <VeyaCizgisi />
-          <CizgiDugme testID="giris-telefon" etiket="Telefonla giriş" ikon="phone" ikonRengi={Brand.lavanta} onPress={() => router.push('/telefon')} />
+          <CizgiDugme testID="giris-telefon" etiket="Telefonla giriş" ek="Yakında" ikon="phone" ikonRengi={Brand.lavanta} onPress={() => router.push('/telefon')} />
           <AltBaglanti testID="giris-uye-ol" soru="Hesabın yok mu?" eylem="Üye ol" onPress={() => router.replace('/kayit')} />
         </>
       }>

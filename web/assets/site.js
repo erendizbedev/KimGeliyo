@@ -34,67 +34,69 @@
     }, { rootMargin: '0px 0px -8% 0px' });
     gz.forEach(function (el) { el.classList.add('gz'); io.observe(el); });
   }
-  // Ekranlar slaytı: yatay kaydırma (dokunma ve tekerlek yerel), oklar, nokta göstergesi, klavye
+  // Ekranlar slaytı: tek çerçeve; ekranlar aynı yerde sırayla değişir (otomatik, oklar, klavye, parmakla kaydırma)
   var gal = document.querySelector('[data-galeri]');
   if (gal) {
-    var ray = gal.querySelector('.galeri-ray'), sl = gal.querySelectorAll('.slayt'), nk = gal.querySelectorAll('[data-go]');
-    var onc = gal.querySelector('[data-prev]'), snr = gal.querySelector('[data-next]'), cur = 0;
+    var cam = gal.querySelector('.gtek-cam'), im = cam.querySelectorAll('img'), yz = gal.querySelectorAll('.gtek-yazi p'), yk = gal.querySelector('.gtek-yazi');
+    var no = gal.querySelector('[data-no]'), cub = gal.querySelector('.gtek-cubuk i'), N = im.length;
     var azHareket = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var git = function (k) {
-      k = Math.max(0, Math.min(sl.length - 1, k));
-      var x = sl[k].offsetLeft - sl[0].offsetLeft;
-      ray.scrollTo({ left: x, behavior: azHareket ? 'auto' : 'smooth' });
+    var SURE = 2000, EF = ['kay', 'yak', 'yuk', 'cev'], efi = 0, cur = 0, istek = 0, zm = null, bitir = null, durdu = false, gorunur = true, dt = null;
+    var yukle = function (k) { var e = im[(k + N) % N], s = e.getAttribute('data-src'); if (s) { e.removeAttribute('data-src'); e.src = s; } return e; };
+    // Süren geçişi hemen tamamla: geride yalnızca o anki ekran kalır
+    var temizle = function () { clearTimeout(bitir); im.forEach(function (e, j) { e.className = j === cur ? 'on' : ''; }); cam.classList.remove('flas'); };
+    var goster = function (k, yon) {
+      temizle(); if (k === cur) return;
+      var eski = im[cur], yeni = im[k], ef = EF[efi++ % EF.length]; cur = k;
+      cam.style.setProperty('--yon', yon);
+      yeni.className = 'on';
+      if (azHareket) eski.className = '';
+      else {
+        void cam.offsetWidth;
+        eski.className = 'git c-' + ef; yeni.className = 'on g-' + ef; cam.classList.add('flas');
+        bitir = setTimeout(temizle, 650);
+      }
+      yz.forEach(function (p, j) { p.classList.toggle('on', j === k); });
+      no.textContent = k + 1; cub.style.transform = 'scaleX(' + (k + 1) / N + ')';
+      yukle(k + 1);
     };
-    var isaretle = function () {
-      var x = ray.scrollLeft, best = 0, d = Infinity;
-      sl.forEach(function (el, j) { var dd = Math.abs(el.offsetLeft - sl[0].offsetLeft - x); if (dd < d) { d = dd; best = j; } });
-      if (x + ray.clientWidth >= ray.scrollWidth - 4) best = sl.length - 1;
-      cur = best;
-      sl.forEach(function (el, j) { el.classList.toggle('on', j === cur); });
-      nk.forEach(function (b, j) { if (j === cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-      if (onc) onc.disabled = x <= 2;
-      if (snr) snr.disabled = x + ray.clientWidth >= ray.scrollWidth - 2;
+    // Görsel inip açılmadan geçiş başlamaz; inmeyen görsel kendiliğinden geçişte atlanır
+    var git = function (k, yon, oto) {
+      k = (k + N) % N; clearTimeout(zm);
+      var t = ++istek, e = yukle(k), son = function (tamam) {
+        if (t !== istek) return;
+        if (tamam || !oto) goster(k, yon);
+        else if (k !== cur) { zm = setTimeout(function () { if (!durdu) git(k + 1, 1, true); }, SURE); return; }
+        kur();
+      };
+      if (e.decode) e.decode().then(function () { son(true); }, function () { son(false); });
+      else if (e.complete) son(e.naturalWidth > 0);
+      else { e.onload = function () { son(true); }; e.onerror = function () { son(false); }; }
     };
-    var bekle = null;
-    ray.addEventListener('scroll', function () { cancelAnimationFrame(bekle); bekle = requestAnimationFrame(isaretle); }, { passive: true });
-    window.addEventListener('resize', isaretle);
-    nk.forEach(function (b) { b.addEventListener('click', function () { git(+b.getAttribute('data-go')); }); });
-    if (onc) onc.addEventListener('click', function () { git(cur - 1); });
-    if (snr) snr.addEventListener('click', function () { git(cur + 1); });
-    ray.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight') { e.preventDefault(); git(cur + 1); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); git(cur - 1); }
-      else if (e.key === 'Home') { e.preventDefault(); git(0); }
-      else if (e.key === 'End') { e.preventDefault(); git(sl.length - 1); }
+    var kur = function () { clearTimeout(zm); if (!azHareket && !durdu && gorunur && !document.hidden) zm = setTimeout(function () { git(cur + 1, 1, true); }, SURE); };
+    var dur = function (v) { durdu = v; if (v) { istek++; clearTimeout(zm); } else kur(); };
+    var elle = function (y) { yk.setAttribute('aria-live', 'polite'); git(cur + y, y, false); };
+    gal.querySelector('[data-prev]').addEventListener('click', function () { elle(-1); });
+    gal.querySelector('[data-next]').addEventListener('click', function () { elle(1); });
+    gal.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); elle(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); elle(-1); }
     });
-    isaretle();
-    // Otomatik geçiş: her 1 sn'de bir sonraki ekran; üstüne gelince, dokununca veya odaklanınca durur
-    var EF = ['ef-sag', 'ef-yak', 'ef-cev', 'ef-yuk', 'ef-don', 'ef-bul'], efi = 0;
-    var noktaKap = gal.querySelector('.galeri-nokta'), SURE = 1500, zm = null, durdu = false, onceki = -1;
-    var parla = function () {
-      if (cur === onceki) return; var ilk = onceki === -1, yon = EF[efi++ % EF.length]; onceki = cur;
-      var el = sl[cur]; sl.forEach(function (x) { x.classList.remove('flas'); EF.forEach(function (f) { x.classList.remove(f); }); }); void el.offsetWidth; el.classList.add('flas');
-      if (!azHareket && !ilk) el.classList.add(yon);
-      if (noktaKap && !azHareket) { noktaKap.classList.remove('oto'); void noktaKap.offsetWidth; noktaKap.classList.add('oto'); }
-    };
-    ray.addEventListener('scroll', function () { requestAnimationFrame(parla); }, { passive: true });
-    var son = [];
-    var ileri = function () {
-      if (durdu || document.hidden) return;
-      var aday = []; for (var q = 0; q < sl.length; q++) if (q !== cur && son.indexOf(q) < 0) aday.push(q);
-      if (!aday.length) for (q = 0; q < sl.length; q++) if (q !== cur) aday.push(q);
-      var k = aday[Math.floor(Math.random() * aday.length)]; son.push(cur); if (son.length > 2) son.shift(); git(k);
-    };
-    var basla = function () { clearInterval(zm); if (!azHareket) zm = setInterval(ileri, SURE); };
-    var dur = function (v) { durdu = v; if (noktaKap) noktaKap.classList.toggle('dur', v); if (!v) basla(); };
-    if (noktaKap) noktaKap.style.setProperty('--sure', SURE + 'ms');
+    var tx = null, ty = 0;
+    cam.addEventListener('touchstart', function (e) { tx = e.touches.length === 1 ? e.touches[0].clientX : null; ty = e.touches[0].clientY; }, { passive: true });
+    cam.addEventListener('touchend', function (e) {
+      if (tx === null) return; var d = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+      if (Math.abs(d) > 40 && Math.abs(d) > Math.abs(dy)) elle(d < 0 ? 1 : -1);
+    }, { passive: true });
+    // Üstüne gelince, dokununca ya da odaklanınca durur
     gal.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') dur(true); });
     gal.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') dur(false); });
-    gal.addEventListener('touchstart', function () { dur(true); clearTimeout(gal._t); gal._t = setTimeout(function () { dur(false); }, 6000); }, { passive: true });
+    gal.addEventListener('touchstart', function () { dur(true); clearTimeout(dt); dt = setTimeout(function () { dur(false); }, 6000); }, { passive: true });
     gal.addEventListener('focusin', function () { dur(true); });
     gal.addEventListener('focusout', function () { dur(false); });
-    [onc, snr].concat([].slice.call(nk)).forEach(function (b) { if (b) b.addEventListener('click', basla); });
-    parla(); basla();
+    document.addEventListener('visibilitychange', kur);
+    // Ekranda görünmüyorken ilerlemez, görsel de indirmez
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (g) { gorunur = g[g.length - 1].isIntersecting; if (gorunur) { yukle(cur + 1); kur(); } else clearTimeout(zm); }, { threshold: .25 }).observe(cam);
+    else yukle(1);
+    kur();
   }
   // Üst şerit: telefon çalar, davet herkese gider, gelenler düşer (10 sn döngü)
   var an = document.querySelector('.an1');

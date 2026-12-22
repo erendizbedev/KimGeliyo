@@ -119,7 +119,7 @@ export function FriendPicker({
           </View>
             <View style={styles.listeBaslik}>
               <Text style={styles.listeBaslikYazi} numberOfLines={1} maxFontSizeMultiplier={1.15}>
-                Takip ettiklerin · {friends.length}
+                Arkadaşların · {friends.length}
               </Text>
               <Pressable
                 onPress={() => {

@@ -7,5 +7,5 @@ appId: com.kimgeliyo.app
 - assertNotVisible: ".*Welcome to Expo.*"
 - assertNotVisible: ".*Open up.*"
 - assertVisible: "Üye ol"
-- assertVisible: "Telefonla giriş"
+- assertVisible: "Telefonla giriş.*"
 - takeScreenshot: 01-karsilama
