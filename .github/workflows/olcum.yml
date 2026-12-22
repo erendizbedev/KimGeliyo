@@ -14,10 +14,8 @@ jobs:
       matrix:
         include:
           - ad: once
-            ref: 15fad935b21284ba4b463c9524f480e492384125
+            ref: 9ce0012e4ac891552ea455cfcf394f47e8e8d0f5
           - ad: sonra
-            ref: ${{ github.sha }}
-          - ad: satir
             ref: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
@@ -52,6 +50,11 @@ jobs:
           path: ${{ matrix.ad }}.apk
   olc:
     needs: derle
+    strategy:
+      fail-fast: false
+      matrix:
+        ad: [once, sonra]
+        tur: [1, 2]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -76,11 +79,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: python3 .olcum/olc.py
+          script: python3 .olcum/olc.py ${{ matrix.ad }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: olcum-sonuc
+          name: olcum-sonuc-${{ matrix.ad }}-${{ matrix.tur }}
           path: |
             sonuc
             sunucu.log

@@ -79,12 +79,12 @@ def tur(ad,apk,n,ilk,R):
     print(ad,json.dumps(R)); return R
 T={}
 time.sleep(40)
-for i,ad in enumerate(('isinma','once','sonra','satir','once','sonra','satir')):
+for i,ad in enumerate((sys.argv[1],)):
     R={}; T.setdefault(ad,[]).append(R)
-    try: tur(ad,f"apk/{'once' if ad=='isinma' else ad}.apk",2 if i==0 else 5,i in (1,2),R)
+    try: tur(ad,f"apk/{'once' if ad=='isinma' else ad}.apk",7,True,R)
     except Exception as e: import traceback; traceback.print_exc(); R['hata']=repr(e)
     json.dump(T,open('sonuc/olcum.json','w'),indent=1); print('ARA',ad,json.dumps(R),flush=True)
-L=open('sonuc/sonra-logcat.txt').read(); pid=(re.search(r'\s(\d+)\s+\d+ I ReactNativeJS',L) or [0,'x'])[1]; print('\n'.join([l for l in L.split('\n') if f' {pid} ' in l][:160]))
+L=open(f'sonuc/{sys.argv[1]}-logcat.txt').read(); pid=(re.search(r'\s(\d+)\s+\d+ I ReactNativeJS',L) or [0,'x'])[1]; print('\n'.join([l for l in L.split('\n') if f' {pid} ' in l][:160]))
 
 print('SONUC '+json.dumps(T))
 import base64,io,glob
