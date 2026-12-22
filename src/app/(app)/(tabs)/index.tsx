@@ -77,7 +77,7 @@ function geriSayim(target: number, now: number): string {
 /** Hiç etkinlik yokken kısa yol gösterici (uygulamanın gerçek akışı). */
 const ADIMLAR: readonly { ikon: IconName; ton: PastelTon; baslik: string; alt: string }[] = [
   { ikon: 'calendar-days', ton: 'lavanta', baslik: 'Etkinlik oluştur', alt: 'Sebep, gün, saat ve yer seç.' },
-  { ikon: 'send', ton: 'seftali', baslik: 'Davet et', alt: 'Takip ettiklerini çağır ya da linki paylaş.' },
+  { ikon: 'send', ton: 'seftali', baslik: 'Davet et', alt: 'Arkadaşlarını çağır ya da linki paylaş.' },
   { ikon: 'users', ton: 'nane', baslik: 'Kim geliyor gör', alt: 'Yanıtlar ve geri sayım burada görünür.' },
 ];
 
@@ -210,7 +210,7 @@ export default function HomeScreen() {
               testID="ana-bos"
               ikon="party-popper"
               baslik="Henüz etkinliğin yok"
-              aciklama="Bir sebep seç, takip ettiklerini davet et. Gelenler ve geri sayım burada görünür."
+              aciklama="Bir sebep seç, arkadaşlarını davet et. Gelenler ve geri sayım burada görünür."
               eylemler={
                 <>
                   <GradyanDugme etiket="Etkinlik oluştur" ikon="plus" testID="ana-yeni-etkinlik" onPress={yeniEtkinlik} />

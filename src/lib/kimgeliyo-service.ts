@@ -136,7 +136,7 @@ export type NewEventInput = {
 export type EventFieldError = 'reason' | 'startsAt' | 'past' | 'invitees' | 'title' | 'parola';
 
 export const EVENT_ERROR_MESSAGES: Record<EventFieldError, string> = {
-  reason: 'Bir buluşma sebebi seç.',
+  reason: 'Etkinlik türünü seç.',
   startsAt: 'Tarih ve saat seç.',
   past: 'Geçmiş bir saat seçilemez.',
   invitees: 'En az bir kişi seç.',

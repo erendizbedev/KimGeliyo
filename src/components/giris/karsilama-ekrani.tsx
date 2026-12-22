@@ -7,7 +7,7 @@ import { AuroraArkaPlan, CizgiDugme, GradyanDugme, GradyanYazi, LogoYazi } from 
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk, SAYFA_KENAR } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
-import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
+import { ETKIN_OLCEK, YAZI_CARPANI } from '@/lib/arayuz-olcegi';
 
 import { IkonYayi, OrnekDavetKarti } from './giris-animasyonu';
 
@@ -27,7 +27,7 @@ export function KarsilamaEkrani({ onGiris, onTelefon, onKayitOl, onSifremiUnuttu
   const { top, bottom } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   // Slogan tek satırda kalır: dar ekranda ya da çok büyük yazıda sığan boya iner (yazı yaklaşık 11 em genişlikte).
-  const sloganBoyu = Math.min(Yazi.sayfa + 2, Math.floor((width - 2 * SAYFA_KENAR) / 11.2 / ETKIN_OLCEK));
+  const sloganBoyu = Math.min(Yazi.sayfa + 2, Math.floor((width - 2 * SAYFA_KENAR) / 11.2 / ETKIN_OLCEK / YAZI_CARPANI));
 
   return (
     <View style={styles.ekran}>
@@ -48,7 +48,7 @@ export function KarsilamaEkrani({ onGiris, onTelefon, onKayitOl, onSifremiUnuttu
 
         <View style={styles.dugmeler}>
           <GradyanDugme testID="karsilama-giris" etiket="Giriş yap" ikon={<DugmeIkonu ad="user" />} onPress={onGiris} yukseklik={56} />
-          <CizgiDugme testID="karsilama-telefon" etiket="Telefonla giriş" ikon="phone" ikonRengi={Brand.lavanta} onPress={onTelefon} yukseklik={56} />
+          <CizgiDugme testID="karsilama-telefon" etiket="Telefonla giriş" ek="Yakında" ikon="phone" ikonRengi={Brand.lavanta} onPress={onTelefon} yukseklik={56} />
           <Text style={styles.soru}>Hesabın yok mu?</Text>
           <CizgiDugme testID="karsilama-kayit" etiket="Üye ol" ikon={<DugmeIkonu ad="user-plus" renk={Brand.nane} />} onPress={onKayitOl} yukseklik={56} />
           <Pressable testID="karsilama-sifremi-unuttum" onPress={onSifremiUnuttum} accessibilityRole="link" accessibilityLabel="Şifremi unuttum" hitSlop={8} style={styles.unuttum}>
