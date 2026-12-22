@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorText } from '@/components/auth-ui';
 import { AppHeader, Screen } from '@/components/drawer/brand-ui';
+import { ArtimliListe } from '@/components/kimgeliyo/artimli-liste';
 import { BosDurumKarti } from '@/components/kimgeliyo/bos-durum-karti';
 import { ListeIskelet } from '@/components/kimgeliyo/iskelet-kart';
 import { LoadError } from '@/components/kimgeliyo/load-error';
@@ -288,7 +289,7 @@ export default function NotificationsScreen() {
                 <Text style={[styles.grup, { color: g.renk }]} accessibilityRole="header">
                   {g.baslik}
                 </Text>
-                {liste.map(kart)}
+                <ArtimliListe ogeler={liste} ciz={kart} />
               </View>
             );
           })}

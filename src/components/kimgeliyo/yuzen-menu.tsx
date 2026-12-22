@@ -2,12 +2,11 @@ import { router } from 'expo-router';
 import { createContext, useContext } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
 import { MenuIkon409, type Ikon409Ad } from '@/components/kimgeliyo/menu-ikon-409';
 import { Icon } from '@/components/kimgeliyo/icon';
-import { pastelDuraklar } from '@/components/sevdigim/arka-plan';
+import { PastelDolgu } from '@/components/sevdigim/arka-plan';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { MIN_YAZI } from '@/constants/olcek';
@@ -50,21 +49,9 @@ export function useListeAltBoslugu(): number {
 
 /** Menünün arkasında yukarı doğru sönen siyah: kayan yazılar menünün içinden ve altından görünmez. Dokunmayı engellemez. */
 function MenuGolgesi() {
-  return (
-    <View style={styles.golge} pointerEvents="none">
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id="altMenuGolge" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={Brand.black} stopOpacity={0} />
-            <Stop offset="0.45" stopColor={Brand.black} stopOpacity={0.92} />
-            <Stop offset="1" stopColor={Brand.black} stopOpacity={1} />
-          </LinearGradient>
-        </Defs>
-        <Rect x={0} y={0} width="100%" height="100%" fill="url(#altMenuGolge)" />
-      </Svg>
-    </View>
-  );
+  return <View style={[styles.golge, { backgroundImage: GOLGE }]} pointerEvents="none" />;
 }
+const GOLGE = `linear-gradient(to bottom, ${Brand.black}00 0%, ${Brand.black}EB 45%, ${Brand.black}FF 100%)`;
 
 /** Ortadaki pastel gradyan daire: yeni etkinlik oluşturur. */
 function OrtaDugme() {
@@ -83,14 +70,9 @@ function OrtaDugme() {
       {({ pressed }) => (
         <>
           <View style={[styles.ortaHalka, pressed && { transform: [{ scale: 0.94 }] }]}>
-            <Svg width={b} height={b}>
-              <Defs>
-                <LinearGradient id="altMenuOrta" x1="0" y1="0" x2="1" y2="1">
-                  {pastelDuraklar()}
-                </LinearGradient>
-              </Defs>
-              <Circle cx={b / 2} cy={b / 2} r={b / 2} fill="url(#altMenuOrta)" />
-            </Svg>
+            <View style={{ width: b, height: b }}>
+              <PastelDolgu yon="capraz" yaricap={b / 2} />
+            </View>
             <View style={styles.ortaIkon} pointerEvents="none">
               <Icon name="plus" size={30 * ETKIN_OLCEK} color={Brand.koyuYazi} strokeWidth={2.4} />
             </View>

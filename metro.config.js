@@ -26,6 +26,12 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return (oncekiCozumleyici ?? context.resolveRequest)(context, moduleName, platform);
 };
 
+// Modüller uygulama açılırken topluca değil, ilk kullanıldıkları anda çalışır (açılış kısalır).
+// Yalnız yan etkisi için alınan modüller (`import 'x'`) yine sırasıyla ve hemen çalışır.
+config.transformer.getTransformOptions = async () => ({
+  transform: { experimentalImportSupport: true, inlineRequires: true },
+});
+
 // expo-sqlite web desteği (yalnızca web; Android'i etkilemez): wasm dosyası ve
 // SharedArrayBuffer için gerekli başlıklar. https://docs.expo.dev/versions/latest/sdk/sqlite/#web-setup
 config.resolver.assetExts.push('wasm');
