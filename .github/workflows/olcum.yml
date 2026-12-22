@@ -1,0 +1,86 @@
+name: Hız ölçümü (geçici)
+on:
+  push:
+    branches: ["claude/hiz-akicilik-5dtsl1"]
+    paths: [".olcum/**", ".github/workflows/olcum.yml"]
+concurrency:
+  group: olcum
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ad: once
+            ref: d3a29f5786ac3a530beb9521b3c5f13feb75a799
+          - ad: sonra
+            ref: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v4
+        id: c
+        with:
+          path: ${{ matrix.ad }}.apk
+          key: olcum-${{ matrix.ref }}-${{ hashFiles('.olcum/yama.cjs') }}
+      - if: steps.c.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+          path: k
+      - if: steps.c.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - if: steps.c.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: |
+          node .olcum/yama.cjs k
+          cd k && npm ci && CI=1 npx expo prebuild --platform android --clean --no-install
+          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+          cp app/build/outputs/apk/release/app-release.apk ../../${{ matrix.ad }}.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk-${{ matrix.ad }}
+          path: ${{ matrix.ad }}.apk
+  olc:
+    needs: derle
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: apk-*
+          merge-multiple: true
+          path: apk
+      - run: |
+          ls -la apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          (node .olcum/sunucu.cjs > sunucu.log 2>&1 &)
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: python3 .olcum/olc.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: olcum-sonuc
+          path: |
+            sonuc
+            sunucu.log
