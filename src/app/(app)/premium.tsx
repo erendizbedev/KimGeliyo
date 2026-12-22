@@ -24,12 +24,6 @@ import {
 } from '@/lib/premium';
 import { Bosluk, Ikon, Kose, SAYFA_KENAR } from '@/constants/olcu';
 
-/**
- * Ödeme açık mı? src/lib/premium.ts şimdilik yalnız `comingSoonProvider` ile çalışıyor (her deneme "yakında" döner);
- * `setPaymentProvider` ile gerçek sağlayıcı bağlandığında burası true yapılır, satın alma düğmesi açılır.
- */
-const ODEME_ACIK: boolean = false;
-
 const CROWN = require('@/assets/images/menu-icons/crown.png');
 
 export default function PremiumScreen() {
@@ -49,7 +43,7 @@ export default function PremiumScreen() {
   const savings = yearlySavingsPercent();
 
   const buy = async () => {
-    if (busy || !ODEME_ACIK) return;
+    if (busy) return;
     const plan = PREMIUM_PLANS.find((p) => p.id === selected);
     if (!plan) return;
     setBusy(true);
@@ -83,7 +77,7 @@ export default function PremiumScreen() {
                 <Body style={{ color: Brand.text }}>{notice}</Body>
               </Pressable>
             ) : null}
-            <GradyanDugme testID="premium-gec" etiket={ODEME_ACIK ? "Premium'a geç" : 'Yakında açılıyor'} ikon="crown" kapali={!ODEME_ACIK} yukleniyor={busy} onPress={buy} />
+            <GradyanDugme testID="premium-gec" etiket="Premium'a geç" ikon="crown" yukleniyor={busy} onPress={buy} />
           </View>
         )
       }>
@@ -127,12 +121,7 @@ export default function PremiumScreen() {
 
       {premium.isPremium ? null : (
         <>
-          <View style={styles.planBaslik}>
-            <View style={{ flex: 1 }}>
-              <BolumBasligi baslik={ODEME_ACIK ? 'Planını seç' : 'Planlar'} />
-            </View>
-            {ODEME_ACIK ? null : <Hap testID="premium-yakinda" etiket="Yakında" ton="seftali" style={styles.yakinda} />}
-          </View>
+          <BolumBasligi baslik="Planını seç" />
           <View style={styles.plans} accessibilityRole="radiogroup">
             {planlar.map((p) => {
               const on = p.id === selected;
@@ -173,7 +162,6 @@ export default function PremiumScreen() {
 
       {!premium.isPremium ? (
         <>
-          {ODEME_ACIK ? null : <Text style={styles.planNot}>Ödeme henüz kapalı, senden ücret alınmaz. Fiyatlar açılışta değişebilir.</Text>}
           <CizgiDugme testID="premium-kod-ac" etiket="Premium kodun var mı?" yukseklik={52} ikon="key-round" ikonRengi={Brand.lavanta} onPress={() => setCodeOpen(true)} style={styles.kodDugme} />
         </>
       ) : null}
@@ -204,10 +192,6 @@ const styles = StyleSheet.create({
   featureCizgi: { borderTopWidth: 1, borderTopColor: Brand.line },
   featureTitle: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
   etkinKart: { marginBottom: Bosluk.b10 },
-  planBaslik: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10 },
-  /** BolumBasligi'nin üst boşluğu alttan fazla: hap başlık yazısıyla aynı hizada dursun. */
-  yakinda: { alignSelf: 'center', marginTop: Bosluk.b8 },
-  planNot: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: Bosluk.b10 },
   kodDugme: { marginTop: Bosluk.b12 },
   pencere: { paddingHorizontal: SAYFA_KENAR, paddingBottom: Bosluk.b12 },
   pencereYazi: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.text },

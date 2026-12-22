@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BirthDateField } from '@/components/burc/birth-date-picker';
-import { AltBaglanti, AuthScreen, AuthYelpaze, Field, FormHatasi, FormKarti, PrimaryButton, type TextInputRef } from '@/components/auth-ui';
+import { AltBaglanti, AuthScreen, AuthSus, Field, FormHatasi, FormKarti, PrimaryButton, type TextInputRef } from '@/components/auth-ui';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk, Ikon } from '@/constants/olcu';
@@ -101,7 +101,7 @@ export default function SignUpScreen() {
     <AuthScreen
       title="Üye ol"
       subtitle="Bir dakikada hazırsın."
-      sus={<AuthYelpaze sebepler={['dogum-gunu', 'kahvalti', 'konser']} />}
+      sus={<AuthSus ikon="bell" />}
       onGeri={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       alt={
         <>

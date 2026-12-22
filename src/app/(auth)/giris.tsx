@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 
-import { AltBaglanti, AuthScreen, AuthYelpaze, Field, FormHatasi, FormKarti, PrimaryButton, SagBaglanti, type TextInputRef } from '@/components/auth-ui';
+import { AltBaglanti, AuthScreen, AuthSus, Field, FormHatasi, FormKarti, PrimaryButton, SagBaglanti, VeyaCizgisi, type TextInputRef } from '@/components/auth-ui';
+import { CizgiDugme } from '@/components/sevdigim';
+import { Brand } from '@/constants/brand';
 import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
 import { acilisSesiniAtla, sesCal } from '@/lib/ses';
@@ -31,17 +33,18 @@ export default function SignInScreen() {
     }
   }
 
-  // Telefonla giriş henüz çalışmadığı için burada yok (/telefon ekranı duruyor); açılınca buraya eklenir.
+  // Sevdiğim Tasarım 44 dili: Google düğmesi yok; "veya" altında çerçeveli Telefonla giriş.
   return (
     <AuthScreen
       title="Giriş yap"
       subtitle="Tekrar hoş geldin."
-      ortali
-      sus={<AuthYelpaze buyuk sebepler={['kahve', 'dogum-gunu', 'sinema']} />}
+      sus={<AuthSus ikon="bell" />}
       onGeri={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       alt={
         <>
           <PrimaryButton testID="giris-gonder" title="Giriş yap" onPress={onSubmit} loading={loading} />
+          <VeyaCizgisi />
+          <CizgiDugme testID="giris-telefon" etiket="Telefonla giriş" ikon="phone" ikonRengi={Brand.lavanta} onPress={() => router.push('/telefon')} />
           <AltBaglanti testID="giris-uye-ol" soru="Hesabın yok mu?" eylem="Üye ol" onPress={() => router.replace('/kayit')} />
         </>
       }>

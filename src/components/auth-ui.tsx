@@ -18,12 +18,12 @@ import Svg, { Path } from 'react-native-svg';
 import { useKlavyeAcik, useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
-import { AuroraArkaPlan, CizgiDugme, EtkinlikIkonu, GradyanDugme, LogoYazi, YuvarlakIkonDugme } from '@/components/sevdigim';
+import { AuroraArkaPlan, CizgiDugme, GradyanDugme, LogoYazi, YuvarlakIkonDugme } from '@/components/sevdigim';
 import type { SocialProvider } from '@/lib/auth-service';
 import { Yazi } from '@/constants/yazi';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk, Ikon, Kose, SAYFA_KENAR } from '@/constants/olcu';
-import { ETKIN_OLCEK, olcekli } from '@/lib/arayuz-olcegi';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 
 /** Bu yükseklikten (dp) kısa ekranda dekor başlığın üstüne değil yanına konur. */
 const UZUN_EKRAN = 700;
@@ -32,7 +32,7 @@ const UZUN_EKRAN = 700;
  * Giriş / üye ol / şifre ekranlarının ortak iskeleti (Sevdiğim Tasarım 44 dili): aurora zemin, iç sayfalarla aynı üst çubuk
  * (64 yükseklik, solda yuvarlak geri, tam ortada logo), solda başlık ve sağında tek dekor (`sus`), altında form.
  * `alt`: formun hemen altındaki eylemler (gradyan düğme, alt bağlantı); klavye açılınca da formla birlikte görünür.
- * `ortali`: az alanlı ekranlar (Giriş yap, Şifremi unuttum). Dekor başlığın üstünde, ortada; boşluk üst ve alta paylaşılır.
+ * `ortali`: az alanlı ekranlar (Telefonla giriş). Dekor başlığın üstünde, ortada; boşluk üst ve alta paylaşılır.
  *   Kısa ekranda dekor yine başlığın sağındadır; klavye açılınca çizilmez, düğme klavyenin üstünde kalır.
  */
 export function AuthScreen({
@@ -105,27 +105,13 @@ export function AuthSus({ ikon, boyut = 88 }: { ikon: IconName; boyut?: number }
   );
 }
 
-/** Yelpazedeki üç ikonun boyu, eğimi ve aşağı kayması (Tasarım 44: ortadaki büyük ve önde). */
-const YELPAZE = [
-  { boyut: 42, aci: -13, ust: 14 },
-  { boyut: 58, aci: 0, ust: 0 },
-  { boyut: 42, aci: 13, ust: 14 },
-] as const;
-
-/** Karşılamadaki 3D etkinlik ikonları yelpazesinin küçüğü: Giriş yap ve Üye ol başlığının sağında durur. */
-export function AuthYelpaze({ sebepler, buyuk }: { sebepler: readonly [string, string, string]; /** Başlığın üstünde ortada duran büyük boy (uzun ekran). */ buyuk?: boolean }) {
-  const { height } = useWindowDimensions();
-  const kat = buyuk && height >= UZUN_EKRAN ? 1.7 : 1;
+/** "veya" ayırıcı çizgisi. */
+export function VeyaCizgisi() {
   return (
-    <View style={styles.yelpaze} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {YELPAZE.map((y, i) => (
-        <EtkinlikIkonu
-          key={sebepler[i]}
-          reason={sebepler[i]}
-          boyut={y.boyut * kat}
-          style={[olcekli({ marginTop: y.ust * kat, marginLeft: i ? (kat > 1 ? Bosluk.b8 : -Bosluk.b6) : 0 }), { zIndex: i === 1 ? 1 : 0, transform: [{ rotate: `${y.aci}deg` }] }]}
-        />
-      ))}
+    <View style={styles.dividerRow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={styles.dividerLine} />
+      <Text style={styles.dividerText}>veya</Text>
+      <View style={styles.dividerLine} />
     </View>
   );
 }
@@ -353,7 +339,6 @@ const styles = StyleSheet.create({
   metinDugme: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   metinDugmeYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.lavanta, textDecorationLine: 'underline' },
   kahraman: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
-  yelpaze: { flexDirection: 'row', alignItems: 'flex-start' },
   hale: { backgroundColor: Brand.yellowA05, borderWidth: 1, borderColor: Brand.yellowA20, alignItems: 'center', justifyContent: 'center' },
   hale2: { backgroundColor: Brand.lavantaZemin, borderWidth: 1.5, borderColor: Brand.yellowA45, alignItems: 'center', justifyContent: 'center' },
   basliklar: { flex: 1, minWidth: 0, gap: Bosluk.b4 },

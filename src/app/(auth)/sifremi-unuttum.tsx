@@ -54,7 +54,6 @@ export default function ForgotPasswordScreen() {
     <AuthScreen
       title="Şifremi unuttum"
       subtitle="Kurtarma kodunla yeni şifre belirle."
-      ortali
       sus={<AuthSus ikon="key-round" />}
       onGeri={geri}
       alt={

@@ -144,7 +144,7 @@ export function ArkadasDavetBos({
 const ADIMLAR: { ikon: IconName; ton: PastelTon; etiket: string }[] = [
   { ikon: 'user-plus', ton: 'lavanta', etiket: 'İstek gönder' },
   { ikon: 'user-check', ton: 'nane', etiket: 'Kabul etsin' },
-  { ikon: 'calendar-days', ton: 'seftali', etiket: 'Etkinliğe davet et' },
+  { ikon: 'calendar-days', ton: 'seftali', etiket: 'Davet et' },
 ];
 
 const styles = StyleSheet.create({
