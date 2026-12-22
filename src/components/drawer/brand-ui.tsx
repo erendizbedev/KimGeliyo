@@ -17,9 +17,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
 import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
-import { useAltMenuBoslugu, useListeAltBoslugu } from '@/components/kimgeliyo/yuzen-menu';
+import { useListeAltBoslugu } from '@/components/kimgeliyo/yuzen-menu';
 import { AuroraArkaPlan, LogoYazi, YuvarlakIkonDugme } from '@/components/sevdigim';
-import { Dugme, DugmeRenk, IkonDugme } from '@/components/ui/dugme';
+import { Dugme, DugmeRenk } from '@/components/ui/dugme';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { SONA_YAKIN_PX, SonaYakinContext, type SonaYakinDinleyici } from '@/hooks/use-artimli-liste';
@@ -132,7 +132,6 @@ export function Screen({
       if (acik.current) setYenileniyor(false);
     }
   }, [onRefresh]);
-  const altMenu = useAltMenuBoslugu();
   // Alt boşluk: sekmede menü + güvenli alan + "+" taşması + pay (son satır menünün altında kalmaz).
   const listeAlt = useListeAltBoslugu();
   const klavyeAcik = useKlavyeAcik();
