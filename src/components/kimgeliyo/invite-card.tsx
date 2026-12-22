@@ -1,12 +1,10 @@
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { DAVET_GORSELLERI } from '@/components/kimgeliyo/davet-gorselleri';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { ICONS, type IconName } from '@/components/kimgeliyo/icon-data';
 import { InviteMotif } from '@/components/kimgeliyo/invite-motifs';
-import { TamDolgu, useSvgId } from '@/components/sevdigim/arka-plan';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
@@ -32,31 +30,13 @@ const kartEtiketi = (ad: string, c: ReturnType<typeof renderCard>) =>
 
 /** Etkinliğe özel kart (tasarım 651-660): üstte çizim, altta o etkinliğin yazı tipiyle başlık ve bilgi kutusu. */
 function OzelKart({ template, tasarim, text, mini, locked }: KartOzellik & { tasarim: KartTasarimi }) {
-  const id = useSvgId('davet');
   const c = renderCard(template, text);
   const { background, ink, accent } = template.colors;
   const kose = (mini ? Kose.k16 : Kose.k24) * ETKIN_OLCEK;
   const oran = ETKIN_OLCEK * (mini ? 0.44 : 1);
   return (
-    <View accessible accessibilityLabel={kartEtiketi(template.name, c)} style={[styles.ozel, { borderRadius: kose }]}>
-      <TamDolgu>
-        <Defs>
-          <LinearGradient id={`${id}k`} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={accent} />
-            <Stop offset="0.55" stopColor={tasarim.ikincil} />
-            <Stop offset="1" stopColor={Brand.nane} />
-          </LinearGradient>
-          <LinearGradient id={`${id}z`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0.3" stopColor={background} />
-            <Stop offset="0.78" stopColor={Brand.drawer} />
-          </LinearGradient>
-        </Defs>
-        <Rect x={0} y={0} width="100%" height="100%" rx={kose} ry={kose} fill={`url(#${id}k)`} />
-      </TamDolgu>
-      <View style={[styles.ozelIc, { borderRadius: kose - OZEL_KENAR }]}>
-        <TamDolgu>
-          <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id}z)`} />
-        </TamDolgu>
+    <View accessible accessibilityLabel={kartEtiketi(template.name, c)} style={[styles.ozel, { borderRadius: kose, backgroundImage: `linear-gradient(to bottom right, ${accent}, ${tasarim.ikincil} 55%, ${Brand.nane})` }]}>
+      <View style={[styles.ozelIc, { borderRadius: kose - OZEL_KENAR, backgroundImage: `linear-gradient(to bottom, ${background} 30%, ${Brand.drawer} 78%)` }]}>
         <Image source={DAVET_GORSELLERI[tasarim.gorsel]} style={styles.sahne} contentFit="cover" accessibilityIgnoresInvertColors />
         <View style={[styles.ozelGovde, mini && styles.ozelGovdeMini]}>
           <Text
