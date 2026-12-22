@@ -15,6 +15,7 @@ import {
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
+import { dokunus } from '@/lib/dokunus';
 import { personSubtitle, type PersonSummary } from '@/lib/people-service';
 
 const norm = (s: string) => s.toLocaleLowerCase('tr').trim();
@@ -61,7 +62,10 @@ export function FriendPicker({
     return n ? friends.filter((f) => norm(f.full_name).includes(n) || (f.username ?? '').includes(n)) : friends;
   }, [friends, q]);
 
-  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const toggle = (id: string) => {
+    dokunus('hafif');
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  };
   const allOn = friends.length > 0 && picked.length === friends.length;
 
   return (
@@ -113,7 +117,10 @@ export function FriendPicker({
               Takip ettiklerin · {friends.length}
             </Text>
             <Pressable
-              onPress={() => setPicked(allOn ? [] : friends.map((f) => f.id))}
+              onPress={() => {
+                dokunus('hafif');
+                setPicked(allOn ? [] : friends.map((f) => f.id));
+              }}
               accessibilityRole="button"
               accessibilityLabel={allOn ? 'Seçimi temizle' : `Hepsini seç, ${friends.length} kişi`}
               hitSlop={8}

@@ -18,6 +18,7 @@ import { useNow } from '@/hooks/use-now';
 import { personHistory } from '@/lib/activity';
 import { useAuth } from '@/lib/auth';
 import { withAllBadges, type StatsView } from '@/lib/badges';
+import { dokunus } from '@/lib/dokunus';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { accountService } from '@/lib/kimgeliyo-backend';
@@ -202,8 +203,10 @@ function MemberProfile({ id }: { id: string }) {
     try {
       if (accept) await acceptRequest(id);
       else await rejectRequest(id);
+      dokunus(accept ? 'tamam' : 'hafif');
       await load();
     } catch (e) {
+      dokunus('olmadi');
       setActionError(errorToMessage(e, 'İstek yanıtlanamadı. Tekrar dene.'));
     }
   }

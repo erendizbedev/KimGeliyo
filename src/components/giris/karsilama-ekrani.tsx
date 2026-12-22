@@ -9,15 +9,12 @@ import { Bosluk } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 
 import { IkonYayi, OrnekDavetKarti } from './giris-animasyonu';
-import { useKapiZili } from './use-kapi-zili';
 
 type Props = {
   onGiris: () => void;
   onTelefon: () => void;
   onKayitOl: () => void;
   onSifremiUnuttum: () => void;
-  /** Açılışta kapı zili çalsın mı (varsayılan: evet). */
-  zilCalsin?: boolean;
 };
 
 /**
@@ -25,9 +22,8 @@ type Props = {
  * logo ve slogan, kayan örnek davet kartı;
  * altta gradyan ana düğme (Giriş yap → kullanıcı adı formu), çerçeveli Telefonla giriş, gradyan kenarlı Üye ol, lavanta Şifremi unuttum.
  */
-export function KarsilamaEkrani({ onGiris, onTelefon, onKayitOl, onSifremiUnuttum, zilCalsin = true }: Props) {
+export function KarsilamaEkrani({ onGiris, onTelefon, onKayitOl, onSifremiUnuttum }: Props) {
   const { top, bottom } = useSafeAreaInsets();
-  useKapiZili(zilCalsin);
 
   return (
     <View style={styles.ekran}>

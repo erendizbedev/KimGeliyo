@@ -11,6 +11,7 @@ import { Yazi } from '@/constants/yazi';
 import { formatEventDate } from '@/lib/date-utils';
 import { MAX_COMMENT, REACTION_KINDS, type KimGeliyoEvent, type ReactionKind, type ReactionSummary } from '@/lib/kimgeliyo-service';
 import { Bosluk, Kose } from '@/constants/olcu';
+import { dokunus } from '@/lib/dokunus';
 
 /**
  * Her tepki türünün emojisi; label yalnızca ekran okuyucu için (ekranda yazı yok).
@@ -44,7 +45,10 @@ export function EventComments({ ev, me, myName, onReact, onComment, onDelete, on
     if (!text.trim() || busy) return;
     setBusy(true);
     onComment(text)
-      .then(() => setText(''))
+      .then(() => {
+        dokunus('hafif');
+        setText('');
+      })
       .catch(onError)
       .finally(() => setBusy(false));
   };
@@ -185,8 +189,9 @@ function Bubble({
   const ui = REACTION_UI[kind];
   const size = big ? 44 : 36;
   const press = () => {
-    // Tek seferlik tepki, sessiz: yalnızca baloncuk patlar. Seçimden sonra dokunuş bir şey yapmaz.
+    // Tek seferlik tepki, sessiz: yalnızca baloncuk patlar ve hafif titrer. Seçimden sonra dokunuş bir şey yapmaz.
     if (locked) return;
+    dokunus('hafif');
     scale.set(0.86);
     scale.set(withSequence(withTiming(1.28, { duration: 150, ...TIMING }), withSpring(1, YAY_PATLAMA)));
     onPress(kind);

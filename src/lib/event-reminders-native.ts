@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import {
   cancelAllReminders,
+  eskiKanalliVarMi,
   OLD_REMINDER_CHANNELS,
   preReminderContent,
   REMINDER_KINDS,
@@ -29,6 +30,8 @@ function prepare(): Promise<boolean> {
           sound: p.sound,
           // eslint-disable-next-line import/namespace -- dışa aktarılıyor (export *), eslint çözemiyor; tsc denetliyor
           importance: Notifications.AndroidImportance.HIGH,
+          vibrationPattern: p.titresim,
+          enableVibrate: !!p.titresim,
           lightColor: '#E8B64C',
         });
       }
@@ -56,6 +59,11 @@ export const nativeReminders: EventReminders = {
     if (!(at > Date.now()) || !(await prepare())) return;
     // Başladı bildirimi her zaman; 1 gün / 1 saat / yaklaştı yalnızca zamanı henüz geçmediyse.
     await Promise.all(REMINDER_KINDS.map((kind) => scheduleOne(kind, ev, at)));
+  },
+  async eskileriTasi(events) {
+    if (Platform.OS !== 'android' || !eskiKanalliVarMi(await Notifications.getAllScheduledNotificationsAsync())) return;
+    // Aynı kimlikle yeniden kurulur: eskisinin yerine yeni kanallı hatırlatma geçer.
+    await Promise.all(events.map((ev) => nativeReminders.scheduleStart(ev).catch(() => {})));
   },
   async cancel(eventId) {
     await Promise.all(

@@ -15,6 +15,7 @@ import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { formatShortDate } from '@/lib/date-utils';
+import { dokunus } from '@/lib/dokunus';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
@@ -99,7 +100,9 @@ export default function NotificationsScreen() {
       else await rejectRequest(n.user.id);
       void markNotificationRead(n.id);
       setAnswered((a) => ({ ...a, [n.id]: accept ? 'accepted' : 'rejected' }));
+      dokunus(accept ? 'tamam' : 'hafif');
     } catch (e) {
+      dokunus('olmadi');
       setActionError(errorToMessage(e, 'İstek yanıtlanamadı. Tekrar dene.'));
     }
   }
@@ -112,7 +115,9 @@ export default function NotificationsScreen() {
       await respond(eventId, 'going');
       void markNotificationRead(n.id);
       setAnswered((a) => ({ ...a, [n.id]: 'going' }));
+      dokunus('geliyorum');
     } catch (e) {
+      dokunus('olmadi');
       setActionError(errorToMessage(e, 'Yanıt gönderilemedi. Tekrar dene.'));
     } finally {
       setBusy('');

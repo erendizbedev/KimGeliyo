@@ -9,6 +9,7 @@ import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
+import { dokunus } from '@/lib/dokunus';
 
 type IkonGirdi = IconName | ReactNode;
 
@@ -174,6 +175,7 @@ export function YuvarlakIkonDugme({
   testID,
   nokta,
   renk = Brand.text,
+  titresim = true,
 }: {
   ikon: IkonGirdi;
   etiket: string;
@@ -181,12 +183,17 @@ export function YuvarlakIkonDugme({
   testID?: string;
   nokta?: number | boolean;
   renk?: string;
+  /** Dokununca hafif titreşim (geri, paylaş); menü düğmesinde kapalı. */
+  titresim?: boolean;
 }) {
   const var_ = typeof nokta === 'number' ? nokta > 0 : !!nokta;
   return (
     <Pressable
       testID={testID}
-      onPress={onPress}
+      onPress={() => {
+        if (titresim) dokunus('hafif');
+        onPress?.();
+      }}
       hitSlop={4}
       accessibilityRole="button"
       accessibilityLabel={etiket}

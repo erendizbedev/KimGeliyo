@@ -1,11 +1,12 @@
 import { createContext, use, useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 
 import { accountService } from '@/lib/kimgeliyo-backend';
-import { authService, cleanupLegacyData } from '@/lib/auth-backend';
+import { authService, cleanupLegacyData, deviceStore } from '@/lib/auth-backend';
 import { nativeReminders } from '@/lib/event-reminders-native';
 import { registerPush, unregisterPush } from '@/lib/push-native';
 import type { Account, Profile, ProfilePatch, ResetPasswordInput, Session, SignUpInput, SocialProvider } from '@/lib/auth-service';
 import { sesTercihKaynaginiAyarla, sesTercihiniYukle } from '@/lib/ses-tercih';
+import { titresimTercihiniYukle } from '@/lib/titresim';
 import { onSessionExpired } from '@/lib/session-store';
 
 export type { Profile, Session } from '@/lib/auth-service';
@@ -91,6 +92,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     let active = true;
+    void titresimTercihiniYukle(deviceStore);
     // Önce eski sürümlerin telefondaki verisi silinir (yalnızca oturum anahtarı kalır).
     cleanupLegacyData()
       .catch(() => 0)

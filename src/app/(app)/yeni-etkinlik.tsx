@@ -39,11 +39,10 @@ import { EVENT_ERROR_MESSAGES, MAX_TITLE, validateEvent, type EventFieldError, t
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { goBackOrHome } from '@/lib/navigation';
-import { sesCal } from '@/lib/ses';
+import { dokunus } from '@/lib/dokunus';
 import { Bosluk, Kose } from '@/constants/olcu';
 
 /** bulusma_olustu (0,21 s) bitince davet_gitti başlasın. */
-const DAVET_SES_GECIKME_MS = 300;
 
 /** Tasarım 48 tür ızgarası (sekiz tür); geri kalanı "Tümü" ile açılır. */
 const TURLER = ['kahvalti', 'dogum-gunu', 'hali-saha', 'sinema', 'konser', 'aksam-yemegi', 'kahve', 'parti'];
@@ -172,6 +171,7 @@ export default function NewEventScreen() {
   async function onSave() {
     if (saving) return;
     if (limitReached) {
+      dokunus('uyari');
       setLock({ kind: 'limit' });
       return;
     }
@@ -180,23 +180,21 @@ export default function NewEventScreen() {
     setError(err);
     setSaveError('');
     if (err) {
-      sesCal('hata');
+      dokunus('eksik');
       return;
     }
     setSaving(true);
     try {
       const ev = await createEvent(input, gorsel?.base64 ?? null);
-      // Üst üste binmesin: önce buluşma oluştu, kısa aralıkla davet gitti (davetli varsa).
-      sesCal('bulusma_olustu');
-      if (inviteeIds.length) setTimeout(() => sesCal('davet_gitti'), DAVET_SES_GECIKME_MS);
+      dokunus('oldu');
       router.replace({ pathname: '/etkinlik/[id]', params: { id: ev.id, yeni: '1' } });
     } catch (e) {
       setSaveError(errorToMessage(e, 'Kaydedilemedi.'));
       setSaving(false);
       const code = (e as { code?: string }).code;
+      dokunus(code === 'monthly_limit_reached' || code === 'premium_required' ? 'uyari' : 'olmadi');
       if (code === 'monthly_limit_reached') setLock({ kind: 'limit' });
       else if (code === 'premium_required') setLock({ kind: isReasonLocked(reason, false) ? 'reason' : 'card', reason: reason ?? '' });
-      else sesCal('hata');
     }
   }
 
@@ -282,7 +280,11 @@ export default function NewEventScreen() {
           const ortak = {
             testID: `hizli-sebep-${key}`,
             etiket: kilitli ? `${rr.label}, Premium'a özel` : secili ? `${rr.label}, seçili` : rr.label,
-            onPress: () => (kilitli ? setLock({ kind: 'reason', reason: key }) : setReason(key)),
+            onPress: () => {
+              dokunus(kilitli ? 'uyari' : 'hafif');
+              if (kilitli) setLock({ kind: 'reason', reason: key });
+              else setReason(key);
+            },
             dolgu: Bosluk.b8,
           };
           return (
@@ -542,7 +544,10 @@ function Cip({ etiket, secili, onPress, a11y, testID }: { etiket: string; secili
   return (
     <Pressable
       testID={testID}
-      onPress={onPress}
+      onPress={() => {
+        dokunus('hafif');
+        onPress();
+      }}
       accessibilityRole="button"
       accessibilityLabel={a11y ?? etiket}
       accessibilityState={{ selected: secili }}

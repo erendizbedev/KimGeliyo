@@ -9,6 +9,7 @@ import { Yazi } from '@/constants/yazi';
 import { errorToMessage } from '@/lib/errors';
 import { MAX_PAROLA } from '@/lib/kimgeliyo-service';
 import { Bosluk, Kose } from '@/constants/olcu';
+import { dokunus } from '@/lib/dokunus';
 
 /**
  * Etkinlik parolası: sahip kurarken koyar, davetli etkinlik başlayınca girer
@@ -142,6 +143,7 @@ export function ParolaGirKarti({ tamam, onGonder }: { tamam: boolean; onGonder: 
   async function gonder() {
     if (gonderiliyor) return;
     if (!parola.trim()) {
+      dokunus('eksik');
       setHata('Parolayı yaz.');
       return;
     }
@@ -150,6 +152,7 @@ export function ParolaGirKarti({ tamam, onGonder }: { tamam: boolean; onGonder: 
     try {
       await onGonder(parola);
     } catch (e) {
+      dokunus('eksik');
       setHata(errorToMessage(e, 'Gönderilemedi.'));
       setGonderiliyor(false);
     }

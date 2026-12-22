@@ -34,8 +34,9 @@ Siyah `#0B0B0B`, koyu sarı `#F2B705`. Başlık: Anton, metin: Inter.
 - Yeni sürümde `app.json` içinde `version` ve `android.versionCode` artırılır.
 - APK: GitHub Actions "Android APK" iş akışı (yalnızca arm64-v8a). Teslim edilen APK: `/mnt/project-files/apk/`.
 - Arayüz metinleri Türkçe.
-- Alt menünün ortasındaki sarı "etkinlik oluştur" zili ASLA kaldırılmaz (Doktor, 14 Ara 2026); menü tasarımı değişse de ortada durur ve resepsiyon zili sesi (`etkinlik_olustur`) çalar.
-- Dört ana sekme (Ana sayfa, Etkinlikler, Arkadaşlar, Profil) arası geçişte ses çalmaz (Doktor, 14 Ara 2026).
+- Alt menünün ortasındaki sarı "etkinlik oluştur" zili ASLA kaldırılmaz (Doktor, 14 Ara 2026); menü tasarımı değişse de ortada durur.
+- Dört ana sekme (Ana sayfa, Etkinlikler, Arkadaşlar, Profil) arası geçişte ses çalmaz (Doktor, 14 Ara 2026); titreşim de yok.
+- Ses ve titreşim tek yerden: ekranlar yalnızca `dokunus('an')` çağırır (`src/lib/dokunus.ts`). Yalnızca gerçek kayıt (sentez, polifonik, bip yok); yeni ses Fambo onaylamadan girmez (22 Ara 2026, `docs/ses/dogal-v5/README.md`).
 - Alt menü ve zil Kapı Girişi stilinde (Fambo, 18 Ara 2026): ekranın altına sabit çubuk, yalnız ikon (dokununca yazı çıkmaz), ortada zil. Üst çubuk zil düğmesi gri yuvarlak; ana buton tek düz sarı (56 px); renk geçişli/turuncu buton yok. Sayfa başlıkları tek yazı tipi: Anton, Yazi.baslik. Ölçek telefona göre (`ekranaGoreOlcek`); satır içi yazı stilleri de `olcekli` ile ölçeklenir. Menüler sabit kalır (yüzen menüye dönülmez). Menü, zil ya da herhangi bir ekranın görünümü değişince Fambo'ya ekran görüntüsü gönderilir (web önizlemesi, numaralı).
 
 ## Jeton tasarrufu

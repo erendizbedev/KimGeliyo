@@ -16,6 +16,7 @@ import { ekHazirla } from '@/lib/geri-bildirim-ek';
 import { GONDERIM_ACIK, KONULAR, geriBildirimGonder, onayMetni, MESAJ_EN_COK, konuBul, mesajHatasi, type KonuId } from '@/lib/iletisim';
 import { Yazi } from '@/constants/yazi';
 import { Bosluk, Kose } from '@/constants/olcu';
+import { dokunus } from '@/lib/dokunus';
 
 const UYGULAMA_SURUMU = Constants.expoConfig?.version ?? '';
 /** Tasarımdaki üç konu (yeni-1 / 21). */
@@ -46,12 +47,16 @@ export default function IletisimScreen() {
   const gonder = async () => {
     if (gonderiliyor) return;
     if (!konu) {
+      dokunus('eksik');
       setHata('Önce konu seç: Hata, Eksik özellik ya da Fikir.');
       return;
     }
     const h = mesajHatasi(taslak);
     setHata(h);
-    if (h) return;
+    if (h) {
+      dokunus('eksik');
+      return;
+    }
     const mesaj = taslak.trim();
     if (GONDERIM_ACIK) {
       setGonderiliyor(true);
@@ -68,11 +73,13 @@ export default function IletisimScreen() {
       );
       setGonderiliyor(false);
       if (sonuc) {
+        dokunus('eksik');
         setGonderHata(sonuc);
         return;
       }
     }
     setBitti({ konu, ek: Boolean(foto) });
+    dokunus('tamam');
   };
 
   const bastan = () => {
