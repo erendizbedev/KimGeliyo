@@ -1,3 +1,6 @@
+/** Ad Soyad en fazla (sunucudaki sınırla aynı: api/src/validation.ts). */
+export const NAME_MAX = 60;
+
 /** Kullanıcı adı kuralı (sunucu da aynısını uygular: api/API.md 3). */
 export const USERNAME_RE = /^[a-z0-9_.]{3,20}$/;
 export const USERNAME_RULE_MESSAGE =

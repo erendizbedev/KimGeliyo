@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { BosDurumKarti } from '@/components/kimgeliyo/bos-durum-karti';
@@ -51,6 +51,9 @@ export function etkinlikDurumu(e: KimGeliyoEvent, me: string | undefined, gecmis
 
 const gelenler = (e: KimGeliyoEvent) => e.invitees.filter((p) => p.rsvp === 'going');
 
+/** Yanıttan sonra düğmelerin yeniden dokunulabilir olması için geçen süre. */
+export const YANIT_KILIDI_MS = 600;
+
 /** Etkinlikler ekranı (Tasarım 46): Yaklaşan / Davetler / Geçmiş segmenti, özet satırı ve etkinlik kartları. */
 export function EtkinlikSekmeleri({
   events,
@@ -82,8 +85,15 @@ export function EtkinlikSekmeleri({
   const [tab, setTab] = useState<EtkinlikSekmesi>(ilkSekme);
   const [rsvpErr, setRsvpErr] = useState('');
 
+  /**
+   * Yanıt gidene dek (ve hemen ardından) ikinci dokunuş sayılmaz: yanıtlanan davetin yerine aynı noktaya SONRAKİ davet
+   * gelir, çift dokunuş onu da yanıtlardı.
+   */
+  const yanitGidiyor = useRef(false);
   /** Davete hızlı yanıt: etkinlik ekranındaki aynı istek ve aynı sesler. */
   const yanitla = (e: KimGeliyoEvent, rsvp: 'going' | 'notGoing') => {
+    if (yanitGidiyor.current) return;
+    yanitGidiyor.current = true;
     setRsvpErr('');
     respond(e.id, rsvp)
       .then(() => {
@@ -93,7 +103,8 @@ export function EtkinlikSekmeleri({
       .catch((err: unknown) => {
         setRsvpErr(errorToMessage(err, 'Kaydedilemedi.'));
         dokunus('olmadi');
-      });
+      })
+      .finally(() => setTimeout(() => (yanitGidiyor.current = false), YANIT_KILIDI_MS));
   };
 
   const q = arama.trim().toLocaleLowerCase('tr');

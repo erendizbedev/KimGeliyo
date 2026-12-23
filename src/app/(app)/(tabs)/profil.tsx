@@ -36,7 +36,7 @@ import { useFollow } from '@/lib/follow-context';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { profilBaglantisi } from '@/lib/paylasim-baglantisi';
 import { CITY_MAX, ekDegisiklikleri } from '@/lib/profil-ekleri';
-import { BIO_MAX, isValidUsername, normalizeBio, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
+import { BIO_MAX, isValidUsername, NAME_MAX, normalizeBio, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
 
 const EMPTY_STATS: PersonStats = {
   score: 0,
@@ -251,7 +251,7 @@ export default function ProfileScreen() {
             </View>
           </View>
           <View style={styles.form}>
-            <Field testID="profil-ad" label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} />
+            <Field testID="profil-ad" label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={NAME_MAX} />
             <Field
               testID="profil-kullanici"
               label="Kullanıcı adı"

@@ -64,7 +64,9 @@ export type DavetBilgisi = {
 export function etkinlikDavetMetni({ tur, kim, baslik, tarih, yer, baglanti }: DavetBilgisi): string {
   const [emoji, acilis, kapanis] = DAVET_METINLERI[tur ?? ''] ?? DAVET_METINLERI.diger;
   const t = (s?: string) => (s ?? '').trim();
-  const bilgi = [t(baslik), t(tarih) && `📅 ${t(tarih)}`, t(yer) && `📍 ${t(yer)}`].filter(Boolean).join('\n');
+  // Emojisiz tür (cenaze): tarih ve yer de simgesiz yazılır.
+  const simge = (s: string) => (emoji ? `${s} ` : '');
+  const bilgi = [t(baslik), t(tarih) && `${simge('📅')}${t(tarih)}`, t(yer) && `${simge('📍')}${t(yer)}`].filter(Boolean).join('\n');
   const son = [kapanis.replace('{kim}', () => t(kim) || 'Bir arkadaşın'), t(baglanti)].filter(Boolean).join('\n');
   return [[emoji, acilis].filter(Boolean).join(' '), bilgi, son].filter(Boolean).join('\n\n');
 }

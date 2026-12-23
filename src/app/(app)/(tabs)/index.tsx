@@ -1,12 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AppHeader, Screen } from '@/components/drawer/brand-ui';
 import { BildirimIzniKarti } from '@/components/kimgeliyo/bildirim-izni-karti';
 import { BosDurumKarti } from '@/components/kimgeliyo/bos-durum-karti';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
-import { etkinligiAc as open, etkinlikDurumu, etkinlikKumeleri } from '@/components/kimgeliyo/etkinlik-listesi';
+import { etkinligiAc as open, etkinlikDurumu, etkinlikKumeleri, YANIT_KILIDI_MS } from '@/components/kimgeliyo/etkinlik-listesi';
 import { AnaSayfaIskelet } from '@/components/kimgeliyo/iskelet-kart';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { KisiAvatar } from '@/components/profil/sevdigim-profil';
@@ -157,8 +157,15 @@ export default function HomeScreen() {
             ? 'İlk etkinliğini kurmaya hazır mısın?'
             : 'Bu hafta yeni davetin yok';
 
+  /**
+   * Yanıt gidene dek (ve hemen ardından) ikinci dokunuş sayılmaz: yanıtlanan davetin yerine aynı noktaya SONRAKİ davet
+   * gelir, çift dokunuş onu da yanıtlardı.
+   */
+  const yanitGidiyor = useRef(false);
   /** Davete hızlı yanıt: Etkinlikler ekranındaki aynı istek ve aynı sesler. */
   const yanitla = (e: KimGeliyoEvent, rsvp: 'going' | 'notGoing') => {
+    if (yanitGidiyor.current) return;
+    yanitGidiyor.current = true;
     setRsvpErr('');
     respond(e.id, rsvp)
       .then(() => {
@@ -168,7 +175,8 @@ export default function HomeScreen() {
       .catch((err: unknown) => {
         setRsvpErr(errorToMessage(err, 'Kaydedilemedi.'));
         dokunus('olmadi');
-      });
+      })
+      .finally(() => setTimeout(() => (yanitGidiyor.current = false), YANIT_KILIDI_MS));
   };
 
   /** Habere dokununca: okundu say, etkinliği aç; etkinliği yoksa Bildirimler. */

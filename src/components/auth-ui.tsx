@@ -181,6 +181,7 @@ export function Field({
           placeholder={props.placeholder ?? (yeni ? label : undefined)}
           style={[styles.input, yeni && styles.inputYeni, etiketsiz && !ikon && styles.inputEtiketsiz, kompakt && styles.inputKompakt, style]}
           secureTextEntry={isPassword && hidden}
+          autoCapitalize={isPassword ? 'none' : undefined}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);

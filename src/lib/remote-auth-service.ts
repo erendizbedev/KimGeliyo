@@ -89,15 +89,18 @@ export function createRemoteAuthService(deps: RemoteAuthDeps): AuthService {
       });
     } catch {
       // İnternet yok, sunucuya ulaşılamadı ya da süre doldu.
-      throw new AuthError(timedOut ? 'timeout' : 'network_error');
-    } finally {
       clearTimeout(timer);
+      throw new AuthError(timedOut ? 'timeout' : 'network_error');
     }
     let data: unknown = null;
     try {
       data = await res.json();
     } catch {
+      // Süre cevabın gövdesini de kapsar: bağlantı ortada donarsa ekran sonsuza dek beklemez.
+      if (timedOut) throw new AuthError('timeout');
       data = null;
+    } finally {
+      clearTimeout(timer);
     }
     if (res.ok) return data as T;
     const { error, retryAfterMs } = (data ?? {}) as { error?: unknown; retryAfterMs?: unknown };
@@ -185,13 +188,23 @@ export function createRemoteAuthService(deps: RemoteAuthDeps): AuthService {
     },
 
     async resetPassword({ username, recoveryCode, newPassword }: ResetPasswordInput) {
-      return startSession(
-        await request('POST', '/auth/reset-password', {
-          username: normalizeUsername(username),
-          recovery_code: recoveryCode.trim(),
-          new_password: newPassword,
-        }),
-      );
+      const ad = normalizeUsername(username);
+      try {
+        return await startSession(
+          await request('POST', '/auth/reset-password', { username: ad, recovery_code: recoveryCode.trim(), new_password: newPassword }),
+        );
+      } catch (e) {
+        if (!(e instanceof AuthError) || (e.code !== 'timeout' && e.code !== 'network_error')) throw e;
+        // Cevap kaybolduysa sunucu şifreyi değiştirmiş, eski kodu geçersiz kılmış olabilir: yeni şifreyle girilir, yeni kod alınır.
+        const account = await request('POST', '/auth/signin', { username: ad, password: newPassword })
+          .then(startSession)
+          .catch(() => null);
+        if (!account) throw e;
+        const kod = await authed('POST', '/auth/recovery-code')
+          .then(recoveryCodeOf)
+          .catch(() => null);
+        return kod ? { ...account, recoveryCode: kod } : account;
+      }
     },
 
     async newRecoveryCode() {

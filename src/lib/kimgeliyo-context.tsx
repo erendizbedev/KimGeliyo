@@ -8,7 +8,7 @@ import { errorToMessage } from '@/lib/errors';
 import { hatirlatmasiKurulacaklar } from '@/lib/bildirim-izni';
 import { nativeReminders } from '@/lib/event-reminders-native';
 import { accountService, etkinlikleriGetir, kimGeliyoService } from '@/lib/kimgeliyo-backend';
-import type { KimGeliyoEvent, NewEventInput, ReactionKind } from '@/lib/kimgeliyo-service';
+import { kurulanEtkinlik, type KimGeliyoEvent, type NewEventInput, type ReactionKind } from '@/lib/kimgeliyo-service';
 import { ayniysaKoru, listeyiKoru } from '@/lib/ayni-kal';
 import { createJoiner, createRequestSeq, loadLatest } from '@/lib/request-seq';
 
@@ -81,6 +81,10 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
   const [eventsJoiner] = useState(() => createJoiner<void>(eventsSeq));
   const tasindi = useRef(false);
   const userRef = useRef(userId);
+  const eventsRef = useRef(data.events);
+  useEffect(() => {
+    eventsRef.current = data.events;
+  }, [data.events]);
   useEffect(() => {
     userRef.current = userId;
   }, [userId]);
@@ -111,7 +115,7 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
       );
       if (!res) return;
       commitEvents(uid, ...res.value);
-      // Güncellemeden sonra: eski ses kanalına kurulmuş hatırlatmalar yeni kanala taşınır.
+      // Güncellemeden sonra eski ses kanalındaki hatırlatmalar yeni kanala taşınır; yeniden girişte eksik olanlar kurulur.
       if (!tasindi.current && res.value[1] === 'ready') {
         tasindi.current = true;
         void nativeReminders.eskileriTasi(hatirlatmasiKurulacaklar(res.value[0], Date.now())).catch(() => {});
@@ -196,7 +200,17 @@ export function KimGeliyoProvider({ children }: PropsWithChildren) {
   const createEvent = useCallback(
     async (input: NewEventInput, imageBase64?: string | null) => {
       try {
-        let ev = await kimGeliyoService.createEvent(input);
+        const oncekiler = new Set(eventsRef.current.map((e) => e.id));
+        let ev = await kimGeliyoService.createEvent(input).catch(async (e: unknown) => {
+          // Cevap kaybolduysa etkinlik kurulmuş olabilir: varsa o kullanılır, ikinci kez basıp aynısı iki kez kurulmaz.
+          const kod = (e as { code?: string }).code;
+          const kurulan =
+            kod === 'timeout' || kod === 'network_error'
+              ? kurulanEtkinlik(await kimGeliyoService.listEvents().catch(() => []), input, oncekiler)
+              : undefined;
+          if (!kurulan) throw e;
+          return kurulan;
+        });
         if (imageBase64) {
           // Görsel yüklenemezse (eski sunucu, ağ, boyut) etkinlik görselsiz kalır; oluşturma asla engellenmez.
           ev = await kimGeliyoService.setEventImage(ev.id, imageBase64).catch(() => ev);

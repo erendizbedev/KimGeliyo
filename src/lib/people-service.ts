@@ -274,6 +274,8 @@ function parseNotification(raw: unknown): AppNotification | null {
         }
       : null,
     rsvp: raw.rsvp === 'going' || raw.rsvp === 'notGoing' ? raw.rsvp : null,
+    reaction: typeof raw.reaction === 'string' ? raw.reaction : null,
+    text: typeof raw.text === 'string' ? raw.text : null,
   };
 }
 
@@ -336,15 +338,18 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
       });
     } catch {
       // İnternet yok, sunucuya ulaşılamadı ya da süre doldu.
-      throw new PeopleError(timedOut ? 'timeout' : 'network_error');
-    } finally {
       clearTimeout(timer);
+      throw new PeopleError(timedOut ? 'timeout' : 'network_error');
     }
     let data: unknown = null;
     try {
       data = await res.json();
     } catch {
+      // Süre cevabın gövdesini de kapsar: bağlantı ortada donarsa ekran sonsuza dek beklemez.
+      if (timedOut) throw new PeopleError('timeout');
       data = null;
+    } finally {
+      clearTimeout(timer);
     }
     if (res.ok) return data as T;
     const { error, retryAfterMs } = (isObj(data) ? data : {}) as { error?: unknown; retryAfterMs?: unknown };

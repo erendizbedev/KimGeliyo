@@ -451,6 +451,22 @@ export function mapsUrl(loc: EventLocation): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 }
 
+/** Cevabı kaybolan oluşturma isteğinin sunucuda kurduğu etkinlik: benim, aynı tür, başlık ve saat, önceden listede olmayan. */
+export function kurulanEtkinlik(
+  events: readonly KimGeliyoEvent[],
+  input: Pick<NewEventInput, 'reason' | 'title' | 'startsAt'>,
+  oncekiler: ReadonlySet<string>,
+): KimGeliyoEvent | undefined {
+  return events.find(
+    (e) =>
+      e.myRole === 'owner' &&
+      !oncekiler.has(e.id) &&
+      e.reason === input.reason &&
+      e.title === input.title.trim() &&
+      Date.parse(e.startsAt) === Date.parse(input.startsAt),
+  );
+}
+
 /** WhatsApp / paylaş menüsü için, etkinlik türüne özel davet metni (davet-metinleri.ts). */
 export function inviteMessage(
   ev: Pick<KimGeliyoEvent, 'title' | 'location'> & { reason?: string },
