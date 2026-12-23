@@ -1,29 +1,42 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { ErrorText, Field, InfoText } from '@/components/auth-ui';
 import { BirthDateField } from '@/components/burc/birth-date-picker';
 import { ZodiacBadge } from '@/components/burc/zodiac-badge';
 import { AppHeader, Screen } from '@/components/drawer/brand-ui';
+import { BosDurumKarti } from '@/components/kimgeliyo/bos-durum-karti';
+import { ListeIskelet } from '@/components/kimgeliyo/iskelet-kart';
 import { LoadError } from '@/components/kimgeliyo/load-error';
-import { openPerson } from '@/components/kimgeliyo/person';
+import { FavoriSecici, KonumRozeti, SevdigiEtkinlikler } from '@/components/profil/profil-ekleri';
 import { ProfilIkon } from '@/components/profil/profil-ikon';
-import { DugmeIkonu, GecmisAkisi, ProfilBolum, ProfilKahraman, RozetSirasi, SayiKarti } from '@/components/profil/sevdigim-profil';
-import { CizgiDugme, GradyanDugme, Hap, YuvarlakIkonDugme } from '@/components/sevdigim';
-import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
+import {
+  DugmeIkonu,
+  GecmisAkisi,
+  HalkaliAvatar,
+  HapDugme,
+  ProfilKahraman,
+  RozetSirasi,
+  SayiKarti,
+  zamanaGoreAyir,
+} from '@/components/profil/sevdigim-profil';
+import { BolumBasligi, CizgiDugme, GradyanDugme, Hap, SayfaBasligi, TehlikeDugme, YuvarlakIkonDugme } from '@/components/sevdigim';
+import { confirmAction } from '@/components/takip/onay';
+import { Brand } from '@/constants/brand';
 import { Bosluk } from '@/constants/olcu';
-import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { personHistory } from '@/lib/activity';
 import { useAuth } from '@/lib/auth';
 import { pickAvatar, prepareAvatar } from '@/lib/avatar';
 import type { PersonStats } from '@/lib/badges';
+import { dokunus } from '@/lib/dokunus';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import { profilBaglantisi } from '@/lib/paylasim-baglantisi';
-import { BIO_MAX, isValidUsername, normalizeBio, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
+import { CITY_MAX, ekDegisiklikleri } from '@/lib/profil-ekleri';
+import { BIO_MAX, isValidUsername, NAME_MAX, normalizeBio, normalizeUsername, USERNAME_RULE_MESSAGE } from '@/lib/validation';
 
 const EMPTY_STATS: PersonStats = {
   score: 0,
@@ -47,7 +60,7 @@ const EMPTY_STATS: PersonStats = {
 export default function ProfileScreen() {
   const { session, profile, updateProfile, setAvatar, removeAvatar } = useAuth();
   const { myCounts } = useFollow();
-  const { events, selfId: rawSelfId, myStats, myStatsError, refreshStats, premium } = useKimGeliyo();
+  const { events, eventsStatus, selfId: rawSelfId, myStats, myStatsError, refreshStats, premium } = useKimGeliyo();
   useFocusEffect(
     useCallback(() => {
       void refreshStats();
@@ -62,10 +75,20 @@ export default function ProfileScreen() {
   const [username, setUsername] = useState(profile?.username ?? '');
   const [birthDate, setBirthDate] = useState<string | null>(profile?.birth_date ?? null);
   const [bio, setBio] = useState(profile?.bio ?? '');
+  const [city, setCity] = useState(profile?.city ?? '');
+  const [favoriler, setFavoriler] = useState<string[]>(profile?.favorite_reasons ?? []);
+  // Eski sunucu şehir/favori alanlarını göndermez: o zaman düzenleme alanları gizli kalır.
+  const eklerAcik = profile?.city !== undefined;
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [photoLoading, setPhotoLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Sekme açıkken Ayarlar'dan yeniden gelinirse de düzenleme açılsın (sayfa yeniden kurulmaz).
+  const [sonDuzenle, setSonDuzenle] = useState(duzenle);
+  if (duzenle !== sonDuzenle) {
+    setSonDuzenle(duzenle);
+    if (duzenle === '1' && !editing) startEdit();
+  }
 
   async function onChangePhoto() {
     if (!session || photoLoading) return;
@@ -78,7 +101,9 @@ export default function ProfileScreen() {
       // 256 px JPEG'e küçültülüp sunucuya yüklenir; telefonda kopyası tutulmaz.
       await setAvatar(await prepareAvatar(asset));
       setInfo('Fotoğraf güncellendi.');
+      dokunus('tamam');
     } catch (e) {
+      dokunus('eksik');
       setError(errorToMessage(e, 'Fotoğraf kaydedilemedi.'));
     } finally {
       setPhotoLoading(false);
@@ -105,10 +130,45 @@ export default function ProfileScreen() {
     setUsername(profile?.username ?? '');
     setBirthDate(profile?.birth_date ?? null);
     setBio(profile?.bio ?? '');
+    setCity(profile?.city ?? '');
+    setFavoriler(profile?.favorite_reasons ?? []);
     setError('');
     setInfo('');
     setEditing(true);
   }
+
+  function bitir() {
+    setEditing(false);
+    if (duzenle) router.setParams({ duzenle: undefined });
+  }
+
+  const degisti =
+    fullName !== (profile?.full_name ?? '') ||
+    username !== (profile?.username ?? '') ||
+    birthDate !== (profile?.birth_date ?? null) ||
+    bio !== (profile?.bio ?? '') ||
+    city !== (profile?.city ?? '') ||
+    favoriler.join() !== (profile?.favorite_reasons ?? []).join();
+
+  /** Vazgeç ve sistem geri tuşu: yazdıkları kaybolacaksa önce sorar. */
+  async function vazgec() {
+    if (saving) return;
+    if (degisti && !(await confirmAction('Değişiklikler silinsin mi?', 'Yaptığın değişiklikler kaydedilmedi.', 'Sil'))) return;
+    setError('');
+    setInfo('');
+    bitir();
+  }
+  useFocusEffect(
+    useCallback(() => {
+      if (!editing) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        void vazgec();
+        return true;
+      });
+      return () => sub.remove();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [editing, degisti, saving, duzenle]),
+  );
 
   async function onSave() {
     if (!session || saving) return;
@@ -123,9 +183,27 @@ export default function ProfileScreen() {
     setSaving(true);
     try {
       await updateProfile({ full_name: name, username: uname, bio: about, birth_date: birthDate });
-      setEditing(false);
+      // Şehir ve sevdiği etkinlikler ayrı istekle, yalnızca değiştiyse: hata verirse geri kalan profil yine kaydedilmiş olur.
+      const ekler = eklerAcik
+        ? ekDegisiklikleri(
+            { city: profile?.city ?? null, favorite_reasons: profile?.favorite_reasons ?? [] },
+            { city, favorite_reasons: favoriler },
+          )
+        : {};
+      if (Object.keys(ekler).length) {
+        try {
+          await updateProfile(ekler);
+        } catch (e) {
+          bitir();
+          setError(errorToMessage(e, 'Şehir ve sevdiğin etkinlikler kaydedilemedi.'));
+          return;
+        }
+      }
+      bitir();
       setInfo('Profil kaydedildi.');
+      dokunus('tamam');
     } catch (e) {
+      dokunus('eksik');
       setError(errorToMessage(e, 'Profil kaydedilemedi.'));
     } finally {
       setSaving(false);
@@ -133,7 +211,9 @@ export default function ProfileScreen() {
   }
 
   const stats = myStats?.stats ?? EMPTY_STATS;
-  const history = personHistory(selfId, events, now);
+  const { yaklasan, gecmis } = zamanaGoreAyir(personHistory(selfId, events, now), now);
+  // Geçmişi olmayan yeni kullanıcı yaklaşan etkinliklerini görür; ikisi de yoksa ilk etkinliğe çağrı.
+  const akis = gecmis.length ? gecmis : yaklasan;
   const ad = profile?.full_name || profile?.username || 'Sen';
 
   const share = (
@@ -143,7 +223,7 @@ export default function ProfileScreen() {
         if (selfId) void Share.share({ message: profilBaglantisi(selfId) }).catch(() => {});
       }}
       etiket="Profili paylaş"
-      ikon="link"
+      ikon="share-2"
     />
   );
   const gear = <YuvarlakIkonDugme testID="profil-ayarlar" onPress={() => router.push('/ayarlar')} etiket="Ayarlar" ikon={<ProfilIkon ad="ayar" size={22} color={Brand.text} />} />;
@@ -157,23 +237,21 @@ export default function ProfileScreen() {
     <Screen header={<AppHeader back={false} />}>
       {editing ? (
         <>
-          <View style={{ alignItems: 'center', gap: Bosluk.b6 }}>
-            <ProfilKahraman
-              ad={ad}
-              url={profile?.avatar_url}
-              onAvatar={photoLoading ? undefined : onChangePhoto}
-              avatarTestID="profil-foto"
-              avatarEtiket="Fotoğrafı değiştir"
-              avatarEk={kamera}
-            />
-            {profile?.avatar_url ? (
-              <Pressable testID="profil-foto-kaldir" onPress={onRemovePhoto} disabled={photoLoading} hitSlop={8} accessibilityRole="button" accessibilityLabel="Fotoğrafı kaldır" style={styles.linkDugme}>
-                <Text style={styles.link}>Fotoğrafı kaldır</Text>
-              </Pressable>
-            ) : null}
+          <SayfaBasligi baslik="Profili düzenle" />
+          <View style={styles.fotoSatir}>
+            <Pressable testID="profil-foto" onPress={photoLoading ? undefined : onChangePhoto} accessibilityRole="button" accessibilityLabel="Fotoğrafı değiştir" hitSlop={6}>
+              <HalkaliAvatar ad={ad} url={profile?.avatar_url} boyut={64} />
+              {kamera}
+            </Pressable>
+            <View style={styles.fotoDugmeler}>
+              <HapDugme sade etiket={photoLoading ? 'Yükleniyor' : 'Fotoğrafı değiştir'} kapali={photoLoading} onPress={onChangePhoto} />
+              {profile?.avatar_url ? (
+                <TehlikeDugme testID="profil-foto-kaldir" etiket="Kaldır" erisimEtiketi="Fotoğrafı kaldır" onPress={onRemovePhoto} kapali={photoLoading} yukseklik={40} />
+              ) : null}
+            </View>
           </View>
           <View style={styles.form}>
-            <Field testID="profil-ad" label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={80} />
+            <Field testID="profil-ad" label="Ad Soyad" value={fullName} onChangeText={setFullName} maxLength={NAME_MAX} />
             <Field
               testID="profil-kullanici"
               label="Kullanıcı adı"
@@ -193,12 +271,28 @@ export default function ProfileScreen() {
               placeholder="Kendinden kısaca bahset"
               style={styles.bioInput}
             />
+            {eklerAcik ? (
+              <>
+                <Field
+                  testID="profil-sehir"
+                  label="Şehir (isteğe bağlı)"
+                  value={city}
+                  onChangeText={setCity}
+                  maxLength={CITY_MAX}
+                  placeholder="Örn. Bursa"
+                  autoCapitalize="words"
+                />
+                <FavoriSecici value={favoriler} onChange={setFavoriler} />
+              </>
+            ) : null}
           </View>
           <View style={styles.actions}>
             <ErrorText>{error}</ErrorText>
             <InfoText>{info}</InfoText>
-            <GradyanDugme testID="profil-kaydet" etiket="Kaydet" onPress={onSave} yukleniyor={saving} />
-            <CizgiDugme etiket="Vazgeç" onPress={() => setEditing(false)} />
+            <View style={styles.yarimlar}>
+              <CizgiDugme testID="profil-vazgec" etiket="Vazgeç" yukseklik={52} onPress={vazgec} style={styles.yarim} />
+              <GradyanDugme testID="profil-kaydet" etiket="Kaydet" yukseklik={52} onPress={onSave} yukleniyor={saving} style={styles.yarim} />
+            </View>
           </View>
         </>
       ) : (
@@ -217,25 +311,29 @@ export default function ProfileScreen() {
             ek={
               <View style={styles.cipler}>
                 {premium.isPremium ? (
-                  <Pressable onPress={() => router.push('/premium')} accessibilityRole="button" accessibilityLabel="Premium üyesin. Ayrıntıyı aç" testID="profil-premium" hitSlop={12}>
+                  <Pressable onPress={() => router.push('/premium')} accessibilityRole="button" accessibilityLabel="Premium üyesin. Ayrıntıyı aç" testID="profil-premium" hitSlop={10}>
                     <Hap etiket="Premium" ton="seftali" tur="cerceve" ikon="crown" />
                   </Pressable>
                 ) : (
-                  <Pressable onPress={() => router.push('/premium')} accessibilityRole="link" accessibilityLabel="Premium'u keşfet" testID="profil-premium-kesfet" hitSlop={12}>
-                    <Hap etiket="Premium ›" ton="seftali" />
+                  <Pressable onPress={() => router.push('/premium')} accessibilityRole="link" accessibilityLabel="Premium'u keşfet" testID="profil-premium-kesfet" hitSlop={10}>
+                    <Hap etiket="Premium ol" ton="seftali" ikon="crown" />
                   </Pressable>
                 )}
                 <ZodiacBadge birthDate={profile?.birth_date} align="center" />
+                <KonumRozeti city={profile?.city} testID="profil-konum" />
               </View>
             }
           />
 
           {/* Ana eylem gradyan; Paylaş ve Ayarlar yanında sade yuvarlak ikincil düğmeler. */}
           <View style={styles.eylemler}>
-            <GradyanDugme testID="profil-duzenle" etiket="Profili düzenle" onPress={startEdit} ikon={<DugmeIkonu ad="notebook-pen" />} yukseklik={48} style={styles.duzenle} />
+            <GradyanDugme testID="profil-duzenle" etiket="Profili düzenle" onPress={startEdit} ikon={<DugmeIkonu ad="notebook-pen" />} yukseklik={52} style={styles.duzenle} />
             {share}
             {gear}
           </View>
+
+          <ErrorText>{error}</ErrorText>
+          <InfoText>{info}</InfoText>
 
           <SayiKarti
             testID="takip-sayilari"
@@ -244,7 +342,7 @@ export default function ProfileScreen() {
               {
                 n: myCounts.following,
                 etiket: 'Arkadaş',
-                onPress: () => router.push('/arkadaslar'),
+                onPress: () => router.push('/takipciler'),
                 testID: 'profil-arkadaslar',
                 a11y: `${myCounts.following ?? '-'} arkadaş, ${myCounts.followers ?? '-'} takipçi. Arkadaşları aç`,
               },
@@ -258,34 +356,37 @@ export default function ProfileScreen() {
             ]}
           />
 
+          <SevdigiEtkinlikler keys={profile?.favorite_reasons} testID="profil-sevdigi" />
+
           {myStatsError ? <LoadError message={myStatsError} onRetry={refreshStats} testID="profil-puan-hata" /> : null}
 
-          <ProfilBolum baslik="Rozetler" />
+          <BolumBasligi baslik="Rozetler" />
           <RozetSirasi view={myStats ?? null} onPress={() => router.push('/sosyal-puan')} testID="profil-rozetler" />
 
-          <ProfilBolum
-            baslik="Geçmiş etkinlikler"
-            sag={
-              history.length > 3 ? (
-                <Pressable
-                  testID="profil-gecmis-tumu"
-                  onPress={() => openPerson(selfId)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Tüm geçmiş etkinlikler, ${history.length}`}
-                  style={styles.linkDugme}>
-                  <Text style={styles.link}>Tümü ({history.length})</Text>
-                </Pressable>
-              ) : null
-            }
-          />
-          {!history.length ? <Text style={styles.muted}>Henüz etkinlik yok.</Text> : null}
-          <GecmisAkisi items={history.slice(0, 3)} onOpen={(id) => router.push({ pathname: '/etkinlik/[id]', params: { id } })} />
-
-          <View style={{ marginTop: Bosluk.b8 }}>
-            <ErrorText>{error}</ErrorText>
-            <InfoText>{info}</InfoText>
-          </View>
+          {akis.length ? (
+            <>
+              <BolumBasligi
+                baslik={gecmis.length ? 'Geçmiş etkinlikler' : 'Yaklaşan etkinlikler'}
+                onTumu={akis.length > 3 ? () => router.navigate({ pathname: '/etkinlikler', params: { sekme: gecmis.length ? 'gecmis' : 'siradaki' } }) : undefined}
+                testID="profil-gecmis-tumu"
+              />
+              <GecmisAkisi items={akis.slice(0, 3)} onOpen={(id) => router.push({ pathname: '/etkinlik/[id]', params: { id } })} />
+            </>
+          ) : eventsStatus === 'loading' ? (
+            <View style={styles.bosluk}>
+              <ListeIskelet adet={2} />
+            </View>
+          ) : eventsStatus === 'ready' ? (
+            <View style={styles.bosluk}>
+              <BosDurumKarti
+                testID="profil-bos"
+                ikon="calendar-days"
+                baslik="İlk etkinliğini kur"
+                aciklama="Arkadaşlarını topla. Biten etkinliklerin burada birikir, puanın ve rozetlerin büyür."
+                eylemler={<CizgiDugme testID="profil-etkinlik-olustur" etiket="Etkinlik oluştur" ikon="plus" yukseklik={52} onPress={() => router.push('/yeni-etkinlik')} />}
+              />
+            </View>
+          ) : null}
         </>
       )}
     </Screen>
@@ -293,7 +394,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  eylemler: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b16 },
+  eylemler: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b10 },
   duzenle: { flex: 1, minWidth: 0 },
   camera: {
     position: 'absolute',
@@ -308,11 +409,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cipler: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: Bosluk.b8, marginTop: Bosluk.b8 },
-  muted: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted },
-  linkDugme: { minHeight: TOUCH_MIN, justifyContent: 'center' },
-  link: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.lavanta },
-  form: { gap: Bosluk.b16, marginTop: Bosluk.b20 },
-  bioInput: { minHeight: 96, textAlignVertical: 'top' },
-  actions: { gap: Bosluk.b12, paddingTop: Bosluk.b24 },
+  // Tasarım 352: Premium, burç ve konum ortada tek sıra.
+  cipler: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', alignSelf: 'stretch', gap: Bosluk.b6, marginTop: Bosluk.b6 },
+  bosluk: { marginTop: Bosluk.b18 },
+  fotoSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
+  fotoDugmeler: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Bosluk.b8 },
+  form: { gap: Bosluk.b14, marginTop: Bosluk.b16 },
+  yarimlar: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b10 },
+  yarim: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+  bioInput: { minHeight: 80, textAlignVertical: 'top' },
+  actions: { gap: Bosluk.b12, paddingTop: Bosluk.b18 },
 });

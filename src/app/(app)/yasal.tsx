@@ -1,12 +1,10 @@
-import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Screen } from '@/components/drawer/brand-ui';
-import { Icon } from '@/components/kimgeliyo/icon';
 import { ICONS, type IconName } from '@/components/kimgeliyo/icon-data';
-import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
-import { SagOk } from '@/components/drawer/sevdigim-ikon';
-import { CizgiDugme, IkonKutu, SayfaBasligi } from '@/components/sevdigim';
+import { CizgiDugme, IkonKutu, OkIsareti, SayfaBasligi } from '@/components/sevdigim';
 import { Brand, BrandFonts, TOUCH_MIN, type PastelTon } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { LEGAL_CONTACT, LEGAL_DRAFT, LEGAL_SECTIONS, type LegalSection } from '@/lib/legal';
@@ -20,10 +18,12 @@ const BOLUMLER = [...LEGAL_SECTIONS].sort((a, b) => sira(a.id) - sira(b.id));
 /** Bir okuma sayfasına sığan yaklaşık karakter (kaydırmasız okuma, 360x800). */
 const SAYFA_KARAKTER = 620;
 const TONLAR: PastelTon[] = ['lavanta', 'seftali', 'nane', 'pembe', 'mavi'];
+/** Doldurulmamış yer tutucu ("[Adres]") içeren parça kullanıcıya gösterilmez; bilgi legal.ts'e yazılınca kendiliğinden görünür. */
+const dolu = (metin: string) => !/\[[^\]]*\]/.test(metin);
 
 /** Metni paragraflara açar ve sayfalara böler. */
 function sayfala(s: LegalSection): string[][] {
-  const parcalar = [s.summary, ...s.blocks.flatMap((b) => (typeof b === 'string' ? [b] : b.list.map((li) => `• ${li}`)))];
+  const parcalar = [s.summary, ...s.blocks.flatMap((b) => (typeof b === 'string' ? [b] : b.list.map((li) => `• ${li}`)))].filter(dolu);
   const sayfalar: string[][] = [[]];
   let uzunluk = 0;
   for (const p of parcalar) {
@@ -50,28 +50,38 @@ export default function YasalScreen() {
     setSayfa(0);
   };
 
+  // Okurken telefonun geri tuşu önce listeye döner (sayfadan çıkmaz).
+  useEffect(() => {
+    if (!openId) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setOpenId(null);
+      setSayfa(0);
+      return true;
+    });
+    return () => sub.remove();
+  }, [openId]);
+
   if (acik) {
     const toplam = sayfalar.length;
     return (
       <Screen
         header={<AppHeader />}
         footer={
-          <>
+          toplam > 1 ? (
             <View style={styles.sayfalama}>
-              <CizgiDugme etiket="Önceki" yukseklik={48} kapali={sayfa === 0} onPress={() => setSayfa(sayfa - 1)} style={{ flex: 1 }} testID="yasal-onceki" />
-              <Text style={styles.sayfaNo}>
-                Sayfa {sayfa + 1}/{toplam}
+              <CizgiDugme etiket="Önceki" yukseklik={52} kapali={sayfa === 0} onPress={() => setSayfa(sayfa - 1)} style={{ flex: 1 }} testID="yasal-onceki" />
+              <Text style={styles.sayfaNo} accessibilityLabel={`Sayfa ${sayfa + 1}, toplam ${toplam}`}>
+                {sayfa + 1}/{toplam}
               </Text>
-              <CizgiDugme etiket="Sonraki" yukseklik={48} kapali={sayfa >= toplam - 1} onPress={() => setSayfa(sayfa + 1)} style={{ flex: 1 }} testID="yasal-sonraki" />
+              <CizgiDugme etiket="Sonraki" yukseklik={52} kapali={sayfa >= toplam - 1} onPress={() => setSayfa(sayfa + 1)} style={{ flex: 1 }} testID="yasal-sonraki" />
             </View>
-            <SiteYazisi />
-          </>
+          ) : undefined
         }>
         <Pressable testID="yasal-liste" onPress={() => ac(null)} accessibilityRole="button" accessibilityLabel="Yasal metinler listesine dön" style={styles.geriBag} hitSlop={8}>
-          <Icon name="chevron-left" size={18} color={Brand.lavanta} />
+          <OkIsareti yon="sol" renk={Brand.lavanta} />
           <Text style={styles.geriBagYazi}>Yasal metinler</Text>
         </Pressable>
-        <Text style={styles.okuBaslik} accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={1.15}>
+        <Text style={styles.okuBaslik} accessibilityRole="header" maxFontSizeMultiplier={1.15}>
           {acik.title}
         </Text>
         {(sayfalar[sayfa] ?? []).map((p, i) => (
@@ -79,13 +89,14 @@ export default function YasalScreen() {
             {p}
           </Text>
         ))}
+        {acik.id === 'iletisim' ? <CizgiDugme testID="yasal-bize-ulasin" etiket="Bize ulaşın" yukseklik={52} ikon="send" ikonRengi={Brand.lavanta} onPress={() => router.push('/iletisim')} style={styles.ulas} /> : null}
       </Screen>
     );
   }
 
   return (
     <Screen header={<AppHeader />}>
-      <SayfaBasligi baslik="Yasal metinler" alt={`Son güncelleme: ${LEGAL_CONTACT.updatedAt}`} />
+      <SayfaBasligi baslik="Yasal metinler" alt={dolu(LEGAL_CONTACT.updatedAt) ? `Son güncelleme: ${LEGAL_CONTACT.updatedAt}` : undefined} />
       <View style={styles.liste}>
         {BOLUMLER.map((s, i) => (
           <Pressable
@@ -95,38 +106,33 @@ export default function YasalScreen() {
             accessibilityRole="button"
             accessibilityLabel={s.title}
             style={({ pressed }) => [styles.row, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-            <IkonKutu ikon={iconOf(s.icon)} ton={TONLAR[i % TONLAR.length]} boyut={44} />
+            <IkonKutu ikon={iconOf(s.icon)} ton={TONLAR[i % TONLAR.length]} />
             <Text style={styles.rowText} numberOfLines={2}>
               {s.title}
             </Text>
-            <SagOk />
+            <OkIsareti />
           </Pressable>
         ))}
-      </View>
-      <View style={styles.ipucu}>
-        <Icon name="book-open" size={18} color={Brand.textMuted} />
-        <Text style={styles.ipucuYazi}>Metne dokun, sayfa sayfa oku.</Text>
       </View>
       {LEGAL_DRAFT ? (
         <Text style={styles.ipucuYazi} testID="yasal-taslak">
           Taslak metin. Yayından önce bir hukukçuya kontrol ettirilecek.
         </Text>
       ) : null}
-      <SiteYazisi />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   liste: { gap: Bosluk.b10 },
-  row: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, paddingHorizontal: Bosluk.b12, paddingVertical: Bosluk.b10, borderRadius: Kose.k20, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
-  rowText: { flex: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.kart + 1, color: Brand.text },
-  ipucu: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, marginTop: Bosluk.b16, marginBottom: Bosluk.b8 },
-  ipucuYazi: { flexShrink: 1, fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
+  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, paddingHorizontal: Bosluk.b12, paddingVertical: Bosluk.b8, borderRadius: Kose.k24, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
+  rowText: { flex: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.text },
+  ipucuYazi: { marginTop: Bosluk.b14, fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
   geriBag: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b4, minHeight: TOUCH_MIN, alignSelf: 'flex-start' },
   geriBagYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.lavanta },
-  okuBaslik: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayac, lineHeight: 34, letterSpacing: -0.4, color: Brand.text, marginBottom: Bosluk.b12 },
+  okuBaslik: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfa, lineHeight: 28, letterSpacing: -0.4, color: Brand.text, marginBottom: Bosluk.b12 },
   okuMetin: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 24, color: Brand.text, marginBottom: Bosluk.b10 },
+  ulas: { marginTop: Bosluk.b6 },
   sayfalama: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
   sayfaNo: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted },
 });

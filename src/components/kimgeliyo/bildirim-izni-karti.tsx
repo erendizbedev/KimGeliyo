@@ -1,16 +1,14 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { brandStyles } from '@/components/drawer/brand-ui';
-import { Icon } from '@/components/kimgeliyo/icon';
-import { Dugme } from '@/components/ui/dugme';
+import { CizgiDugme, IkonKutu, Kart } from '@/components/sevdigim';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { bildirimKartiGorunsunMu, type BildirimIzni } from '@/lib/bildirim-izni';
 import { bildirimIzniDurumu, bildirimIzniIste, bildirimKartiKapatildiMi, bildirimKartiniKapat } from '@/lib/bildirim-izni-native';
 import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk } from '@/constants/olcu';
 
 /**
  * "Kim geldiğini anında öğren" kartı (Doktor onayladı, 16 Ara 2026; tasarim/yetenek-onerileri/32-bildirim-izni.png).
@@ -53,40 +51,32 @@ export function BildirimIzniKarti({ events }: { events: KimGeliyoEvent[] }) {
   if (!bildirimKartiGorunsunMu({ izin, kapatildi, events })) return null;
 
   return (
-    <View style={[brandStyles.card, styles.kart]} testID="bildirim-izni-karti">
+    <Kart dolgu={Bosluk.b16} testID="bildirim-izni-karti">
       <View style={styles.ust}>
-        <View style={styles.ikon}>
-          <Icon name="bell-ring" size={26} color={Brand.yellow} />
+        <IkonKutu ikon="bell-ring" ton="lavanta" boyut={48} />
+        <View style={styles.yazilar}>
+          <Text style={styles.baslik} maxFontSizeMultiplier={1.25}>
+            Kim geldiğini anında öğren
+          </Text>
+          <Text style={styles.alt} maxFontSizeMultiplier={1.25}>
+            Yanıt gelince ve etkinlik yaklaşınca haber verelim.
+          </Text>
         </View>
-        <Text style={styles.baslik} maxFontSizeMultiplier={1.2}>
-          Kim geldiğini anında öğren
-        </Text>
       </View>
-      <Text style={styles.alt} maxFontSizeMultiplier={1.2}>
-        Yanıt gelince ve buluşma yaklaşınca haber verelim.
-      </Text>
-      <Dugme etiket="Bildirimleri aç" onPress={ac} style={styles.dugme} testID="bildirim-izni-ac" />
-      <Pressable
-        onPress={kapat}
-        accessibilityRole="button"
-        testID="bildirim-izni-simdi-degil"
-        hitSlop={8}
-        style={({ pressed }) => [styles.simdiDegil, pressed && { opacity: 0.7 }]}>
-        <Text style={styles.simdiDegilYazi} maxFontSizeMultiplier={1.2}>
-          Şimdi değil
-        </Text>
-      </Pressable>
-    </View>
+      <View style={styles.dugmeler}>
+        <CizgiDugme etiket="Şimdi değil" yukseklik={48} renk={Brand.textMuted} onPress={kapat} testID="bildirim-izni-simdi-degil" style={styles.dugme} />
+        <CizgiDugme etiket="Bildirimleri aç" yukseklik={48} renk={Brand.lavanta} onPress={ac} testID="bildirim-izni-ac" style={[styles.dugme, styles.ac]} />
+      </View>
+    </Kart>
   );
 }
 
 const styles = StyleSheet.create({
-  kart: { marginTop: Bosluk.b18 },
   ust: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
-  ikon: { width: 52, height: 52, borderRadius: Kose.k16, backgroundColor: Brand.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  baslik: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, lineHeight: 24, color: Brand.text },
-  alt: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: Bosluk.b14 },
-  dugme: { marginTop: Bosluk.b16, borderRadius: Kose.tam },
-  simdiDegil: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: Bosluk.b16, marginTop: Bosluk.b4 },
-  simdiDegilYazi: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted },
+  yazilar: { flex: 1, minWidth: 0 },
+  baslik: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, lineHeight: 22, letterSpacing: -0.2, color: Brand.text },
+  alt: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  dugmeler: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b10, marginTop: Bosluk.b12 },
+  dugme: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+  ac: { borderColor: Brand.lavanta },
 });

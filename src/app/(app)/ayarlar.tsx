@@ -2,14 +2,14 @@ import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ErrorText, InfoText } from '@/components/auth-ui';
 import { AppHeader, Screen } from '@/components/drawer/brand-ui';
-import { SagOk, SevdigimIkon, TonluIkonKutu, type SevdigimIkonAdi } from '@/components/drawer/sevdigim-ikon';
-import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
-import { IkonKutu, SayfaBasligi } from '@/components/sevdigim';
+import { cikisSor } from '@/components/drawer/drawer-menu';
+import { SecimHapi } from '@/components/drawer/secim-hapi';
+import { SevdigimIkon, TonluIkonKutu, type SevdigimIkonAdi } from '@/components/drawer/sevdigim-ikon';
+import { CizgiDugme, IkonKutu, OkIsareti, SayfaBasligi } from '@/components/sevdigim';
 import { Toggle } from '@/components/sevdigim/dugme';
 import { confirmAction } from '@/components/takip/onay';
-import { Brand, BrandFonts, PASTEL_TON, type PastelTon } from '@/constants/brand';
+import { Brand, BrandFonts, type PastelTon } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { useAuth } from '@/lib/auth';
@@ -18,21 +18,21 @@ import { useErisilebilirlik } from '@/lib/erisilebilirlik-context';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { PRIVACY_HINTS, PRIVACY_LABELS, PRIVACY_LEVELS, type ProfilePrivacy } from '@/lib/follow-service';
-import { sesCal } from '@/lib/ses';
+import { dokunus } from '@/lib/dokunus';
 import { useUygulamaSesleri } from '@/lib/use-ses-tercihi';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk, Ikon, Kose } from '@/constants/olcu';
+import { useTitresim } from '@/lib/use-titresim-tercihi';
 
 /** Ayarlar (Sevdiğim Tasarım 55): lavanta bölüm başlıkları, gruplu kartlar, tonlu ikon kutuları, sade lavanta toggle. Görünüm: yazı boyutu ve yüksek kontrast (telefonda saklanır). */
 export default function SettingsScreen() {
   const { signOut, newRecoveryCode, hasRecoveryCode, recoveryCode, profile } = useAuth();
   const { myPrivacy, setMyPrivacy } = useFollow();
-  const [error, setError] = useState('');
-  const [info, setInfo] = useState('');
+  const [error, setError] = useState<{ yer: 'gizlilik' | 'kod'; metin: string } | null>(null);
   const [hasCode, setHasCode] = useState<boolean | null>(null);
   const [codeBusy, setCodeBusy] = useState(false);
   const [sesAcik, sesAyarla, sesHata] = useUygulamaSesleri();
+  const [titresimAcik, titresimAyarla] = useTitresim();
   const { yaziBoyutu, setYaziBoyutu, yuksekKontrast, setYuksekKontrast } = useErisilebilirlik();
-  const yaziEtiketi = YAZI_BOYUTU_SECENEKLERI.find((s) => s.anahtar === yaziBoyutu)?.etiket ?? 'Standart';
 
   // Kod ekranı kapanınca (ya da açılışta) kodun olup olmadığı sunucudan okunur.
   useEffect(() => {
@@ -49,18 +49,17 @@ export default function SettingsScreen() {
   async function onNewCode() {
     if (codeBusy) return;
     const ok = await confirmAction(
-      'Yeni kurtarma kodu',
-      'Yeni kod oluşturulunca eski kod geçersiz olur. Devam edilsin mi?',
+      hasCode === false ? 'Kurtarma kodu oluşturulsun mu?' : 'Yeni kurtarma kodu oluşturulsun mu?',
+      hasCode === false ? 'Kod bir kez gösterilir. Güvenli bir yere yaz.' : 'Eski kodun artık çalışmaz. Yeni kodu güvenli bir yere yaz.',
       'Oluştur',
     );
     if (!ok) return;
-    setError('');
-    setInfo('');
+    setError(null);
     setCodeBusy(true);
     try {
       await newRecoveryCode(); // Kod ekranı kendiliğinden açılır.
     } catch (e) {
-      setError(errorToMessage(e, 'Kurtarma kodu oluşturulamadı.'));
+      setError({ yer: 'kod', metin: errorToMessage(e, 'Kurtarma kodu oluşturulamadı.') });
     } finally {
       setCodeBusy(false);
     }
@@ -68,110 +67,102 @@ export default function SettingsScreen() {
 
   async function onPrivacy(p: ProfilePrivacy) {
     if (p === myPrivacy) return;
-    setError('');
-    setInfo('');
+    setError(null);
     try {
       await setMyPrivacy(p);
-      setInfo(`Profil gizliliği: ${PRIVACY_LABELS[p]}.`);
     } catch (e) {
-      setError(errorToMessage(e, 'Ayar kaydedilemedi.'));
+      setError({ yer: 'gizlilik', metin: errorToMessage(e, 'Ayar kaydedilemedi.') });
     }
+  }
+
+  async function cikis() {
+    dokunus('uyari');
+    if (await cikisSor()) await signOut();
   }
 
   return (
     <Screen header={<AppHeader />}>
       <SayfaBasligi baslik="Ayarlar" />
 
-      <Etiket>Görünüm</Etiket>
+      <Etiket>Görünüm ve ses</Etiket>
       <View style={styles.card} testID="ayar-gorunum">
-        <Row sol={<IkonKutu ikon="type" ton="lavanta" boyut={44} />} label="Yazı boyutu" sub={yaziEtiketi} subTon="lavanta" />
-        <View accessibilityRole="radiogroup" accessibilityLabel="Yazı boyutu">
-          {YAZI_BOYUTU_SECENEKLERI.map((s) => {
-            const on = yaziBoyutu === s.anahtar;
-            return (
-              <Pressable
-                key={s.anahtar}
-                testID={`ayar-yazi-${s.anahtar}`}
-                onPress={() => setYaziBoyutu(s.anahtar)}
-                accessibilityRole="radio"
-                accessibilityLabel={`Yazı boyutu: ${s.etiket}`}
-                accessibilityState={{ checked: on, selected: on }}
-                style={({ pressed }) => [styles.secenek, on && styles.secenekOn, pressed && { opacity: 0.8 }]}>
-                <View style={styles.ornekKutu} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-                  <Text
-                    style={[styles.ornek, ornekBoyu(YAZI_BOYUTU_CARPANI[s.anahtar]), on && { color: Brand.lavanta }]}
-                    allowFontScaling={false}>
-                    Aa
-                  </Text>
-                </View>
-                <Text style={[styles.secenekYazi, on && styles.secenekYaziOn]} numberOfLines={1}>
-                  {s.etiket}
+        <Row sol={<IkonKutu ikon="type" ton="lavanta" boyut={44} />} label="Yazı boyutu" sub="Bütün ekranlarda hemen değişir" />
+        <SecimHapi
+          etiket="Yazı boyutu"
+          secili={yaziBoyutu}
+          onSec={setYaziBoyutu}
+          secenekler={YAZI_BOYUTU_SECENEKLERI.map((s) => ({
+            anahtar: s.anahtar,
+            etiket: s.etiket,
+            erisim: `Yazı boyutu: ${s.etiket}`,
+            testID: `ayar-yazi-${s.anahtar}`,
+            ust: (acik) => (
+              <View style={styles.ornekKutu} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                <Text style={[styles.ornek, ornekBoyu(YAZI_BOYUTU_CARPANI[s.anahtar]), acik && { color: Brand.koyuYazi }]} allowFontScaling={false}>
+                  Aa
                 </Text>
-                <Radyo on={on} />
-              </Pressable>
-            );
-          })}
-        </View>
+              </View>
+            ),
+          }))}
+        />
         <View style={[styles.cizgi, styles.cizgiAra]} />
         <Row
           sol={<IkonKutu ikon="eye" ton="mavi" boyut={44} />}
           label="Yüksek kontrast"
-          sub={yuksekKontrast ? 'Açık' : 'Kapalı'}
-          subTon={yuksekKontrast ? 'mavi' : undefined}
+          sub="Yazılar ve kenarlar belirginleşir"
           sag={<Toggle testID="ayar-yuksek-kontrast" deger={yuksekKontrast} onDegis={setYuksekKontrast} etiket="Yüksek kontrast" />}
         />
-        <Text style={styles.ipucu}>Yüksek kontrast yazıları ve kenarları belirginleştirir. Seçimin bu telefonda saklanır, bütün ekranlara hemen uygulanır.</Text>
-      </View>
-
-      <Etiket>Bildirimler ve ses</Etiket>
-      <View style={styles.card}>
+        <View style={styles.cizgi} />
         <Row
           icon="ses"
           ton="nane"
           label="Uygulama sesleri"
-          sub={sesAcik ? 'Açık' : 'Kapalı'}
-          subTon={sesAcik ? 'nane' : undefined}
+          sub="Dokunuşlarda kısa sesler"
           sag={
             <Toggle
               testID="ayar-uygulama-sesleri"
               deger={sesAcik}
               onDegis={(v) => {
                 sesAyarla(v);
-                if (v) sesCal('ayar_anahtari');
+                dokunus(v ? 'sesAcildi' : 'hafif');
               }}
               etiket="Uygulama sesleri"
             />
           }
         />
-        {sesHata ? <Text style={[styles.rowSub, styles.hata]}>Ayar kaydedilemedi. Tekrar dene.</Text> : null}
+        {sesHata ? <KartHatasi>Ayar kaydedilemedi. Tekrar dene.</KartHatasi> : null}
+        <View style={styles.cizgi} />
+        <Row
+          sol={<IkonKutu ikon="smartphone" ton="seftali" boyut={44} />}
+          label="Titreşim"
+          sub="Dokununca kısa titreşim"
+          sag={
+            <Toggle
+              testID="ayar-titresim"
+              deger={titresimAcik}
+              onDegis={(v) => {
+                titresimAyarla(v);
+                if (v) dokunus('hafif');
+              }}
+              etiket="Titreşim"
+            />
+          }
+        />
       </View>
 
       <Etiket>Gizlilik</Etiket>
       <View style={styles.card}>
-        <Row icon="kilit" ton="pembe" label="Profil gizliliği" sub={PRIVACY_LABELS[myPrivacy]} subTon="pembe" />
-        <View accessibilityRole="radiogroup" accessibilityLabel="Profil gizliliği">
-          {PRIVACY_LEVELS.map((p) => {
-            const on = myPrivacy === p;
-            return (
-              <Pressable
-                key={p}
-                testID={`gizlilik-${p}`}
-                onPress={() => void onPrivacy(p)}
-                accessibilityRole="radio"
-                accessibilityLabel={`Profil gizliliği: ${PRIVACY_LABELS[p]}`}
-                accessibilityState={{ checked: on, selected: on }}
-                style={({ pressed }) => [styles.secenek, on && styles.secenekOn, pressed && { opacity: 0.8 }]}>
-                <Text style={[styles.secenekYazi, on && styles.secenekYaziOn]} numberOfLines={1}>
-                  {PRIVACY_LABELS[p]}
-                </Text>
-                <Radyo on={on} />
-              </Pressable>
-            );
-          })}
-        </View>
+        <Row icon="kilit" ton="pembe" label="Profil gizliliği" sub="Profilini kimler görsün?" />
+        <SecimHapi
+          etiket="Profil gizliliği"
+          secili={myPrivacy}
+          onSec={(p) => void onPrivacy(p)}
+          secenekler={PRIVACY_LEVELS.map((p) => ({ anahtar: p, etiket: PRIVACY_LABELS[p], erisim: `Profil gizliliği: ${PRIVACY_LABELS[p]}`, testID: `gizlilik-${p}` }))}
+        />
         <Text style={styles.ipucu} testID="gizlilik-aciklama">
           {PRIVACY_HINTS[myPrivacy]}
         </Text>
+        {error?.yer === 'gizlilik' ? <KartHatasi>{error.metin}</KartHatasi> : null}
       </View>
 
       <Etiket>Hesap</Etiket>
@@ -182,7 +173,6 @@ export default function SettingsScreen() {
           ton="lavanta"
           label="Profili düzenle"
           sub={profile?.username ? `@${profile.username} · Ad, fotoğraf` : 'Ad, kullanıcı adı, fotoğraf'}
-          subTon="lavanta"
           onPress={() => router.navigate({ pathname: '/profil', params: { duzenle: '1' } })}
         />
         <View style={styles.cizgi} />
@@ -190,28 +180,14 @@ export default function SettingsScreen() {
           testID="ayar-kurtarma-kodu"
           icon="anahtar"
           ton="seftali"
-          label="Yeni kurtarma kodu"
-          sub={hasCode === false ? 'Kurtarma kodun yok, şimdi oluştur.' : 'Eski kod geçersiz olur'}
-          subTon="seftali"
+          label="Kurtarma kodu"
+          sub={hasCode === false ? 'Henüz kodun yok. Şifreni unutursan gerekir, şimdi oluştur.' : 'Şifreni unutursan hesabını bu kodla açarsın. Dokun, yeni kod al.'}
           onPress={onNewCode}
         />
+        {error?.yer === 'kod' ? <KartHatasi>{error.metin}</KartHatasi> : null}
       </View>
 
-      <View style={{ marginTop: Bosluk.b8 }}>
-        <ErrorText>{error}</ErrorText>
-        <InfoText>{info}</InfoText>
-      </View>
-
-      <Pressable
-        testID="profil-cikis"
-        onPress={signOut}
-        accessibilityRole="button"
-        accessibilityLabel="Çıkış yap"
-        style={({ pressed }) => [styles.cikis, pressed && { backgroundColor: Brand.surfaceRaised }]}>
-        <SevdigimIkon ad="cikis" renk={Brand.pembe} boyut={20} />
-        <Text style={styles.cikisYazi}>Çıkış yap</Text>
-      </Pressable>
-      <SiteYazisi />
+      <CizgiDugme testID="profil-cikis" etiket="Çıkış yap" yukseklik={52} renk={Brand.pembe} ikon={<SevdigimIkon ad="cikis" renk={Brand.pembe} boyut={Ikon.orta * ETKIN_OLCEK} />} onPress={cikis} style={styles.cikis} />
     </Screen>
   );
 }
@@ -222,12 +198,12 @@ function ornekBoyu(carpan: number) {
   return { fontSize: boy, lineHeight: boy * 1.35 };
 }
 
-/** Seçim dairesi: seçiliyken düz lavanta + koyu tik (gradyansız). Dekoratif: durumu Pressable bildirir. */
-function Radyo({ on }: { on: boolean }) {
+/** Kartın içinde, ilgili ayarın hemen altında duran hata. */
+function KartHatasi({ children }: { children: string }) {
   return (
-    <View style={[styles.radyo, on && styles.radyoOn]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      {on ? <SevdigimIkon ad="tik" renk={Brand.koyuYazi} boyut={14} kalinlik={3} /> : null}
-    </View>
+    <Text style={styles.hata} accessibilityRole="alert" accessibilityLiveRegion="polite">
+      {children}
+    </Text>
   );
 }
 
@@ -245,7 +221,6 @@ function Row({
   ton,
   label,
   sub,
-  subTon,
   sag,
   onPress,
   testID,
@@ -256,7 +231,6 @@ function Row({
   ton?: PastelTon;
   label: string;
   sub: string;
-  subTon?: PastelTon;
   sag?: ReactNode;
   onPress?: () => void;
   testID?: string;
@@ -267,14 +241,12 @@ function Row({
         {sol ?? (icon ? <TonluIkonKutu ad={icon} ton={ton ?? 'lavanta'} boyut={44} /> : null)}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.rowText} numberOfLines={1}>
+        <Text style={styles.rowText}>
           {label}
         </Text>
-        <Text style={[styles.rowSub, { color: subTon ? PASTEL_TON[subTon].renk : Brand.textMuted }]} numberOfLines={2}>
-          {sub}
-        </Text>
+        <Text style={styles.rowSub}>{sub}</Text>
       </View>
-      {sag ?? (onPress ? <SagOk /> : null)}
+      {sag ?? (onPress ? <OkIsareti /> : null)}
     </>
   );
   if (!onPress)
@@ -291,34 +263,18 @@ function Row({
 }
 
 const styles = StyleSheet.create({
-  label: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, color: Brand.lavanta, marginTop: Bosluk.b12, marginBottom: Bosluk.b10, marginLeft: Bosluk.b4 },
-  card: { backgroundColor: Brand.surface, borderRadius: Kose.k24, borderWidth: 1, borderColor: Brand.line, paddingHorizontal: Bosluk.b16, paddingVertical: Bosluk.b4 },
+  /** Bölüm başlığı BolumBasligi ile aynı ölçüde; rengi Tasarım 55'teki lavanta. */
+  label: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, lineHeight: 24, letterSpacing: -0.3, color: Brand.lavanta, marginTop: Bosluk.b10, marginBottom: Bosluk.b8 },
+  card: { backgroundColor: Brand.surface, borderRadius: Kose.k24, borderWidth: 1, borderColor: Brand.line, paddingHorizontal: Bosluk.b14, paddingVertical: Bosluk.b2 },
   cizgi: { height: 1, backgroundColor: Brand.line, marginLeft: 58 },
-  cizgiAra: { marginTop: Bosluk.b12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, minHeight: 76 },
-  rowText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.text },
-  rowSub: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, marginTop: Bosluk.b2 },
-  hata: { color: Brand.danger, paddingBottom: Bosluk.b10 },
-  secenek: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k16, borderWidth: 1, borderColor: 'transparent', marginTop: Bosluk.b6 },
-  secenekOn: { backgroundColor: Brand.lavantaZemin, borderColor: Brand.lavanta },
-  secenekYazi: { flex: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart + 1, color: Brand.textMuted },
-  secenekYaziOn: { color: Brand.text, fontFamily: BrandFonts.bold },
-  ornekKutu: { width: 40, alignItems: 'center', justifyContent: 'center' },
+  cizgiAra: { marginTop: Bosluk.b10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14, minHeight: 58, paddingVertical: Bosluk.b6 },
+  rowText: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.text },
+  rowSub: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted, marginTop: Bosluk.b2 },
+  hata: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 20, color: Brand.danger, paddingBottom: Bosluk.b10 },
+  /** Üç örneğin yazısı aynı hizada dursun diye en büyük örneğin yüksekliği kadar yer. */
+  ornekKutu: { height: 30, alignItems: 'center', justifyContent: 'center' },
   ornek: { fontFamily: BrandFonts.bold, color: Brand.text },
-  radyo: { width: 26, height: 26, borderRadius: Kose.k16, borderWidth: 1.5, borderColor: Brand.kenarGuclu, alignItems: 'center', justifyContent: 'center' },
-  radyoOn: { borderColor: Brand.lavanta, backgroundColor: Brand.lavanta },
-  ipucu: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, paddingVertical: Bosluk.b12 },
-  cikis: {
-    minHeight: 52,
-    marginTop: Bosluk.b16,
-    borderRadius: Kose.k20,
-    borderWidth: 1,
-    borderColor: Brand.kenarGuclu,
-    backgroundColor: Brand.surface,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Bosluk.b10,
-  },
-  cikisYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, color: Brand.pembe },
+  ipucu: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, paddingTop: Bosluk.b10, paddingBottom: Bosluk.b10 },
+  cikis: { marginTop: Bosluk.b14 },
 });

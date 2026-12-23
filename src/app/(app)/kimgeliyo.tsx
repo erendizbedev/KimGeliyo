@@ -3,15 +3,14 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Screen } from '@/components/drawer/brand-ui';
 import { DugmeIkonu } from '@/components/drawer/sevdigim-ikon';
-import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
 import { BolumBasligi, GradyanDugme, GradyanYazi, Kart, SayfaBasligi } from '@/components/sevdigim';
 import { Brand, BrandFonts, PASTEL_TON, type PastelTon } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 
 const STEPS = [
-  ['Organizasyonu oluştur', 'Adını ve amacını yaz: yemek, kahvaltı, misafirlik.'],
-  ['Davetlileri seç', 'Takipleştiğin kişilerden seç, linki WhatsApp ile de paylaş.'],
+  ['Etkinliğini oluştur', 'Sebebini, gününü ve yerini seç: yemek, kahvaltı, misafirlik.'],
+  ['Arkadaşlarını davet et', 'Listenden seç ya da davet linkini WhatsApp ile paylaş.'],
   ['Yanıtları gör', '"Evet, geliyorum" ya da "Katılamıyorum", hepsi tek listede.'],
   ['Geri sayım başlasın', 'Günü gelince hatırlatma gider.'],
 ];
@@ -24,7 +23,7 @@ export default function KimGeliyoScreen() {
     <Screen header={<AppHeader />}>
       <SayfaBasligi baslik="KimGeliyo? nedir" />
       <GradyanYazi boyut={Yazi.sayfa + 2}>Kim geliyor, hemen gör.</GradyanYazi>
-      <Text style={styles.lead}>Buluşma, davet ve ev misafirliklerini tek yerden kur. Kimin geleceğini anında gör.</Text>
+      <Text style={styles.lead}>Etkinliğini kur, arkadaşlarını davet et, kimin geleceği tek listede belli olsun.</Text>
       <BolumBasligi baslik="Nasıl çalışır?" />
       <View style={styles.liste}>
         {STEPS.map(([title, text], i) => {
@@ -44,18 +43,17 @@ export default function KimGeliyoScreen() {
           );
         })}
       </View>
-      <GradyanDugme style={{ marginTop: Bosluk.b24 }} etiket="İlk etkinliğini kur" ikon={<DugmeIkonu ad="plus" />} onPress={() => router.push('/yeni-etkinlik')} />
-      <SiteYazisi />
+      <GradyanDugme style={{ marginTop: Bosluk.b18 }} etiket="Etkinlik oluştur" ikon={<DugmeIkonu ad="plus" />} onPress={() => router.push('/yeni-etkinlik')} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  lead: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 24, color: Brand.textMuted, marginTop: Bosluk.b10 },
+  lead: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.textMuted, marginTop: Bosluk.b6 },
   liste: { gap: Bosluk.b10 },
   step: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
   num: { width: 48, height: 48, borderRadius: Kose.k16, alignItems: 'center', justifyContent: 'center' },
   numText: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfa },
-  stepTitle: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, color: Brand.text },
-  stepText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin + 1, lineHeight: 21, color: Brand.textMuted, marginTop: Bosluk.b4 },
+  stepTitle: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.text },
+  stepText: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: Bosluk.b2 },
 });

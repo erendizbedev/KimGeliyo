@@ -2,11 +2,11 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
-import { sesCal } from '@/lib/ses';
+import { dokunus } from '@/lib/dokunus';
 import { useUygulamaSesleri } from '@/lib/use-ses-tercihi';
 import { Bosluk } from '@/constants/olcu';
 
-/** Profil ayarı: "Uygulama sesleri" (varsayılan açık, sunucuda saklanır). Marka sesleri ve sistem bildirimleri bundan etkilenmez. */
+/** Profil ayarı: "Uygulama sesleri" (varsayılan açık, sunucuda saklanır). Sistem bildirimleri bundan etkilenmez. */
 export function SesAyari() {
   const [acik, ayarla, hata] = useUygulamaSesleri();
   return (
@@ -25,7 +25,7 @@ export function SesAyari() {
         value={acik}
         onValueChange={(v) => {
           ayarla(v);
-          if (v) sesCal('ayar_anahtari');
+          if (v) dokunus('sesAcildi');
         }}
         trackColor={{ false: Brand.line, true: Brand.yellow }}
         thumbColor={Brand.text}

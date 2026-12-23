@@ -19,10 +19,13 @@ export const BILDIRIM_KARTI_KEY = 'kimgeliyo.bildirim-karti.kapali';
 /** Erişilebilirlik tercihi (yazı boyutu, yüksek kontrast; JSON). Telefona özgü; açılışta silinmez. Bkz. src/lib/erisilebilirlik.ts. */
 export const ERISILEBILIRLIK_KEY = 'kimgeliyo.erisilebilirlik';
 
-/** Açılış temizliğinde kalan anahtarlar. */
-const KALAN_ANAHTARLAR: readonly string[] = [TOKEN_KEY, BILDIRIM_KARTI_KEY, ERISILEBILIRLIK_KEY];
+/** "Titreşim" ayarı ("0" = kapalı). Telefona özgü; açılışta silinmez. Bkz. src/lib/titresim.ts. */
+export const TITRESIM_KEY = 'kimgeliyo.titresim';
 
-/** Depoda oturum anahtarı (ve bildirim kartı, erişilebilirlik tercihi) dışında kalan (eski sürümlerden) anahtarlar: hepsi silinir. */
+/** Açılış temizliğinde kalan anahtarlar. */
+const KALAN_ANAHTARLAR: readonly string[] = [TOKEN_KEY, BILDIRIM_KARTI_KEY, ERISILEBILIRLIK_KEY, TITRESIM_KEY];
+
+/** Depoda oturum anahtarı (ve bildirim kartı, erişilebilirlik ve titreşim tercihi) dışında kalan (eski sürümlerden) anahtarlar: hepsi silinir. */
 export function staleKeys(keys: readonly string[]): string[] {
   return keys.filter((k) => !KALAN_ANAHTARLAR.includes(k));
 }

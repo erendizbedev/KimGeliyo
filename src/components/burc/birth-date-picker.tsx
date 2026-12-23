@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ZodiacIcon } from '@/components/burc/zodiac-badge';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
-import { Brand, BrandFonts } from '@/constants/brand';
+import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { MONTHS_TR } from '@/lib/date-utils';
@@ -18,7 +18,8 @@ import {
   zodiacFromBirthDate,
 } from '@/lib/zodiac';
 import { Icon } from '@/components/kimgeliyo/icon';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk, Ikon, Kose, SAYFA_KENAR } from '@/constants/olcu';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 
 type Ymd = { y: number; m: number; d: number };
 
@@ -33,6 +34,9 @@ function initial(value: string | null, now: number): Ymd {
 function clamp(s: Ymd): Ymd {
   return { ...s, d: Math.min(s.d, daysInMonth(s.y, s.m)) };
 }
+
+/** Türkçe ünlü uyumu: 1980'ler, 1990'lar (seksenler, doksanlar). */
+const onYilAdi = (y: number) => `${y}'${[10, 40, 60, 90].includes(y % 100) ? 'lar' : 'ler'}`;
 
 /** Doğum tarihi seçimi: on yıl → yıl → ay → gün. Gelecek tarih seçilemez. */
 export function BirthDatePicker({
@@ -90,22 +94,22 @@ export function BirthDatePicker({
           />
         </View>
       }>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: Bosluk.b20, paddingBottom: Bosluk.b8 }}>
+      <ScrollView contentContainerStyle={styles.icerik}>
         <Text style={styles.section}>Yıl</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
           {decades.map((dec) => (
             <Chip
               key={dec}
               wide
-              label={`${dec}'ler`}
+              label={onYilAdi(dec)}
               on={dec === decade}
               onPress={() => setS((p) => clamp({ ...p, y: Math.min(dec + (p.y % 10), thisYear) }))}
             />
           ))}
         </ScrollView>
-        <View style={[styles.chips, { marginTop: Bosluk.b8 }]}>
+        <View style={[styles.chips, styles.yillar]}>
           {years.map((y) => (
-            <Chip key={y} wide label={String(y)} on={y === s.y} onPress={() => setS((p) => clamp({ ...p, y }))} testID={`dogum-yil-${y}`} />
+            <Chip key={y} bes label={String(y)} on={y === s.y} onPress={() => setS((p) => clamp({ ...p, y }))} testID={`dogum-yil-${y}`} />
           ))}
         </View>
 
@@ -114,7 +118,7 @@ export function BirthDatePicker({
           {MONTHS_TR.map((name, i) => (
             <Chip
               key={name}
-              wide
+              dort
               label={name.slice(0, 3)}
               a11y={name}
               on={i + 1 === s.m}
@@ -142,6 +146,8 @@ function Chip({
   onPress,
   disabled,
   wide,
+  bes,
+  dort,
   testID,
 }: {
   label: string;
@@ -149,21 +155,28 @@ function Chip({
   on: boolean;
   onPress: () => void;
   disabled?: boolean;
+  /** Kayan sıradaki geniş hap; `bes`/`dort`: satırda beş ya da dört; hiçbiri yoksa haftalık takvim gibi yedi. */
   wide?: boolean;
+  bes?: boolean;
+  dort?: boolean;
   testID?: string;
 }) {
-  return (
+  const hap = (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       testID={testID}
+      hitSlop={3}
       accessibilityRole="button"
       accessibilityLabel={a11y ?? label}
       accessibilityState={{ selected: on, disabled }}
-      style={[styles.chip, wide && styles.chipWide, on && styles.chipOn, disabled && { opacity: 0.3 }]}>
-      <Text style={[styles.chipText, on && { color: Brand.black }]}>{label}</Text>
+      style={({ pressed }) => [styles.chip, wide && styles.chipWide, on && styles.chipOn, disabled && { opacity: 0.3 }, pressed && { opacity: 0.7 }]}>
+      <Text style={[styles.chipText, on && { color: Brand.koyuYazi }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+        {label}
+      </Text>
     </Pressable>
   );
+  return wide ? hap : <View style={[styles.hucre, bes ? styles.besli : dort ? styles.dortlu : styles.yedili]}>{hap}</View>;
 }
 
 /** Formda doğum tarihi satırı: dokununca seçici açılır; seçilen tarih ve burç görünür. */
@@ -201,7 +214,7 @@ export function BirthDateField({
         </Pressable>
         {value ? (
           <Pressable onPress={() => onChange(null)} accessibilityRole="button" accessibilityLabel="Doğum tarihini temizle" hitSlop={8} style={styles.clear}>
-            <Text style={styles.clearText}>✕</Text>
+            <Icon name="x" size={Ikon.orta * ETKIN_OLCEK} color={Brand.textMuted} strokeWidth={2.4} />
           </Pressable>
         ) : null}
       </View>
@@ -211,16 +224,23 @@ export function BirthDateField({
 }
 
 const styles = StyleSheet.create({
-  section: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, color: Brand.yellow, marginTop: Bosluk.b18, marginBottom: Bosluk.b8 },
+  icerik: { paddingHorizontal: SAYFA_KENAR, paddingBottom: Bosluk.b8 },
+  section: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.text, marginTop: Bosluk.b10, marginBottom: Bosluk.b4 },
   row: { flexDirection: 'row', gap: Bosluk.b8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b8 },
-  chip: { width: 44, height: 44, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  chipWide: { width: 72 },
+  // Hücreler satırı tam doldurur (her telefonda düzgün ızgara); boşluk hücre dolgusundadır.
+  chips: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -3 },
+  yillar: { marginTop: Bosluk.b6 },
+  hucre: { padding: 3 },
+  yedili: { width: '14.28%' },
+  besli: { width: '20%' },
+  dortlu: { width: '25%' },
+  chip: { minHeight: 44, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  chipWide: { minWidth: 72, paddingHorizontal: Bosluk.b12 },
   chipOn: { backgroundColor: Brand.yellow },
   chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
   summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b8 },
-  summary: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, textAlign: 'center' },
-  label: { color: Brand.textMuted, fontSize: Yazi.metin, fontWeight: '600' },
+  summary: { flexShrink: 1, fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, textAlign: 'center' },
+  label: { fontFamily: BrandFonts.bodySemiBold, color: Brand.textMuted, fontSize: Yazi.metin },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -235,7 +255,6 @@ const styles = StyleSheet.create({
   boxPressSade: { paddingVertical: Bosluk.b12 },
   boxTextSade: { flex: 1, fontFamily: BrandFonts.body },
   istege: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textFaint },
-  boxText: { fontSize: Yazi.kart, color: Brand.text },
-  clear: { paddingHorizontal: Bosluk.b14, paddingVertical: Bosluk.b12 },
-  clearText: { color: Brand.yellow, fontSize: Yazi.kart },
+  boxText: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.text },
+  clear: { minWidth: TOUCH_MIN, minHeight: TOUCH_MIN, alignItems: 'center', justifyContent: 'center' },
 });

@@ -1,12 +1,13 @@
 import { createContext, use, useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 
-import { accountService } from '@/lib/kimgeliyo-backend';
-import { authService, cleanupLegacyData } from '@/lib/auth-backend';
+import { accountService, etkinlikleriOnYukle, onYuklemeyiBirak } from '@/lib/kimgeliyo-backend';
+import { authService, cleanupLegacyData, depodanHemenOku, deviceStore } from '@/lib/auth-backend';
 import { nativeReminders } from '@/lib/event-reminders-native';
 import { registerPush, unregisterPush } from '@/lib/push-native';
 import type { Account, Profile, ProfilePatch, ResetPasswordInput, Session, SignUpInput, SocialProvider } from '@/lib/auth-service';
 import { sesTercihKaynaginiAyarla, sesTercihiniYukle } from '@/lib/ses-tercih';
-import { onSessionExpired } from '@/lib/session-store';
+import { titresimTercihiniYukle } from '@/lib/titresim';
+import { onSessionExpired, TOKEN_KEY } from '@/lib/session-store';
 
 export type { Profile, Session } from '@/lib/auth-service';
 export { authErrorMessage } from '@/lib/errors';
@@ -21,8 +22,10 @@ type AuthState = {
   session: Session | null;
   profile: Profile | null;
   profileStatus: ProfileStatus;
-  /** Açılışta oturum sunucudan okunuyor. */
+  /** Telefonda oturum anahtarı var mı, henüz bilinmiyor (yalnız web'de ya da depo hemen okunamazsa). */
   loading: boolean;
+  /** Anahtar var, profil sunucudan okunuyor: ilk ekran beklemeden iskeletiyle gösterilir. */
+  restoring: boolean;
   signIn: (username: string, password: string) => Promise<void>;
   signUp: (input: SignUpInput) => Promise<void>;
   signInWithProvider: (provider: SocialProvider) => Promise<void>;
@@ -47,6 +50,10 @@ type AuthState = {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+/** Eski sürüm verisinin silinmesi açılışla yarışmasın: ilk ekran çizildikten sonra. */
+const TEMIZLIK_GECIKMESI_MS = 4000;
+const PUSH_GECIKMESI_MS = 1500;
+
 /** Ses tercihi sunucudan okunur/yazılır (GET/PATCH /me/settings). */
 const soundSource = {
   oku: async () => (await accountService.getSettings()).app_sounds,
@@ -57,9 +64,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileStatus, setProfileStatus] = useState<ProfileStatus>('idle');
-  const [loading, setLoading] = useState(true);
+  // undefined: hemen okunamadı · null: oturum yok (karşılama hemen açılır) · anahtar: ana ekran hemen açılır.
+  const [ilkAnahtar] = useState(() => depodanHemenOku(TOKEN_KEY));
+  const [loading, setLoading] = useState(ilkAnahtar === undefined);
+  const [restoring, setRestoring] = useState(!!ilkAnahtar);
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const seq = useRef(0);
+  const pushZamani = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const apply = useCallback((account: Account | null) => {
     seq.current++;
@@ -67,15 +78,20 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setSession(account?.session ?? null);
     setProfile(account?.profile ?? null);
     setProfileStatus(account ? 'ready' : 'idle');
+    setRestoring(false);
+    if (!account) onYuklemeyiBirak();
     sesTercihKaynaginiAyarla(account ? soundSource : null);
     if (account) void sesTercihiniYukle();
-    // Telefon bildirimi (push) anahtarı sunucuya kaydedilir.
-    if (account) void registerPush();
+    // Telefon bildirimi (push) anahtarı sunucuya kaydedilir; ilk listenin çizimiyle yarışmaz.
+    clearTimeout(pushZamani.current);
+    if (account) pushZamani.current = setTimeout(() => void registerPush(), PUSH_GECIKMESI_MS);
   }, []);
 
   /** Oturum anahtarıyla profili sunucudan okur; ulaşılamazsa 'offline'. */
   const restore = useCallback(async () => {
     const mine = ++seq.current;
+    // Profil beklenirken etkinlik listesi de yola çıkar (sırayla değil, birlikte).
+    etkinlikleriOnYukle();
     try {
       const account = await authService.restoreSession();
       // Oturum yoksa (sunucu anahtarı reddetti) önceki hesabın hatırlatmaları telefonda kalmaz.
@@ -83,6 +99,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (mine === seq.current) apply(account);
     } catch {
       if (mine !== seq.current) return;
+      onYuklemeyiBirak();
+      setRestoring(false);
       setSession(null);
       setProfile(null);
       setProfileStatus('offline');
@@ -91,19 +109,20 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     let active = true;
-    // Önce eski sürümlerin telefondaki verisi silinir (yalnızca oturum anahtarı kalır).
-    cleanupLegacyData()
-      .catch(() => 0)
-      .then(() => restore())
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    void titresimTercihiniYukle(deviceStore);
+    void Promise.resolve().then(restore).finally(() => {
+      if (active) setLoading(false);
+    });
+    // Eski sürümlerin telefondaki verisi silinir (yalnızca oturum anahtarı ve telefona özgü tercihler kalır).
+    const temizlik = setTimeout(() => void cleanupLegacyData().catch(() => 0), TEMIZLIK_GECIKMESI_MS);
     return () => {
       active = false;
+      clearTimeout(temizlik);
     };
   }, [restore]);
 
   const signOut = useCallback(async () => {
+    clearTimeout(pushZamani.current);
     // Oturum kapanmadan bu telefonun push anahtarı sunucudan silinir (artık bildirim gelmez).
     await unregisterPush().catch(() => {});
     try {
@@ -153,6 +172,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         profile,
         profileStatus,
         loading,
+        restoring,
         signIn,
         signUp,
         signInWithProvider,

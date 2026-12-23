@@ -52,11 +52,10 @@ CC0 1.0 Universal. https://simpleicons.org — WhatsApp adı ve logosu Meta'nın
 
 ---
 
-## "kim, kim" bildirim sesi (assets/sounds/kim_kim_2.wav)
+## Uygulama sesleri (assets/sounds/)
 
-Ses, espeak-ng ve MBROLA programı ile MBROLA "tr2" Türkçe ses veritabanı kullanılarak sentezlendi, sonra işlendi (üretici: assets/sounds/kim_kim_2.gen.py.txt). Uygulamada veritabanının kendisi yok; yalnızca ondan üretilen kısa ses dosyası var.
-
-MBROLA tr2 veritabanı: Copyright (C) 1996-2008 Faculte Polytechnique de Mons - mbrola team. Asıl difon veritabanı Baris Bozkurt - Faculte Polytechnique de Mons'a aittir. Lisans koşulu: veritabanı yalnızca MBROLA programıyla konuşma sentezi için kullanılabilir; veritabanının kendisi önceden izin alınmadan satılamaz ya da satılan bir ürüne konamaz.
+Çalgı ve ahşap kayıtları: Versilian Community Sample Library (VCSL), Versilian Studios LLC, CC0 1.0 Universal (atıf gerekmez). https://github.com/sgossner/VCSL
+kim_geliyor.wav: Fambo'nun kendi ses kaydı ve VCSL ahşap vuruşu. Üretici: docs/ses/dogal-v5/uret.py.txt.
 
 ---
 
@@ -93,3 +92,107 @@ SIL Open Font License, Version 1.1. https://openfontlicense.org
 Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
 
 Yazı tipi dosyaları değiştirilmeden (ağırlık 500 ve 600 statik dosyaları) uygulamaya gömüldü; yalnızca dosya adları değişti. Lisansın tam metni: https://openfontlicense.org/open-font-license-official-text/
+
+---
+
+## Davet kartı yazı tipleri (assets/fonts/Davet-*.ttf)
+
+SIL Open Font License 1.1. Dosyalar özgün yazı tiplerinin yalnızca Türkçe harflere indirgenmiş kopyalarıdır; değiştirildikleri için adları da değişti.
+
+- Davet-DogumGunu.ttf ← DynaPuff: Copyright 2021 The DynaPuff Project Authors (https://github.com/googlefonts/dynapuff)
+- Davet-Kahvalti.ttf ← Pacifico: Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+- Davet-HaliSaha.ttf ← Teko: Copyright 2023 The Teko Project Authors (https://www.github.com/googlefonts/teko)
+- Davet-Sinema.ttf ← Limelight: Copyright (c) 2010 by Sorkin Type Co (eben@eyebytes.com) with Reserved Font Name Limelight. This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+- Davet-Dugun.ttf ← Parisienne: Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Parisienne"
+- Davet-Kina.ttf ← Yeseva One: Copyright 2012 The Yeseva One Project Authors (lemonad@jovanny.ru), with Reserved Font Name "Yeseva".
+- Davet-Kahve.ttf ← Fraunces: Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces) Fraunces-Italic[SOFT,WONK,opsz,wght].ttf: Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)
+- Davet-Konser.ttf ← Righteous: Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Righteous"
+- Davet-Kamp.ttf ← Gluten: Copyright 2020 The Gluten Project Authors (https://github.com/Etcetera-Type-Co/Gluten)
+- Davet-Oyun.ttf ← Bungee: Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.

@@ -15,7 +15,7 @@ export function EventPointsCard({ reason }: { reason: string | null | undefined 
   return (
     <View style={styles.points} accessibilityLabel={`Bu etkinliğin puanı artı ${reasonPoints(reason)}`}>
       <View style={{ flex: 1 }}>
-        <Text style={styles.tag}>BU ETKİNLİĞİN PUANI</Text>
+        <Text style={styles.tag}>Bu etkinliğin puanı</Text>
         <Text style={styles.muted}>Kademe: {TIER_LABELS[reasonTier(reason)]} · rozetinle x2&apos;ye kadar</Text>
       </View>
       <Text style={styles.big}>+{reasonPoints(reason)}</Text>
@@ -31,7 +31,7 @@ export function StoryCard({ reason, seed }: { reason: string; seed: string }) {
   return (
     <Pressable onPress={() => setOffset((n) => n + 1)} accessibilityRole="button" accessibilityHint="Yeni söz göster" style={styles.story}>
       <View style={styles.row}>
-        <Text style={[styles.tag, { flex: 1 }]}>BUGÜNÜN SÖZÜ · SANA ÖZEL</Text>
+        <Text style={[styles.tag, { flex: 1 }]}>Bugünün sözü, sana özel</Text>
       </View>
       <Text style={styles.line}>“{pickLine(story.lines, seed, offset)}”</Text>
       {story.tips ? <Text style={styles.muted}>{story.tips}</Text> : null}
@@ -89,11 +89,11 @@ const styles = StyleSheet.create({
     padding: Bosluk.b12,
     marginBottom: Bosluk.b10,
   },
-  story: { backgroundColor: Brand.surface, borderColor: Brand.line, borderWidth: 1.5, borderRadius: Kose.k16, padding: Bosluk.b14, gap: Bosluk.b6, marginTop: Bosluk.b10 },
+  story: { backgroundColor: Brand.surface, borderColor: Brand.line, borderWidth: 1, borderRadius: Kose.k24, padding: Bosluk.b16, gap: Bosluk.b6, marginTop: Bosluk.b18 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8 },
-  tag: { color: Brand.textMuted, fontSize: Yazi.etiket, fontFamily: BrandFonts.bodySemiBold, letterSpacing: 0.6 },
+  tag: { color: Brand.textMuted, fontSize: Yazi.metin, fontFamily: BrandFonts.bodySemiBold },
   muted: { color: Brand.textMuted, fontSize: Yazi.metin, fontFamily: BrandFonts.body },
-  hint: { color: Brand.textMuted, fontSize: Yazi.etiket, fontFamily: BrandFonts.body },
+  hint: { color: Brand.textMuted, fontSize: Yazi.kucuk, fontFamily: BrandFonts.body },
   big: { color: Brand.yellow, fontSize: Yazi.sayac, fontFamily: BrandFonts.display },
   line: { color: Brand.text, fontSize: Yazi.bolum, lineHeight: 24, fontFamily: BrandFonts.bodySemiBold },
   pill: { color: Brand.yellow, fontSize: Yazi.kucuk, fontFamily: BrandFonts.bodySemiBold },

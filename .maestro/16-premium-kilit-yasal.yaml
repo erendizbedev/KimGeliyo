@@ -5,7 +5,7 @@ appId: com.kimgeliyo.app
     id: "menu-ac"
 - tapOn: "Ana sayfa"
 - extendedWaitUntil:
-    visible: "(?s)Merhaba Fambo,.*"
+    visible: "(?s)(Günaydın|İyi günler|İyi akşamlar|İyi geceler) Fambo.*"
     timeout: 10000
 - tapOn: "Kim Geliyo\\?"
 - extendedWaitUntil:

@@ -92,6 +92,17 @@ jobs:
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "tag=apk-${SAFE_BRANCH}-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
 
+      # Kaynak küçültme bildirim seslerini silerse telefon varsayılan sesi çalar; hiçbir hata görünmez.
+      - name: Bildirim sesleri APK'da mı
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/aapt2" dump resources "${{ steps.apk.outputs.name }}" > kaynaklar.txt
+          for f in $(node -p "require('./app.json').expo.plugins.find((p) => p[0] === 'expo-notifications')[1].sounds.map((s) => s.split('/').pop().replace('.wav', '')).join(' ')"); do
+            grep -q "raw/$f$" kaynaklar.txt || { echo "::error::$f APK'da yok"; exit 1; }
+            echo "$f var"
+          done
+          rm kaynaklar.txt
+
       - name: APK'yı yükleme anahtarıyla imzala
         if: env.KEYSTORE_BASE64 != ''
         run: |

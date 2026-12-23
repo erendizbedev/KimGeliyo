@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
   type TextInputProps,
 } from 'react-native';
@@ -20,47 +21,19 @@ import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { AuroraArkaPlan, CizgiDugme, GradyanDugme, LogoYazi, YuvarlakIkonDugme } from '@/components/sevdigim';
 import type { SocialProvider } from '@/lib/auth-service';
 import { Yazi } from '@/constants/yazi';
-import { Brand as Renk, BrandFonts } from '@/constants/brand';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Brand, BrandFonts } from '@/constants/brand';
+import { Bosluk, Ikon, Kose, SAYFA_KENAR } from '@/constants/olcu';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 
-/** Giriş ekranlarının renk kısayolları. Okunduğu anda markadan gelir: yüksek kontrast açılınca güncel değer döner. */
-export const Brand = {
-  get black() {
-    return Renk.black;
-  },
-  get panel() {
-    return Renk.surface;
-  },
-  get border() {
-    return Renk.line;
-  },
-  /** Giriş kutusu ve ikincil düğme kenarı: zeminde ≥3:1 (WCAG 1.4.11). */
-  get kenar() {
-    return Renk.kenarGuclu;
-  },
-  get yellow() {
-    return Renk.yellow;
-  },
-  get yellowDark() {
-    return Renk.yellowDark;
-  },
-  get cream() {
-    return Renk.text;
-  },
-  get muted() {
-    return Renk.textMuted;
-  },
-  get error() {
-    return Renk.danger;
-  },
-  display: BrandFonts.bold,
-};
-
+/** Bu yükseklikten (dp) kısa ekranda dekor başlığın üstüne değil yanına konur. */
+const UZUN_EKRAN = 700;
 
 /**
- * Giriş / kayıt / şifre ekranlarının ortak iskeleti (Sevdiğim Tasarım 44 dili): aurora zemin, yuvarlak geri düğmesi ve ortada logo,
- * sağ üstte tek dekor (`sus`), Inter Bold büyük başlık ve gri alt başlık. İçerik kayar (küçültme yok).
- * `alt`: en alta yaslanan parça (alt bağlantı, gradyan düğme); altında kimgeliyo.com.
+ * Giriş / üye ol / şifre ekranlarının ortak iskeleti (Sevdiğim Tasarım 44 dili): aurora zemin, iç sayfalarla aynı üst çubuk
+ * (64 yükseklik, solda yuvarlak geri, tam ortada logo), solda başlık ve sağında tek dekor (`sus`), altında form.
+ * `alt`: formun hemen altındaki eylemler (gradyan düğme, alt bağlantı); klavye açılınca da formla birlikte görünür.
+ * `ortali`: az alanlı ekranlar (Telefonla giriş). Dekor başlığın üstünde, ortada; boşluk üst ve alta paylaşılır.
+ *   Kısa ekranda dekor yine başlığın sağındadır; klavye açılınca çizilmez, düğme klavyenin üstünde kalır.
  */
 export function AuthScreen({
   title,
@@ -68,22 +41,23 @@ export function AuthScreen({
   onGeri,
   sus,
   alt,
-  susUstte,
+  ortali,
   children,
-}: PropsWithChildren<{ title: string; subtitle?: string; onGeri?: () => void; sus?: ReactNode; alt?: ReactNode; /** Dekor başlığın üstünde ortada (Telefonla giriş). */ susUstte?: boolean }>) {
+}: PropsWithChildren<{ title: string; subtitle?: string; onGeri?: () => void; sus?: ReactNode; alt?: ReactNode; ortali?: boolean }>) {
   const insets = useSafeAreaInsets();
   const klavyeAcik = useKlavyeAcik();
+  const { height } = useWindowDimensions();
+  const susUstte = !!ortali && height >= UZUN_EKRAN;
   // Klavye açılınca odaktaki kutu klavyenin üstüne kaysın.
   const { ref: kaydirmaRef, onScroll, scrollEventThrottle } = useKlavyeKaydirma();
   return (
     <KeyboardAvoidingView style={[styles.safe, { paddingTop: insets.top }]} behavior="padding">
       <AuroraArkaPlan />
       <View style={styles.ust}>
-        {onGeri ? <YuvarlakIkonDugme testID="auth-geri" onPress={onGeri} etiket="Geri" ikon="chevron-left" /> : <View style={styles.ustBos} />}
-        <View style={styles.ustLogo}>
-          <LogoYazi boyut={24} />
+        <View style={styles.ustLogo} pointerEvents="none">
+          <LogoYazi boyut={Yazi.sayfa + 2} />
         </View>
-        <View style={styles.ustBos} />
+        {onGeri ? <YuvarlakIkonDugme testID="auth-geri" onPress={onGeri} etiket="Geri" ikon="chevron-left" /> : null}
       </View>
       <ScrollView
         ref={kaydirmaRef}
@@ -93,49 +67,40 @@ export function AuthScreen({
         contentContainerStyle={[styles.icerik, { paddingBottom: (klavyeAcik ? 0 : insets.bottom) + Bosluk.b16 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled">
-        <View style={[styles.kahraman, susUstte && styles.kahramanUst]}>
-          {sus ? <View style={susUstte ? styles.susUst : styles.sus} pointerEvents="none">{sus}</View> : null}
-          <Text style={[styles.title, susUstte && styles.titleGenis]} maxFontSizeMultiplier={1.15} accessibilityRole="header">
-            {title}
-          </Text>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        {ortali ? <View style={styles.boslukUst} /> : null}
+        <View style={susUstte ? styles.kahramanUst : styles.kahraman}>
+          {susUstte && sus && !klavyeAcik ? <View pointerEvents="none">{sus}</View> : null}
+          <View style={susUstte ? styles.basliklarUst : styles.basliklar}>
+            <Text style={[styles.title, susUstte && styles.ortaYazi]} maxFontSizeMultiplier={1.15} accessibilityRole="header">
+              {title}
+            </Text>
+            {subtitle ? (
+              <Text style={[styles.subtitle, susUstte && styles.ortaYazi]} maxFontSizeMultiplier={1.3}>
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+          {!susUstte && sus && !klavyeAcik ? <View pointerEvents="none">{sus}</View> : null}
         </View>
         <View style={styles.body}>{children}</View>
-        <View style={styles.alt}>
-          {alt}
-          <Text style={styles.site} accessibilityElementsHidden importantForAccessibility="no">
-            kimgeliyo.com
-          </Text>
-        </View>
+        {alt ? <View style={styles.alt}>{alt}</View> : null}
+        {ortali ? <View style={styles.boslukAlt} /> : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-/** Başlığın sağındaki tek dekor: lavanta haleli yuvarlak içinde pastel ikon (zil, anahtar…). */
-export function AuthSus({ ikon, boyut = 132 }: { ikon: IconName; boyut?: number }) {
+/** Başlığın sağındaki tek dekor: lavanta haleli yuvarlak içinde pastel ikon (anahtar, telefon…). */
+export function AuthSus({ ikon, boyut = 88 }: { ikon: IconName; boyut?: number }) {
+  const b = boyut * ETKIN_OLCEK;
   return (
     <View
-      style={[styles.hale, { width: boyut, height: boyut, borderRadius: boyut / 2 }]}
+      style={[styles.hale, { width: b, height: b, borderRadius: b / 2 }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants">
-      <View style={[styles.hale2, { width: boyut * 0.62, height: boyut * 0.62, borderRadius: boyut * 0.31 }]}>
-        <Icon name={ikon} size={Math.round(boyut * 0.36)} color={Brand.yellow} />
+      <View style={[styles.hale2, { width: b * 0.66, height: b * 0.66, borderRadius: b * 0.33 }]}>
+        <Icon name={ikon} size={Ikon.dev * ETKIN_OLCEK} color={Brand.lavanta} />
       </View>
-    </View>
-  );
-}
-
-/** Alanları saran yuvarlak yüzey kart (tasarım 2-5). */
-export function FormKarti({ children }: PropsWithChildren) {
-  return <View style={styles.formKarti}>{children}</View>;
-}
-
-/** Düğmenin sağındaki koyu yuvarlak ok (eski düzenler için). */
-export function DugmeOku() {
-  return (
-    <View style={styles.ok}>
-      <Icon name="arrow-right" size={18} color={Brand.yellow} />
     </View>
   );
 }
@@ -151,13 +116,13 @@ export function VeyaCizgisi() {
   );
 }
 
+/** Alanları saran yuvarlak yüzey kart (tasarım 2-5). */
+export function FormKarti({ children }: PropsWithChildren) {
+  return <View style={styles.formKarti}>{children}</View>;
+}
+
 /** Field'a verilecek ref türü (odak için .focus()). */
 export type TextInputRef = ComponentRef<typeof TextInput>;
-
-/** Yazı alanlarını alt alta dizen sade grup (Tasarım 16: çerçeve yok, alanlar kendi çizgisiyle). */
-export function FormFrame({ children }: PropsWithChildren) {
-  return <View style={styles.frame}>{children}</View>;
-}
 
 /**
  * Yazı alanı. secureTextEntry verilirse sağda şifreyi göster/gizle göz ikonu çıkar.
@@ -176,6 +141,7 @@ export function Field({
   sag,
   kompakt,
   etiketsiz,
+  altsiz,
   ...props
 }: TextInputProps & {
   label: string;
@@ -190,6 +156,8 @@ export function Field({
   kompakt?: boolean;
   /** İkonsuz ama etiketi yazılmayan yeni-1 alanı (etiket yer tutucuda). */
   etiketsiz?: boolean;
+  /** Hata yalnız çerçevede ve ekran okuyucuda; yazısını ekran kendisi gösterir (yan yana dar alanlar). */
+  altsiz?: boolean;
 }) {
   const yeni = !!ikon || !!etiketsiz;
   const [hidden, setHidden] = useState(true);
@@ -202,17 +170,18 @@ export function Field({
       <View style={[styles.inputBox, yeni && styles.inputBoxYeni, kompakt && styles.inputBoxKompakt, focused && styles.inputBoxFocused, !!error && styles.inputBoxError]}>
         {ikon ? (
           <View style={styles.alanIkon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Icon name={ikon} size={20} color={focused ? Brand.yellow : Brand.muted} />
+            <Icon name={ikon} size={Ikon.orta * ETKIN_OLCEK} color={focused ? Brand.yellow : Brand.textMuted} />
           </View>
         ) : null}
         <TextInput
           ref={ref}
           accessibilityLabel={label}
           accessibilityHint={alt || undefined}
-          placeholderTextColor={Brand.muted}
+          placeholderTextColor={Brand.textMuted}
           placeholder={props.placeholder ?? (yeni ? label : undefined)}
           style={[styles.input, yeni && styles.inputYeni, etiketsiz && !ikon && styles.inputEtiketsiz, kompakt && styles.inputKompakt, style]}
           secureTextEntry={isPassword && hidden}
+          autoCapitalize={isPassword ? 'none' : undefined}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -235,7 +204,7 @@ export function Field({
         ) : null}
         {sag ? <View style={styles.alanSag}>{sag}</View> : null}
       </View>
-      {alt ? (
+      {alt && !altsiz ? (
         <Text style={error ? styles.fieldError : styles.fieldHint} accessibilityLiveRegion={error ? 'polite' : undefined}>
           {alt}
         </Text>
@@ -246,7 +215,7 @@ export function Field({
 
 function GozIkon({ acik }: { acik: boolean }) {
   return (
-    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={Brand.muted} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={Ikon.buyuk * ETKIN_OLCEK} height={Ikon.buyuk * ETKIN_OLCEK} viewBox="0 0 24 24" fill="none" stroke={Brand.textMuted} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
       <Path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
       {acik ? null : <Path d="M3 3l18 18" />}
@@ -254,7 +223,7 @@ function GozIkon({ acik }: { acik: boolean }) {
   );
 }
 
-/** Alt bağlantı: gri soru + lavanta eylem, örn. "Hesabın yok mu? Kayıt ol". */
+/** Alt bağlantı: gri soru + lavanta eylem, örn. "Hesabın yok mu? Üye ol". */
 export function AltBaglanti({ soru, eylem, onPress, testID }: { soru: string; eylem: string; onPress: () => void; testID?: string }) {
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole="link" accessibilityLabel={`${soru} ${eylem}`} hitSlop={8} style={styles.altBaglanti}>
@@ -291,22 +260,7 @@ export function SocialButtons({
         <Text style={styles.dividerText}>veya</Text>
         <View style={styles.dividerLine} />
       </View>
-      <Pressable
-        testID="google-giris"
-        accessibilityRole="button"
-        accessibilityLabel={`Google ile ${action}`}
-        disabled={!!busy}
-        onPress={() => onPress('google')}
-        style={({ pressed }) => [styles.social, pressed && { opacity: 0.8 }]}>
-        {busy === 'google' ? (
-          <ActivityIndicator color={Brand.cream} />
-        ) : (
-          <>
-            <GoogleLogo />
-            <Text style={styles.socialLabel}>Google ile {action}</Text>
-          </>
-        )}
-      </Pressable>
+      <CizgiDugme testID="google-giris" etiket={`Google ile ${action}`} ikon={<GoogleLogo />} yukleniyor={busy === 'google'} kapali={!!busy && busy !== 'google'} onPress={() => onPress('google')} />
     </View>
   );
 }
@@ -322,23 +276,24 @@ function GoogleLogo() {
   );
 }
 
-/** Ana düğme: 'solid' pastel gradyan, 'outline' çerçeve, 'text' lavanta bağlantı. `ok` eski düzenden kaldı, yeni görünümde çizilmez. */
+/** Ana düğme: 'solid' pastel gradyan, 'outline' çerçeve, 'text' lavanta bağlantı. */
 export function PrimaryButton({
   title,
   onPress,
   loading,
+  kapali,
   variant = 'solid',
   testID,
 }: {
   title: string;
   testID?: string;
-  ok?: boolean;
+  kapali?: boolean;
   onPress: () => void;
   loading?: boolean;
   variant?: 'solid' | 'outline' | 'text';
 }) {
-  if (variant === 'solid') return <GradyanDugme testID={testID} etiket={title} yukleniyor={loading} onPress={onPress} />;
-  if (variant === 'outline') return <CizgiDugme testID={testID} etiket={title} yukleniyor={loading} onPress={onPress} />;
+  if (variant === 'solid') return <GradyanDugme testID={testID} etiket={title} yukleniyor={loading} kapali={kapali} onPress={onPress} />;
+  if (variant === 'outline') return <CizgiDugme testID={testID} etiket={title} yukleniyor={loading} kapali={kapali} onPress={onPress} />;
   return (
     <Pressable
       testID={testID}
@@ -348,8 +303,21 @@ export function PrimaryButton({
       accessibilityState={{ busy: !!loading }}
       hitSlop={8}
       style={styles.metinDugme}>
-      {loading ? <ActivityIndicator color={Renk.lavanta} /> : <Text style={styles.metinDugmeYazi}>{title}</Text>}
+      {loading ? <ActivityIndicator color={Brand.lavanta} /> : <Text style={styles.metinDugmeYazi}>{title}</Text>}
     </Pressable>
+  );
+}
+
+/** Formun altında, düğmenin hemen üstündeki hata kutusu (pembe zemin, ikon + yazı): klavye açıkken de gözden kaçmaz. */
+export function FormHatasi({ children }: PropsWithChildren) {
+  if (!children) return null;
+  return (
+    <View style={styles.formHatasi} accessibilityRole="alert" accessibilityLiveRegion="polite">
+      <Icon name="info" size={Ikon.orta * ETKIN_OLCEK} color={Brand.danger} />
+      <Text style={styles.formHatasiYazi} maxFontSizeMultiplier={1.3}>
+        {children}
+      </Text>
+    </View>
   );
 }
 
@@ -365,26 +333,25 @@ export function InfoText({ children }: PropsWithChildren) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.black },
-  ust: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, height: 68, paddingHorizontal: Bosluk.b16 },
-  ustBos: { width: 48 },
-  ustLogo: { flex: 1, alignItems: 'center' },
-  icerik: { flexGrow: 1, paddingHorizontal: Bosluk.b24, paddingTop: Bosluk.b4 },
-  alt: { marginTop: 'auto', paddingTop: Bosluk.b20, gap: Bosluk.b12 },
-  site: { alignSelf: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Renk.textMuted, marginTop: Bosluk.b4 },
+  ust: { height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: SAYFA_KENAR },
+  ustLogo: { position: 'absolute', top: 0, bottom: 0, left: 72, right: 72, alignItems: 'center', justifyContent: 'center' },
+  icerik: { flexGrow: 1, paddingHorizontal: SAYFA_KENAR, paddingTop: Bosluk.b8 },
+  alt: { marginTop: Bosluk.b16, gap: Bosluk.b4 },
   metinDugme: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  metinDugmeYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Renk.lavanta, textDecorationLine: 'underline' },
-  kahraman: { minHeight: 140, justifyContent: 'flex-end', paddingTop: Bosluk.b16 },
-  sus: { position: 'absolute', right: -Bosluk.b8, top: 0 },
-  kahramanUst: { minHeight: 0, paddingTop: 0 },
-  susUst: { alignSelf: 'center', marginBottom: Bosluk.b8 },
-  titleGenis: { maxWidth: '100%' },
-  hale: { backgroundColor: Renk.yellowA05, borderWidth: 1, borderColor: Renk.yellowA20, alignItems: 'center', justifyContent: 'center' },
-  hale2: { backgroundColor: Renk.lavantaZemin, borderWidth: 1.5, borderColor: Renk.yellowA45, alignItems: 'center', justifyContent: 'center', boxShadow: `0 0 28px 4px ${Renk.parilti}` },
-  title: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfaBaslik, lineHeight: 44, letterSpacing: -0.6, color: Brand.cream, maxWidth: 230 },
-  subtitle: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, lineHeight: 23, color: Brand.muted, marginTop: Bosluk.b6 },
-  body: { gap: Bosluk.b16, marginTop: Bosluk.b20 },
-  formKarti: { gap: Bosluk.b12, padding: Bosluk.b16, borderRadius: Kose.k24, borderWidth: 1, borderColor: Brand.border, backgroundColor: Brand.panel },
-  ok: { width: 34, height: 34, borderRadius: 17, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center', position: 'absolute', right: Bosluk.b12 },
+  metinDugmeYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.lavanta, textDecorationLine: 'underline' },
+  kahraman: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
+  hale: { backgroundColor: Brand.yellowA05, borderWidth: 1, borderColor: Brand.yellowA20, alignItems: 'center', justifyContent: 'center' },
+  hale2: { backgroundColor: Brand.lavantaZemin, borderWidth: 1.5, borderColor: Brand.yellowA45, alignItems: 'center', justifyContent: 'center' },
+  basliklar: { flex: 1, minWidth: 0, gap: Bosluk.b4 },
+  basliklarUst: { alignItems: 'center', gap: Bosluk.b4 },
+  ortaYazi: { textAlign: 'center' },
+  kahramanUst: { alignItems: 'center', gap: Bosluk.b16 },
+  boslukUst: { flexGrow: 2 },
+  boslukAlt: { flexGrow: 3 },
+  title: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfaBaslik, lineHeight: 36, letterSpacing: -0.6, color: Brand.text },
+  subtitle: { fontFamily: BrandFonts.body, fontSize: Yazi.metin + 1, lineHeight: 21, color: Brand.textMuted },
+  body: { gap: Bosluk.b12, marginTop: Bosluk.b16 },
+  formKarti: { gap: Bosluk.b12, padding: Bosluk.b16, borderRadius: Kose.k24, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
   alanIkon: { paddingLeft: Bosluk.b16 },
   alanSag: { paddingRight: Bosluk.b14 },
   inputBoxYeni: { backgroundColor: Brand.black, minHeight: 52, borderRadius: Kose.k16 },
@@ -393,26 +360,25 @@ const styles = StyleSheet.create({
   inputEtiketsiz: { paddingLeft: Bosluk.b16 },
   inputKompakt: { paddingVertical: Bosluk.b10 },
   eyeKompakt: { paddingHorizontal: Bosluk.b10 },
-  label: { fontFamily: BrandFonts.bodySemiBold, color: Brand.muted, fontSize: Yazi.metin },
-  frame: { gap: Bosluk.b16 },
-  altBaglanti: { alignSelf: 'center', paddingVertical: Bosluk.b12, marginTop: 'auto' },
-  altSoru: { fontFamily: BrandFonts.body, color: Brand.muted, fontSize: Yazi.kart },
-  altEylem: { fontFamily: BrandFonts.bold, color: Renk.lavanta },
-  sagBaglanti: { alignSelf: 'flex-end', marginTop: -Bosluk.b4, minHeight: 40, justifyContent: 'center' },
-  sagBaglantiYazi: { fontFamily: BrandFonts.bold, color: Renk.lavanta, fontSize: Yazi.metin + 1, textDecorationLine: 'underline' },
+  label: { fontFamily: BrandFonts.bodySemiBold, color: Brand.textMuted, fontSize: Yazi.metin },
+  altBaglanti: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: Bosluk.b8 },
+  altSoru: { fontFamily: BrandFonts.body, color: Brand.textMuted, fontSize: Yazi.kart },
+  altEylem: { fontFamily: BrandFonts.bold, color: Brand.lavanta },
+  sagBaglanti: { alignSelf: 'flex-end', minHeight: 34, justifyContent: 'center' },
+  sagBaglantiYazi: { fontFamily: BrandFonts.bold, color: Brand.lavanta, fontSize: Yazi.metin },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Brand.panel,
-    borderColor: Brand.kenar,
+    backgroundColor: Brand.surface,
+    borderColor: Brand.kenarGuclu,
     borderWidth: 1.5,
     minHeight: 52,
     borderRadius: Kose.k16,
   },
   inputBoxFocused: { borderColor: Brand.yellow },
-  inputBoxError: { borderColor: Brand.error },
-  fieldError: { fontFamily: BrandFonts.body, color: Brand.error, fontSize: Yazi.metin },
-  fieldHint: { fontFamily: BrandFonts.body, color: Brand.muted, fontSize: Yazi.metin },
+  inputBoxError: { borderColor: Brand.danger },
+  fieldError: { fontFamily: BrandFonts.body, color: Brand.danger, fontSize: Yazi.metin },
+  fieldHint: { fontFamily: BrandFonts.body, color: Brand.textMuted, fontSize: Yazi.metin },
   input: {
     flex: 1,
     minWidth: 0,
@@ -420,24 +386,14 @@ const styles = StyleSheet.create({
     paddingVertical: Bosluk.b14,
     fontFamily: BrandFonts.body,
     fontSize: Yazi.kart,
-    color: Brand.cream,
+    color: Brand.text,
   },
   eye: { paddingHorizontal: Bosluk.b14, paddingVertical: Bosluk.b12 },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginVertical: Bosluk.b4 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: Brand.border },
-  dividerText: { fontFamily: BrandFonts.body, color: Renk.textMuted, fontSize: Yazi.metin },
-  social: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Bosluk.b10,
-    minHeight: 56,
-    borderRadius: Kose.k12,
-    borderWidth: 1.5,
-    borderColor: Brand.kenar,
-    backgroundColor: Brand.panel,
-  },
-  socialLabel: { fontFamily: BrandFonts.bold, color: Brand.cream, fontSize: Yazi.kart },
-  error: { fontFamily: BrandFonts.body, color: Brand.error, fontSize: Yazi.metin },
-  info: { fontFamily: BrandFonts.body, color: Brand.muted, fontSize: Yazi.metin },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, marginVertical: Bosluk.b8 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: Brand.line },
+  dividerText: { fontFamily: BrandFonts.body, color: Brand.textMuted, fontSize: Yazi.metin },
+  formHatasi: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingHorizontal: Bosluk.b14, paddingVertical: Bosluk.b10, borderRadius: Kose.k16, borderWidth: 1, borderColor: Brand.pinkLine, backgroundColor: Brand.dangerSoft },
+  formHatasiYazi: { flex: 1, minWidth: 0, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 20, color: Brand.danger },
+  error: { fontFamily: BrandFonts.body, color: Brand.danger, fontSize: Yazi.metin },
+  info: { fontFamily: BrandFonts.body, color: Brand.textMuted, fontSize: Yazi.metin },
 });

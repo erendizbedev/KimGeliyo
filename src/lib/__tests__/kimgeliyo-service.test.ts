@@ -8,6 +8,7 @@ import {
   EventValidationError,
   eventToShow,
   inviteMessage,
+  kurulanEtkinlik,
   mapsUrl,
   myInvite,
   isParolaValid,
@@ -89,6 +90,23 @@ describe('form denetimi (sunucuya gitmeden)', () => {
     expect(err.field).toBe('invitees');
     expect(errorToMessage(err)).toBe('En az bir kişi seç.');
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe('davet kartını sunucu tanımıyorsa', () => {
+  it('etkinlik kartsız kurulur', async () => {
+    const { svc, calls } = make([fail(400, 'invalid_invite_card'), ok()]);
+    await svc.createEvent(input({ inviteCardId: 'hali-saha-isik' }));
+    expect(calls).toHaveLength(2);
+    expect(calls.map((c) => (c.body as { invite_card_id: unknown }).invite_card_id)).toEqual(['hali-saha-isik', null]);
+  });
+  it('başka hatada ya da kartsız istekte yeniden denenmez', async () => {
+    const bir = make([fail(403, 'premium_required')]);
+    expect(await codeOf(bir.svc.createEvent(input({ inviteCardId: 'hali-saha-isik' })))).toBe('premium_required');
+    expect(bir.calls).toHaveLength(1);
+    const iki = make([fail(400, 'invalid_invite_card')]);
+    expect(await codeOf(iki.svc.createEvent(input()))).toBe('invalid_invite_card');
+    expect(iki.calls).toHaveLength(1);
   });
 });
 
@@ -329,10 +347,10 @@ describe('harita bağlantısı', () => {
 
 describe('davet metni', () => {
   it('başlık, tarih ve yeri içerir', () => {
-    const m = inviteMessage({ title: 'Halı saha', location: { name: 'Moda', address: 'Kadıköy' } }, 'Fambo', '12 Aralık');
-    expect(m).toContain('Fambo seni çağırıyor: "Halı saha"');
-    expect(m).toContain('📅 12 Aralık');
-    expect(m).toContain('📍 Moda, Kadıköy');
+    const m = inviteMessage({ reason: 'hali-saha', title: 'Perşembe Maçı', location: { name: 'Moda', address: 'Kadıköy' } }, 'Fambo', '12 Aralık', 'https://kimgeliyo.com/e/42');
+    expect(m).toBe(
+      ['⚽ Kadro kuruluyor, formanın numarasını sen seç!', '', 'Perşembe Maçı', '📅 12 Aralık', '📍 Moda, Kadıköy', '', 'Fambo takımı topluyor. Sahada mısın?', 'https://kimgeliyo.com/e/42'].join('\n'),
+    );
   });
 });
 
@@ -375,5 +393,36 @@ describe('etkinlik parolası', () => {
     const err = await svc.submitParola('ev1', 'yanlis').catch((e) => e);
     expect(err.code).toBe('wrong_parola');
     expect(await codeOf(svc.submitParola('ev1', '  '))).toBe('invalid_parola');
+  });
+});
+
+describe('etkinlik görseli', () => {
+  it('image_url okunur; yoksa ya da bozuksa null', () => {
+    expect(parseEvent(serverEvent({ image_url: 'https://api.test/events/ev1/image?v=2' }))!.imageUrl).toBe('https://api.test/events/ev1/image?v=2');
+    expect(parseEvent(serverEvent({}))!.imageUrl).toBeNull();
+    expect(parseEvent(serverEvent({ image_url: 'javascript:x' }))!.imageUrl).toBeNull();
+  });
+  it('PUT ve DELETE /events/:id/image', async () => {
+    const { svc, calls } = make([ok(), ok()]);
+    await svc.setEventImage('ev1', 'QUJD');
+    await svc.removeEventImage('ev1');
+    expect(calls[0]).toMatchObject({ method: 'PUT', path: '/events/ev1/image', body: { data: 'QUJD' } });
+    expect(calls[1]).toMatchObject({ method: 'DELETE', path: '/events/ev1/image' });
+  });
+});
+
+describe('cevabı kaybolan oluşturma', () => {
+  const ev = parseEvent(serverEvent())!;
+  const girdi = { reason: ev.reason, title: ` ${ev.title} `, startsAt: ev.startsAt };
+  it('sunucuda kurulmuş etkinlik bulunur; önceden var olan ya da farklı saatteki bulunmaz', () => {
+    const benim = { ...ev, myRole: 'owner' as const };
+    expect(kurulanEtkinlik([benim], girdi, new Set())).toBe(benim);
+    expect(kurulanEtkinlik([benim], girdi, new Set([ev.id]))).toBeUndefined();
+    expect(kurulanEtkinlik([{ ...benim, myRole: 'invitee' }], girdi, new Set())).toBeUndefined();
+    expect(kurulanEtkinlik([benim], { ...girdi, startsAt: '2030-01-01T00:00:00Z' }, new Set())).toBeUndefined();
+  });
+  it('cevabın gövdesi donarsa zaman aşımı verir', async () => {
+    const { svc } = make(['govde-hang']);
+    expect(await codeOf(svc.listEvents())).toBe('timeout');
   });
 });

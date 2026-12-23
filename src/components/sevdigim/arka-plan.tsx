@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Stop } from 'react-native-svg';
 
 import { Brand, PASTEL_GRADYAN } from '@/constants/brand';
 
@@ -18,41 +18,29 @@ export function pastelDuraklar(saydamlik = 1) {
   ];
 }
 
+/** Pastel gradyan, telefonun kendi çizimiyle (`backgroundImage`): SVG gibi her kart için ayrı resim belleği tutmaz. */
+const pastelGradyan = (yon: 'to right' | 'to bottom right') => `linear-gradient(${yon}, ${PASTEL_GRADYAN[0]} 0%, ${PASTEL_GRADYAN[1]} 50%, ${PASTEL_GRADYAN[2]} 100%)`;
+const PASTEL = { yatay: pastelGradyan('to right'), capraz: pastelGradyan('to bottom right') } as const;
+
+/** Kutuyu kenardan kenara kaplayan pastel gradyan dolgu (düğme, gradyan kenarlı kart, + düğmesi). */
+export function PastelDolgu({ yaricap, yon }: { yaricap: number; yon: keyof typeof PASTEL }) {
+  return <View style={[StyleSheet.absoluteFill, { borderRadius: yaricap, backgroundImage: PASTEL[yon] }]} pointerEvents="none" />;
+}
+
+/** Üç bulanık ışık (lavanta, yeşil, şeftali) ve en üstte siyaha sönüş; ölçüler kutuya oranlı (tasarım 400×420). */
+const AURORA = [
+  `linear-gradient(to bottom, ${Brand.black}00 0%, ${Brand.black}26 55%, ${Brand.black}FF 100%)`,
+  `radial-gradient(52.5% 28.57% at 57.5% 59.52%, ${Brand.auroraSeftali}BF 0%, ${Brand.auroraSeftali}00 100%)`,
+  `radial-gradient(57.5% 47.62% at 90% 14.29%, ${Brand.auroraYesil}E6 0%, ${Brand.auroraYesil}00 100%)`,
+  `radial-gradient(65% 50% at 17.5% 9.52%, ${Brand.auroraLavanta}F2 0%, ${Brand.auroraLavanta}00 100%)`,
+].join(', ');
+
 /**
  * Sevdiğim Tasarım "aurora": ekranın üstünde lavanta, yeşil ve şeftali bulanık ışıklar, aşağı doğru siyaha söner.
  * Ekranın en arkasına (içerikten önce) konur; dokunmayı engellemez.
  */
 export function AuroraArkaPlan({ yukseklik = 420 }: { yukseklik?: number }) {
-  const id = useSvgId('aurora');
-  return (
-    <View pointerEvents="none" style={[styles.kutu, { height: yukseklik }]}>
-      <Svg width="100%" height="100%" viewBox="0 0 400 420" preserveAspectRatio="none">
-        <Defs>
-          <RadialGradient id={`${id}l`} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={Brand.auroraLavanta} stopOpacity={0.95} />
-            <Stop offset="1" stopColor={Brand.auroraLavanta} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id={`${id}y`} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={Brand.auroraYesil} stopOpacity={0.9} />
-            <Stop offset="1" stopColor={Brand.auroraYesil} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id={`${id}s`} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={Brand.auroraSeftali} stopOpacity={0.75} />
-            <Stop offset="1" stopColor={Brand.auroraSeftali} stopOpacity={0} />
-          </RadialGradient>
-          <LinearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={Brand.black} stopOpacity={0} />
-            <Stop offset="0.55" stopColor={Brand.black} stopOpacity={0.15} />
-            <Stop offset="1" stopColor={Brand.black} stopOpacity={1} />
-          </LinearGradient>
-        </Defs>
-        <Ellipse cx={70} cy={40} rx={260} ry={210} fill={`url(#${id}l)`} />
-        <Ellipse cx={360} cy={60} rx={230} ry={200} fill={`url(#${id}y)`} />
-        <Ellipse cx={230} cy={250} rx={210} ry={120} fill={`url(#${id}s)`} />
-        <Rect x={0} y={0} width={400} height={420} fill={`url(#${id}f)`} />
-      </Svg>
-    </View>
-  );
+  return <View pointerEvents="none" style={[styles.kutu, { height: yukseklik, backgroundImage: AURORA }]} />;
 }
 
 const styles = StyleSheet.create({

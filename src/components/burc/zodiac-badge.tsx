@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     paddingLeft: 3,
     paddingRight: Bosluk.b10,
     paddingVertical: 3,
-    marginTop: Bosluk.b6,
+    minHeight: 30,
   },
   iconWrap: {
     width: 24,
@@ -86,5 +86,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.text },
+  name: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
 });

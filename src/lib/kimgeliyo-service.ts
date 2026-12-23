@@ -1,4 +1,5 @@
 import { createApiClient, isObj, ApiError, type ApiClientDeps } from '@/lib/api-client';
+import { etkinlikDavetMetni } from '@/lib/davet-metinleri';
 import { findReason } from '@/lib/event-reasons';
 import { parsePerson, toTime, type PersonSummary } from '@/lib/people-service';
 
@@ -102,6 +103,8 @@ export type KimGeliyoEvent = {
   inviteCode: string | null;
   /** Etkinliğin parolası var mı (parolanın kendisi sunucudan hiç gelmez). */
   hasParola: boolean;
+  /** Etkinlik görseli (kapak) adresi; oturum anahtarıyla okunur. Yoksa (ya da eski sunucuda) null → logo kapağı. */
+  imageUrl: string | null;
   /** Bakan davetli parolayı girdi mi (sahipte hep false). */
   myParolaOk: boolean;
   /** Davetliler, davet sırasıyla. */
@@ -134,7 +137,7 @@ export type NewEventInput = {
 export type EventFieldError = 'reason' | 'startsAt' | 'past' | 'invitees' | 'title' | 'parola';
 
 export const EVENT_ERROR_MESSAGES: Record<EventFieldError, string> = {
-  reason: 'Bir buluşma sebebi seç.',
+  reason: 'Etkinlik türünü seç.',
   startsAt: 'Tarih ve saat seç.',
   past: 'Geçmiş bir saat seçilemez.',
   invitees: 'En az bir kişi seç.',
@@ -299,6 +302,7 @@ export function parseEvent(raw: unknown): KimGeliyoEvent | null {
     helperOrganizerId: typeof raw.helper_organizer_id === 'string' ? raw.helper_organizer_id : null,
     inviteCode: typeof raw.invite_code === 'string' ? raw.invite_code : null,
     hasParola: bool(raw.has_parola),
+    imageUrl: typeof raw.image_url === 'string' && /^https?:\/\//.test(raw.image_url) ? raw.image_url : null,
     myParolaOk: bool(raw.my_parola_ok),
     invitees,
     inviteeIds: invitees.map((i) => i.id),
@@ -341,6 +345,9 @@ export interface KimGeliyoService {
   toggleReaction(id: string, kind: ReactionKind, commentId?: string): Promise<KimGeliyoEvent>;
   /** Davetli, etkinlik başlayınca parolayı girer; yanlışsa ApiError('wrong_parola'). */
   submitParola(id: string, parola: string): Promise<KimGeliyoEvent>;
+  /** Yalnızca sahip: etkinlik görseli (base64 JPEG). */
+  setEventImage(id: string, base64Jpeg: string): Promise<KimGeliyoEvent>;
+  removeEventImage(id: string): Promise<KimGeliyoEvent>;
 }
 
 export function createKimGeliyoService(deps: ApiClientDeps & { now?: () => number }): KimGeliyoService {
@@ -369,19 +376,24 @@ export function createKimGeliyoService(deps: ApiClientDeps & { now?: () => numbe
       const err = validateEvent(input, now());
       if (err) throw new EventValidationError(err);
       const loc = input.location;
-      return eventOf(
-        await api.request('POST', '/events', {
-          reason: input.reason,
-          title: input.title.trim(),
-          starts_at: Date.parse(input.startsAt),
-          invitee_ids: [...new Set(input.inviteeIds)],
-          location: loc && (loc.name.trim() || loc.address.trim()) ? { name: loc.name.trim(), address: loc.address.trim() } : null,
-          details: input.details.trim(),
-          notes: input.notes.trim(),
-          invite_card_id: input.inviteCardId || null,
-          parola: input.parola?.trim() || null,
-        }),
-      );
+      const govde = {
+        reason: input.reason,
+        title: input.title.trim(),
+        starts_at: Date.parse(input.startsAt),
+        invitee_ids: [...new Set(input.inviteeIds)],
+        location: loc && (loc.name.trim() || loc.address.trim()) ? { name: loc.name.trim(), address: loc.address.trim() } : null,
+        details: input.details.trim(),
+        notes: input.notes.trim(),
+        invite_card_id: input.inviteCardId || null,
+        parola: input.parola?.trim() || null,
+      };
+      try {
+        return eventOf(await api.request('POST', '/events', govde));
+      } catch (e) {
+        // Sunucu bu kartı henüz tanımıyorsa istek hiçbir şey kaydetmeden reddedilir: etkinlik kartsız kurulur, kullanıcı takılmaz.
+        if (!govde.invite_card_id || !(e instanceof ApiError) || e.code !== 'invalid_invite_card') throw e;
+        return eventOf(await api.request('POST', '/events', { ...govde, invite_card_id: null }));
+      }
     },
 
     async deleteEvent(id) {
@@ -422,6 +434,14 @@ export function createKimGeliyoService(deps: ApiClientDeps & { now?: () => numbe
       if (!body) throw new ApiError('invalid_parola');
       return eventOf(await api.request('POST', `/events/${enc(id)}/parola`, { parola: body }));
     },
+
+    async setEventImage(id, base64Jpeg) {
+      return eventOf(await api.request('PUT', `/events/${enc(id)}/image`, { data: base64Jpeg }));
+    },
+
+    async removeEventImage(id) {
+      return eventOf(await api.request('DELETE', `/events/${enc(id)}/image`));
+    },
   };
 }
 
@@ -431,17 +451,29 @@ export function mapsUrl(loc: EventLocation): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 }
 
-/** WhatsApp / paylaş menüsü için samimi davet metni. */
+/** Cevabı kaybolan oluşturma isteğinin sunucuda kurduğu etkinlik: benim, aynı tür, başlık ve saat, önceden listede olmayan. */
+export function kurulanEtkinlik(
+  events: readonly KimGeliyoEvent[],
+  input: Pick<NewEventInput, 'reason' | 'title' | 'startsAt'>,
+  oncekiler: ReadonlySet<string>,
+): KimGeliyoEvent | undefined {
+  return events.find(
+    (e) =>
+      e.myRole === 'owner' &&
+      !oncekiler.has(e.id) &&
+      e.reason === input.reason &&
+      e.title === input.title.trim() &&
+      Date.parse(e.startsAt) === Date.parse(input.startsAt),
+  );
+}
+
+/** WhatsApp / paylaş menüsü için, etkinlik türüne özel davet metni (davet-metinleri.ts). */
 export function inviteMessage(
-  ev: Pick<KimGeliyoEvent, 'title' | 'location'>,
+  ev: Pick<KimGeliyoEvent, 'title' | 'location'> & { reason?: string },
   organizer: string,
   when: string,
   link?: string,
 ): string {
-  const lines = [`${organizer || 'Bir arkadaşın'} seni çağırıyor: "${ev.title}"`, `📅 ${when}`];
-  const place = ev.location ? [ev.location.name, ev.location.address].filter(Boolean).join(', ') : '';
-  if (place) lines.push(`📍 ${place}`);
-  lines.push('', 'Geliyor musun? Kim Geliyo! 🚪');
-  if (link) lines.push(link);
-  return lines.join('\n');
+  const yer = ev.location ? [ev.location.name, ev.location.address].filter(Boolean).join(', ') : '';
+  return etkinlikDavetMetni({ tur: ev.reason, kim: organizer, baslik: ev.title, tarih: when, yer, baglanti: link });
 }

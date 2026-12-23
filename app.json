@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kim Geliyo!",
     "slug": "kimgeliyo",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kimgeliyo",
@@ -20,7 +20,7 @@
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 28,
+      "versionCode": 29,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -42,7 +42,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#1A1816",
+          "backgroundColor": "#000000",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200
         }
@@ -57,7 +57,17 @@
             "./assets/fonts/Inter-Regular.ttf",
             "./assets/fonts/Inter-Medium.ttf",
             "./assets/fonts/Inter-SemiBold.ttf",
-            "./assets/fonts/Inter-Bold.ttf"
+            "./assets/fonts/Inter-Bold.ttf",
+            "./assets/fonts/Davet-DogumGunu.ttf",
+            "./assets/fonts/Davet-Kahvalti.ttf",
+            "./assets/fonts/Davet-HaliSaha.ttf",
+            "./assets/fonts/Davet-Sinema.ttf",
+            "./assets/fonts/Davet-Dugun.ttf",
+            "./assets/fonts/Davet-Kina.ttf",
+            "./assets/fonts/Davet-Kahve.ttf",
+            "./assets/fonts/Davet-Konser.ttf",
+            "./assets/fonts/Davet-Kamp.ttf",
+            "./assets/fonts/Davet-Oyun.ttf"
           ]
         }
       ],
@@ -67,16 +77,11 @@
         {
           "icon": "./assets/images/notification-icon.png",
           "color": "#E8B64C",
+          "defaultChannel": "sosyal-v2",
           "sounds": [
-            "./assets/sounds/kim_kim_2.wav",
-            "./assets/sounds/davet_geldi.wav",
-            "./assets/sounds/yanit_geliyor.wav",
-            "./assets/sounds/yanit_gelmiyor.wav",
-            "./assets/sounds/hatirlat_1_gun.wav",
-            "./assets/sounds/hatirlat_1_saat.wav",
-            "./assets/sounds/hatirlat_yaklasti.wav",
-            "./assets/sounds/etkinlik_kapandi.wav",
-            "./assets/sounds/yorum_geldi.wav"
+            "./assets/sounds/yeni_bildirim.wav",
+            "./assets/sounds/hatirlatma.wav",
+            "./assets/sounds/kim_geliyor.wav"
           ]
         }
       ],

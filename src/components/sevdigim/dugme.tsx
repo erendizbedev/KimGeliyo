@@ -1,14 +1,15 @@
 import { isValidElement, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect } from 'react-native-svg';
 
-import { pastelDuraklar, useSvgId } from '@/components/sevdigim/arka-plan';
+import { PastelDolgu } from '@/components/sevdigim/arka-plan';
 import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
+import { Hap } from '@/components/sevdigim/hap';
+import { dokunus } from '@/lib/dokunus';
 
 type IkonGirdi = IconName | ReactNode;
 
@@ -22,21 +23,6 @@ function ikonCiz(ikon: IkonGirdi | undefined, renk: string, boyut = 20) {
       </View>
     );
   return isValidElement(ikon) ? <View style={{ zIndex: 1 }}>{ikon}</View> : null;
-}
-
-/** SVG ile tam kaplayan pastel gradyan dolgu (hap köşeli). */
-function GradyanDolgu({ yaricap, saydamlik = 1 }: { yaricap: number; saydamlik?: number }) {
-  const id = useSvgId('dolgu');
-  return (
-    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-          {pastelDuraklar(saydamlik)}
-        </LinearGradient>
-      </Defs>
-      <Rect x={0} y={0} width="100%" height="100%" rx={yaricap} ry={yaricap} fill={`url(#${id})`} />
-    </Svg>
-  );
 }
 
 type DugmeOzellik = {
@@ -64,9 +50,9 @@ export function GradyanDugme({ etiket, onPress, ikon, kapali, yukleniyor, testID
       accessibilityLabel={etiket}
       accessibilityState={{ disabled: !!kapali, busy: !!yukleniyor }}
       style={({ pressed }) => [styles.dugme, { height: h, borderRadius: h / 2 }, !kapali && styles.dugmeParilti, pressed && styles.basili, style]}>
-      {kapali ? <View style={[StyleSheet.absoluteFill, styles.kapaliZemin, { borderRadius: h / 2 }]} /> : <GradyanDolgu yaricap={h / 2} />}
+      {kapali ? <View style={[StyleSheet.absoluteFill, styles.kapaliZemin, { borderRadius: h / 2 }]} /> : <PastelDolgu yon="yatay" yaricap={h / 2} />}
       {yukleniyor ? <ActivityIndicator color={Brand.koyuYazi} /> : ikonCiz(ikon, kapali ? Brand.disabledText : Brand.koyuYazi)}
-      <Text style={[styles.yazi, { color: kapali ? Brand.disabledText : Brand.koyuYazi }, yukleniyor && styles.soluk]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.yazi, { color: kapali ? Brand.disabledText : Brand.koyuYazi }, yukleniyor && styles.soluk]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
         {etiket}
       </Text>
     </Pressable>
@@ -89,7 +75,8 @@ export function CizgiDugme({
   renk = Brand.text,
   ikonRengi,
   gradyanKenar,
-}: DugmeOzellik & { renk?: string; ikonRengi?: string; /** @deprecated Gradyan yalnız ana eylemde; kullanma. */ gradyanKenar?: boolean }) {
+  ek,
+}: DugmeOzellik & { renk?: string; ikonRengi?: string; /** Yazının yanındaki küçük hap (ör. "Yakında"). */ ek?: string; /** @deprecated Gradyan yalnız ana eylemde; kullanma. */ gradyanKenar?: boolean }) {
   const h = Math.max(TOUCH_MIN, yukseklik * ETKIN_OLCEK);
   const pasif = kapali || yukleniyor;
   const yaziRengi = kapali ? Brand.disabledText : renk;
@@ -99,7 +86,7 @@ export function CizgiDugme({
       onPress={pasif ? undefined : onPress}
       disabled={pasif}
       accessibilityRole="button"
-      accessibilityLabel={etiket}
+      accessibilityLabel={ek ? `${etiket}, ${ek}` : etiket}
       accessibilityState={{ disabled: !!kapali, busy: !!yukleniyor }}
       style={({ pressed }) => [
         styles.dugme,
@@ -111,14 +98,15 @@ export function CizgiDugme({
       ]}>
       {gradyanKenar ? (
         <>
-          <GradyanDolgu yaricap={h / 2} />
+          <PastelDolgu yon="yatay" yaricap={h / 2} />
           <View style={[StyleSheet.absoluteFill, styles.gradyanKenarIc, { borderRadius: h / 2 - 1.5 }]} />
         </>
       ) : null}
       {yukleniyor ? <ActivityIndicator color={yaziRengi} /> : ikonCiz(ikon, ikonRengi ?? yaziRengi)}
-      <Text style={[styles.yazi, { color: yaziRengi }, yukleniyor && styles.soluk]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.yazi, { color: yaziRengi }, yukleniyor && styles.soluk]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
         {etiket}
       </Text>
+      {ek ? <Hap etiket={ek} ton="seftali" style={styles.ek} /> : null}
     </Pressable>
   );
 }
@@ -159,7 +147,7 @@ export function TehlikeDugme({
       accessibilityState={{ disabled: !!kapali, busy: !!yukleniyor }}
       style={({ pressed }) => [styles.tehlike, { height: h, borderRadius: h / 2 }, kapali && styles.tehlikeKapali, pressed && styles.tehlikeBasili, style]}>
       {yukleniyor ? <ActivityIndicator size="small" color={renk} /> : ikonCiz(ikon, renk, 16)}
-      <Text style={[styles.tehlikeYazi, { color: renk }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.tehlikeYazi, { color: renk }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
         {etiket}
       </Text>
     </Pressable>
@@ -174,6 +162,7 @@ export function YuvarlakIkonDugme({
   testID,
   nokta,
   renk = Brand.text,
+  titresim = true,
 }: {
   ikon: IkonGirdi;
   etiket: string;
@@ -181,12 +170,17 @@ export function YuvarlakIkonDugme({
   testID?: string;
   nokta?: number | boolean;
   renk?: string;
+  /** Dokununca hafif titreşim (geri, paylaş); menü düğmesinde kapalı. */
+  titresim?: boolean;
 }) {
   const var_ = typeof nokta === 'number' ? nokta > 0 : !!nokta;
   return (
     <Pressable
       testID={testID}
-      onPress={onPress}
+      onPress={() => {
+        if (titresim) dokunus('hafif');
+        onPress?.();
+      }}
       hitSlop={4}
       accessibilityRole="button"
       accessibilityLabel={etiket}
@@ -231,6 +225,7 @@ export function GradyanToggle({
 export const Toggle = GradyanToggle;
 
 const styles = StyleSheet.create({
+  ek: { alignSelf: 'center' },
   dugme: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Bosluk.b8, paddingHorizontal: Bosluk.b20, overflow: 'hidden' },
   dugmeParilti: { boxShadow: `0px 0px 18px 0px ${Brand.parilti}` },
   kapaliZemin: { backgroundColor: Brand.surfaceRaised },

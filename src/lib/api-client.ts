@@ -99,15 +99,18 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
           signal: controller.signal,
         });
       } catch {
-        throw new ApiError(timedOut ? 'timeout' : 'network_error');
-      } finally {
         clearTimeout(timer);
+        throw new ApiError(timedOut ? 'timeout' : 'network_error');
       }
       let data: unknown = null;
       try {
         data = await res.json();
       } catch {
+        // Süre cevabın gövdesini de kapsar: bağlantı ortada donarsa ekran sonsuza dek beklemez.
+        if (timedOut) throw new ApiError('timeout');
         data = null;
+      } finally {
+        clearTimeout(timer);
       }
       if (res.ok) return data as T;
 

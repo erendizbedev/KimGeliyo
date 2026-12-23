@@ -9,6 +9,7 @@ import {
   type SignUpInput,
 } from '@/lib/auth-service';
 import type { ProfilePrivacy } from '@/lib/follow-service';
+import { normalizeCity, parseFavoriler } from '@/lib/profil-ekleri';
 import { TOKEN_KEY, type KeyValueStore } from '@/lib/session-store';
 import { normalizeUsername } from '@/lib/validation';
 
@@ -37,6 +38,8 @@ const KNOWN_CODES: readonly AuthErrorCode[] = [
   'invalid_privacy',
   'invalid_image',
   'invalid_recovery',
+  'invalid_city',
+  'invalid_favorite_reasons',
 ];
 
 const PRIVACIES: readonly string[] = ['public', 'followers', 'private'];
@@ -54,6 +57,9 @@ export function parseProfile(u: unknown): Profile | null {
     avatar_url: str(r.avatar_url),
     bio: str(r.bio),
     birth_date: str(r.birth_date),
+    // Yeni alanlar yalnızca sunucu gönderiyorsa eklenir (eski sunucuda özellik gizli kalır).
+    ...('city' in r ? { city: str(r.city) } : {}),
+    ...('favorite_reasons' in r ? { favorite_reasons: parseFavoriler(r.favorite_reasons) } : {}),
     privacy: PRIVACIES.includes(r.privacy as string) ? (r.privacy as ProfilePrivacy) : 'public',
   };
 }
@@ -83,15 +89,18 @@ export function createRemoteAuthService(deps: RemoteAuthDeps): AuthService {
       });
     } catch {
       // İnternet yok, sunucuya ulaşılamadı ya da süre doldu.
-      throw new AuthError(timedOut ? 'timeout' : 'network_error');
-    } finally {
       clearTimeout(timer);
+      throw new AuthError(timedOut ? 'timeout' : 'network_error');
     }
     let data: unknown = null;
     try {
       data = await res.json();
     } catch {
+      // Süre cevabın gövdesini de kapsar: bağlantı ortada donarsa ekran sonsuza dek beklemez.
+      if (timedOut) throw new AuthError('timeout');
       data = null;
+    } finally {
+      clearTimeout(timer);
     }
     if (res.ok) return data as T;
     const { error, retryAfterMs } = (data ?? {}) as { error?: unknown; retryAfterMs?: unknown };
@@ -154,13 +163,15 @@ export function createRemoteAuthService(deps: RemoteAuthDeps): AuthService {
       return startSession(await request('POST', '/auth/signin', { username: normalizeUsername(username), password }));
     },
 
-    async signUp({ fullName, username, password, birthDate }: SignUpInput) {
+    async signUp({ fullName, username, password, birthDate, city }: SignUpInput) {
+      const sehir = normalizeCity(city);
       return startSession(
         await request('POST', '/auth/signup', {
           fullName: fullName.trim(),
           username: normalizeUsername(username),
           password,
           birthDate: birthDate || null,
+          ...(sehir ? { city: sehir } : {}),
         }),
       );
     },
@@ -172,18 +183,28 @@ export function createRemoteAuthService(deps: RemoteAuthDeps): AuthService {
     async signOut() {
       const t = await token();
       await store.removeItem(TOKEN_KEY);
-      // Sunucudaki oturumu da kapat; internet yoksa telefondaki anahtar yine silinir.
-      if (t) await request('POST', '/auth/signout', undefined, t).catch(() => {});
+      // Sunucudaki oturum arkada kapanır: yavaş bağlantıda çıkış ekranı beklemez, internet yoksa da çıkılır.
+      if (t) void request('POST', '/auth/signout', undefined, t).catch(() => {});
     },
 
     async resetPassword({ username, recoveryCode, newPassword }: ResetPasswordInput) {
-      return startSession(
-        await request('POST', '/auth/reset-password', {
-          username: normalizeUsername(username),
-          recovery_code: recoveryCode.trim(),
-          new_password: newPassword,
-        }),
-      );
+      const ad = normalizeUsername(username);
+      try {
+        return await startSession(
+          await request('POST', '/auth/reset-password', { username: ad, recovery_code: recoveryCode.trim(), new_password: newPassword }),
+        );
+      } catch (e) {
+        if (!(e instanceof AuthError) || (e.code !== 'timeout' && e.code !== 'network_error')) throw e;
+        // Cevap kaybolduysa sunucu şifreyi değiştirmiş, eski kodu geçersiz kılmış olabilir: yeni şifreyle girilir, yeni kod alınır.
+        const account = await request('POST', '/auth/signin', { username: ad, password: newPassword })
+          .then(startSession)
+          .catch(() => null);
+        if (!account) throw e;
+        const kod = await authed('POST', '/auth/recovery-code')
+          .then(recoveryCodeOf)
+          .catch(() => null);
+        return kod ? { ...account, recoveryCode: kod } : account;
+      }
     },
 
     async newRecoveryCode() {

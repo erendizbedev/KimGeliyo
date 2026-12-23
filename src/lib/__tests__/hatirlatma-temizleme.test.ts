@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { cancelAllReminders, isReminderId, REMINDER_KINDS, reminderIdFor, type ScheduledNotificationsApi } from '@/lib/event-reminders';
+import { cancelAllReminders, hatirlatmasiEksikler, isReminderId, REMINDER_KINDS, reminderIdFor, type ScheduledNotificationsApi } from '@/lib/event-reminders';
 
 function fakeApi(ids: string[], failing: string[] = []) {
   const cancelled: string[] = [];
@@ -26,6 +26,11 @@ describe('çıkışta etkinlik hatırlatmalarının temizlenmesi', () => {
     const { api, cancelled } = fakeApi([...own, 'baska-bildirim']);
     await cancelAllReminders(api);
     expect(cancelled.sort()).toEqual([...own].sort());
+  });
+
+  it('yeniden girişte yalnız hatırlatması kurulu olmayan etkinlikler bulunur', () => {
+    const kurulu = [{ identifier: reminderIdFor('start', 'e1') }, { identifier: 'baska-bildirim' }];
+    expect(hatirlatmasiEksikler([{ id: 'e1' }, { id: 'e2' }], kurulu)).toEqual([{ id: 'e2' }]);
   });
 
   it('biri kaldırılamazsa diğerleri yine kalkar', async () => {

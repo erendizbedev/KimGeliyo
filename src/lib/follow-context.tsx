@@ -1,10 +1,11 @@
-import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
 import { errorToMessage } from '@/lib/errors';
 import { peopleService } from '@/lib/kimgeliyo-backend';
-import { createRequestSeq, loadLatest } from '@/lib/request-seq';
+import { ayniysaKoru, listeyiKoru } from '@/lib/ayni-kal';
+import { createJoiner, createRequestSeq, loadLatest } from '@/lib/request-seq';
 import type { FollowCounts, ProfilePrivacy } from '@/lib/follow-service';
 import {
   followActionFor,
@@ -92,9 +93,25 @@ const emptyServer = (userId: string | null): Server => ({
 
 function remember(people: Server['people'], list: readonly PersonSummary[]): Server['people'] {
   if (!list.length) return people;
-  const next = { ...people };
-  for (const p of list) next[p.id] = { ...next[p.id], ...p };
+  let next = people;
+  for (const p of list) {
+    const eski = next[p.id];
+    const yeni = eski ? ayniysaKoru(eski, { ...eski, ...p }) : p;
+    if (yeni === eski) continue;
+    if (next === people) next = { ...people };
+    next[p.id] = yeni;
+  }
   return next;
+}
+
+/** Yenileme sonucu: değişmeyen parçalar eski nesneyle kalır; hiçbir şey değişmediyse durum aynen döner (ekranlar yeniden çizilmez). */
+function birlestir(s: Server, p: Partial<Server>): Server {
+  const n: Server = { ...s, ...p };
+  if (p.following) n.following = listeyiKoru(s.following, p.following);
+  if (p.followers) n.followers = listeyiKoru(s.followers, p.followers);
+  if (p.requests) n.requests = listeyiKoru(s.requests, p.requests);
+  if (p.notifications) n.notifications = listeyiKoru(s.notifications, p.notifications);
+  return (Object.keys(n) as (keyof Server)[]).every((k) => n[k] === s[k]) ? s : n;
 }
 
 const Ctx = createContext<State | null>(null);
@@ -107,8 +124,9 @@ export function FollowProvider({ children }: PropsWithChildren) {
   const { session, profile, updateProfile } = useAuth();
   const userId = session?.userId ?? null;
   const current = useRef<string | null>(userId);
-  // İlk effect: geç gelen sunucu cevapları yalnızca hâlâ aynı kullanıcı açıksa yazılır.
-  useEffect(() => {
+  // Geç gelen sunucu cevapları yalnızca hâlâ aynı kullanıcı açıksa yazılır. Layout effect: oturumla aynı çizimde
+  // kurulan sayfanın (bildirim ya da bağlantıyla soğuk açılış) ilk isteğinden önce kullanıcı bilinir.
+  useLayoutEffect(() => {
     current.current = userId;
   }, [userId]);
 
@@ -116,6 +134,7 @@ export function FollowProvider({ children }: PropsWithChildren) {
   // Eski yenileme cevabı daha yeni yenilemeyi ya da yerel değişikliği (takip, istek yanıtı vb.) ezmesin.
   const [listSeq] = useState(createRequestSeq);
   const [notifSeq] = useState(createRequestSeq);
+  const [listJoiner] = useState(() => createJoiner<string>(listSeq));
   /** Yerel değişiklik: o ana kadar başlamış yenilemelerin sonucu yazılmaz (yeniden okunur). */
   const localChange = useCallback(() => {
     listSeq.bump();
@@ -131,17 +150,20 @@ export function FollowProvider({ children }: PropsWithChildren) {
   const refreshNotifications = useCallback(async () => {
     const uid = current.current;
     if (!uid) return '';
+    // Tam yenileme (listeler + bildirimler) sürüyorsa bildirimler onunla gelir: aynı istekler ikinci kez gitmez.
+    const suren = listJoiner.suren(uid);
+    if (suren) return suren;
     const res = await loadLatest(notifSeq, () =>
       Promise.all([peopleService.listNotifications(), peopleService.listFollowRequests()]).then(
         ([n, requests]) => ({
           error: '',
-          update: (s: Server): Server => ({
-            ...s,
-            notifications: n.notifications,
-            unread: n.unread,
-            requests,
-            people: remember(s.people, [...requests, ...n.notifications.flatMap((x) => (x.user ? [x.user] : []))]),
-          }),
+          update: (s: Server): Server =>
+            birlestir(s, {
+              notifications: n.notifications,
+              unread: n.unread,
+              requests,
+              people: remember(s.people, [...requests, ...n.notifications.flatMap((x) => (x.user ? [x.user] : []))]),
+            }),
         }),
         // Zil rozeti sessiz kalır; bildirim ekranı bu metni gösterir.
         (e: unknown) => ({ error: errorToMessage(e, 'Bildirimler yüklenemedi.'), update: null }),
@@ -150,37 +172,47 @@ export function FollowProvider({ children }: PropsWithChildren) {
     if (!res) return '';
     if (res.value.update) patchServer(uid, res.value.update);
     return res.value.error;
-  }, [patchServer, notifSeq]);
+  }, [patchServer, notifSeq, listJoiner]);
 
   const refresh = useCallback(async () => {
     const uid = current.current;
     if (!uid) return;
-    patchServer(uid, (s) => ({ ...s, listStatus: 'loading', listError: '' }));
-    const res = await loadLatest(listSeq, () =>
-      Promise.all([
-        peopleService.listFollowing(),
-        peopleService.listFollowers(),
-        peopleService.listFollowRequests(),
-        peopleService.listNotifications(),
-      ]).then(
-        ([following, followers, requests, n]) =>
-          (s: Server): Server => ({
-            ...s,
-            following,
-            followers,
-            requests,
-            notifications: n.notifications,
-            unread: n.unread,
-            people: remember(s.people, [...following, ...followers, ...requests]),
-            listStatus: 'ready',
-            listError: '',
-          }),
-        (e: unknown) =>
-          (s: Server): Server => ({ ...s, listStatus: 'error', listError: errorToMessage(e, 'Liste yüklenemedi.') }),
-      ),
-    );
-    if (res) patchServer(uid, res.value);
-  }, [patchServer, listSeq]);
+    if (listJoiner.suren(uid)) return void (await listJoiner.suren(uid));
+    // Liste zaten ekrandaysa "yükleniyor"a dönülmez: ekran titremez, gereksiz çizim olmaz.
+    patchServer(uid, (s) => (s.listStatus === 'ready' ? s : { ...s, listStatus: 'loading', listError: '' }));
+    await listJoiner.calistir(uid, async () => {
+      const res = await loadLatest(listSeq, () =>
+        Promise.all([
+          peopleService.listFollowing(),
+          peopleService.listFollowers(),
+          peopleService.listFollowRequests(),
+          peopleService.listNotifications(),
+        ]).then(
+          ([following, followers, requests, n]) =>
+            ({
+              hata: '',
+              update: (s: Server): Server =>
+                birlestir(s, {
+                  following,
+                  followers,
+                  requests,
+                  notifications: n.notifications,
+                  unread: n.unread,
+                  people: remember(s.people, [...following, ...followers, ...requests]),
+                  listStatus: 'ready',
+                  listError: '',
+                }),
+            }),
+          (e: unknown) => {
+            const hata = errorToMessage(e, 'Liste yüklenemedi.');
+            return { hata, update: (s: Server): Server => ({ ...s, listStatus: 'error', listError: hata }) };
+          },
+        ),
+      );
+      if (res) patchServer(uid, res.value.update);
+      return res?.value.hata ?? '';
+    });
+  }, [patchServer, listSeq, listJoiner]);
 
   // Oturum açılınca bir kez; uygulama öne gelince bildirimler ve istekler yenilenir (arka planda sorgu yok).
   useEffect(() => {

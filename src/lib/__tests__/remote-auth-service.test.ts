@@ -51,6 +51,13 @@ describe('profil okuma', () => {
     expect(parseProfile({ username: 'x' })).toBeNull();
     expect(parseProfile(null)).toBeNull();
   });
+  it('şehir ve sevdiği etkinlikler: yalnızca sunucu gönderirse (eski sunucuda alan yok)', () => {
+    const eski = parseProfile(user({}))!;
+    expect('city' in eski).toBe(false);
+    expect('favorite_reasons' in eski).toBe(false);
+    expect(parseProfile(user({ city: 'Bursa', favorite_reasons: ['kahve', 'yok', 'kahve'] }))).toMatchObject({ city: 'Bursa', favorite_reasons: ['kahve'] });
+    expect(parseProfile(user({ city: null, favorite_reasons: [] }))).toMatchObject({ city: null, favorite_reasons: [] });
+  });
 });
 
 describe('üye olma ve giriş', () => {
@@ -205,6 +212,15 @@ describe('kurtarma kodu ve şifre sıfırlama', () => {
     });
     expect(acc.recoveryCode).toBe('KOD-2');
     expect(store.data.get(TOKEN_KEY)).toBe('yeni');
+  });
+  it('sıfırlama cevabı kaybolursa yeni şifreyle girilir ve yeni kod alınır', async () => {
+    const { svc, calls, store } = make(['govde-hang', { status: 200, body: { token: 'yeni', user: user() } }, { status: 200, body: { recovery_code: 'KOD-9' } }], null);
+    const acc = await svc.resetPassword({ username: 'ali', recoveryCode: 'x', newPassword: 'yenisifre12' });
+    expect(calls.map((c) => c.path)).toEqual(['/auth/reset-password', '/auth/signin', '/auth/recovery-code']);
+    expect(acc.recoveryCode).toBe('KOD-9');
+    expect(store.data.get(TOKEN_KEY)).toBe('yeni');
+    const b = make(['offline', 'offline'], null);
+    expect(await codeOf(b.svc.resetPassword({ username: 'ali', recoveryCode: 'x', newPassword: 'yenisifre12' }))).toBe('network_error');
   });
   it('yanlış kod: invalid_recovery, Türkçe metin; anahtar yazılmaz', async () => {
     const { svc, store } = make([{ status: 400, body: { error: 'invalid_recovery' } }], null);

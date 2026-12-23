@@ -2,16 +2,18 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { AppHeader, Body, H2, Label, Screen } from '@/components/drawer/brand-ui';
-import { EventComments, Reactions } from '@/components/kimgeliyo/event-comments';
+import { AppHeader, Body, Screen } from '@/components/drawer/brand-ui';
+import { BosDurumKarti } from '@/components/kimgeliyo/bos-durum-karti';
+import { EventComments, Reactions, YorumYaz } from '@/components/kimgeliyo/event-comments';
 import { StoryCard } from '@/components/kimgeliyo/event-extras';
+import { EtkinlikKapak } from '@/components/kimgeliyo/etkinlik-kapak';
 import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { InviteCard } from '@/components/kimgeliyo/invite-card';
+import { ListeIskelet } from '@/components/kimgeliyo/iskelet-kart';
 import { LoadError } from '@/components/kimgeliyo/load-error';
 import { ParolaGirKarti } from '@/components/kimgeliyo/parola';
 import { openPerson } from '@/components/kimgeliyo/person';
-import { SiteYazisi } from '@/components/kimgeliyo/sayfa-ui';
 import { ShareBar } from '@/components/kimgeliyo/share-bar';
 import { ShareSheet, useNotice } from '@/components/kimgeliyo/share-sheet';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
@@ -19,6 +21,7 @@ import { UyeAvatar } from '@/components/takip/uye-ui';
 import { TehlikeDugme } from '@/components/sevdigim/dugme';
 import { confirmAction } from '@/components/takip/onay';
 import {
+  BolumBasligi,
   CizgiDugme,
   EtkinlikIkonu,
   GradyanDugme,
@@ -28,16 +31,20 @@ import {
   HarfAvatar,
   IkonKutu,
   Kart,
+  OkIsareti,
   Satir,
   YuvarlakIkonDugme,
 } from '@/components/sevdigim';
-import { Brand, BrandFonts, PASTEL_TON, type PastelTon } from '@/constants/brand';
+import { Brand, BrandFonts, PASTEL_TON, TOUCH_MIN, type PastelTon } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
 import { useAuth } from '@/lib/auth';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { countdownParts, formatEventDate } from '@/lib/date-utils';
 import { errorToMessage } from '@/lib/errors';
-import { cardShareText, findCard } from '@/lib/invite-cards';
+import { reasonPoints } from '@/lib/event-points';
+import { gecenSure } from '@/lib/etkinlik-gruplari';
+import { findCard } from '@/lib/invite-cards';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
 import {
   eventToShow,
@@ -52,8 +59,8 @@ import {
   type KimGeliyoEvent,
 } from '@/lib/kimgeliyo-service';
 import { etkinlikBaglantisi } from '@/lib/paylasim-baglantisi';
-import { sesCal, type SesAdi } from '@/lib/ses';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { dokunus, type Dokunus } from '@/lib/dokunus';
+import { Bosluk, Ikon, Kose, SAYFA_KENAR } from '@/constants/olcu';
 
 /** event: ekranın sunucudan okuduğu hâli (liste okunamasa da etkinlik açık kalır). */
 type Load = { id: string; status: 'loading' | 'ready' | 'missing' | 'error'; error: string; event?: KimGeliyoEvent };
@@ -65,7 +72,6 @@ export default function EventDetailScreen() {
   const now = useNow();
   const [excuseOpen, setExcuseOpen] = useState(false);
   const [excuse, setExcuse] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [err, setErr] = useState('');
   const [cardFor, setCardFor] = useState<string | null>(null);
@@ -104,10 +110,17 @@ export default function EventDetailScreen() {
       <Screen header={<AppHeader />}>
         {current.status === 'error' ? (
           <LoadError message={current.error} onRetry={reload} testID="etkinlik-hata" />
+        ) : current.status === 'loading' ? (
+          <ListeIskelet tur="kart" adet={3} etiket="Etkinlik yükleniyor" testID="etkinlik-iskelet" />
         ) : (
-          <Body>{current.status === 'loading' ? 'Yükleniyor…' : 'Bu etkinlik bulunamadı. Silinmiş olabilir.'}</Body>
+          <BosDurumKarti
+            testID="etkinlik-yok"
+            ikon="calendar-days"
+            baslik="Bu etkinlik artık yok"
+            aciklama="Düzenleyen silmiş olabilir. Diğer etkinliklerine buradan dönebilirsin."
+            eylemler={<GradyanDugme etiket="Etkinliklere dön" testID="etkinliklere-don" onPress={() => router.replace('/etkinlikler')} />}
+          />
         )}
-        <SiteYazisi />
       </Screen>
     );
   }
@@ -128,7 +141,12 @@ export default function EventDetailScreen() {
   const card = findCard(ev.inviteCardId);
   // Sahip her davetlinin kartına bakabilir; davetli kendi kartını görür.
   const cardGuest: Pick<Invitee, 'full_name'> | undefined = isOwner ? (people.find((p) => p.id === cardFor) ?? people[0]) : { full_name: myName };
-  const closeLabel = !going.length ? 'Etkinliği kapat' : absent ? `Etkinliği kapat · ${absent} kişi gelmedi` : 'Herkes geldi · Etkinliği kapat';
+  // Yoklama özeti: "Etkinliği kapat" düğmesinin ne işleyeceği düğmeye basmadan önce okunur.
+  const yoklamaOzeti = !going.length
+    ? 'Gelen yok. Etkinliği kapatabilirsin.'
+    : absent
+      ? `Kapatınca ${going.length - absent} kişi geldi, ${absent} kişi gelmedi sayılır.`
+      : 'Gelmeyen varsa adına dokunup işaretle. İşaretlemediklerin geldi sayılır.';
   const supportCount = REACTION_KINDS.reduce((n, k) => n + ev.reactions[k].count, 0);
   const cardText = {
     guestName: cardGuest?.full_name.split(' ')[0] ?? 'Davetli',
@@ -138,27 +156,44 @@ export default function EventDetailScreen() {
     place: ev.location ? [ev.location.name, ev.location.address].filter(Boolean).join(', ') : '',
   };
 
-  /** İşlem başarılı olunca `ses` çalar; hata olursa hata sesi ve mesaj. */
+  /** İşlem başarılı olunca `an` dokunuşu (ses/titreşim); hata olursa "olmadı" ve mesaj. */
   const fail = (e: unknown) => {
     setErr(errorToMessage(e, 'Kaydedilemedi.'));
-    sesCal('hata');
+    dokunus('olmadi');
   };
-  const run = (p: Promise<void>, ses?: SesAdi) => {
+  const run = (p: Promise<void>, an?: Dokunus) => {
     setErr('');
     p.then(() => {
-      if (ses) sesCal(ses);
+      if (an) dokunus(an);
     }).catch(fail);
+  };
+  const haritadaAc = () => {
+    if (!ev.location) return;
+    Linking.openURL(mapsUrl(ev.location)).catch(() => notice.show('Harita açılamadı'));
+  };
+  /** Geri alınamaz: etkinlik onaysız silinmez. */
+  const sil = async () => {
+    setPanel(null);
+    const metin = `"${ev.title}", yanıtları ve yorumlarıyla birlikte silinecek.${closed ? '' : ' Davetlilere iptal bildirimi gider.'}`;
+    if (!(await confirmAction('Etkinlik silinsin mi?', metin, 'Sil'))) return;
+    setErr('');
+    try {
+      await deleteEvent(ev.id);
+      dokunus('uyari');
+      router.replace('/');
+    } catch (e) {
+      fail(e);
+    }
   };
 
   const waiting = people.filter((p) => p.rsvp === 'pending');
   const [cdD, cdH, cdM] = countdownParts(Date.parse(ev.startsAt), now);
   const sayacYazi = Number(cdD) > 0 ? `${Number(cdD)} gün ${Number(cdH)} saat` : `${Number(cdH)} saat ${Number(cdM)} dk`;
-  const shareMessage = [card ? cardShareText(card, cardText) : '', inviteMessage(ev, organizer, formatEventDate(ev.startsAt), etkinlikBaglantisi(ev.id))]
-    .filter(Boolean)
-    .join('\n\n');
+  const shareMessage = inviteMessage(ev, organizer, formatEventDate(ev.startsAt), etkinlikBaglantisi(ev.id));
   // Tasarım 47: katılımcı kartında ilk üç kişi (önce gelenler, sonra bekleyenler, sonra gelemeyenler).
   const sirali = [...going, ...waiting, ...notGoing];
   const ozetSayilar = [`${going.length} geliyor`, waiting.length ? `${waiting.length} bekliyor` : '', notGoing.length ? `${notGoing.length} gelemiyor` : ''].filter(Boolean).join(' · ');
+  const parolaKarti = !isOwner && !!mine && (needsParola(ev, now) || (ev.hasParola && ev.myParolaOk && !closed));
   const yanitVerebilir = !isOwner && !!mine && perms.canRsvp;
   // Tasarım 47 sırası: "Cumartesi 26 Aralık · 10:00".
   const [gunAy = '', saatYazi = ''] = formatEventDate(ev.startsAt).split(' · ');
@@ -168,7 +203,9 @@ export default function EventDetailScreen() {
     const ad = p.id === me ? 'Sen' : p.full_name;
     const hap: { etiket: string; ton: PastelTon } =
       p.rsvp === 'going'
-        ? { etiket: started && p.attended === false ? 'Gelmedi' : 'Geliyor', ton: started && p.attended === false ? 'pembe' : 'nane' }
+        ? started && p.attended === false
+          ? { etiket: 'Gelmedi', ton: 'pembe' }
+          : { etiket: closed || (started && p.attended === true) ? 'Geldi' : 'Geliyor', ton: 'nane' }
         : p.rsvp === 'notGoing'
           ? { etiket: 'Gelemiyor', ton: 'pembe' }
           : { etiket: 'Bekliyor', ton: 'seftali' };
@@ -176,11 +213,12 @@ export default function EventDetailScreen() {
       <Pressable
         key={p.id}
         onPress={() => (isOwner ? setPickFor(p.id) : openPerson(p.id))}
+        hitSlop={{ top: 2, bottom: 2 }}
         accessibilityRole="button"
         accessibilityLabel={`${ad}, ${hap.etiket}`}
         style={({ pressed }) => [styles.kisiSatir, pressed && { opacity: 0.8 }]}>
         <HarfAvatar ad={p.full_name} boyut={36} />
-        <Text style={styles.kisiAd} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+        <Text style={styles.kisiAd} numberOfLines={2} maxFontSizeMultiplier={1.2}>
           {ad}
         </Text>
         <Hap etiket={hap.etiket} ton={hap.ton} tur="dolu" style={styles.hapOrta} />
@@ -191,76 +229,85 @@ export default function EventDetailScreen() {
   return (
     <Screen
       header={<AppHeader right={<YuvarlakIkonDugme ikon="share-2" etiket="Paylaş" testID="etkinlik-paylas" onPress={() => setShareOpen(true)} />} />}>
+      {/* Tasarım 360: kapak (etkinlik görseli, yoksa logo). */}
+      <EtkinlikKapak url={ev.imageUrl} />
       {/* Tasarım 47: gradyan kenarlı üst kart (ikon + geri sayım, başlık, zaman, yer). */}
-      <GradyanKenarKart>
+      <GradyanKenarKart dolgu={Bosluk.b14}>
         <View style={styles.ustSatir}>
-          <EtkinlikIkonu reason={ev.reason} boyut={72} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            {!started ? (
-              <View accessible accessibilityLabel={`Başlamasına ${Number(cdD)} gün ${Number(cdH)} saat ${Number(cdM)} dakika`}>
-                <Text style={styles.kalanEtiket} maxFontSizeMultiplier={1.2}>
-                  Başlamasına kalan
-                </Text>
-                <GradyanYazi boyut={28}>{sayacYazi}</GradyanYazi>
-              </View>
-            ) : (
-              <Text style={styles.done} accessibilityLiveRegion="polite">
-                {closed
-                  ? 'Etkinlik kapandı. Puanlar işlendi.'
-                  : isOwner
-                    ? 'Etkinlik başladı. Kim geldi? Gelmeyenleri işaretle, sonra kapat.'
-                    : 'Etkinlik başladı. Yoklamayı düzenleyen alacak.'}
+          <EtkinlikIkonu reason={ev.reason} boyut={64} />
+          {!started ? (
+            <View style={styles.ustYazi} accessible accessibilityLabel={`Başlamasına ${Number(cdD)} gün ${Number(cdH)} saat ${Number(cdM)} dakika`}>
+              <Text style={styles.kalanEtiket} maxFontSizeMultiplier={1.2}>
+                Başlamasına kalan
               </Text>
-            )}
-          </View>
+              <GradyanYazi boyut={Yazi.sayfa + 2}>{sayacYazi}</GradyanYazi>
+            </View>
+          ) : (
+            <View style={styles.ustYazi} accessibilityLiveRegion="polite">
+              <Text style={styles.kalanEtiket} maxFontSizeMultiplier={1.2}>
+                {closed ? 'Etkinlik bitti' : `${gecenSure(ev.startsAt, now)} önce başladı`}
+              </Text>
+              <GradyanYazi boyut={Yazi.sayfa + 2}>{closed ? `${going.length - absent} kişi geldi` : isOwner ? 'Kim geldi?' : 'Şu an canlı'}</GradyanYazi>
+            </View>
+          )}
         </View>
         <Text style={styles.title} numberOfLines={3} maxFontSizeMultiplier={1.15} accessibilityRole="header">
           {ev.title}
         </Text>
         <View style={styles.bilgiler}>
-          <View style={styles.bilgiSatir}>
-            <IkonKutu ikon="clock" ton="lavanta" boyut={40} />
-            <Text style={styles.bilgiYazi} numberOfLines={2} maxFontSizeMultiplier={1.2}>
-              {zamanYazi}
-            </Text>
-          </View>
+          <BilgiSatiri ikon="clock" ton="lavanta" yazi={zamanYazi} />
           {ev.location ? (
-            <Pressable onPress={() => Linking.openURL(mapsUrl(ev.location!))} accessibilityRole="link" accessibilityLabel={`Konum: ${[ev.location.name, ev.location.address].filter(Boolean).join(', ')}. Haritada aç`} style={styles.bilgiSatir}>
-              <IkonKutu ikon="map-pin" ton="seftali" boyut={40} />
-              <Text style={styles.bilgiYazi} numberOfLines={2} maxFontSizeMultiplier={1.2}>
-                {[ev.location.name, ev.location.address].filter(Boolean).join(', ')}
-              </Text>
-            </Pressable>
+            <BilgiSatiri
+              ikon="map-pin"
+              ton="seftali"
+              yazi={ev.location.name || ev.location.address}
+              alt={ev.location.name ? ev.location.address : ''}
+              rol="link"
+              etiket={`Konum: ${[ev.location.name, ev.location.address].filter(Boolean).join(', ')}. Haritada aç`}
+              testID="etkinlik-konum"
+              onPress={haritadaAc}
+            />
           ) : null}
           {!isOwner ? (
-            <Pressable onPress={() => openPerson(ev.owner.id)} accessibilityRole="button" accessibilityLabel={`Düzenleyen: ${ev.owner.full_name}. Profili aç`} style={styles.bilgiSatir}>
-              <IkonKutu ikon="user" ton="nane" boyut={40} />
-              <Text style={styles.bilgiYazi} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-                Düzenleyen {ev.owner.full_name.split(' ')[0]} ›
-              </Text>
-            </Pressable>
+            <BilgiSatiri
+              ikon="user"
+              ton="nane"
+              yazi={ev.owner.full_name}
+              alt="Düzenleyen"
+              rol="button"
+              etiket={`Düzenleyen: ${ev.owner.full_name}. Profili aç`}
+              testID="etkinlik-duzenleyen"
+              onPress={() => openPerson(ev.owner.id)}
+            />
           ) : ev.hasParola ? (
-            <View style={styles.bilgiSatir}>
-              <IkonKutu ikon="lock" ton="nane" boyut={40} />
-              <Text style={styles.bilgiYazi}>Parola açık</Text>
-            </View>
+            <BilgiSatiri ikon="lock" ton="nane" yazi="Başlayınca parola sorulur" />
           ) : null}
         </View>
+        {/* Türünün puanı (event-points.ts, sunucuyla aynı kural); kapanınca gerçek puan sosyal puanda görünür. */}
+        {!closed ? (
+          <Text style={styles.puan} testID="etkinlik-puani" accessibilityLabel={`Etkinlik puanı artı ${reasonPoints(ev.reason)}`} maxFontSizeMultiplier={1.2}>
+            Etkinlik puanı <Text style={styles.puanSayi}>+{reasonPoints(ev.reason)}</Text>
+          </Text>
+        ) : null}
       </GradyanKenarKart>
+      {/* Kısa bildirim (bağlantı kopyalandı, harita açılamadı) üst kartın altında belirir. */}
+      <View>{notice.node}</View>
 
       {/* Yanıt: Geliyorum / Gelemem (veride "belki" yok). */}
-      {!isOwner && mine ? (
-        <View testID="benim-yanitim" style={styles.yanitlar}>
+      {yanitVerebilir && mine?.rsvp === 'pending' ? <Text style={styles.soru}>Geliyor musun?</Text> : null}
+      {!isOwner && mine && (yanitVerebilir || !parolaKarti) ? (
+        <View testID="benim-yanitim" style={[styles.yanitlar, yanitVerebilir && mine.rsvp === 'pending' && styles.yanitlarSoru]}>
           {yanitVerebilir ? (
             <>
               <YanitDugmesi
                 etiket="Geliyorum"
                 ikon="check"
                 ton="nane"
+                ana={mine.rsvp === 'pending'}
                 secili={mine.rsvp === 'going'}
                 testID="yanit-katiliyorum"
                 onPress={() => {
-                  if (mine.rsvp !== 'going') run(respond(ev.id, 'going'), 'isaret_geliyor');
+                  if (mine.rsvp !== 'going') run(respond(ev.id, 'going'), 'geliyorum');
                 }}
               />
               <YanitDugmesi
@@ -270,6 +317,7 @@ export default function EventDetailScreen() {
                 secili={mine.rsvp === 'notGoing'}
                 testID="yanit-katilamiyorum"
                 onPress={() => {
+                  dokunus('hafif');
                   setExcuse(mine.excuse ?? '');
                   setExcuseOpen(true);
                 }}
@@ -280,6 +328,7 @@ export default function EventDetailScreen() {
               <Text style={styles.yanitYazi} numberOfLines={2}>
                 {myAnswerTitle(mine, closed)}
               </Text>
+              {!closed && mine.rsvp === 'going' ? <Text style={styles.ozet}>Yoklamayı düzenleyen alacak.</Text> : null}
             </Kart>
           )}
         </View>
@@ -290,8 +339,23 @@ export default function EventDetailScreen() {
         </Text>
       ) : null}
 
+      {/* Sahibin ana eylemi, davetlinin yanıt düğmeleriyle aynı yerde. */}
+      {isOwner && !started ? (
+        <GradyanDugme etiket="Arkadaşını davet et" ikon="plus" yukseklik={52} testID="arkadas-davet-paylas" onPress={() => setShareOpen(true)} style={styles.aralik} />
+      ) : null}
+
+      {parolaKarti ? (
+        <ParolaGirKarti
+          tamam={ev.myParolaOk}
+          onGonder={async (p) => {
+            await submitParola(ev.id, p);
+            dokunus('geliyorum');
+          }}
+        />
+      ) : null}
+
       {/* Tek öne çıkan kart üstteki; katılımcılar düz kart (Madde 3). */}
-      <Kart style={{ marginTop: Bosluk.b14 }} dolgu={Bosluk.b16}>
+      <Kart style={styles.aralik} dolgu={Bosluk.b14}>
         <View style={styles.kimBaslik}>
           <Text style={styles.kimBaslikYazi} accessibilityRole="header">
             Katılımcılar
@@ -301,75 +365,71 @@ export default function EventDetailScreen() {
             accessibilityRole="button"
             accessibilityLabel={`Tüm katılımcılar, ${people.length} kişi`}
             testID="davetliler-tumu"
-            hitSlop={10}
+            hitSlop={14}
             style={styles.tumu}>
-            <Text style={styles.tumuYazi}>Tümü ({people.length})</Text>
+            <Text style={styles.tumuYazi} maxFontSizeMultiplier={1.2}>
+              Tümü ({people.length})
+            </Text>
           </Pressable>
         </View>
-        <Text style={styles.ozet} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+        <Text style={styles.ozet} maxFontSizeMultiplier={1.2}>
           {ozetSayilar}
         </Text>
-        {isOwner ? (
+        {isOwner && yeni ? (
           <View style={styles.davetGitti}>
-            <Icon name="check" size={14} strokeWidth={3} color={yeni ? Brand.nane : Brand.textMuted} />
-            <Text style={[styles.ozet, { marginTop: 0 }, yeni ? { color: Brand.nane } : null]} accessibilityLiveRegion="polite">
+            <Icon name="check" size={Ikon.kucuk * ETKIN_OLCEK} strokeWidth={3} color={Brand.nane} />
+            <Text style={[styles.ozet, { color: Brand.nane }]} accessibilityLiveRegion="polite">
               {people.length} kişiye davet gitti
             </Text>
           </View>
         ) : null}
         <View style={styles.kisiler}>{sirali.slice(0, 3).map(katilimci)}</View>
+        {isOwner && perms.canClose ? (
+          <View style={styles.yoklama}>
+            <Text style={styles.ozet} accessibilityLiveRegion="polite">
+              {yoklamaOzeti}
+            </Text>
+          </View>
+        ) : null}
       </Kart>
-
-      {!isOwner && mine && (needsParola(ev, now) || (ev.hasParola && ev.myParolaOk && !closed)) ? (
-        <ParolaGirKarti
-          tamam={ev.myParolaOk}
-          onGonder={async (p) => {
-            await submitParola(ev.id, p);
-            sesCal('isaret_geliyor');
-          }}
-        />
+      {isOwner && perms.canClose ? (
+        <GradyanDugme etiket="Etkinliği kapat" yukseklik={52} onPress={() => setConfirmClose(true)} ikon="circle-check" testID="etkinlik-kapat" style={styles.aralik} />
       ) : null}
+      {err ? <Text style={styles.err}>{err}</Text> : null}
 
       <View style={styles.satirlar}>
         <Kart dolgu={Bosluk.b12} onPress={() => setPanel('detay')} testID="etkinlik-detay-ac" etiket="Detay ve destek">
-          <Satir sol={<IkonKutu ikon="sparkles" ton="lavanta" boyut={40} />} sag={<Icon name="chevron-right" size={20} color={Brand.textMuted} />}>
-            <Text style={styles.satirYazi} numberOfLines={1}>
-              {ev.details || 'Detay ve destek'}
+          <Satir sol={<IkonKutu ikon="sparkles" ton="lavanta" boyut={44} />} sag={<OkIsareti />}>
+            <Text style={styles.satirYazi} maxFontSizeMultiplier={1.25}>
+              Detay ve destek
             </Text>
+            {ev.details ? (
+              <Text style={styles.ozet} numberOfLines={2} maxFontSizeMultiplier={1.25}>
+                {ev.details}
+              </Text>
+            ) : null}
           </Satir>
         </Kart>
         {card && cardGuest ? (
           <Kart dolgu={Bosluk.b12} onPress={() => setPanel('kart')} etiket="Davet kartı">
-            <Satir sol={<IkonKutu ikon="ticket" ton="seftali" boyut={40} />} sag={<Icon name="chevron-right" size={20} color={Brand.textMuted} />}>
-              <Text style={styles.satirYazi}>Davet kartı</Text>
+            <Satir sol={<IkonKutu ikon="ticket" ton="seftali" boyut={44} />} sag={<OkIsareti />}>
+              <Text style={styles.satirYazi} maxFontSizeMultiplier={1.25}>
+                Davet kartı
+              </Text>
             </Satir>
           </Kart>
         ) : null}
         {closed ? (
           <Kart dolgu={Bosluk.b12} onPress={() => setPanel('yorum')} etiket={`Yorumlar ${ev.comments.length}`}>
-            <Satir sol={<IkonKutu ikon="message-circle" ton="nane" boyut={40} />} sag={<Icon name="chevron-right" size={20} color={Brand.textMuted} />}>
-              <Text style={styles.satirYazi}>Yorumlar · {ev.comments.length}</Text>
+            <Satir sol={<IkonKutu ikon="message-circle" ton="nane" boyut={44} />} sag={<OkIsareti />}>
+              <Text style={styles.satirYazi} maxFontSizeMultiplier={1.25}>
+                Yorumlar · {ev.comments.length}
+              </Text>
             </Satir>
           </Kart>
         ) : null}
       </View>
 
-      {err ? <Text style={styles.err}>{err}</Text> : null}
-      <View style={styles.altEylem}>
-        {isOwner && perms.canClose ? (
-          <GradyanDugme etiket={closeLabel} onPress={() => setConfirmClose(true)} ikon="circle-check" />
-        ) : isOwner && !closed ? (
-          <CizgiDugme
-            etiket="Arkadaşını davet et"
-            ikon="plus"
-            ikonRengi={Brand.nane}
-            testID="arkadas-davet-paylas"
-            onPress={() => setShareOpen(true)}
-          />
-        ) : null}
-      </View>
-      <SiteYazisi />
-      {notice.node}
       <ShareSheet visible={shareOpen} onClose={() => setShareOpen(false)} message={shareMessage} onNotice={notice.show} />
 
       <Sheet visible={peopleOpen} title="Kim geliyor?" tall onClose={() => setPeopleOpen(false)}>
@@ -388,7 +448,7 @@ export default function EventDetailScreen() {
                 accessibilityLabel={`${p.full_name.split(' ')[0]}, ${rsvpLabel(p)}`}
                 style={styles.cell}>
                 <View style={styles.avWrap}>
-                  <UyeAvatar person={p} size={64} />
+                  <UyeAvatar person={p} size={64 * ETKIN_OLCEK} />
                   <StatusDot rsvp={p.rsvp} />
                 </View>
                 <Text style={styles.cellName} numberOfLines={1}>
@@ -398,27 +458,27 @@ export default function EventDetailScreen() {
             ))}
           </View>
           <Text style={styles.gridNote}>
-            {isOwner ? (perms.canMarkAttendance ? 'Kişiye dokun: yanıtını gör, geldi/gelmedi işaretle' : 'Kişiye dokun, yanıtını gör') : 'Kişiye dokun, profilini aç'}
+            {isOwner ? (perms.canMarkAttendance ? 'Kişiye dokun: yanıtını gör, geldi ya da gelmedi işaretle.' : 'Kişiye dokun, yanıtını gör.') : 'Kişiye dokun, profilini aç.'}
           </Text>
         </ScrollView>
       </Sheet>
 
-      <Sheet visible={panel === 'detay'} title="Detay" tall onClose={() => setPanel(null)}>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: Bosluk.b20, paddingBottom: Bosluk.b16, gap: Bosluk.b8 }}>
+      <Sheet visible={panel === 'detay'} title="Detay ve destek" tall onClose={() => setPanel(null)}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: Bosluk.b20, paddingBottom: Bosluk.b16 }}>
           {ev.details ? (
             <>
-              <Label>Detay</Label>
+              <BolumBasligi baslik="Neler olacak?" />
               <Body>{ev.details}</Body>
             </>
           ) : null}
           {ev.notes ? (
             <>
-              <Label>Notlar</Label>
+              <BolumBasligi baslik="Notlar" />
               <Body>{ev.notes}</Body>
             </>
           ) : null}
           {!closed ? <StoryCard reason={ev.reason} seed={me + ev.id} /> : null}
-          <H2>Destekle</H2>
+          <BolumBasligi baslik="Destekle" />
           <Body style={{ fontSize: Yazi.metin, lineHeight: 20 }}>{supportText(supportCount, REACTION_KINDS.length)}</Body>
           <Reactions summary={ev.reactions} big showUsers={isOwner} disabled={!perms.canSupport} onPress={(k) => run(toggleReaction(ev.id, k))} />
           {isOwner && closed ? <ShareBar message={shareMessage} /> : null}
@@ -429,8 +489,8 @@ export default function EventDetailScreen() {
               testID="etkinlik-sil"
               erisimEtiketi="Etkinliği sil. Onay sorulur"
               onPress={() => {
-                setPanel(null);
-                setConfirmDelete(true);
+                dokunus('uyari');
+                void sil();
               }}
               ikon="trash-2"
               style={{ marginTop: Bosluk.b20 }}
@@ -455,60 +515,76 @@ export default function EventDetailScreen() {
         </ScrollView>
       </Sheet>
 
-      <Sheet visible={panel === 'yorum' && closed} title="Yorumlar" tall onClose={() => setPanel(null)}>
+      <Sheet
+        visible={panel === 'yorum' && closed}
+        title={ev.comments.length ? `Yorumlar (${ev.comments.length})` : 'Yorumlar'}
+        tall
+        onClose={() => setPanel(null)}
+        footer={
+          perms.canComment ? (
+            <>
+              {err ? <Text style={styles.hataUst}>{err}</Text> : null}
+              <YorumYaz onComment={(t) => addComment(ev.id, t)} onError={fail} />
+            </>
+          ) : undefined
+        }>
         <ScrollView contentContainerStyle={{ paddingHorizontal: Bosluk.b20, paddingBottom: Bosluk.b16 }} keyboardShouldPersistTaps="handled">
           <EventComments
             ev={ev}
             me={me}
             myName={myName}
             onReact={(k, cid) => toggleReaction(ev.id, k, cid)}
-            onComment={(t) => addComment(ev.id, t)}
             onDelete={async (cid) => {
               // Geri alınamaz: yorum onaysız silinmez.
               if (await confirmAction('Yorum silinsin mi?', 'Yorumun ve tepkileri kalıcı olarak silinecek.', 'Sil')) await deleteComment(ev.id, cid);
             }}
             onError={fail}
           />
-          {err ? <Text style={styles.err}>{err}</Text> : null}
+          {err && !perms.canComment ? <Text style={styles.err}>{err}</Text> : null}
         </ScrollView>
       </Sheet>
 
       <Sheet visible={!!pick && isOwner} title={pick?.full_name ?? ''} onClose={() => setPickFor(null)}>
         {pick ? (
           <View style={{ paddingHorizontal: Bosluk.b20, gap: Bosluk.b8 }}>
-            <Body style={{ fontSize: Yazi.metin }}>Yanıtı: {answerLabel(pick)}</Body>
-            {pick.rsvp === 'notGoing' && pick.excuse ? <Body style={{ fontSize: Yazi.metin }}>Mazeret: {pick.excuse}</Body> : null}
-            {started && pick.rsvp === 'going' ? <Body style={{ fontSize: Yazi.metin }}>{attendanceText(pick, closed, ev.reason)}</Body> : null}
+            <Body>{answerLabel(pick)}</Body>
+            {pick.rsvp === 'notGoing' && pick.excuse ? <Body>Mazereti: {pick.excuse}</Body> : null}
+            {started && pick.rsvp === 'going' ? <Body>{attendanceText(pick, closed)}</Body> : null}
             {perms.canMarkAttendance && pick.rsvp === 'going' ? (
               <View style={styles.chips}>
-                <Chip
-                  label="Geldi"
-                  on={pick.attended === true}
+                <YanitDugmesi
+                  etiket="Geldi"
+                  ikon="check"
+                  ton="nane"
+                  secili={pick.attended === true}
                   onPress={() => {
+                    dokunus('hafif');
                     run(setAttendance(ev.id, pick.id, pick.attended === true ? null : true));
                     setPickFor(null);
                   }}
                 />
-                <Chip
-                  label="Gelmedi"
-                  danger
-                  on={pick.attended === false}
+                <YanitDugmesi
+                  etiket="Gelmedi"
+                  ikon="x"
+                  ton="pembe"
+                  secili={pick.attended === false}
                   onPress={() => {
+                    dokunus('hafif');
                     run(setAttendance(ev.id, pick.id, pick.attended === false ? null : false));
                     setPickFor(null);
                   }}
                 />
               </View>
             ) : null}
-            <View style={styles.chips}>
-              <Chip
-                label="Profili aç"
-                onPress={() => {
-                  setPickFor(null);
-                  openPerson(pick.id);
-                }}
-              />
-            </View>
+            <CizgiDugme
+              etiket="Profili aç"
+              ikon="user"
+              yukseklik={52}
+              onPress={() => {
+                setPickFor(null);
+                openPerson(pick.id);
+              }}
+            />
           </View>
         ) : null}
       </Sheet>
@@ -519,15 +595,15 @@ export default function EventDetailScreen() {
         onClose={() => setExcuseOpen(false)}
         footer={
           <SheetButton
-            label="Katılamıyorum de"
+            label="Gelemiyorum de"
             onPress={() => {
-              run(respond(ev.id, 'notGoing', excuse), 'isaret_gelmiyor');
+              run(respond(ev.id, 'notGoing', excuse), 'gelemem');
               setExcuseOpen(false);
             }}
           />
         }>
         <View style={{ paddingHorizontal: Bosluk.b20, gap: Bosluk.b8 }}>
-          <Body style={{ fontSize: Yazi.metin }}>Mazeret isteğe bağlı; yalnızca düzenleyen görür.</Body>
+          <Body>İstersen yaz; yalnızca düzenleyen görür.</Body>
           <TextInput
             value={excuse}
             onChangeText={setExcuse}
@@ -551,40 +627,16 @@ export default function EventDetailScreen() {
               setConfirmClose(false);
               setErr('');
               closeEvent(ev.id)
-                .then(() => {
-                  // Puan işlendi: gelmeyen varsa düşüş, hepsi geldiyse artış sesi (etkinlik_kapandi yalnızca bildirimdir).
-                  if (going.length) sesCal(absent ? 'puan_dustu' : 'puan_artti');
-                })
+                .then(() => dokunus('oldu'))
                 .catch(fail);
             }}
           />
         }>
-        <Body style={{ paddingHorizontal: Bosluk.b20 }}>
-          {absent ? `${absent} kişi gelmedi, ${going.length - absent} kişi geldi.` : going.length ? `${going.length} kişinin hepsi geldi.` : 'Gelen yok.'} Yoklama kesinleşir ve geri alınamaz. Sonra katılanlar yorum yapıp beğenebilir.
-        </Body>
-      </Sheet>
-
-      <Sheet
-        visible={confirmDelete}
-        title="Silinsin mi?"
-        onClose={() => setConfirmDelete(false)}
-        footer={
-          <SheetButton
-            danger
-            label="Evet, sil"
-            onPress={() => {
-              setConfirmDelete(false);
-              deleteEvent(ev.id)
-                .then(() => {
-                  router.replace('/');
-                })
-                .catch(fail);
-            }}
-          />
-        }>
-        <Body style={{ paddingHorizontal: Bosluk.b20 }}>
-          &quot;{ev.title}&quot;, yanıtları ve yorumlarıyla birlikte silinecek.{closed ? '' : ' Davetlilere iptal bildirimi gider.'}
-        </Body>
+        <View style={styles.pencereIc}>
+          <Body>
+            {absent ? `${absent} kişi gelmedi, ${going.length - absent} kişi geldi.` : going.length ? `${going.length} kişinin hepsi geldi.` : 'Gelen yok.'} Yoklama kesinleşir ve geri alınamaz. Sonra katılanlar yorum yapıp beğenebilir.
+          </Body>
+        </View>
       </Sheet>
     </Screen>
   );
@@ -592,30 +644,29 @@ export default function EventDetailScreen() {
 
 function myAnswerTitle(i: Invitee, closed: boolean) {
   if (closed && i.rsvp === 'going') return i.attended === false ? 'Yoklamada gelmedin olarak işaretlendin' : 'Katıldın';
-  if (i.rsvp === 'going') return 'Yanıtın: Katılıyorum';
-  if (i.rsvp === 'notGoing') return 'Yanıtın: Katılamıyorum';
+  if (i.rsvp === 'going') return 'Yanıtın: Geliyorum';
+  if (i.rsvp === 'notGoing') return 'Yanıtın: Gelemiyorum';
   return closed ? 'Yanıt vermedin' : 'Davet edildin';
 }
 
 function answerLabel(a: Attendee) {
-  return a.rsvp === 'going' ? 'Katılıyorum' : a.rsvp === 'notGoing' ? 'Katılamıyorum' : 'Henüz yanıt vermedi';
+  return a.rsvp === 'going' ? 'Geliyorum dedi.' : a.rsvp === 'notGoing' ? 'Gelemiyorum dedi.' : 'Henüz yanıt vermedi.';
 }
 
 function supportText(n: number, kinds: number) {
   return n ? `${n} destek tepkisi. Katılanlar ❤️ 👍 👀 ile destekleyebilir.` : `Katılanlar etkinliği ${kinds} tepkiyle destekleyebilir: ❤️ 👍 👀`;
 }
 
-function attendanceText(a: Attendee, closed: boolean, reason: string) {
+function attendanceText(a: Attendee, closed: boolean) {
   // Puan yalnız Profil'de görünür (Fambo, 18 Ara 2026); burada yalnız durum yazar.
-  if (a.attended === true) return 'Geldi';
-  if (a.attended === false) return 'Gelmedi';
-  return closed ? 'Geldi' : 'İşaretlenmezse geldi sayılır';
+  if (a.attended === true) return 'Yoklama: geldi.';
+  if (a.attended === false) return 'Yoklama: gelmedi.';
+  return closed ? 'Yoklama: geldi.' : 'İşaretlemezsen geldi sayılır.';
 }
 
 
-
 function rsvpLabel(a: Attendee) {
-  return a.rsvp === 'going' ? 'geliyor' : a.rsvp === 'notGoing' ? 'gelmiyor' : 'bekleniyor';
+  return a.rsvp === 'going' ? 'geliyor' : a.rsvp === 'notGoing' ? 'gelemiyor' : 'bekliyor';
 }
 
 const GRAY = Brand.seftali;
@@ -624,18 +675,18 @@ const CORAL = Brand.pembe;
 function RsvpBar({ counts }: { counts: { going: number; notGoing: number; pending: number } }) {
   const total = counts.going + counts.notGoing + counts.pending;
   return (
-    <View style={{ marginTop: Bosluk.b22 }}>
+    <View style={{ marginTop: Bosluk.b8 }}>
       <View style={styles.bar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {total ? (
           <>
             <View style={{ flex: counts.going, backgroundColor: Brand.nane }} />
-            <View style={{ flex: counts.notGoing, backgroundColor: CORAL }} />
             <View style={{ flex: counts.pending, backgroundColor: GRAY }} />
+            <View style={{ flex: counts.notGoing, backgroundColor: CORAL }} />
           </>
         ) : null}
       </View>
       <Text style={styles.barText}>
-        {counts.going} geliyor · {counts.notGoing} gelmiyor · {counts.pending} bekleniyor
+        {counts.going} geliyor · {counts.pending} bekliyor · {counts.notGoing} gelemiyor
       </Text>
     </View>
   );
@@ -656,18 +707,80 @@ function StatusDot({ rsvp }: { rsvp: Attendee['rsvp'] }) {
   );
 }
 
-
-/** Tasarım 47 yanıt düğmesi: ikon üstte, yazı altta. Seçili: düz ton dolgu (gradyan yalnız ana eylemde); değilse tonlu çerçeve. */
-function YanitDugmesi({ etiket, ikon, ton, secili, onPress, testID }: { etiket: string; ikon: IconName; ton: PastelTon; secili: boolean; onPress: () => void; testID?: string }) {
-  const t = PASTEL_TON[ton];
+/** Üst kartın bilgi satırı: ikon kutusu + yazı (+ soluk alt satır). Basılabiliyorsa sağda ok. */
+function BilgiSatiri({
+  ikon,
+  ton,
+  yazi,
+  alt,
+  onPress,
+  rol,
+  etiket,
+  testID,
+}: {
+  ikon: IconName;
+  ton: PastelTon;
+  yazi: string;
+  alt?: string;
+  onPress?: () => void;
+  rol?: 'button' | 'link';
+  etiket?: string;
+  testID?: string;
+}) {
   const ic = (
     <>
-      <Icon name={ikon} size={22} strokeWidth={2.8} color={secili ? Brand.koyuYazi : t.renk} />
-      <Text style={[styles.yanitEtiket, { color: secili ? Brand.koyuYazi : t.renk }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-        {etiket}
-      </Text>
+      <IkonKutu ikon={ikon} ton={ton} boyut={38} />
+      <View style={styles.bilgiYazilar}>
+        <Text style={styles.bilgiYazi} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+          {yazi}
+        </Text>
+        {alt ? (
+          <Text style={styles.ozet} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+            {alt}
+          </Text>
+        ) : null}
+      </View>
     </>
   );
+  if (!onPress) return <View style={styles.bilgiSatir}>{ic}</View>;
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      hitSlop={{ top: 2, bottom: 2 }}
+      accessibilityRole={rol}
+      accessibilityLabel={etiket}
+      style={({ pressed }) => [styles.bilgiSatir, styles.bilgiBasilir, pressed && { opacity: 0.8 }]}>
+      {ic}
+      <OkIsareti />
+    </Pressable>
+  );
+}
+
+/**
+ * Tasarım 47 yanıt düğmesi. `ana`: henüz yanıt yokken öne çıkan gradyan düğme (Geliyorum).
+ * Seçili: düz ton dolgu; değilse tonlu çerçeve. Böylece verilen yanıt ile öneri karışmaz.
+ */
+function YanitDugmesi({
+  etiket,
+  ikon,
+  ton,
+  secili,
+  ana,
+  onPress,
+  testID,
+}: {
+  etiket: string;
+  ikon: IconName;
+  ton: PastelTon;
+  secili: boolean;
+  ana?: boolean;
+  onPress: () => void;
+  testID?: string;
+}) {
+  if (ana) return <GradyanDugme etiket={etiket} ikon={ikon} yukseklik={52} onPress={onPress} testID={testID} style={styles.yarim} />;
+  const t = PASTEL_TON[ton];
+  const renk = secili ? Brand.koyuYazi : t.renk;
   return (
     <Pressable
       testID={testID}
@@ -675,21 +788,23 @@ function YanitDugmesi({ etiket, ikon, ton, secili, onPress, testID }: { etiket: 
       accessibilityRole="button"
       accessibilityLabel={etiket}
       accessibilityState={{ selected: secili }}
-      style={({ pressed }) => [styles.yanitDugme, secili ? [styles.yanitSecili, { backgroundColor: t.renk, borderColor: t.renk }] : { borderColor: t.renk }, pressed && { opacity: 0.85 }]}>
-      <View style={styles.yanitIc}>{ic}</View>
+      style={({ pressed }) => [styles.yanitDugme, { height: Math.max(TOUCH_MIN, 52 * ETKIN_OLCEK), borderColor: t.renk }, secili && { backgroundColor: t.renk }, pressed && { opacity: 0.85 }]}>
+      <Icon name={ikon} size={Ikon.orta * ETKIN_OLCEK} strokeWidth={2.6} color={renk} />
+      <Text style={[styles.yanitEtiket, { color: renk }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
+        {etiket}
+      </Text>
     </Pressable>
   );
 }
 
-function Chip({ label, on, danger, onPress, testID }: { label: string; on?: boolean; danger?: boolean; onPress: () => void; testID?: string }) {
+function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
   return (
     <Pressable
-      testID={testID}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: on }}
-      style={[styles.chip, on && (danger ? styles.chipDanger : styles.chipOn)]}>
+      style={[styles.chip, on && styles.chipOn]}>
       <Text style={[styles.chipText, on && { color: Brand.koyuYazi }]}>{label}</Text>
     </Pressable>
   );
@@ -697,34 +812,51 @@ function Chip({ label, on, danger, onPress, testID }: { label: string; on?: bool
 
 
 const styles = StyleSheet.create({
-  ustSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b16 },
-  kalanEtiket: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, color: Brand.textMuted },
-  title: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayac + 2, lineHeight: 36, letterSpacing: -0.6, color: Brand.text, marginTop: Bosluk.b14 },
-  bilgiler: { marginTop: Bosluk.b12, gap: Bosluk.b8 },
-  bilgiSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 53 },
-  bilgiYazi: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.bolum, color: Brand.text },
-  done: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, lineHeight: 22, color: Brand.lavanta },
-  yanitlar: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b14 },
-  yanitDugme: { flex: 1, minHeight: 64, borderRadius: Kose.k20, borderWidth: 1.5, backgroundColor: Brand.black, alignItems: 'center', justifyContent: 'center', gap: Bosluk.b2, paddingVertical: Bosluk.b8, overflow: 'hidden' },
-  yanitSecili: { borderWidth: 1.5 },
-  yanitIc: { alignItems: 'center', gap: Bosluk.b2 },
-  yanitEtiket: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum },
-  yanitYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  mazeret: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b8 },
-  kimBaslik: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  kimBaslikYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.bolum + 2, color: Brand.text, letterSpacing: -0.3 },
-  tumu: { minHeight: 53, justifyContent: 'center', paddingLeft: Bosluk.b12 },
-  tumuYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart + 1, color: Brand.lavanta },
-  ozet: { fontFamily: BrandFonts.body, fontSize: Yazi.kart, color: Brand.textMuted },
-  davetGitti: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b6, marginTop: Bosluk.b4 },
-  kisiler: { marginTop: Bosluk.b8 },
-  kisiSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 53, paddingVertical: Bosluk.b2 },
+  aralik: { marginTop: Bosluk.b10 },
+  ustSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b14 },
+  ustYazi: { flex: 1, minWidth: 0 },
+  puan: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: Bosluk.b10 },
+  puanSayi: { fontFamily: BrandFonts.bold, color: Brand.nane },
+  kalanEtiket: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
+  title: { fontFamily: BrandFonts.bold, fontSize: Yazi.sayfa + 2, lineHeight: 30, letterSpacing: -0.5, color: Brand.text, marginTop: Bosluk.b10 },
+  bilgiler: { marginTop: Bosluk.b8, gap: Bosluk.b6 },
+  bilgiSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12 },
+  bilgiBasilir: { minHeight: 48 },
+  bilgiYazilar: { flex: 1, minWidth: 0 },
+  bilgiYazi: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, lineHeight: 22, color: Brand.text },
+  soru: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, lineHeight: 22, color: Brand.text, marginTop: Bosluk.b12, marginLeft: Bosluk.b4 },
+  yanitlar: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b10 },
+  yanitlarSoru: { marginTop: Bosluk.b8 },
+  yarim: { flex: 1 },
+  yanitDugme: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Bosluk.b8,
+    paddingHorizontal: Bosluk.b12,
+    borderRadius: Kose.tam,
+    borderWidth: 1.5,
+    backgroundColor: Brand.surface,
+  },
+  yanitEtiket: { flexShrink: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, letterSpacing: -0.2 },
+  yanitYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, lineHeight: 22, color: Brand.text },
+  mazeret: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted, marginTop: Bosluk.b6, marginLeft: Bosluk.b4 },
+  kimBaslik: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Bosluk.b10 },
+  kimBaslikYazi: { flexShrink: 1, fontFamily: BrandFonts.bold, fontSize: Yazi.bolum, lineHeight: 24, color: Brand.text, letterSpacing: -0.3 },
+  tumu: { justifyContent: 'center', paddingLeft: Bosluk.b12 },
+  tumuYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin + 1, lineHeight: 24, color: Brand.lavanta },
+  ozet: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.textMuted },
+  davetGitti: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b6 },
+  kisiler: { marginTop: Bosluk.b4 },
+  yoklama: { marginTop: Bosluk.b8, paddingTop: Bosluk.b10, borderTopWidth: 1, borderTopColor: Brand.line },
+  kisiSatir: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: 48 },
   hapOrta: { alignSelf: 'center' },
-  kisiAd: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.bolum, color: Brand.text },
-  satirlar: { gap: Bosluk.b10, marginTop: Bosluk.b14 },
-  satirYazi: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart + 1, color: Brand.text },
-  altEylem: { marginTop: Bosluk.b14 },
+  kisiAd: { flex: 1, fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kart, lineHeight: 20, color: Brand.text },
+  satirlar: { gap: Bosluk.b10, marginTop: Bosluk.b10 },
+  satirYazi: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, lineHeight: 22, color: Brand.text },
   err: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.danger, marginTop: Bosluk.b8 },
+  hataUst: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.danger, marginBottom: Bosluk.b8 },
   bar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: Brand.surfaceRaised },
   barText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: Bosluk.b16, rowGap: Bosluk.b14 },
@@ -733,12 +865,12 @@ const styles = StyleSheet.create({
   dot: { position: 'absolute', right: -4, bottom: -2, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Brand.black },
   dotQ: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.text, lineHeight: 14 },
   cellName: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, maxWidth: '90%' },
-  gridNote: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b12, opacity: 0.8 },
+  gridNote: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b12 },
+  pencereIc: { paddingHorizontal: SAYFA_KENAR },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b8 },
   // 53 × ARAYUZ_OLCEGI (0.9) = 48dp: Android en küçük dokunma alanı.
-  chip: { minHeight: 53, paddingHorizontal: Bosluk.b14, borderRadius: Kose.k12, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
+  chip: { minHeight: 53, minWidth: 56, paddingHorizontal: Bosluk.b16, borderRadius: Kose.tam, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.lavanta },
-  chipDanger: { backgroundColor: Brand.pembe },
   chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
   input: {
     height: 52,

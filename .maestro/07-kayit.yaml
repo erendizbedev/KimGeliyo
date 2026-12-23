@@ -68,7 +68,7 @@ appId: com.kimgeliyo.app
 - tapOn:
     id: "kayit-gonder"
 - extendedWaitUntil:
-    visible: "(?s)Merhaba Deneme,.*"
+    visible: "(?s)(Günaydın|İyi günler|İyi akşamlar|İyi geceler) Deneme.*"
     timeout: 20000
 - takeScreenshot: 20-kayit-sonrasi-ana-ekran
 - tapOn:
@@ -84,7 +84,7 @@ appId: com.kimgeliyo.app
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: "(?s)Merhaba Deneme,.*"
+    visible: "(?s)(Günaydın|İyi günler|İyi akşamlar|İyi geceler) Deneme.*"
     timeout: 30000
 - takeScreenshot: 21-yeni-hesap-yeniden-acilis
 - tapOn:
@@ -105,6 +105,6 @@ appId: com.kimgeliyo.app
 - tapOn:
     id: "giris-gonder"
 - extendedWaitUntil:
-    visible: "(?s)Merhaba Fambo,.*"
+    visible: "(?s)(Günaydın|İyi günler|İyi akşamlar|İyi geceler) Fambo.*"
     timeout: 20000
 - takeScreenshot: 22-fambo-tekrar-giris

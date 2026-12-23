@@ -17,6 +17,15 @@ export const Kose = {
   tam: 999,
 } as const;
 
+/** Sayfa kenar boşluğu: üst çubuk, içerik ve alt düğme aynı hizada başlar ve biter (StyleSheet içinde kullanılır). */
+export const SAYFA_KENAR = 20;
+
+/**
+ * İkon boyları (tasarımdaki ölçü; çizerken ETKIN_OLCEK ile çarpılır). Bütün ekranlarda yalnız bu dört boy kullanılır:
+ * kucuk: hap ve küçük düğme · orta: satır oku, düğme ikonu · buyuk: üst çubuk · dev: boş ekran.
+ */
+export const Ikon = { kucuk: 16, orta: 20, buyuk: 22, dev: 32 } as const;
+
 export const Bosluk = {
   b2: 2,
   b4: 4,

@@ -1,7 +1,7 @@
 /**
  * "Uygulama sesleri" ayarı (varsayılan açık). Kim Geliyo? sunucusunda durur (GET/PATCH
- * /me/settings, `app_sounds`); telefonda saklanmaz. Marka sesleri ve sistem bildirimleri
- * bundan etkilenmez. Oturum açılınca kaynak bağlanır (sesTercihKaynaginiAyarla), kapanınca sökülür.
+ * /me/settings, `app_sounds`); telefonda saklanmaz. Kapalıyken bütün
+ * uygulama içi sesler susar; sistem bildirimleri bundan etkilenmez. Oturum açılınca kaynak bağlanır (sesTercihKaynaginiAyarla), kapanınca sökülür.
  */
 
 /** Ayarın okunduğu/yazıldığı yer (uygulamada sunucu, testlerde sahte). */

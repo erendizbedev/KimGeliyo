@@ -1,73 +1,75 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
+import { olcekli } from '@/lib/arayuz-olcegi';
+import { dokunus } from '@/lib/dokunus';
 import { useFollow } from '@/lib/follow-context';
 
 /**
- * Üst çubuğun sağındaki bildirim düğmesi = Tasarım 31 "Kemerli kapı kutusu" (Fambo seçti, 19 Ara 2026):
- * üstü kemerli kutu, soluk sarı zemin, sarı çizgi zil; okunmamış bildirim varsa köşede sarı sayı rozeti.
- * Basınca Bildirimler açılır. Alttaki sarı "Oluştur" ziline dokunulmaz.
+ * Üst çubuğun sağındaki bildirim düğmesi = Tasarım 413 "Kapsül buton" (Fambo onayladı, 20 Ara 2026):
+ * koyu kapsül içinde çan; okunmamış bildirim varsa çanın yanında şeftali daire içinde sayı.
+ * Basınca Bildirimler açılır. Bildirimler alt menüde yok (alt menü 5 öğe).
  */
 export function ZilDugmesi() {
   const { unread } = useFollow();
   const sayi = unread > 0 ? unread : 0;
   return (
     <Pressable
-      testID="bildirimler-ac"
-      onPress={() => router.push('/bildirimler')}
+      testID="ust-bildirimler"
+      onPress={() => {
+        dokunus('hafif');
+        router.push('/bildirimler');
+      }}
       hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={sayi ? `Bildirimler, ${sayi} okunmamış` : 'Bildirimler'}
-      style={stil.kenar}>
-      {({ pressed }) => (
-        <View style={[stil.kutu, pressed && stil.basili]}>
-          <Image source={require('@/assets/images/menu-icons/bell.png')} style={stil.ikon} tintColor={Brand.yellow} />
-          {sayi ? (
-            <View style={stil.rozet} testID="bildirimler-ac-rozet">
-              <Text style={stil.rozetYazi} maxFontSizeMultiplier={1.1}>
-                {sayi > 99 ? '99+' : sayi}
-              </Text>
-            </View>
-          ) : null}
+      style={({ pressed }) => [stil.kapsul, sayi ? stil.kapsulSayili : null, pressed && stil.basili]}>
+      <Image
+        source={require('@/assets/images/menu-icons/bell.png')}
+        style={olcekli({ width: 22, height: 22 })}
+        tintColor={Brand.text}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
+      {sayi ? (
+        <View style={stil.sayi} testID="ust-bildirimler-rozet">
+          <Text style={stil.sayiYazi} maxFontSizeMultiplier={1.1}>
+            {sayi > 99 ? '99+' : sayi}
+          </Text>
         </View>
-      )}
+      ) : null}
     </Pressable>
   );
 }
 
 const stil = StyleSheet.create({
-  // Sağ kenar boşluğu soldaki menü simgesiyle eşit (test bulgusu 19 Ara).
-  kenar: { marginRight: Bosluk.b12 },
-  kutu: {
-    width: 44,
+  kapsul: {
     height: 48,
+    minWidth: 48,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: Bosluk.b4,
-    backgroundColor: Brand.yellowA20,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    borderBottomLeftRadius: Kose.k8,
-    borderBottomRightRadius: Kose.k8,
+    gap: Bosluk.b8,
+    paddingHorizontal: Bosluk.b10,
+    borderRadius: Kose.tam,
+    backgroundColor: Brand.ikonDugme,
+    borderWidth: 1,
+    borderColor: Brand.line,
   },
-  basili: { backgroundColor: Brand.yellowA35, transform: [{ scale: 0.97 }] },
-  ikon: { width: 26, height: 26 },
-  rozet: {
-    position: 'absolute',
-    top: -6,
-    right: -8,
-    minWidth: 20,
-    height: 20,
-    borderRadius: Kose.k8,
-    paddingHorizontal: Bosluk.b4,
-    backgroundColor: Brand.yellow,
-    borderWidth: 2,
-    borderColor: Brand.black,
+  kapsulSayili: { paddingLeft: Bosluk.b12, paddingRight: Bosluk.b6 },
+  basili: { backgroundColor: Brand.surfaceRaised, transform: [{ scale: 0.97 }] },
+  sayi: {
+    minWidth: 28,
+    height: 28,
+    borderRadius: 14,
+    paddingHorizontal: Bosluk.b6,
+    backgroundColor: Brand.seftali,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rozetYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.etiket, color: Brand.black },
+  sayiYazi: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, color: Brand.black },
 });

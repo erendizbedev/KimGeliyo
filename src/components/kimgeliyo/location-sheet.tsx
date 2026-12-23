@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Icon } from '@/components/kimgeliyo/icon';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
+import { CizgiDugme } from '@/components/sevdigim';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { useKlavyeKaydirma } from '@/hooks/use-klavye';
 import { mapsUrl, type EventLocation } from '@/lib/kimgeliyo-service';
 import { Yazi } from '@/constants/yazi';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk, Kose, SAYFA_KENAR } from '@/constants/olcu';
 
 const QUICK = ['Benim evim', 'Kafe', 'Restoran', 'Halı saha', 'Park', 'Ofis'];
 
@@ -43,7 +43,7 @@ export function LocationSheet({
       onClose={onClose}
       footer={
         <SheetButton
-          label={has ? 'Konumu kaydet' : 'Konumsuz devam et'}
+          label={has ? 'Konumu kaydet' : 'Yer eklemeden devam et'}
           onPress={() => {
             onDone(has ? { name: name.trim(), address: address.trim() } : null);
             onClose();
@@ -54,12 +54,12 @@ export function LocationSheet({
         ref={kaydirmaRef}
         onScroll={onScroll}
         scrollEventThrottle={scrollEventThrottle}
-        contentContainerStyle={{ paddingHorizontal: Bosluk.b20, gap: Bosluk.b12 }}
+        contentContainerStyle={styles.icerik}
         keyboardShouldPersistTaps="handled">
         <View style={styles.chips}>
           {QUICK.map((q) => (
-            <Pressable key={q} onPress={() => setName(q)} style={[styles.chip, name === q && styles.chipOn]} accessibilityRole="button">
-              <Text style={[styles.chipText, name === q && { color: Brand.black }]} maxFontSizeMultiplier={1.15}>
+            <Pressable key={q} onPress={() => setName(q)} hitSlop={2} style={[styles.chip, name === q && styles.chipOn]} accessibilityRole="button" accessibilityState={{ selected: name === q }}>
+              <Text style={[styles.chipText, name === q && { color: Brand.koyuYazi }]} maxFontSizeMultiplier={1.15}>
                 {q}
               </Text>
             </Pressable>
@@ -68,7 +68,9 @@ export function LocationSheet({
         <Text style={styles.label} maxFontSizeMultiplier={1.15}>
           Yer adı
         </Text>
-        <TextInput value={name} onChangeText={setName} placeholder="Örn. Moda Sahili" placeholderTextColor={Brand.textMuted} style={styles.input} maxLength={80} maxFontSizeMultiplier={1.15} />
+        <TextInput value={name} onChangeText={setName} placeholder="Örn. Moda Sahili" placeholderTextColor={Brand.textFaint}
+          selectionColor={Brand.nane}
+          cursorColor={Brand.nane} style={styles.input} maxLength={80} accessibilityLabel="Yer adı" maxFontSizeMultiplier={1.15} />
         <Text style={styles.label} maxFontSizeMultiplier={1.15}>
           Adres
         </Text>
@@ -76,45 +78,45 @@ export function LocationSheet({
           value={address}
           onChangeText={setAddress}
           placeholder="Mahalle, sokak, ilçe, şehir"
-          placeholderTextColor={Brand.textMuted}
+          placeholderTextColor={Brand.textFaint}
+          selectionColor={Brand.nane}
+          cursorColor={Brand.nane}
           style={[styles.input, styles.inputMulti]}
           maxFontSizeMultiplier={1.15}
           multiline
+          accessibilityLabel="Adres"
           maxLength={200}
         />
-        <Pressable
-          disabled={!has}
-          onPress={() => Linking.openURL(mapsUrl({ name, address }))}
-          accessibilityRole="link"
-          style={({ pressed }) => [styles.map, !has && { opacity: 0.4 }, pressed && { opacity: 0.7 }]}>
-          <Icon name="map-pin" size={16} />
-          <Text style={styles.mapText} maxFontSizeMultiplier={1.15}>
-            Haritada gör
-          </Text>
-        </Pressable>
+        <CizgiDugme
+          etiket="Haritada gör"
+          ikon="map-pin"
+          ikonRengi={Brand.lavanta}
+          yukseklik={52}
+          kapali={!has}
+          onPress={() => void Linking.openURL(mapsUrl({ name, address })).catch(() => undefined)}
+        />
       </ScrollView>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b6 },
-  chip: { paddingHorizontal: Bosluk.b14, height: 40, borderRadius: Kose.k16, backgroundColor: Brand.surfaceRaised, justifyContent: 'center' },
-  chipOn: { backgroundColor: Brand.yellow },
-  chipText: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text },
-  label: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 1.2, textTransform: 'uppercase', color: Brand.textMuted, marginBottom: -4 },
+  icerik: { paddingHorizontal: SAYFA_KENAR, gap: Bosluk.b8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Bosluk.b8 },
+  chip: { paddingHorizontal: Bosluk.b16, minHeight: 48, borderRadius: Kose.tam, borderWidth: 1, borderColor: Brand.kenarGuclu, justifyContent: 'center' },
+  chipOn: { backgroundColor: Brand.lavanta, borderColor: Brand.lavanta },
+  chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  label: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginTop: Bosluk.b4 },
   input: {
-    height: 52,
-    borderRadius: Kose.k12,
-    borderWidth: 1.5,
-    borderColor: Brand.line,
+    minHeight: 52,
+    borderRadius: Kose.k16,
+    borderWidth: 1,
+    borderColor: Brand.kenarGuclu,
     backgroundColor: Brand.black,
-    paddingHorizontal: Bosluk.b12,
+    paddingHorizontal: Bosluk.b14,
     color: Brand.text,
-    fontFamily: BrandFonts.body,
-    fontSize: Yazi.metin,
+    fontFamily: BrandFonts.bodyMedium,
+    fontSize: Yazi.kart,
   },
-  inputMulti: { height: 76, textAlignVertical: 'top', paddingTop: Bosluk.b10 },
-  map: { height: 46, borderRadius: Kose.k12, borderWidth: 1.5, borderColor: Brand.line, flexDirection: 'row', gap: Bosluk.b8, alignItems: 'center', justifyContent: 'center' },
-  mapText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.yellow },
+  inputMulti: { minHeight: 76, textAlignVertical: 'top', paddingTop: Bosluk.b12, marginBottom: Bosluk.b8 },
 });

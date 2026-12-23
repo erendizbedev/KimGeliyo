@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
-import { H2 } from '@/components/drawer/brand-ui';
+import { BosDurumKarti } from '@/components/kimgeliyo/bos-durum-karti';
 import { Icon } from '@/components/kimgeliyo/icon';
 import { UyeAvatar } from '@/components/takip/uye-ui';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Marka, MarkaFont } from '@/constants/marka';
 import { Yazi } from '@/constants/yazi';
+import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { formatEventDate } from '@/lib/date-utils';
 import { MAX_COMMENT, REACTION_KINDS, type KimGeliyoEvent, type ReactionKind, type ReactionSummary } from '@/lib/kimgeliyo-service';
 import { Bosluk, Kose } from '@/constants/olcu';
+import { dokunus } from '@/lib/dokunus';
 
 /**
  * Her tepki türünün emojisi; label yalnızca ekran okuyucu için (ekranda yazı yok).
@@ -27,7 +29,6 @@ type Props = {
   me: string;
   myName: string;
   onReact: (kind: ReactionKind, commentId?: string) => Promise<void>;
-  onComment: (text: string) => Promise<void>;
   onDelete: (commentId: string) => Promise<void>;
   onError: (e: unknown) => void;
 };
@@ -36,38 +37,34 @@ type Props = {
  * Kapanmış etkinlikte yorumlar ve yorum tepkileri. Yalnızca katılanlar (organizatör + gelenler)
  * yazar ve tepki verir; kimin ne yapabileceğini sunucu söyler (permissions, canDelete).
  */
-export function EventComments({ ev, me, myName, onReact, onComment, onDelete, onError }: Props) {
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const send = () => {
-    if (!text.trim() || busy) return;
-    setBusy(true);
-    onComment(text)
-      .then(() => setText(''))
-      .catch(onError)
-      .finally(() => setBusy(false));
-  };
-
+export function EventComments({ ev, me, myName, onReact, onDelete, onError }: Props) {
+  if (!ev.comments.length)
+    return (
+      <BosDurumKarti
+        testID="yorum-bos"
+        ikon="message-circle"
+        ton="nane"
+        baslik="Henüz yorum yok"
+        aciklama={ev.permissions.canComment ? 'Nasıldı? İlk yorumu aşağıya sen yaz.' : 'Katılanlar yazınca yorumlar burada görünür.'}
+      />
+    );
   return (
     <>
-      <H2>Yorumlar · {ev.comments.length}</H2>
-
-      {ev.comments.length === 0 ? <Text style={styles.empty}>İlk yorumu sen yaz: nasıldı?</Text> : null}
       {ev.comments.map((c) => {
         const name = c.authorId === me ? myName || 'Sen' : (c.author?.full_name ?? 'Biri');
         return (
           <View key={c.id} style={styles.comment}>
-            {c.author ? <UyeAvatar person={c.author} size={36} /> : <MeAvatar name={name} />}
-            <View style={{ flex: 1, gap: Bosluk.b4 }}>
+            {c.author ? <UyeAvatar person={c.author} size={40 * ETKIN_OLCEK} /> : <MeAvatar name={name} />}
+            <View style={styles.yorumOrta}>
               <Text style={styles.author}>
-                {name} <Text style={styles.time}>· {formatEventDate(c.createdAt)}</Text>
+                {name}
               </Text>
+              <Text style={styles.time}>{formatEventDate(c.createdAt)}</Text>
               <Text style={styles.text}>{c.text}</Text>
               <View style={styles.commentActions}>
                 <Reactions summary={c.reactions} onPress={(k) => onReact(k, c.id).catch(onError)} disabled={!ev.permissions.canReactToComments} />
                 {c.canDelete ? (
-                  <Pressable onPress={() => onDelete(c.id).catch(onError)} accessibilityRole="button" accessibilityLabel="Yorumu sil" hitSlop={8}>
+                  <Pressable onPress={() => onDelete(c.id).catch(onError)} accessibilityRole="button" accessibilityLabel="Yorumu sil" hitSlop={16}>
                     <Text style={styles.del}>Sil</Text>
                   </Pressable>
                 ) : null}
@@ -76,30 +73,48 @@ export function EventComments({ ev, me, myName, onReact, onComment, onDelete, on
           </View>
         );
       })}
-
-      {ev.permissions.canComment ? (
-      <View style={styles.inputRow}>
-        <TextInput
-          value={text}
-          onChangeText={setText}
-          placeholder="Yorum yaz…"
-          placeholderTextColor={Brand.textMuted}
-          style={styles.input}
-          maxLength={MAX_COMMENT}
-          multiline
-          accessibilityLabel="Yorum"
-        />
-        <Pressable
-          onPress={send}
-          disabled={!text.trim() || busy}
-          accessibilityRole="button"
-          accessibilityLabel="Yorumu gönder"
-          style={({ pressed }) => [styles.send, (!text.trim() || busy) && { opacity: 0.4 }, pressed && { opacity: 0.7 }]}>
-          <Icon name="send" size={20} color={Brand.black} />
-        </Pressable>
-      </View>
-      ) : null}
     </>
+  );
+}
+
+/** Yorum kutusu: pencerenin altında sabit durur, liste uzasa da hep görünür. */
+export function YorumYaz({ onComment, onError }: { onComment: (text: string) => Promise<void>; onError: (e: unknown) => void }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const send = () => {
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    onComment(text)
+      .then(() => {
+        dokunus('hafif');
+        setText('');
+      })
+      .catch(onError)
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <View style={styles.inputRow}>
+      <TextInput
+        value={text}
+        onChangeText={setText}
+        placeholder="Yorum yaz…"
+        placeholderTextColor={Brand.textMuted}
+        style={styles.input}
+        maxLength={MAX_COMMENT}
+        multiline
+        accessibilityLabel="Yorum"
+      />
+      <Pressable
+        onPress={send}
+        disabled={!text.trim() || busy}
+        accessibilityRole="button"
+        accessibilityLabel="Yorumu gönder"
+        style={({ pressed }) => [styles.send, (!text.trim() || busy) && { opacity: 0.4 }, pressed && { opacity: 0.7 }]}>
+        <Icon name="send" size={20} color={Brand.black} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -142,7 +157,7 @@ export function Reactions({
                 <View style={{ flexDirection: 'row' }}>
                   {users.slice(0, 5).map((u, j) => (
                     <View key={u.id} style={[styles.ownAv, j > 0 && { marginLeft: -8 }]}>
-                      <UyeAvatar person={u} size={24} />
+                      <UyeAvatar person={u} size={32 * ETKIN_OLCEK} />
                     </View>
                   ))}
                 </View>
@@ -185,8 +200,9 @@ function Bubble({
   const ui = REACTION_UI[kind];
   const size = big ? 44 : 36;
   const press = () => {
-    // Tek seferlik tepki, sessiz: yalnızca baloncuk patlar. Seçimden sonra dokunuş bir şey yapmaz.
+    // Tek seferlik tepki, sessiz: yalnızca baloncuk patlar ve hafif titrer. Seçimden sonra dokunuş bir şey yapmaz.
     if (locked) return;
+    dokunus('hafif');
     scale.set(0.86);
     scale.set(withSequence(withTiming(1.28, { duration: 150, ...TIMING }), withSpring(1, YAY_PATLAMA)));
     onPress(kind);
@@ -201,7 +217,7 @@ function Bubble({
         if (mine) scale.set(withSpring(1, YAY_GERI));
       }}
       disabled={disabled || locked}
-      hitSlop={4}
+      hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
       accessibilityRole="button"
       accessibilityState={{ selected: mine, disabled: disabled || locked }}
       accessibilityLabel={`${ui.label}${count ? `, ${count}` : ''}`}
@@ -233,6 +249,7 @@ function MeAvatar({ name }: { name: string }) {
 const styles = StyleSheet.create({
   empty: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, color: Brand.textMuted, marginVertical: Bosluk.b6 },
   comment: { flexDirection: 'row', gap: Bosluk.b10, paddingVertical: Bosluk.b12, borderBottomWidth: 1, borderBottomColor: Brand.line },
+  yorumOrta: { flex: 1, minWidth: 0, gap: Bosluk.b2 },
   author: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
   time: { fontFamily: BrandFonts.body, fontSize: Yazi.kucuk, color: Brand.textMuted },
   text: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 20, color: Brand.text },
@@ -244,18 +261,18 @@ const styles = StyleSheet.create({
   ownRow: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b10, paddingVertical: Bosluk.b8 },
   ownRowLine: { borderTopWidth: 1.5, borderTopColor: Marka.ayrac },
   ownEmoji: { fontSize: Yazi.bolum, width: 24, textAlign: 'center' },
-  ownAv: { borderRadius: Kose.k12, borderWidth: 2, borderColor: Marka.kanat },
+  ownAv: { borderRadius: Kose.tam, borderWidth: 2, borderColor: Marka.kanat },
   ownCount: { fontFamily: MarkaFont.orta, fontSize: Yazi.kucuk, color: Marka.gri },
-  me: { width: 36, height: 36, borderRadius: Kose.k16, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
+  me: { width: 40, height: 40, borderRadius: Kose.tam, backgroundColor: Brand.yellow, alignItems: 'center', justifyContent: 'center' },
   meText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.bolum, color: Brand.black },
-  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Bosluk.b8, marginTop: Bosluk.b14 },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Bosluk.b8 },
   input: {
     flex: 1,
     minHeight: 48,
     maxHeight: 120,
     borderRadius: Kose.k12,
-    borderWidth: 1.5,
-    borderColor: Brand.line,
+    borderWidth: 1,
+    borderColor: Brand.kenarGuclu,
     paddingHorizontal: Bosluk.b14,
     paddingVertical: Bosluk.b12,
     color: Brand.text,

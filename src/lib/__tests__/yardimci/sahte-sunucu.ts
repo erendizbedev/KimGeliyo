@@ -23,7 +23,7 @@ export function memoryStore(token: string | null = TOKEN): MemoryStore {
 }
 
 export type Call = { method: string; path: string; auth: string | undefined; contentType: string | undefined; body: unknown };
-export type Reply = { status: number; body?: unknown; headers?: Record<string, string> } | 'offline' | 'hang' | 'bad-json';
+export type Reply = { status: number; body?: unknown; headers?: Record<string, string> } | 'offline' | 'hang' | 'govde-hang' | 'bad-json';
 
 /** Her isteği kaydeden, sırayla verilen cevapları (ya da işlevin cevabını) dönen sahte fetch. */
 export function fakeFetch(replies: Reply[] | ((call: Call) => Reply)) {
@@ -44,6 +44,11 @@ export function fakeFetch(replies: Reply[] | ((call: Call) => Reply)) {
       return new Promise<Response>((_, reject) => {
         init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
       });
+    }
+    if (reply === 'govde-hang') {
+      // Başlık geldi, gövde gelirken bağlantı dondu.
+      const json = () => new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('Aborted'))));
+      return { ok: true, status: 200, headers: { get: () => null }, json } as unknown as Response;
     }
     const h = reply === 'bad-json' ? {} : (reply.headers ?? {});
     return {

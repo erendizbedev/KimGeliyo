@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { OturumKapisi } from '@/components/kimgeliyo/oturum-kapisi';
 import { AltMenuBoslukContext, MENU_ALT_BOSLUK, MENU_YUKSEKLIK, YuzenMenu } from '@/components/kimgeliyo/yuzen-menu';
 import { Brand } from '@/constants/brand';
 
@@ -12,6 +13,8 @@ export default function TabsLayout() {
       <Tabs
         backBehavior="firstRoute"
         tabBar={(p) => <YuzenMenu {...p} />}
+        // Profil bilgisi gelmeden profil sayfası kurulmaz (düzenleme alanları boş başlamasın).
+        screenLayout={({ route, children }) => (route.name === 'profil' ? <OturumKapisi>{children}</OturumKapisi> : <>{children}</>)}
         screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: Brand.black } }}>
         <Tabs.Screen name="index" options={{ title: 'Ana sayfa' }} />
         <Tabs.Screen name="etkinlikler" options={{ title: 'Etkinlikler' }} />

@@ -11,8 +11,8 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
-import { Icon } from '@/components/kimgeliyo/icon';
 import { Sheet, SheetButton } from '@/components/kimgeliyo/sheet';
+import { OkIsareti } from '@/components/sevdigim';
 import { Brand, BrandFonts } from '@/constants/brand';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
@@ -26,11 +26,20 @@ import {
   SON_DAKIKA,
   ZAMAN_ADIMI,
 } from '@/lib/zaman-secici';
-import { Bosluk, Kose } from '@/constants/olcu';
+import { Bosluk, Kose, SAYFA_KENAR } from '@/constants/olcu';
+import { dokunus } from '@/lib/dokunus';
 
 /** Cetvel çizgi aralığı (dp). Satır içi stilde kullanılır: kaydırma hesabı ölçekten bağımsız kalsın. */
 const CIZGI = 20;
+/** Cetvel yüksekliği (dp); kutu ve çizgiler aynı değeri kullanır. */
+const CETVEL_BOYU = 48;
 const CIZGI_SAYISI = SON_DAKIKA / ZAMAN_ADIMI + 1;
+
+/**
+ * Haftanın bir günü. Yediye tam bölünmüş yüzde (14,2857…) yuvarlamada satırı taşırıp Pazar'ı alt satıra atıyordu;
+ * günler başlıklarının altından kayıyordu. Biraz dar tutulur, yedisi her ekranda tek satıra sığar.
+ */
+const GUN_ENI = '14.28%';
 
 type Secim = { y: number; m: number; day: number; dk: number };
 
@@ -74,10 +83,19 @@ export function DateTimePicker({
   const picked = new Date(s.y, s.m, s.day, Math.floor(s.dk / 60), s.dk % 60);
   const past = picked.getTime() < now;
   const setDk = (dk: number) => setS((p) => ({ ...p, dk }));
-  const pick = (d: Date) => setS((p) => ({ ...p, y: d.getFullYear(), m: d.getMonth(), day: d.getDate() }));
+  /** Düğmeyle seçim: hafif titreşim (cetvel sürüklenirken yalnızca saat başında, aşağıda). */
+  const secDk = (dk: number) => {
+    dokunus('hafif');
+    setDk(dk);
+  };
+  const pick = (d: Date) => {
+    dokunus('hafif');
+    setS((p) => ({ ...p, y: d.getFullYear(), m: d.getMonth(), day: d.getDate() }));
+  };
 
   const canBack = new Date(view.y, view.m, 1) > new Date(today.getFullYear(), today.getMonth(), 1);
   const shift = (k: number) => {
+    dokunus('hafif');
     const d = new Date(view.y, view.m + k, 1);
     setView({ y: d.getFullYear(), m: d.getMonth() });
   };
@@ -102,20 +120,20 @@ export function DateTimePicker({
           />
         </View>
       }>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: Bosluk.b20, paddingBottom: Bosluk.b4 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.icerik} keyboardShouldPersistTaps="handled">
         <View style={styles.monthBar}>
           <Text style={styles.month} maxFontSizeMultiplier={1.15} accessibilityRole="header">
             {MONTHS_TR[view.m]} {view.y}
           </Text>
           <View style={styles.navs}>
-            <Pressable onPress={() => shift(-1)} disabled={!canBack} style={styles.nav} accessibilityLabel="Önceki ay">
+            <Pressable onPress={() => shift(-1)} disabled={!canBack} style={styles.nav} hitSlop={2} accessibilityRole="button" accessibilityLabel="Önceki ay">
               <View style={[styles.navDot, !canBack && { opacity: 0.3 }]}>
-                <Icon name="chevron-left" size={18} strokeWidth={2.4} />
+                <OkIsareti yon="sol" renk={Brand.lavanta} />
               </View>
             </Pressable>
-            <Pressable onPress={() => shift(1)} style={styles.nav} accessibilityLabel="Sonraki ay">
+            <Pressable onPress={() => shift(1)} style={styles.nav} hitSlop={2} accessibilityRole="button" accessibilityLabel="Sonraki ay">
               <View style={styles.navDot}>
-                <Icon name="chevron-right" size={18} strokeWidth={2.4} />
+                <OkIsareti renk={Brand.lavanta} />
               </View>
             </Pressable>
           </View>
@@ -139,7 +157,7 @@ export function DateTimePicker({
         <View style={styles.line} />
 
         <Text style={styles.saatEtiket} maxFontSizeMultiplier={1.15}>
-          SAAT
+          Saat
         </Text>
         <View style={styles.quick}>
           {HIZLI_SAATLER.map((q) => {
@@ -147,9 +165,10 @@ export function DateTimePicker({
             return (
               <Pressable
                 key={q}
-                onPress={() => setDk(q)}
+                onPress={() => secDk(q)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
+                hitSlop={2}
                 style={styles.quickCell}>
                 <View style={[styles.chip, on && styles.chipOn]}>
                   <Text style={[styles.chipText, on && { color: Brand.black }]} maxFontSizeMultiplier={1.1}>
@@ -163,7 +182,8 @@ export function DateTimePicker({
             onPress={() => setOzelSaat((o) => !o)}
             accessibilityRole="button"
             accessibilityState={{ expanded: ozelSaat }}
-            style={styles.quickCell}>
+            hitSlop={2}
+                style={styles.quickCell}>
             <View style={[styles.chip, ozelSaat && !HIZLI_SAATLER.includes(s.dk) && styles.chipOn]}>
               <Text style={[styles.chipText, ozelSaat && !HIZLI_SAATLER.includes(s.dk) && { color: Brand.black }]} maxFontSizeMultiplier={1.1}>
                 {ozelSaat && !HIZLI_SAATLER.includes(s.dk) ? saatYazisi(s.dk) : 'Diğer'}
@@ -174,18 +194,16 @@ export function DateTimePicker({
         {ozelSaat ? (
           <>
             <View style={styles.timeRow}>
-              <Stepper label="−" yon={-1} onPress={() => setDk(adimla(s.dk, -1))} />
+              <Stepper label="−" yon={-1} onPress={() => secDk(adimla(s.dk, -1))} />
               <Text
                 style={[styles.big, past && { color: Brand.danger }]}
                 maxFontSizeMultiplier={1.15}
                 accessibilityLabel={`Saat ${saatYazisi(s.dk)}`}>
                 {saatYazisi(s.dk)}
               </Text>
-              <Stepper label="+" yon={1} onPress={() => setDk(adimla(s.dk, 1))} />
+              <Stepper label="+" yon={1} onPress={() => secDk(adimla(s.dk, 1))} />
             </View>
-
             <Cetvel visible={visible} dk={s.dk} onChange={setDk} />
-
           </>
         ) : null}
       </ScrollView>
@@ -266,6 +284,7 @@ function Cetvel({ visible, dk, onChange }: { visible: boolean; dk: number; onCha
     const yeni = cetveldenDakika(e.nativeEvent.contentOffset.x, CIZGI);
     if (yeni !== sonDk.current) {
       sonDk.current = yeni;
+      if (yeni % 60 === 0) dokunus('hafif');
       onChange(yeni);
     }
   };
@@ -278,7 +297,7 @@ function Cetvel({ visible, dk, onChange }: { visible: boolean; dk: number; onCha
 
   return (
     <View
-      style={styles.ruler}
+      style={[styles.ruler, { height: CETVEL_BOYU }]}
       onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
       accessible
       accessibilityRole="adjustable"
@@ -301,7 +320,7 @@ function Cetvel({ visible, dk, onChange }: { visible: boolean; dk: number; onCha
           {Array.from({ length: CIZGI_SAYISI }, (_, i) => {
             const saatBasi = i % 4 === 0;
             return (
-              <View key={i} style={{ width: CIZGI, height: 48, alignItems: 'center' }}>
+              <View key={i} style={{ width: CIZGI, height: CETVEL_BOYU, alignItems: 'center' }}>
                 <View style={[styles.tick, saatBasi && styles.tickMajor]} />
                 {saatBasi ? (
                   <Text style={[styles.tickLabel, { width: 40, left: CIZGI / 2 - 20 }]} maxFontSizeMultiplier={1.1}>
@@ -319,36 +338,35 @@ function Cetvel({ visible, dk, onChange }: { visible: boolean; dk: number; onCha
 }
 
 const styles = StyleSheet.create({
-  saatEtiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kucuk, letterSpacing: 0.8, color: Brand.textMuted, marginBottom: Bosluk.b8 },
+  icerik: { paddingHorizontal: SAYFA_KENAR, paddingBottom: Bosluk.b4 },
+  saatEtiket: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.text },
   monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  monthBtn: { flexDirection: 'row', alignItems: 'center', gap: Bosluk.b8, minHeight: 44 },
-  month: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
-  monthToggle: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.yellow },
+  month: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, color: Brand.text },
   navs: { flexDirection: 'row' },
   nav: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   navDot: { width: 34, height: 34, borderRadius: 17, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: Bosluk.b4 },
-  wd: { width: `${100 / 7}%`, textAlign: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted, paddingBottom: Bosluk.b4 },
-  cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
+  wd: { width: GUN_ENI, textAlign: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted, paddingBottom: Bosluk.b4 },
+  cell: { width: GUN_ENI, height: 44, alignItems: 'center', justifyContent: 'center' },
   dayDot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   dayToday: { borderWidth: 1.5, borderColor: Brand.line },
   dayOn: { backgroundColor: Brand.yellow },
-  day: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
+  day: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text },
   line: { height: 1, backgroundColor: Brand.line, marginTop: Bosluk.b10, marginBottom: Bosluk.b6 },
   timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   step: { width: 52, height: 52, borderRadius: 26, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   stepSign: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.sayfa, lineHeight: 24, color: Brand.yellow },
   stepHint: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted },
   big: { fontFamily: BrandFonts.display, fontSize: Yazi.sayac, color: Brand.text },
-  ruler: { height: 48, marginTop: Bosluk.b6, justifyContent: 'center' },
+  ruler: { marginTop: Bosluk.b6, justifyContent: 'center' },
   tick: { width: 1.5, height: 10, backgroundColor: Brand.line, marginTop: Bosluk.b4 },
   tickMajor: { height: 18, backgroundColor: Brand.textMuted },
   tickLabel: { position: 'absolute', top: 26, textAlign: 'center', fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, color: Brand.textMuted },
   indicator: { position: 'absolute', left: '50%', top: 0, width: 3, height: 28, marginLeft: -1.5, borderRadius: Kose.k4, backgroundColor: Brand.yellow },
   quick: { flexDirection: 'row', marginHorizontal: -4, marginTop: Bosluk.b8 },
   quickCell: { flex: 1, height: 48, padding: Bosluk.b4 },
-  chip: { flex: 1, borderRadius: Kose.k16, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  chip: { flex: 1, borderRadius: Kose.tam, backgroundColor: Brand.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: Brand.yellow },
   chipText: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text },
-  summary: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.metin, color: Brand.text, textAlign: 'center' },
+  summary: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.kart, color: Brand.text, textAlign: 'center' },
 });

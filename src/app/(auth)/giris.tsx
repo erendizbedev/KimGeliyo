@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 
-import { AltBaglanti, AuthScreen, AuthSus, ErrorText, Field, FormKarti, PrimaryButton, SagBaglanti, VeyaCizgisi, type TextInputRef } from '@/components/auth-ui';
+import { AltBaglanti, AuthScreen, AuthSus, Field, FormHatasi, FormKarti, PrimaryButton, SagBaglanti, VeyaCizgisi, type TextInputRef } from '@/components/auth-ui';
 import { CizgiDugme } from '@/components/sevdigim';
 import { Brand } from '@/constants/brand';
 import { useAuth } from '@/lib/auth';
+import { dokunus } from '@/lib/dokunus';
 import { errorToMessage } from '@/lib/errors';
-import { acilisSesiniAtla, sesCal } from '@/lib/ses';
 
 export default function SignInScreen() {
   const { signIn } = useAuth();
@@ -19,15 +19,17 @@ export default function SignInScreen() {
   async function onSubmit() {
     if (loading) return;
     setError('');
-    if (!username.trim() || !password) return setError('Kullanıcı adını ve şifreni yaz.');
+    if (!username.trim() || !password) {
+      dokunus('eksik');
+      return setError('Kullanıcı adını ve şifreni yaz.');
+    }
     setLoading(true);
     try {
-      // Oturum açılınca ana akış açılır; giriş sesi çalacağı için açılış sesi (marka) çakışmasın.
-      acilisSesiniAtla();
       await signIn(username, password); // Başarılıysa yönlendirme otomatik.
-      sesCal('giris_basarili');
+      dokunus('oldu');
     } catch (e) {
       setError(errorToMessage(e));
+      dokunus('olmadi');
     } finally {
       setLoading(false);
     }
@@ -42,8 +44,10 @@ export default function SignInScreen() {
       onGeri={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       alt={
         <>
-          <AltBaglanti soru="Hesabın yok mu?" eylem="Kayıt ol" onPress={() => router.replace('/kayit')} />
-          <PrimaryButton testID="giris-gonder" title="Giriş yap" onPress={onSubmit} loading={loading} ok />
+          <PrimaryButton testID="giris-gonder" title="Giriş yap" onPress={onSubmit} loading={loading} />
+          <VeyaCizgisi />
+          <CizgiDugme testID="giris-telefon" etiket="Telefonla giriş" ek="Yakında" ikon="phone" ikonRengi={Brand.lavanta} onPress={() => router.push('/telefon')} />
+          <AltBaglanti testID="giris-uye-ol" soru="Hesabın yok mu?" eylem="Üye ol" onPress={() => router.replace('/kayit')} />
         </>
       }>
       <FormKarti>
@@ -76,9 +80,7 @@ export default function SignInScreen() {
         />
         <SagBaglanti testID="giris-sifremi-unuttum" title="Şifremi unuttum" onPress={() => router.push('/sifremi-unuttum')} />
       </FormKarti>
-      <ErrorText>{error}</ErrorText>
-      <VeyaCizgisi />
-      <CizgiDugme testID="giris-telefon" etiket="Telefonla giriş" ikon="phone" ikonRengi={Brand.lavanta} onPress={() => router.push('/telefon')} />
+      <FormHatasi>{error}</FormHatasi>
     </AuthScreen>
   );
 }
