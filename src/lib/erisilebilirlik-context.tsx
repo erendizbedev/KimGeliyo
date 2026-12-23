@@ -2,8 +2,9 @@ import { router, usePathname, type Href } from 'expo-router';
 import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { arayuzSurumu, arayuzTercihiniAyarla } from '@/lib/arayuz-olcegi';
-import { deviceStore } from '@/lib/auth-backend';
+import { depodanHemenOku, deviceStore } from '@/lib/auth-backend';
 import {
+  tercihiCoz,
   tercihiKaydet,
   tercihiYukle,
   VARSAYILAN_TERCIH,
@@ -11,6 +12,7 @@ import {
   type ErisilebilirlikTercihi,
   type YaziBoyutu,
 } from '@/lib/erisilebilirlik';
+import { ERISILEBILIRLIK_KEY } from '@/lib/session-store';
 
 type ErisilebilirlikDegeri = ErisilebilirlikTercihi & {
   /** Geçerli yazı çarpanı (1 / 1.15 / 1.3). */
@@ -36,13 +38,23 @@ function uygula(t: ErisilebilirlikTercihi) {
   arayuzTercihiniAyarla({ yaziCarpani: YAZI_BOYUTU_CARPANI[t.yaziBoyutu], yuksekKontrast: t.yuksekKontrast });
 }
 
+/** Açılışta tercihi ilk çizimden önce okur ve uygular; hemen okunamadıysa null (sonradan okunur). */
+function ilkTercih(): ErisilebilirlikTercihi | null {
+  const metin = depodanHemenOku(ERISILEBILIRLIK_KEY);
+  if (metin === undefined) return null;
+  const t = tercihiCoz(metin);
+  uygula(t);
+  return t;
+}
+
 /**
  * Kök sağlayıcı (src/app/_layout.tsx). Açılışta tercihi telefondan okur ve uygular; okunana dek hiçbir şey çizmez
- * (açılış ekranı açık kalır, yazı bir an küçük görünmez). Tercih değişince kalıcı yazar, ölçeği/renkleri günceller
+ * (telefonda beklemeden okunur, yazı bir an küçük görünmez). Tercih değişince kalıcı yazar, ölçeği/renkleri günceller
  * ve `surum`'u artırır: ErisilebilirlikAgaci içini yeniden kurar (StyleSheet stilleri yeni değerlerle hesaplanır), sonra açık olan sayfaya geri dönülür.
  */
 export function ErisilebilirlikProvider({ children }: { children: ReactNode }) {
-  const [tercih, setTercih] = useState<ErisilebilirlikTercihi | null>(null);
+  const [tercih, setTercih] = useState(ilkTercih);
+  const [okundu] = useState(() => tercih !== null);
   const [surum, setSurum] = useState(arayuzSurumu);
   const pathname = usePathname();
   const yol = useRef(pathname);
@@ -53,6 +65,7 @@ export function ErisilebilirlikProvider({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
+    if (okundu) return;
     let acik = true;
     void tercihiYukle(deviceStore).then((t) => {
       if (!acik) return;
@@ -63,7 +76,7 @@ export function ErisilebilirlikProvider({ children }: { children: ReactNode }) {
     return () => {
       acik = false;
     };
-  }, []);
+  }, [okundu]);
 
   // Ağaç yeniden kurulunca kullanıcı bulunduğu sayfada (ör. Ayarlar) kalsın.
   useEffect(() => {

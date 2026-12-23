@@ -9,17 +9,22 @@ import { useBrandFonts } from '@/hooks/use-brand-fonts';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { ErisilebilirlikAgaci, ErisilebilirlikProvider } from '@/lib/erisilebilirlik-context';
 import { kurHataYakalayici, setEkran } from '@/lib/hata-raporu';
+import { sesleriHazirla } from '@/lib/ses';
 
 // Beklenmeyen çökmede beyaz ekran yerine "Tekrar dene" ekranı.
 export { AppErrorBoundary as ErrorBoundary } from '@/components/error-screens';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// Açılış resmi ilk ekrana kısa bir geçişle kapanır (varsayılan 400 ms).
+SplashScreen.setOptions({ duration: 180 });
 
 // Yakalanmamış hatalar sunucuya raporlanır (POST /hata), sonra React Native'in kendi yakalayıcısı çalışır.
 kurHataYakalayici();
 
+const SES_HAZIRLIK_GECIKMESI_MS = 1200;
+
 function RootNavigator() {
-  const { session, profileStatus, loading, refreshProfile, signOut } = useAuth();
+  const { session, profileStatus, loading, restoring, refreshProfile, signOut } = useAuth();
   const pathname = usePathname();
 
   useEffect(() => {
@@ -27,12 +32,17 @@ function RootNavigator() {
   }, [pathname]);
 
   useEffect(() => {
-    if (!loading) SplashScreen.hideAsync().catch(() => {});
+    if (loading) return;
+    SplashScreen.hideAsync().catch(() => {});
+    // Sesler ilk ekrandan sonra hazırlanır: açılışı yavaşlatmaz, ilk dokunuşta da beklemez.
+    const t = setTimeout(sesleriHazirla, SES_HAZIRLIK_GECIKMESI_MS);
+    return () => clearTimeout(t);
   }, [loading]);
 
   if (loading) return null;
 
-  const signedIn = !!session;
+  // Oturum anahtarı varsa ana ekran, profil sunucudan gelirken iskeletiyle açılır; açılış resmi ağı beklemez.
+  const signedIn = !!session || restoring;
 
   // Oturum var ama sunucuya ulaşılamadı (profil telefonda saklanmaz): "Tekrar dene" ekranı.
   if (profileStatus === 'offline') {

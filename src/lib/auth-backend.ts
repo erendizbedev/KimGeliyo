@@ -1,5 +1,6 @@
 import { Directory, Paths } from 'expo-file-system';
 import Storage from 'expo-sqlite/kv-store';
+import { Platform } from 'react-native';
 
 import { API_BASE_URL, API_TIMEOUT_MS } from '@/lib/api-config';
 import type { AuthService } from '@/lib/auth-service';
@@ -18,6 +19,19 @@ export const deviceStore: KeyValueStore = {
     await Storage.removeItemAsync(k);
   },
 };
+
+/**
+ * Açılışta ilk ekranı bekletmeden okur (telefonda birkaç ms). null = kayıt yok; undefined = hemen okunamadı
+ * (web ya da depo hatası): çağıran `deviceStore` ile sonradan okur.
+ */
+export function depodanHemenOku(k: string): string | null | undefined {
+  if (Platform.OS === 'web') return undefined;
+  try {
+    return Storage.getItemSync(k);
+  } catch {
+    return undefined;
+  }
+}
 
 /** Oturum anahtarı (sunucuya giden her istekte). */
 export const getToken = () => deviceStore.getItem(TOKEN_KEY);

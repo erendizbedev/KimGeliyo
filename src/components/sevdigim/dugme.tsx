@@ -1,8 +1,7 @@
 import { isValidElement, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Defs, LinearGradient, Rect } from 'react-native-svg';
 
-import { pastelDuraklar, TamDolgu, useSvgId } from '@/components/sevdigim/arka-plan';
+import { PastelDolgu } from '@/components/sevdigim/arka-plan';
 import { Icon } from '@/components/kimgeliyo/icon';
 import type { IconName } from '@/components/kimgeliyo/icon-data';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
@@ -24,21 +23,6 @@ function ikonCiz(ikon: IkonGirdi | undefined, renk: string, boyut = 20) {
       </View>
     );
   return isValidElement(ikon) ? <View style={{ zIndex: 1 }}>{ikon}</View> : null;
-}
-
-/** SVG ile tam kaplayan pastel gradyan dolgu (hap köşeli). */
-function GradyanDolgu({ yaricap, saydamlik = 1 }: { yaricap: number; saydamlik?: number }) {
-  const id = useSvgId('dolgu');
-  return (
-    <TamDolgu>
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-          {pastelDuraklar(saydamlik)}
-        </LinearGradient>
-      </Defs>
-      <Rect x={0} y={0} width="100%" height="100%" rx={yaricap} ry={yaricap} fill={`url(#${id})`} />
-    </TamDolgu>
-  );
 }
 
 type DugmeOzellik = {
@@ -66,7 +50,7 @@ export function GradyanDugme({ etiket, onPress, ikon, kapali, yukleniyor, testID
       accessibilityLabel={etiket}
       accessibilityState={{ disabled: !!kapali, busy: !!yukleniyor }}
       style={({ pressed }) => [styles.dugme, { height: h, borderRadius: h / 2 }, !kapali && styles.dugmeParilti, pressed && styles.basili, style]}>
-      {kapali ? <View style={[StyleSheet.absoluteFill, styles.kapaliZemin, { borderRadius: h / 2 }]} /> : <GradyanDolgu yaricap={h / 2} />}
+      {kapali ? <View style={[StyleSheet.absoluteFill, styles.kapaliZemin, { borderRadius: h / 2 }]} /> : <PastelDolgu yon="yatay" yaricap={h / 2} />}
       {yukleniyor ? <ActivityIndicator color={Brand.koyuYazi} /> : ikonCiz(ikon, kapali ? Brand.disabledText : Brand.koyuYazi)}
       <Text style={[styles.yazi, { color: kapali ? Brand.disabledText : Brand.koyuYazi }, yukleniyor && styles.soluk]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
         {etiket}
@@ -114,7 +98,7 @@ export function CizgiDugme({
       ]}>
       {gradyanKenar ? (
         <>
-          <GradyanDolgu yaricap={h / 2} />
+          <PastelDolgu yon="yatay" yaricap={h / 2} />
           <View style={[StyleSheet.absoluteFill, styles.gradyanKenarIc, { borderRadius: h / 2 - 1.5 }]} />
         </>
       ) : null}

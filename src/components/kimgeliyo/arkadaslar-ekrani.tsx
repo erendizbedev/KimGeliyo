@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 
 import { ErrorText } from '@/components/auth-ui';
 import { AppHeader, Screen } from '@/components/drawer/brand-ui';
+import { ArtimliListe } from '@/components/kimgeliyo/artimli-liste';
 import { ArkadasDavetBos, ArkadasDavetDugmesi } from '@/components/kimgeliyo/arkadas-davet';
 import { BosDurumKarti } from '@/components/kimgeliyo/bos-durum-karti';
 import { Icon } from '@/components/kimgeliyo/icon';
@@ -38,8 +39,21 @@ import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
 import { peopleService } from '@/lib/kimgeliyo-backend';
 import { useKimGeliyo } from '@/lib/kimgeliyo-context';
+import type { KimGeliyoEvent } from '@/lib/kimgeliyo-service';
 import { goBackOrHome } from '@/lib/navigation';
 import { FOLLOW_BUTTON_LABELS, isSearchableQuery, normalizeSearchQuery, SEARCH_MIN_LENGTH, type PersonSummary } from '@/lib/people-service';
+
+/** Kişi kimliği → ikinizin de katıldığı, başlamış etkinlik sayısı (etkinlikler bir kez gezilir). */
+function ortakEtkinlikSayilari(events: readonly KimGeliyoEvent[], selfId: string | null, now: number): Map<string, number> {
+  const sayi = new Map<string, number>();
+  if (!selfId) return sayi;
+  for (const e of events) {
+    if (Date.parse(e.startsAt) > now) continue;
+    const katilan = new Set([e.owner.id, ...e.invitees.filter((i) => i.rsvp === 'going').map((i) => i.id)]);
+    if (katilan.has(selfId)) for (const id of katilan) sayi.set(id, (sayi.get(id) ?? 0) + 1);
+  }
+  return sayi;
+}
 
 /** Aramada yazmayı bitirmesi beklenen süre (ms). */
 const SEARCH_DEBOUNCE_MS = 400;
@@ -186,9 +200,8 @@ export function FriendsScreen({ back = false, takipciler = false }: { back?: boo
 
   // Kişi başına ortak (ikinizin de olduğu, başlamış) etkinlik sayısı; liste en çok buluşulana göre sıralanır.
   const now = useNow(60_000);
-  const katildi = (e: (typeof events)[number], id: string) => e.owner.id === id || e.invitees.some((i) => i.id === id && i.rsvp === 'going');
-  const basladi = events.filter((e) => Date.parse(e.startsAt) <= now && !!selfId && katildi(e, selfId));
-  const bulusma = (id: string) => basladi.filter((e) => katildi(e, id)).length;
+  const bulusmalar = ortakEtkinlikSayilari(events, selfId, now);
+  const bulusma = (id: string) => bulusmalar.get(id) ?? 0;
   const arkadaslar = [...followingPeople].sort((x, y) => bulusma(y.id) - bulusma(x.id));
   const araniyor = !!query;
   // Yazma beklemesinde (400 ms) de iskelet görünür; ekran boş kalmaz.
@@ -342,8 +355,8 @@ export function FriendsScreen({ back = false, takipciler = false }: { back?: boo
           {followers.length ? (
             <>
               <View testID="takipci-listesi">
-                {followers.map((f) => (
-                  <Kart key={f.id} dolgu={Bosluk.b8} style={styles.kisiKart}>
+                <ArtimliListe ogeler={followers} ciz={(f) => (
+                  <Kart dolgu={Bosluk.b8} style={styles.kisiKart}>
                     <KisiSatiri
                       person={serverPerson(f.id) ?? f}
                       alt={f.username ? `@${f.username}` : 'Gizli profil'}
@@ -358,7 +371,7 @@ export function FriendsScreen({ back = false, takipciler = false }: { back?: boo
                       }
                     />
                   </Kart>
-                ))}
+                )} />
               </View>
               <View style={styles.altEylem}>
                 <CizgiDugme etiket="Arkadaşlarını gör" ikon="users" ikonRengi={Brand.lavanta} yukseklik={52} testID="takipci-arkadaslar" onPress={() => router.navigate('/arkadaslar')} />
@@ -430,10 +443,10 @@ export function FriendsScreen({ back = false, takipciler = false }: { back?: boo
               <BolumBasligi baslik={arkadaslar.length ? `Arkadaşların (${arkadaslar.length})` : 'Arkadaşların'} />
               <View testID="takip-listesi">
                 {arkadaslar.length ? (
-                  arkadaslar.map((p) => {
+                  <ArtimliListe ogeler={arkadaslar} ciz={(p) => {
                     const kisi = serverPerson(p.id) ?? p;
                     return (
-                      <Kart key={p.id} dolgu={Bosluk.b8} style={styles.kisiKart} testID={`takip-${p.id}`}>
+                      <Kart dolgu={Bosluk.b8} style={styles.kisiKart} testID={`takip-${p.id}`}>
                         <KisiSatiri
                           person={kisi}
                           sayi={bulusma(p.id)}
@@ -448,7 +461,7 @@ export function FriendsScreen({ back = false, takipciler = false }: { back?: boo
                         />
                       </Kart>
                     );
-                  })
+                  }} />
                 ) : listLoading ? (
                   <ListeIskelet adet={5} etiket="Arkadaşların yükleniyor" testID="arkadas-iskelet" />
                 ) : (
