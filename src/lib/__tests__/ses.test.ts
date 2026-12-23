@@ -58,6 +58,14 @@ describe('doğal ses seti (v5)', () => {
     expect([...(bildirimEklentisi?.sounds ?? [])].sort()).toEqual(bildirimSesleri.map((s) => `./assets/sounds/${s}`).sort());
   });
 
+  it('bildirim sesleri kaynak küçültmeden korunuyor (yoksa APK\'dan silinir)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const yapi = require('../../../app.config.js') as { bildirimSesleri(c: unknown): string[]; korumaXml(s: string[]): string };
+    const adlar = yapi.bildirimSesleri(appJson.expo);
+    expect(adlar.map((a) => `${a}.wav`).sort()).toEqual([...bildirimSesleri].sort());
+    for (const ad of adlar) expect(yapi.korumaXml(adlar)).toContain(`@raw/${ad}`);
+  });
+
   it('push kanalı app.json varsayılan kanalıyla aynı ve eskisinden farklı', () => {
     const kaynak = fs.readFileSync(`${KOK}/src/lib/push-native.ts`, 'utf8');
     expect(kaynak).toContain(`PUSH_CHANNEL = '${bildirimEklentisi?.defaultChannel}'`);
