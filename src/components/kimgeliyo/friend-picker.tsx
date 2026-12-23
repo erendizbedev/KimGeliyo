@@ -172,7 +172,7 @@ export function FriendPicker({
                     <Text style={styles.ad} maxFontSizeMultiplier={1.15} numberOfLines={2}>
                       {item.full_name}
                     </Text>
-                    <Text style={styles.kullanici} maxFontSizeMultiplier={1.15} numberOfLines={1}>
+                    <Text style={styles.kullanici} maxFontSizeMultiplier={1.15} numberOfLines={2}>
                       {item.username ? `@${item.username}` : personSubtitle(item)}
                     </Text>
                   </View>

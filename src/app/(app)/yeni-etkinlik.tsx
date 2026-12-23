@@ -497,7 +497,7 @@ export default function NewEventScreen() {
                 Önce kişi bul, takip et
               </Text>
             ) : (
-              <Text style={[styles.alanDeger, !picked.length && styles.bos]} numberOfLines={1} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+              <Text style={[styles.alanDeger, !picked.length && styles.bos]} numberOfLines={2} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
                 {picked.length ? `${picked.length} kişi seçildi` : 'Kişi seç'}
               </Text>
             )}

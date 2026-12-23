@@ -33,7 +33,7 @@ import { Brand, BrandFonts, TOUCH_MIN, type PastelTon } from '@/constants/brand'
 import { Bosluk, Ikon, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { useNow } from '@/hooks/use-now';
-import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
+import { ETKIN_OLCEK, YAZI_CARPANI } from '@/lib/arayuz-olcegi';
 import { dokunus } from '@/lib/dokunus';
 import { errorToMessage } from '@/lib/errors';
 import { useFollow } from '@/lib/follow-context';
@@ -511,14 +511,15 @@ function KisiSatiri({ person, sayi, alt, sag }: { person: PersonSummary; sayi?: 
         onPress={() => openPerson(person.id)}
         accessibilityRole="button"
         accessibilityLabel={`${person.full_name}${sayi != null ? `, ${ortak}` : alt ? `, ${alt}` : ''}. Profili aç`}
-        style={({ pressed }) => [styles.kisiAna, pressed && { opacity: 0.7 }]}>
+        // Yalnız flexBasis satırı kırdırmaz (yoga tek esnek öğede yok sayar): büyük yazıda en az genişlik verilir.
+        style={({ pressed }) => [styles.kisiAna, YAZI_CARPANI > 1 && { minWidth: 140 * ETKIN_OLCEK * YAZI_CARPANI }, pressed && { opacity: 0.7 }]}>
         <KisiAvatar ad={person.full_name} url={person.avatar_url} boyut={44} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.ad} numberOfLines={2} maxFontSizeMultiplier={1.2}>
             {person.full_name}
           </Text>
           {sayi != null || alt ? (
-            <Text style={styles.altYazi} numberOfLines={sayi != null || !alt?.startsWith('@') ? 2 : 1} maxFontSizeMultiplier={1.2}>
+            <Text style={styles.altYazi} numberOfLines={2} maxFontSizeMultiplier={1.2}>
               {sayi != null ? ortak : alt}
             </Text>
           ) : null}
@@ -549,7 +550,7 @@ const styles = StyleSheet.create({
   kartArasi: { marginBottom: Bosluk.b10 },
   kisiKart: { marginBottom: Bosluk.b10, paddingHorizontal: Bosluk.b12 },
   yarimlar: { flexDirection: 'row', gap: Bosluk.b10, marginTop: Bosluk.b12 },
-  kisi: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', columnGap: Bosluk.b8 },
+  kisi: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', columnGap: Bosluk.b8, rowGap: Bosluk.b4 },
   kisiAna: { flexGrow: 1, flexShrink: 1, flexBasis: 170, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: Bosluk.b12, minHeight: TOUCH_MIN },
   ad: { fontFamily: BrandFonts.bold, fontSize: Yazi.kart, lineHeight: 21, color: Brand.text },
   altYazi: { fontFamily: BrandFonts.body, fontSize: Yazi.metin, lineHeight: 19, color: Brand.textMuted },

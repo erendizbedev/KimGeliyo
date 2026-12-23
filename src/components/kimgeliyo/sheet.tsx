@@ -37,7 +37,7 @@ export function Sheet({
         <View style={[styles.panel, tall && { height: '88%' }, { paddingBottom: (klavyeAcik ? 0 : insets.bottom) + 12 }]} accessibilityViewIsModal>
           <View style={styles.grip} />
           <View style={styles.head}>
-            <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.1} numberOfLines={1}>
+            <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.1} numberOfLines={2}>
               {title}
             </Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Kapat" style={styles.close} hitSlop={6}>

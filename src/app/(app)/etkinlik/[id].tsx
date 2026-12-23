@@ -456,7 +456,7 @@ export default function EventDetailScreen() {
                   <UyeAvatar person={p} size={64 * ETKIN_OLCEK} />
                   <StatusDot rsvp={p.rsvp} />
                 </View>
-                <Text style={styles.cellName} numberOfLines={1}>
+                <Text style={styles.cellName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>
                   {p.id === me ? 'Sen' : p.full_name.split(' ')[0]}
                 </Text>
               </Pressable>
