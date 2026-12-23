@@ -3,7 +3,7 @@ import { sesCal } from '@/lib/ses';
 import { titret, type TitresimTuru } from '@/lib/titresim';
 
 /**
- * Uygulamanın tek ses ve titreşim haritası (Fambo onayladı, 22 Ara 2026; docs/ses/dogal-v5/README.md).
+ * Uygulamanın tek ses ve titreşim haritası (sesler: marka seti v6, Fambo onayladı 24 Ara 2026; docs/ses/marka-v6/README.md).
  * Ekranlar yalnızca `dokunus('an')` çağırır; ne çalacağı ve nasıl titreyeceği burada değişir.
  * Dört ana sekme arası geçişte, yan menüde ve kaydırmada hiçbiri yoktur: oralara çağrı eklenmez.
  */

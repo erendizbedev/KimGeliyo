@@ -56,6 +56,7 @@ CC0 1.0 Universal. https://simpleicons.org — WhatsApp adı ve logosu Meta'nın
 
 Çalgı ve ahşap kayıtları: Versilian Community Sample Library (VCSL), Versilian Studios LLC, CC0 1.0 Universal (atıf gerekmez). https://github.com/sgossner/VCSL
 kim_geliyor.wav: Fambo'nun kendi ses kaydı ve VCSL ahşap vuruşu. Üretici: docs/ses/dogal-v5/uret.py.txt.
+yeni_bildirim.wav ve hatirlatma.wav: Fambo'nun kendi ses kaydı ve VCSL piyano/blokflüt notası. Üretici: docs/ses/marka-v6/.
 
 ---
 

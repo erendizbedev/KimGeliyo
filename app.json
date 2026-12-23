@@ -77,7 +77,7 @@
         {
           "icon": "./assets/images/notification-icon.png",
           "color": "#E8B64C",
-          "defaultChannel": "sosyal-v2",
+          "defaultChannel": "sosyal-v3",
           "sounds": [
             "./assets/sounds/yeni_bildirim.wav",
             "./assets/sounds/hatirlatma.wav",

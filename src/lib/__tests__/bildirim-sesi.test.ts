@@ -33,13 +33,13 @@ describe('"kim, kim" etkinlik bildirim sesi', () => {
   });
 
   it('önceki kanallar silinecekler listesinde', () => {
-    for (const k of ['etkinlik-kimkim', 'etkinlik-kimkim-2', 'hatirlatma-v4-1-gun', 'hatirlatma-v4-1-saat', 'hatirlatma-v4-yaklasti'])
+    for (const k of ['etkinlik-kimkim', 'etkinlik-kimkim-2', 'hatirlatma-v4-1-gun', 'hatirlatma-v4-1-saat', 'hatirlatma-v4-yaklasti', 'hatirlatma-v5-1-gun', 'hatirlatma-v5-1-saat', 'hatirlatma-v5-yaklasti'])
       expect(OLD_REMINDER_CHANNELS as readonly string[]).toContain(k);
   });
 
   it('eski kanala kurulmuş hatırlatmayı tanır, yeniyi ve başka bildirimi taşımaz', () => {
     const b = (identifier: string, channelId?: string) => ({ identifier, trigger: channelId ? { type: 'date', channelId } : null });
-    expect(eskiKanalliVarMi([b('etkinlik-1-gun-e1', 'hatirlatma-v4-1-gun')])).toBe(true);
+    expect(eskiKanalliVarMi([b('etkinlik-1-gun-e1', 'hatirlatma-v5-1-gun')])).toBe(true);
     expect(eskiKanalliVarMi([b('etkinlik-basladi-e1', REMINDER_CHANNEL), b('baska', 'etkinlik-kimkim-2'), b('etkinlik-basladi-e2')])).toBe(false);
   });
 });

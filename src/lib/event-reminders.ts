@@ -25,11 +25,11 @@ export const REMINDER_SOUND = 'kim_geliyor.wav';
  * bu yüzden ses değişince kanal kimliği de değişir, eski kanal silinir.
  */
 export const REMINDER_CHANNEL = 'etkinlik-basladi-v5';
-export const OLD_REMINDER_CHANNELS = ['etkinlik', 'etkinlik-kimkim', 'hatirlatma-v2-1-gun', 'hatirlatma-v2-1-saat', 'hatirlatma-v2-yaklasti', 'hatirlatma-v3-1-gun', 'hatirlatma-v3-1-saat', 'hatirlatma-v3-yaklasti', 'etkinlik-kimkim-2', 'hatirlatma-v4-1-gun', 'hatirlatma-v4-1-saat', 'hatirlatma-v4-yaklasti'] as const;
+export const OLD_REMINDER_CHANNELS = ['etkinlik', 'etkinlik-kimkim', 'hatirlatma-v2-1-gun', 'hatirlatma-v2-1-saat', 'hatirlatma-v2-yaklasti', 'hatirlatma-v3-1-gun', 'hatirlatma-v3-1-saat', 'hatirlatma-v3-yaklasti', 'etkinlik-kimkim-2', 'hatirlatma-v4-1-gun', 'hatirlatma-v4-1-saat', 'hatirlatma-v4-yaklasti', 'hatirlatma-v5-1-gun', 'hatirlatma-v5-1-saat', 'hatirlatma-v5-yaklasti'] as const;
 
 /**
- * Zamanlanmış hatırlatma türleri ve sesleri (docs/ses/dogal-v5/README.md).
- * Android kanal sesi sonradan değişmediği için her türün kendi, sürüm ekli kanalı var ('-v5-'); ses değişirse sürüm artar.
+ * Zamanlanmış hatırlatma türleri ve sesleri (docs/ses/marka-v6/README.md).
+ * Android kanal sesi sonradan değişmediği için her türün kendi, sürüm ekli kanalı var ('-v6-'); ses değişirse sürüm artar.
  * Dosyalar assets/sounds/ altında, app.json'da expo-notifications "sounds" listesinde.
  */
 export type ReminderKind = 'start' | 'day' | 'hour' | 'soon';
@@ -45,14 +45,14 @@ export type ReminderProfile = {
   offsetMs: number;
 };
 
-/** 1 gün, 1 saat ve 10 dakika kala aynı "ding dong" (707). */
+/** 1 gün, 1 saat ve 10 dakika kala aynı bildirim sesi: "Kim? Kim!" ve geliş notası. */
 const HATIRLATMA_SESI = 'hatirlatma.wav';
 
 export const REMINDER_PROFILES: Readonly<Record<ReminderKind, ReminderProfile>> = {
   start: { idPrefix: 'etkinlik-basladi-', channel: REMINDER_CHANNEL, sound: REMINDER_SOUND, titresim: [0, 120, 180, 220], offsetMs: 0 },
-  day: { idPrefix: 'etkinlik-1-gun-', channel: 'hatirlatma-v5-1-gun', sound: HATIRLATMA_SESI, titresim: null, offsetMs: 24 * 3_600_000 },
-  hour: { idPrefix: 'etkinlik-1-saat-', channel: 'hatirlatma-v5-1-saat', sound: HATIRLATMA_SESI, titresim: [0, 150], offsetMs: 3_600_000 },
-  soon: { idPrefix: 'etkinlik-yaklasti-', channel: 'hatirlatma-v5-yaklasti', sound: HATIRLATMA_SESI, titresim: [0, 150], offsetMs: 10 * 60_000 },
+  day: { idPrefix: 'etkinlik-1-gun-', channel: 'hatirlatma-v6-1-gun', sound: HATIRLATMA_SESI, titresim: null, offsetMs: 24 * 3_600_000 },
+  hour: { idPrefix: 'etkinlik-1-saat-', channel: 'hatirlatma-v6-1-saat', sound: HATIRLATMA_SESI, titresim: [0, 150], offsetMs: 3_600_000 },
+  soon: { idPrefix: 'etkinlik-yaklasti-', channel: 'hatirlatma-v6-yaklasti', sound: HATIRLATMA_SESI, titresim: [0, 150], offsetMs: 10 * 60_000 },
 };
 
 export const REMINDER_KINDS = Object.keys(REMINDER_PROFILES) as ReminderKind[];
