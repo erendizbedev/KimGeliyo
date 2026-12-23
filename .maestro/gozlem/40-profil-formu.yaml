@@ -1,0 +1,26 @@
+appId: com.kimgeliyo.app
+---
+# Profil düzenleme formu: boş ad ve uzun bio denenir, kaydedilmez
+- tapOn:
+    id: "alt-menu-profil"
+- tapOn:
+    id: "profil-duzenle"
+    optional: true
+- takeScreenshot: 40-profil-duzenle
+- tapOn:
+    id: "profil-ad"
+    optional: true
+- eraseText: 40
+- takeScreenshot: 40-profil-bos-ad
+- tapOn:
+    id: "profil-kaydet"
+    optional: true
+- takeScreenshot: 40-profil-bos-ad-kaydet
+- tapOn:
+    id: "profil-bio"
+    optional: true
+- inputText: "Uzun bio denemesi Uzun bio denemesi Uzun bio denemesi Uzun bio denemesi Uzun bio denemesi Uzun bio denemesi Uzun bio denemesi Uzun bio denemesi Uzun bio"
+- hideKeyboard
+- takeScreenshot: 40-profil-uzun-bio
+- back
+- back

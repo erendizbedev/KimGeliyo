@@ -1,0 +1,45 @@
+appId: com.kimgeliyo.app
+---
+# Ayarlar, premium, kişi bul, yasal, bize ulaşın boş gönderim
+- tapOn:
+    id: "alt-menu-profil"
+- tapOn:
+    id: "profil-ayarlar"
+    optional: true
+- takeScreenshot: 42-ayarlar
+- back
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-premium"
+    optional: true
+- takeScreenshot: 42-premium
+- scroll
+- takeScreenshot: 42-premium-asagi
+- back
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-yasal"
+    optional: true
+- takeScreenshot: 42-yasal
+- back
+- tapOn:
+    id: "menu-ac"
+- tapOn:
+    id: "menu-iletisim"
+    optional: true
+- tapOn:
+    id: "iletisim-gonder"
+    optional: true
+- takeScreenshot: 42-iletisim-bos-gonder
+- back
+- tapOn:
+    id: "alt-menu-arkadaslar"
+- tapOn:
+    id: "kisi-ara"
+    optional: true
+- inputText: "aysun.test"
+- hideKeyboard
+- takeScreenshot: 42-kisi-arama
+- back

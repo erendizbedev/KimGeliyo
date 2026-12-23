@@ -1,0 +1,27 @@
+appId: com.kimgeliyo.app
+---
+# Yeni etkinlik formu: boş gönderim, sebep listesi, tarih seçici
+- tapOn:
+    id: "alt-menu-etkinlik-olustur"
+- takeScreenshot: 41-form-bos
+- tapOn:
+    id: "etkinlik-gonder"
+    optional: true
+- takeScreenshot: 41-form-bos-gonder
+- tapOn:
+    id: "sebep-kahve"
+    optional: true
+- takeScreenshot: 41-sebep-secildi
+- scroll
+- takeScreenshot: 41-form-asagi
+- tapOn:
+    id: "tarih-sec"
+    optional: true
+- takeScreenshot: 41-tarih-secici
+- back
+- tapOn:
+    id: "davetli-sec"
+    optional: true
+- takeScreenshot: 41-davetli-secici
+- back
+- back
