@@ -36,9 +36,9 @@ jest.mock('expo-sqlite/kv-store', () => ({
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require('fs') as { readdirSync(p: string): string[]; readFileSync(p: string, e: string): string };
 const KOK = process.cwd();
-const BELGE = fs.readFileSync(`${KOK}/docs/ses/dogal-v5/README.md`, 'utf8');
+const BELGE = fs.readFileSync(`${KOK}/docs/ses/marka-v6/README.md`, 'utf8');
 
-describe('doğal ses seti (v5)', () => {
+describe('marka ses seti (v6)', () => {
   const bildirimEklentisi = (appJson.expo.plugins as unknown[]).find(
     (p): p is [string, { sounds?: string[]; defaultChannel?: string }] => Array.isArray(p) && p[0] === 'expo-notifications',
   )?.[1];
@@ -70,6 +70,7 @@ describe('doğal ses seti (v5)', () => {
     const kaynak = fs.readFileSync(`${KOK}/src/lib/push-native.ts`, 'utf8');
     expect(kaynak).toContain(`PUSH_CHANNEL = '${bildirimEklentisi?.defaultChannel}'`);
     expect(bildirimEklentisi?.defaultChannel).not.toBe('sosyal-v1');
+    expect(bildirimEklentisi?.defaultChannel).not.toBe('sosyal-v2');
   });
 
   it('hatırlatma kanalları benzersiz ve silinecekler listesinde değil', () => {

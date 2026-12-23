@@ -1,0 +1,86 @@
+# KimGeliyo? yumusak set: ezgi ayni (La La = "kim kim", Mi = gelen kisi), bir oktav asagi.
+# Tek calgi = Steinway vl2-vl3 (en hafif vuruslar) + Tenor Recorder suregi (VCSL, CC0). Limitleyici ve saturasyon yok. Ses: Doktor'un kaydi.
+import sys;sys.path.insert(0,'/home/user/tek/aile')
+from ara import *
+from scipy.signal import fftconvolve
+D='/home/user/tek/muh/'
+P='Chordophones/Zithers/Grand Piano, Steinway B/NoSus/JHPiano_NoSus_Close_%s_vl2_rr1.wav';T='Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain/TenRecorder_Sus_%s_rr1_Main.wav'
+def db(v):return 10**(v/20)
+def akort(x,hed,yak,a):                       # olculen perdeden hedefe
+    y=x[a:a+int(.5*R)];S=np.abs(np.fft.rfft(y*np.hanning(len(y)),2**19));q=np.fft.rfftfreq(2**19,1/R);m=abs(q/yak-1)<.03
+    return hiz(x,hed/q[m][S[m].argmax()])
+def kismi(x,f,k):                             # tek kismi sesi sifir fazli ayir: ara gurultu ve cekic sesi disarida kalir
+    w=min(.36*f,210);return sosfiltfilt(butter(2,[k*f-w,k*f+w],'bp',fs=R,output='sos'),x)
+def rms(x,a=.03,b=.13):return np.sqrt((x[int(a*R):int(b*R)]**2).mean())+1e-12
+def calgi(f,vl,pn,py,tn,ty,H,tdb):
+    """H: kismi seslerin dB hedefi (1.=0); tdb: blokfluten 1. ve 3. kismi ses payi"""
+    x=oku(P.replace('vl2',vl)%pn);i=int(np.argmax(np.abs(x)>np.abs(x).max()*.05));x=akort(x[max(0,i-200):i+3*R],f,py,4000)
+    q=[kismi(x,f,k+1) for k in range(len(H))];r0=rms(q[0]);o=q[0]/r0
+    for z,h in zip(q[1:],H[1:]):o=o+z*min(db(h)/rms(z),db(22)/r0)
+    y=oku(T%tn);y=akort(y[int(1.2*R):int(4.2*R)],f,ty,0)
+    n=min(len(o),len(y));o,y=o[:n],y[:n];a=kismi(y,f,1);b=kismi(y,f,3)
+    e=lambda z:np.exp(-2j*np.pi*f*np.arange(4800)/R)@(z[1440:6240]*np.hanning(4800))   # ayni fazda baslat
+    s=int(round(((np.angle(e(a))-np.angle(e(o)))%(2*np.pi))/(2*np.pi*f)*R));s=int(R/f)-s if s else 0
+    a,b=[np.concatenate([np.zeros(s),z])[:n] for z in(a,b)]
+    t=np.arange(n)/R;kab=1-np.exp(-t/.03)      # sicak surek vurusun icinden belirir
+    h=bant(np.concatenate([np.zeros(s),y])[:n],2600,6500,4);h=h-sum(kismi(h,f,k) for k in range(4,9))   # blokflutenin gercek nefesi: yalniz giriste, cok kisik
+    return o+kab*(a/rms(a)+b/rms(a))*db(tdb)+h/rms(h)*db(-33)*np.exp(-t/.05)
+LA=calgi(440.,'vl2','G#4',415.3,'A#3',466.,[0,-1,-8,-12,-21,-30],-8)
+MI=calgi(659.26,'vl3','D5',587.,'E4',659.,[0,-3,-10,-18,-27],-8)
+MIa=calgi(329.63,'vl2','E4',329.6,'E3',329.6,[0,-5,-12,-18,-26],-8)
+MIu=calgi(1318.5,'vl2','E6',1318.5,'E4',659.,[0,-16],-60)
+def alc(x,fc,o=1):return sosfiltfilt(butter(o,fc,'lp',fs=R,output='sos'),x)
+def gec(x,L):                                  # [(sn,fc)...] noktalari arasinda yumusak renk gecisi
+    t=np.arange(len(x))/R;o=np.zeros(len(x));T0=[a for a,_ in L]
+    for j,(a,fc) in enumerate(L):o+=alc(x,fc)*np.interp(t,T0,np.eye(len(L))[j])
+    return o
+def nota(c,sure,tau,son,atak=.0115,pop=.5,kay=-1.6,dus=0.,renk=None):
+    n=int(sure*R);t=np.arange(n)/R
+    r=2**((kay*np.exp(-t/.008)+dus*np.clip((t-.03)/(sure-.03),0,1))/12);x=np.interp(150+np.cumsum(r),np.arange(len(c)),c)   # dudak acilir gibi minik perde kaymasi
+    if pop:                                    # ayni perdeden formant acilmasi 700->1500 Hz, 28 ms
+        z=sum(sosfilt(butter(1,[f*.75,f*1.33],'bp',fs=R,output='sos'),x)*np.exp(-.5*((t-a)/.007)**2) for a,f in((.008,700),(.016,1050),(.024,1500)));x=x+pop*z
+    if renk:x=gec(x,renk)
+    x=x*np.exp(-t/tau);k=int(atak*1.7*R);x[:k]*=np.sin(np.linspace(0,np.pi/2,k))**2
+    k=int(son*R);x[-k:]*=np.cos(np.linspace(0,np.pi/2,k))**2;return x
+KAP=[(0,6000),(.04,6000),(.13,1100)]            # k-im: agiz kapanir
+def kim(sure=.17,tau=.065,son=.08,g=1.,**k):return g*nota(LA,sure,tau,son,**{'renk':KAP,**k})
+def oda():
+    r=np.random.default_rng(5);n=int(.26*R);t=np.arange(n)/R;h=r.standard_normal((n,2))*np.exp(-t/.045)[:,None]*np.clip((t-.004)/.008,0,1)[:,None]
+    h=bant(h,300,2600,1);h[-4800:]*=np.linspace(1,0,4800)[:,None]**2;return h/np.sqrt((h**2).sum(0))
+HO=oda()
+def yansi(s,d):return s+np.stack([fftconvolve(s[:,i],HO[:,i])[:len(s)] for i in(0,1)],1)*db(d)
+def diz(sure,L,d=-19):
+    m=np.zeros(int(sure*R))
+    for x,t,g in L:ekle(m,x,t,g)
+    return yansi(pan(m,0.),d)
+def yaz(x,ad,lufs=None,tepe=None,kuy=.06,lo=150):   # yalniz kazanc: dinamik oldugu gibi
+    x=sosfilt(butter(2,lo,'hp',fs=R,output='sos'),x,axis=0);k=int(kuy*R);x[-k:]*=(np.cos(np.linspace(0,np.pi/2,k))**2)[:,None]
+    tp=np.abs(resample_poly(x,4,1,axis=0)).max()
+    if tepe is not None:x=x*db(tepe)/tp
+    else:
+        L=pl.Meter(R,block_size=.4).integrated_loudness(np.pad(x,((0,max(0,int(.45*R)-len(x))),(0,0))));x=x*db(lufs-L);tp*=db(lufs-L)
+        if tp>db(-6):print(ad,'tepe asildi',round(20*np.log10(tp),1));x*=db(-6)/tp
+    sf.write(D+ad+'.wav',x,R,subtype='PCM_24')
+def bildirim():
+    s=open('/home/user/tek/mesaj/k/uret.py').read().split("SI=V+")[0]
+    def d(a,b):
+        nonlocal s;assert a in s,a;s=s.replace(a,b)
+    d('*1.12-.05)','*1.05-.05)');d('*(1-.03*np.clip((u-.8)/.2,0,1))','')
+    d('PeakFilter(280,-7,.6)','PeakFilter(300,-3,.6)');d('PeakFilter(2050,6,.9),PeakFilter(2700,3,.9),HighShelfFilter(5200,-4)','PeakFilter(1900,5.5,.8),PeakFilter(3600,-3,.8),HighShelfFilter(5200,-7)')
+    d('Distortion(5),Gain(-3),LowShelfFilter(430,-8)','LowShelfFilter(330,-8),PeakFilter(1000,2,.7)');d('[0,60,m-500,m]','[0,300,m-500,m]')           # saturasyon yok, gogus sicakligi geri
+    d('x=x+doy*.06*np.sqrt((x**2).mean()/(doy**2).mean())','pass');d('PeakFilter(3300,2,.8),HighShelfFilter(6500,3),Compressor(-14,2,8,80)','Gain(0)')
+    G={'__name__':'ses'};exec(s,G);N=int(1.28*R);v=G['ses'](N,.30,.03,.22,.45)      # k patlamasi -5 dB, yankili ikizler -6 dB
+    h=bant(v,3000,None,2);e=np.sqrt(np.convolve((h**2).mean(1),np.hanning(480)/240,'same'));esik=np.sqrt((v**2).mean())*.35   # de-ess
+    v=v-h*(1-np.minimum(1,(esik/(e+1e-9))**.6))[:,None]
+    n=np.arange(N)/R;kap=np.clip((n-.60)/.12,0,1);kap=kap*kap*(3-2*kap);v=v*(1-kap)[:,None]                    # "m" ipek gibi soner
+    m=np.zeros(N);ekle(m,nota(MI,.56,.115,.15),.70);ekle(m,nota(MIu,.40,.09,.2,pop=0),.712,db(-20));ton=pan(m,0.)
+    rr=lambda z,a,b:np.sqrt((z[int(a*R):int(b*R)]**2).mean());ton*=rr(v,.36,.56)/rr(ton,.71,.88)*db(-4)
+    yaz(yansi(v+ton,-21),'1-bildirim',-20,kuy=.10)
+if __name__=='__main__':
+    bildirim()
+    yaz(diz(1.05,[(kim(g=.86),0,1),(kim(),.17,1),(nota(MI,.70,.155,.18),.35,1.),(nota(MIa,.70,.145,.18,pop=0,atak=.02),.352,db(-11)),(nota(MIu,.5,.1,.25,pop=0,atak=.02),.36,db(-24))],-17),'2-oldu',-21,kuy=.12)
+    yaz(diz(.60,[(kim(g=.82),0,1),(nota(MI,.43,.095,.12,pop=.35,renk=[(0,1300),(.13,6000)]),.16,1.)]),'3-geliyorum',-22)
+    yaz(diz(.60,[(nota(MI,.18,.075,.08),0,.80),(nota(LA,.42,.092,.12,pop=.3,kay=-.8,renk=[(0,3000),(.22,1000)]),.17,1.)]),'4-gelemem',-22)
+    b=dict(pop=.25,kay=-.8,atak=.012,renk=[(0,1700),(.12,900)])
+    yaz(diz(.42,[(kim(.15,.055,.07,**b),0,1),(kim(.22,.06,.11,dus=-.5,**b),.16,.82)],-22),'5-olmadi',-23)
+    yaz(diz(.14,[(nota(LA,.13,.035,.07,atak=.009,renk=[(0,5000),(.09,1200)]),0,1)],-24),'6-dugme',tepe=-16,kuy=.03)

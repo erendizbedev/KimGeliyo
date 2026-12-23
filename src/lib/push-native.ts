@@ -14,9 +14,9 @@ import { accountService } from '@/lib/kimgeliyo-backend';
  * gönderir (eski uygulama 'sosyal-v1' ile sürer). Sunucu henüz güncellenmediyse 'sosyal-v1' ister; o kanal bu sürümde olmadığı
  * için Firebase app.json'daki `defaultChannel`ı (bununla aynı) kullanır.
  */
-export const PUSH_CHANNEL = 'sosyal-v2';
-const ESKI_PUSH_KANALLARI = ['sosyal-v1'] as const;
-/** Mesaj sesi (706). */
+export const PUSH_CHANNEL = 'sosyal-v3';
+const ESKI_PUSH_KANALLARI = ['sosyal-v1', 'sosyal-v2'] as const;
+/** "Kim? Kim!" ve geliş notası (marka seti v6, 1). */
 export const PUSH_SOUND = 'yeni_bildirim.wav';
 
 let current: string | null = null;

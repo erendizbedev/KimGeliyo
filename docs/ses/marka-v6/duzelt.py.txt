@@ -1,0 +1,20 @@
+# uret.py'nin elestiri duzeltmesi: ezgi/calgi ayni; renk, seviye, pop girisi ayarli
+s=open('/home/user/tek/muh/uret.py').read()
+def d(a,b):
+    global s;assert s.count(a)>=1,a;s=s.replace(a,b)
+d("D='/home/user/tek/muh/'","D='/home/user/tek/muh/son/'")
+# bildirim: 1,5-3,5 kHz olculu geri, k belirgin
+d("PeakFilter(1900,5.5,.8),PeakFilter(3600,-3,.8),HighShelfFilter(5200,-7)","PeakFilter(2150,8.5,.75),PeakFilter(3600,-1.5,.8),HighShelfFilter(5200,-6)")
+d("LowShelfFilter(330,-8),PeakFilter(1000,2,.7)","LowShelfFilter(360,-10),PeakFilter(1000,2,.7)")
+d(".22,.45)      # k",".22,.30)      # k");d("sqrt((v**2).mean())*.35","sqrt((v**2).mean())*.55")
+d("'1-bildirim',-20","'1-bildirim',-18.5")
+# flut izi azalir, ust kismi sesler biraz acilir
+d("[0,-1,-8,-12,-21,-30],-8)","[0,1,-6,-10,-17,-26],-13)");d("[0,-3,-10,-18,-27],-8)","[0,-1,-8,-15,-24],-13)")
+# pop: daha belirgin dudak acilisi
+d("atak=.0115,pop=.5,kay=-1.6","atak=.009,pop=.55,kay=-2.0");d("(.13,1100)]","(.13,1700)]")
+d("pop=.35,renk=[(0,1300)","pop=.45,renk=[(0,2200)");d("pop=.3,kay=-.8,renk=[(0,3000),(.22,1000)]","pop=.5,kay=-1.2,renk=[(0,4000),(.22,1500)]")
+d("b=dict(pop=.25,kay=-.8,atak=.012,renk=[(0,1700),(.12,900)])","b=dict(pop=.45,kay=-1.2,atak=.010,renk=[(0,3000),(.12,1500)])")
+d("'2-oldu',-21","'2-oldu',-19");d("'3-geliyorum',-22","'3-geliyorum',-20");d("'4-gelemem',-22","'4-gelemem',-20")
+d("'5-olmadi',-23","'5-olmadi',-21");d("atak=.009,renk=[(0,5000),(.09,1200)]","atak=.007,renk=[(0,6000),(.09,2000)]");d("tepe=-16","tepe=-13")
+d("if tp>db(-6):print(ad,'tepe asildi',round(20*np.log10(tp),1));x*=db(-6)/tp","if tp>db(-3):print(ad,'tepe asildi',round(20*np.log10(tp),1));x*=db(-3.1)/tp")
+exec(compile(s,'uret','exec'))
