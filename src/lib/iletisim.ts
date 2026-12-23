@@ -116,18 +116,30 @@ export type GonderDeps = {
   baseUrl: string;
   fetch: typeof fetch;
   getToken: () => Promise<string | null>;
+  timeoutMs?: number;
 };
+
+/** Ekran görüntüsü (en çok 400 KB) yavaş bağlantıda da gidebilsin diye diğer isteklerden (15 sn) uzun. */
+const GONDERIM_SURESI_MS = 30_000;
 
 /** Sunucuya gönderir. Başarıda null, değilse kullanıcıya gösterilecek hata metni döner; hata fırlatmaz. */
 export async function geriBildirimGonder(
   deps: GonderDeps,
   g: { konu: KonuId; mesaj: string; platform: string; osVersion: string; appVersion: string; ek?: string | null },
 ): Promise<string | null> {
+  const kesici = new AbortController();
+  let sureDoldu = false;
+  let sayac: ReturnType<typeof setTimeout> | undefined;
   try {
     const token = await deps.getToken().catch(() => null);
     if (!token) return 'Göndermek için giriş yapmalısın.';
+    sayac = setTimeout(() => {
+      sureDoldu = true;
+      kesici.abort();
+    }, deps.timeoutMs ?? GONDERIM_SURESI_MS);
     const res = await deps.fetch(`${deps.baseUrl.replace(/\/+$/, '')}/geri-bildirim`, {
       method: 'POST',
+      signal: kesici.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         konu: g.konu,
@@ -144,7 +156,10 @@ export async function geriBildirimGonder(
     if (res.status === 413 || (res.status === 400 && g.ek)) return 'Ekran görüntüsü gönderilemedi. Kaldırıp tekrar dene.';
     return 'Mesaj gönderilemedi, biraz sonra tekrar dene.';
   } catch {
+    if (sureDoldu) return 'Sunucudan cevap gelmedi. Bağlantını kontrol edip tekrar dene.';
     return 'Bağlantı yok gibi, internetini kontrol edip tekrar dene.';
+  } finally {
+    clearTimeout(sayac);
   }
 }
 

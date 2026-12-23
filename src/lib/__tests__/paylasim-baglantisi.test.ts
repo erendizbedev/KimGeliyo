@@ -3,6 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { DAVET_INDIRME_ADRESI, davetMetni } from '@/lib/davet';
 import { inviteMessage } from '@/lib/kimgeliyo-service';
 import {
+  metindekiBaglanti,
   bekleyenYoluAl,
   etkinlikBaglantisi,
   profilBaglantisi,
@@ -12,6 +13,14 @@ import {
 } from '@/lib/paylasim-baglantisi';
 
 describe('Paylaşım bağlantısı', () => {
+  it('kopyalanan bağlantı başlıktaki ya da yerdeki değil, etkinliğin kendi bağlantısı', () => {
+    const link = etkinlikBaglantisi('42');
+    const ev = { reason: 'kahve', title: 'Bak https://ornek.com/a', location: { name: 'https://harita.ornek/b', address: '' } };
+    expect(metindekiBaglanti(inviteMessage(ev, 'Ali', '12 Aralık', link))).toBe(link);
+    expect(metindekiBaglanti(inviteMessage({ ...ev, closedAt: '2026-12-20T10:00:00.000Z' }, 'Ali', '12 Aralık', link))).toBe(link);
+    expect(metindekiBaglanti('bağlantı yok')).toBeNull();
+  });
+
   it('etkinlik ve profil bağlantısı kurar', () => {
     expect(etkinlikBaglantisi('abc-123')).toBe('https://kimgeliyo.com/e/abc-123');
     expect(profilBaglantisi('u_9')).toBe('https://kimgeliyo.com/u/u_9');

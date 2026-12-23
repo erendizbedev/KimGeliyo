@@ -19,6 +19,11 @@ export function profilBaglantisi(kullaniciId: string): string {
   return `${SITE_ADRESI}/u/${encodeURIComponent(kullaniciId)}`;
 }
 
+/** Davet metnindeki paylaşım bağlantısı: metnin sonundaki. Başlıkta ya da yerde geçen bağlantılar sayılmaz. */
+export function metindekiBaglanti(metin: string): string | null {
+  return metin.match(/https:\/\/\S+/g)?.at(-1) ?? null;
+}
+
 /**
  * Gelen adresi uygulama içi yola çevirir; davet bağlantısı değilse null.
  * Kabul: https://kimgeliyo.com/e/<id>, kimgeliyo://e/<id>, /e/<id> (aynısı /u/ için).

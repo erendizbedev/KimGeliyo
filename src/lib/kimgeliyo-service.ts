@@ -469,11 +469,11 @@ export function kurulanEtkinlik(
 
 /** WhatsApp / paylaş menüsü için, etkinlik türüne özel davet metni (davet-metinleri.ts). */
 export function inviteMessage(
-  ev: Pick<KimGeliyoEvent, 'title' | 'location'> & { reason?: string },
+  ev: Pick<KimGeliyoEvent, 'title' | 'location'> & { reason?: string; closedAt?: string | null },
   organizer: string,
   when: string,
   link?: string,
 ): string {
   const yer = ev.location ? [ev.location.name, ev.location.address].filter(Boolean).join(', ') : '';
-  return etkinlikDavetMetni({ tur: ev.reason, kim: organizer, baslik: ev.title, tarih: when, yer, baglanti: link });
+  return etkinlikDavetMetni({ tur: ev.reason, kim: organizer, baslik: ev.title, tarih: when, yer, baglanti: link, bitti: !!ev.closedAt });
 }

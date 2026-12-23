@@ -230,7 +230,7 @@ export default function NewEventScreen() {
     try {
       const ev = await createEvent(input, gorsel?.base64 ?? null);
       dokunus('oldu');
-      router.replace({ pathname: '/etkinlik/[id]', params: { id: ev.id, yeni: '1' } });
+      router.replace({ pathname: '/etkinlik/[id]', params: { id: ev.id, yeni: '1', ...(gorsel && !ev.imageUrl ? { gorselHata: '1' } : {}) } });
     } catch (e) {
       setSaveError(errorToMessage(e, 'Kaydedilemedi.'));
       setSaving(false);

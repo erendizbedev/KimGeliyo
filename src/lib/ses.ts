@@ -1,7 +1,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
 import { SESLER, type SesAdi } from '@/lib/ses-katalog';
-import { sesTercihiniYukle, uygulamaSesleriAcikMi } from '@/lib/ses-tercih';
+import { sesTercihiKesinMi, sesTercihiniYukle, uygulamaSesleriAcikMi } from '@/lib/ses-tercih';
 
 /**
  * Hazır oynatıcı. `basta`: sesin başında ve durmuş; basınca sarma beklemeden hemen çalar. `sariliyor`: başa sarma sürüyor.
@@ -17,6 +17,8 @@ let modHazir = false;
 const ILERLEME_ARALIGI_MS = 60_000;
 /** Oynatıcılar açılışta teker teker kurulur; hepsi aynı kareye yığılmaz. */
 const HAZIRLIK_ARALIGI_MS = 150;
+/** Giriş sesi ses ayarının okunmasını en çok bu kadar bekler; daha geç kalan ses çalınmaz. */
+const TERCIH_BEKLEME_MS = 1500;
 
 function modAyarla() {
   if (modHazir) return;
@@ -95,6 +97,14 @@ export function sesleriHazirla(): void {
 export function sesCal(ad: SesAdi): void {
   try {
     modAyarla();
+    if (!sesTercihiKesinMi()) {
+      // Giriş anı: hesabın ses ayarı henüz okunmadı. Okununca açıksa çalar.
+      const istek = Date.now();
+      void sesTercihiniYukle().then(() => {
+        if (sesTercihiKesinMi() && Date.now() - istek <= TERCIH_BEKLEME_MS) sesCal(ad);
+      });
+      return;
+    }
     if (!uygulamaSesleriAcikMi()) return;
     const onceki = sonCalan && sonCalan !== ad ? oynaticilar.get(sonCalan) : null;
     if (onceki && !onceki.basta) {

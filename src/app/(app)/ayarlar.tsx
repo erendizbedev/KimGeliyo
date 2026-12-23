@@ -173,7 +173,8 @@ export default function SettingsScreen() {
           ton="lavanta"
           label="Profili düzenle"
           sub={profile?.username ? `@${profile.username} · Ad, fotoğraf` : 'Ad, kullanıcı adı, fotoğraf'}
-          onPress={() => router.navigate({ pathname: '/profil', params: { duzenle: '1' } })}
+          // navigate Ayarlar'ın üstüne yeni sekmeler açar (geri yine Ayarlar'a gider); dismissTo alttaki sekmelere iner.
+          onPress={() => router.dismissTo({ pathname: '/profil', params: { duzenle: '1' } })}
         />
         <View style={styles.cizgi} />
         <Row

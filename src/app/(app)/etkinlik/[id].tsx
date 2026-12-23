@@ -66,7 +66,7 @@ import { Bosluk, Ikon, Kose, SAYFA_KENAR } from '@/constants/olcu';
 type Load = { id: string; status: 'loading' | 'ready' | 'missing' | 'error'; error: string; event?: KimGeliyoEvent };
 
 export default function EventDetailScreen() {
-  const { id, yeni } = useLocalSearchParams<{ id: string; yeni?: string }>();
+  const { id, yeni, gorselHata } = useLocalSearchParams<{ id: string; yeni?: string; gorselHata?: string }>();
   const { profile, session } = useAuth();
   const { events, loadEvent, respond, setAttendance, deleteEvent, closeEvent, addComment, deleteComment, toggleReaction, submitParola } = useKimGeliyo();
   const now = useNow();
@@ -382,6 +382,11 @@ export default function EventDetailScreen() {
               {people.length} kişiye davet gitti
             </Text>
           </View>
+        ) : null}
+        {isOwner && gorselHata && !ev.imageUrl ? (
+          <Text style={styles.err} accessibilityLiveRegion="polite" testID="gorsel-yuklenemedi">
+            Etkinlik oluştu ama görsel yüklenemedi.
+          </Text>
         ) : null}
         <View style={styles.kisiler}>{sirali.slice(0, 3).map(katilimci)}</View>
         {isOwner && perms.canClose ? (

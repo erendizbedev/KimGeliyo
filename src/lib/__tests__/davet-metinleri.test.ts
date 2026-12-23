@@ -23,6 +23,16 @@ describe('etkinliğe özel davet metni', () => {
       }
   });
 
+  it('kapanmış etkinlik davet etmez: soru yok, bilgi ve bağlantı var', () => {
+    for (const { key } of EVENT_REASONS) {
+      const m = etkinlikDavetMetni({ tur: key, kim: 'Ali', baslik: 'Buluşma', tarih: '26 Aralık', baglanti: LINK, bitti: true });
+      expect(m).not.toContain('?');
+      expect(m).toContain('Buluşma');
+      expect(m.split('\n').pop()).toBe(LINK);
+      expect(m).toContain(key === 'cenaze' ? 'Başımız sağ olsun.' : 'Bu etkinlik tamamlandı.');
+    }
+  });
+
   it('bilinmeyen tür genel metni kullanır; addaki özel işaretler bozulmaz', () => {
     const m = etkinlikDavetMetni({ tur: 'olmayan', kim: '$& Ali', baslik: 'X', tarih: '' });
     expect(m).toContain(DAVET_METINLERI.diger[1]);
