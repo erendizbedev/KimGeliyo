@@ -154,7 +154,7 @@ export default function HomeScreen() {
         : buHaftaDavet
           ? `Bu hafta ${buHaftaDavet} davetin var`
           : hicYok
-            ? 'İlk etkinliğini kurmaya hazır mısın?'
+            ? 'İlk etkinliğini oluşturmaya hazır mısın?'
             : 'Bu hafta yeni davetin yok';
 
   /**
@@ -411,7 +411,7 @@ function SiradaNeVar({ son, ana }: { son: KimGeliyoEvent | undefined; ana: boole
         <IkonKutu ikon="party-popper" ton="lavanta" boyut={56} />
         <View style={styles.esnek}>
           <Text style={styles.siradaBaslik} accessibilityRole="header" maxFontSizeMultiplier={1.25}>
-            Sıradaki planı sen kur
+            Sıradaki etkinliği sen oluştur
           </Text>
           <Text style={styles.satirAlt} maxFontSizeMultiplier={1.25}>
             {son && geldi ? `Son etkinlikte ${geldi} kişi bir aradaydı. Yenisi için bir sebep seç, herkesi çağır.` : 'Bir sebep seç, gününü belirle, arkadaşlarını çağır.'}

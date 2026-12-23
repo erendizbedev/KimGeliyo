@@ -79,7 +79,7 @@ export function isReasonLocked(reasonKey: string | null | undefined, isPremium: 
   return !isPremium && isPremiumReason(reasonKey);
 }
 
-export const PREMIUM_REQUIRED_MESSAGE = 'Bu buluşma sebebi ya da davet kartı Kim Geliyo Premium üyelerine özel.';
+export const PREMIUM_REQUIRED_MESSAGE = 'Bu etkinlik sebebi ya da davet kartı Kim Geliyo Premium üyelerine özel.';
 
 /** Sunucu "monthly_limit_reached" dönünce (resetsAt: hakkın yenileneceği an). */
 export function monthlyLimitMessage(resetsAt?: number): string {
