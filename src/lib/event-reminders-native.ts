@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import {
   cancelAllReminders,
   eskiKanalliVarMi,
+  hatirlatmasiEksikler,
   OLD_REMINDER_CHANNELS,
   preReminderContent,
   REMINDER_KINDS,
@@ -61,9 +62,11 @@ export const nativeReminders: EventReminders = {
     await Promise.all(REMINDER_KINDS.map((kind) => scheduleOne(kind, ev, at)));
   },
   async eskileriTasi(events) {
-    if (Platform.OS !== 'android' || !eskiKanalliVarMi(await Notifications.getAllScheduledNotificationsAsync())) return;
-    // Aynı kimlikle yeniden kurulur: eskisinin yerine yeni kanallı hatırlatma geçer.
-    await Promise.all(events.map((ev) => nativeReminders.scheduleStart(ev).catch(() => {})));
+    if (Platform.OS !== 'android') return;
+    const zamanlanmis = await Notifications.getAllScheduledNotificationsAsync();
+    // Eski kanallı varsa hepsi, yoksa yalnız eksikler. Aynı kimlikle kurulur: eskisinin yerine geçer, kopya olmaz.
+    const kurulacak = eskiKanalliVarMi(zamanlanmis) ? events : hatirlatmasiEksikler(events, zamanlanmis);
+    await Promise.all(kurulacak.map((ev) => nativeReminders.scheduleStart(ev).catch(() => {})));
   },
   async cancel(eventId) {
     await Promise.all(

@@ -8,6 +8,7 @@ import {
   EventValidationError,
   eventToShow,
   inviteMessage,
+  kurulanEtkinlik,
   mapsUrl,
   myInvite,
   isParolaValid,
@@ -407,5 +408,21 @@ describe('etkinlik görseli', () => {
     await svc.removeEventImage('ev1');
     expect(calls[0]).toMatchObject({ method: 'PUT', path: '/events/ev1/image', body: { data: 'QUJD' } });
     expect(calls[1]).toMatchObject({ method: 'DELETE', path: '/events/ev1/image' });
+  });
+});
+
+describe('cevabı kaybolan oluşturma', () => {
+  const ev = parseEvent(serverEvent())!;
+  const girdi = { reason: ev.reason, title: ` ${ev.title} `, startsAt: ev.startsAt };
+  it('sunucuda kurulmuş etkinlik bulunur; önceden var olan ya da farklı saatteki bulunmaz', () => {
+    const benim = { ...ev, myRole: 'owner' as const };
+    expect(kurulanEtkinlik([benim], girdi, new Set())).toBe(benim);
+    expect(kurulanEtkinlik([benim], girdi, new Set([ev.id]))).toBeUndefined();
+    expect(kurulanEtkinlik([{ ...benim, myRole: 'invitee' }], girdi, new Set())).toBeUndefined();
+    expect(kurulanEtkinlik([benim], { ...girdi, startsAt: '2030-01-01T00:00:00Z' }, new Set())).toBeUndefined();
+  });
+  it('cevabın gövdesi donarsa zaman aşımı verir', async () => {
+    const { svc } = make(['govde-hang']);
+    expect(await codeOf(svc.listEvents())).toBe('timeout');
   });
 });

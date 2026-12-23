@@ -328,6 +328,11 @@ describe('bildirimler', () => {
     expect(res.notifications[1].created_at).toBe(1_765_000_000_000);
   });
 
+  it('tepki bildiriminde tepkinin türü ve sunucunun metni okunur', async () => {
+    const { svc } = make([{ status: 200, body: { notifications: [{ id: 'n9', type: 'event_reaction', created_at: 1, reaction: 'heart', text: 'x' }], unread: 1 } }]);
+    expect((await svc.listNotifications()).notifications[0]).toMatchObject({ reaction: 'heart', text: 'x' });
+  });
+
   it('okunmamış sayısı gelmezse listeden sayılır', async () => {
     const { svc } = make([
       {

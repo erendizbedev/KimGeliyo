@@ -64,6 +64,12 @@ export const reminderIdFor = (kind: ReminderKind, eventId: string) => `${REMINDE
 export const isReminderId = (identifier: string) =>
   REMINDER_KINDS.some((kind) => identifier.startsWith(REMINDER_PROFILES[kind].idPrefix));
 
+/** Hatırlatması telefonda kurulu olmayan etkinlikler (çıkışta hepsi silinir, yeniden girişte kurulmaları gerekir). */
+export function hatirlatmasiEksikler<E extends { id: string }>(events: readonly E[], zamanlanmis: readonly { identifier: string }[]): E[] {
+  const kurulu = new Set(zamanlanmis.map((n) => n.identifier));
+  return events.filter((e) => !kurulu.has(reminderIdFor('start', e.id)));
+}
+
 /** Zamanlanmış bildirimler içinde eski (silinen) kanala bağlı hatırlatma var mı? */
 export function eskiKanalliVarMi(zamanlanmis: readonly { identifier: string; trigger: unknown }[]): boolean {
   return zamanlanmis.some((n) => {

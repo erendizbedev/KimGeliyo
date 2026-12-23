@@ -1,4 +1,4 @@
-import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
@@ -124,8 +124,9 @@ export function FollowProvider({ children }: PropsWithChildren) {
   const { session, profile, updateProfile } = useAuth();
   const userId = session?.userId ?? null;
   const current = useRef<string | null>(userId);
-  // İlk effect: geç gelen sunucu cevapları yalnızca hâlâ aynı kullanıcı açıksa yazılır.
-  useEffect(() => {
+  // Geç gelen sunucu cevapları yalnızca hâlâ aynı kullanıcı açıksa yazılır. Layout effect: oturumla aynı çizimde
+  // kurulan sayfanın (bildirim ya da bağlantıyla soğuk açılış) ilk isteğinden önce kullanıcı bilinir.
+  useLayoutEffect(() => {
     current.current = userId;
   }, [userId]);
 

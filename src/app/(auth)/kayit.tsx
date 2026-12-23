@@ -18,7 +18,7 @@ import { dokunus } from '@/lib/dokunus';
 import { errorToMessage } from '@/lib/errors';
 import { SITE_ADRESI } from '@/lib/paylasim-baglantisi';
 import { CITY_MAX, normalizeCity } from '@/lib/profil-ekleri';
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, normalizeUsername, validateSignUp, type SignUpErrors, type SignUpForm } from '@/lib/validation';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, NAME_MAX, normalizeUsername, validateSignUp, type SignUpErrors, type SignUpForm } from '@/lib/validation';
 
 type Alan = keyof SignUpForm;
 
@@ -136,7 +136,7 @@ export default function SignUpScreen() {
           onChangeText={(t) => set('fullName', t)}
           onBlur={touch('fullName')}
           error={shown('fullName')}
-          maxLength={80}
+          maxLength={NAME_MAX}
           autoCapitalize="words"
           autoComplete="name"
           textContentType="name"

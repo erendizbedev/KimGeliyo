@@ -1,6 +1,7 @@
 import { router, usePathname, type Href } from 'expo-router';
 import { useEffect } from 'react';
 
+import { useAuth } from '@/lib/auth';
 import { bekleyenYoluAl, uygulamaAcikAyarla } from '@/lib/paylasim-baglantisi';
 
 /**
@@ -9,16 +10,20 @@ import { bekleyenYoluAl, uygulamaAcikAyarla } from '@/lib/paylasim-baglantisi';
  */
 export function BekleyenBaglantiAcici() {
   const pathname = usePathname();
+  // Oturum doğrulanmadan beklenir: süresi dolmuşsa giriş ekranı açılır, bağlantı girişten sonraya kalır.
+  const girisli = !!useAuth().session;
 
   useEffect(() => {
+    if (!girisli) return;
     uygulamaAcikAyarla(true);
     return () => uygulamaAcikAyarla(false);
-  }, []);
+  }, [girisli]);
 
   useEffect(() => {
+    if (!girisli) return;
     const yol = bekleyenYoluAl();
     if (yol && yol !== pathname) router.push(yol as Href);
-  }, [pathname]);
+  }, [girisli, pathname]);
 
   return null;
 }

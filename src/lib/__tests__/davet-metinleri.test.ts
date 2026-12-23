@@ -30,7 +30,8 @@ describe('etkinliğe özel davet metni', () => {
   });
 
   it('cenaze metni sade: emoji ve soru yok', () => {
-    const m = etkinlikDavetMetni({ tur: 'cenaze', kim: 'Ali', baslik: 'Cenaze merasimi', tarih: '26 Aralık Cumartesi · 13:00' });
+    const m = etkinlikDavetMetni({ tur: 'cenaze', kim: 'Ali', baslik: 'Cenaze merasimi', tarih: '26 Aralık Cumartesi · 13:00', yer: 'Merkez Camii' });
+    expect(m).not.toMatch(/[📅📍]/u);
     expect(m.startsWith('Başımız sağ olsun.\n')).toBe(true);
     expect(m).not.toContain('?');
   });

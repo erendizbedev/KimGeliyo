@@ -51,7 +51,7 @@ function grubu(at: number, now: number): Grup {
 export default function NotificationsScreen() {
   const { notifications, unread, requests, refreshNotifications, markNotificationsRead, markNotificationRead, acceptRequest, rejectRequest } =
     useFollow();
-  const { events, selfId, respond } = useKimGeliyo();
+  const { events, selfId, respond, refreshEvents } = useKimGeliyo();
   const [status, setStatus] = useState<{ loaded: boolean; error: string }>({ loaded: false, error: '' });
   const [actionError, setActionError] = useState('');
   const [answered, setAnswered] = useState<Record<string, 'accepted' | 'rejected' | 'going'>>({});
@@ -60,9 +60,11 @@ export default function NotificationsScreen() {
 
   // Ekran açılınca (ve her dönüşte) sunucudan tazelenir.
   const load = useCallback(async () => {
+    // Yeni gelen davetin düğmeleri etkinlik listesine bakar: ikisi birlikte tazelenir.
+    void refreshEvents();
     const error = await refreshNotifications();
     setStatus({ loaded: true, error });
-  }, [refreshNotifications]);
+  }, [refreshNotifications, refreshEvents]);
   useFocusEffect(
     useCallback(() => {
       void load();
@@ -94,8 +96,9 @@ export default function NotificationsScreen() {
   }
 
   async function answer(n: AppNotification, accept: boolean) {
-    if (!n.user) return;
+    if (!n.user || busy) return;
     setActionError('');
+    setBusy(n.id);
     try {
       if (accept) await acceptRequest(n.user.id);
       else await rejectRequest(n.user.id);
@@ -105,6 +108,8 @@ export default function NotificationsScreen() {
     } catch (e) {
       dokunus('olmadi');
       setActionError(errorToMessage(e, 'İstek yanıtlanamadı. Tekrar dene.'));
+    } finally {
+      setBusy('');
     }
   }
 
