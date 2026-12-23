@@ -108,7 +108,9 @@ function MenuOgesi({ testID, label, ikon, secili, nokta, onPress }: Oge) {
       accessibilityState={{ selected: secili }}
       accessibilityLabel={nokta ? `${label}, okunmamış var` : label}
       style={({ pressed }) => [styles.sekme, pressed && { opacity: 0.7 }]}>
-      <View style={[styles.ikonYeri, secili && styles.ikonHap]}>
+      <View style={styles.ikonYeri}>
+        {/* Ayrı görünüm: Android, sonradan verilen zeminde köşe yuvarlaklığını uygulamıyor (919). */}
+        {secili ? <View style={styles.ikonHap} /> : null}
         <MenuIkon409 ad={ikon} renk={renk} boyut={IKON} oyuk={Brand.surface} />
         {nokta ? <View style={styles.nokta} testID={`${testID}-rozet`} /> : null}
       </View>
@@ -188,8 +190,8 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   sekme: { flex: 1, minWidth: 0, height: MENU_YUKSEKLIK, alignItems: 'center', justifyContent: 'center', gap: Bosluk.b4 },
-  ikonYeri: { width: 52, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: Kose.tam },
-  ikonHap: { backgroundColor: Brand.lavantaZemin },
+  ikonYeri: { width: 52, height: 32, alignItems: 'center', justifyContent: 'center' },
+  ikonHap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: Kose.tam, backgroundColor: Brand.lavantaZemin },
   etiket: { fontFamily: BrandFonts.bodyMedium, fontSize: Yazi.kucuk, lineHeight: 16, letterSpacing: -0.2, color: Brand.text, maxWidth: '100%' },
   etiketSecili: { color: Brand.lavanta },
   nokta: { position: 'absolute', top: 2, right: 12, width: 9, height: 9, borderRadius: 5, backgroundColor: Brand.pembe },
