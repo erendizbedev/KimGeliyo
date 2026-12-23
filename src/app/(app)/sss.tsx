@@ -12,10 +12,10 @@ import { Bosluk, Kose } from '@/constants/olcu';
 const FAQ: [string, string][] = [
   [
     'Davet linki nasıl çalışır?',
-    'Davet senin adınla gelir. Kişi linke dokunur, "Evet, geliyorum" ya da "Katılamıyorum" seçer. Uygulaması olmayan da yanıt verebilir.',
+    'Davet senin adınla gider. Davet ettiğin kişi linke dokununca etkinlik uygulamada açılır, yanıtını orada verir. Uygulaması yoksa link onu indirme sayfasına götürür.',
   ],
   ['Katılamıyorsam ne olur?', '"Katılamıyorum" seçip kısa bir mazeret yazabilirsin. Düzenleyen yanıtını görür.'],
-  ['Hatırlatma ne zaman gider?', 'Etkinlikten önce, düzenleyenin belirlediği saatte gelecek kişilere onun mesajı gönderilir.'],
+  ['Hatırlatma ne zaman gider?', 'Bildirim izni verdiysen, oluşturduğun etkinliğe 1 gün, 1 saat ve 10 dakika kala, bir de başlayınca telefonuna gelir. Katılacağın etkinliklerin geri sayımını ana sayfada görürsün.'],
   ['Geri sayım nerede görünür?', '"Evet, geliyorum" dediğin etkinliğin sayacı ana sayfada ve profilinde görünür.'],
   ['Sosyal puanı kimler görür?', 'Puanın profilinde görünür. Seni davet eden kişiler de görebilir.'],
   ['Geçmiş etkinliklerim nerede?', 'Profilindeki zaman akışında, katılım durumlarıyla birlikte tutulur.'],
