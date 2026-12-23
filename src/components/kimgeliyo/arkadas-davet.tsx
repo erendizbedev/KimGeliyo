@@ -14,6 +14,7 @@ import { Yazi } from '@/constants/yazi';
 import { ETKIN_OLCEK } from '@/lib/arayuz-olcegi';
 import { useAuth } from '@/lib/auth';
 import { DAVET_INDIRME_ADRESI, davetAdresleri, davetMetni } from '@/lib/davet';
+import { dokunus } from '@/lib/dokunus';
 import { profilBaglantisi } from '@/lib/paylasim-baglantisi';
 
 /** Sistem paylaşım sayfası (kapatılırsa sessizce geçer). */
@@ -76,6 +77,7 @@ export function ArkadasDavetBos({
   async function kopyala() {
     try {
       await Clipboard.setStringAsync(metin);
+      dokunus('tamam');
       notice.show('Davet metni kopyalandı');
     } catch {
       notice.show('Kopyalanamadı');
@@ -101,7 +103,13 @@ export function ArkadasDavetBos({
           <View style={styles.satir}>
             {notice.node}
             {kisayollar.map((k) => (
-              <Pressable key={k.key} onPress={k.run} accessibilityRole="button" accessibilityLabel={k.a11y} testID={`davet-${k.key}`} style={({ pressed }) => [styles.kisayol, pressed && { opacity: 0.7 }]}>
+              <Pressable
+                key={k.key}
+                onPress={() => {
+                  if (k.key !== 'kopya') dokunus('hafif');
+                  k.run();
+                }}
+                accessibilityRole="button" accessibilityLabel={k.a11y} testID={`davet-${k.key}`} style={({ pressed }) => [styles.kisayol, pressed && { opacity: 0.7 }]}>
                 <View style={[styles.daire, { backgroundColor: k.zemin }]}>
                   {k.key === 'wa' ? (
                     <Svg width={Ikon.buyuk * ETKIN_OLCEK} height={Ikon.buyuk * ETKIN_OLCEK} viewBox="0 0 24 24">

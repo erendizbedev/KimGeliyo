@@ -9,6 +9,7 @@ import { Brand, BrandFonts } from '@/constants/brand';
 import { Bosluk, SAYFA_KENAR } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
 import { useAuth } from '@/lib/auth';
+import { dokunus } from '@/lib/dokunus';
 
 export const KURTARMA_ACIKLAMA =
   'Bu kodu güvenli bir yere yaz. Şifreni unutursan yalnızca bu kodla sıfırlayabilirsin. Kod bir kez gösterilir.';
@@ -27,6 +28,7 @@ export function KurtarmaKoduModal() {
     try {
       await Clipboard.setStringAsync(recoveryCode);
       setKopyalanan(recoveryCode);
+      dokunus('tamam');
     } catch {
       // Pano kullanılamıyorsa kod yine seçilip kopyalanabilir.
     }
