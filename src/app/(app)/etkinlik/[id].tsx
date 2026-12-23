@@ -66,7 +66,7 @@ import { Bosluk, Ikon, Kose, SAYFA_KENAR } from '@/constants/olcu';
 type Load = { id: string; status: 'loading' | 'ready' | 'missing' | 'error'; error: string; event?: KimGeliyoEvent };
 
 export default function EventDetailScreen() {
-  const { id, yeni } = useLocalSearchParams<{ id: string; yeni?: string }>();
+  const { id, yeni, gorselHata } = useLocalSearchParams<{ id: string; yeni?: string; gorselHata?: string }>();
   const { profile, session } = useAuth();
   const { events, loadEvent, respond, setAttendance, deleteEvent, closeEvent, addComment, deleteComment, toggleReaction, submitParola } = useKimGeliyo();
   const now = useNow();
@@ -383,6 +383,11 @@ export default function EventDetailScreen() {
             </Text>
           </View>
         ) : null}
+        {isOwner && gorselHata && !ev.imageUrl ? (
+          <Text style={styles.err} accessibilityLiveRegion="polite" testID="gorsel-yuklenemedi">
+            Etkinlik oluştu ama görsel yüklenemedi.
+          </Text>
+        ) : null}
         <View style={styles.kisiler}>{sirali.slice(0, 3).map(katilimci)}</View>
         {isOwner && perms.canClose ? (
           <View style={styles.yoklama}>
@@ -451,7 +456,7 @@ export default function EventDetailScreen() {
                   <UyeAvatar person={p} size={64 * ETKIN_OLCEK} />
                   <StatusDot rsvp={p.rsvp} />
                 </View>
-                <Text style={styles.cellName} numberOfLines={1}>
+                <Text style={styles.cellName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>
                   {p.id === me ? 'Sen' : p.full_name.split(' ')[0]}
                 </Text>
               </Pressable>

@@ -59,10 +59,17 @@ export type DavetBilgisi = {
   tarih: string;
   yer?: string;
   baglanti?: string;
+  /** Kapanmış etkinlik: davet cümlesi yerine bilgi cümlesi yazılır */
+  bitti?: boolean;
 };
 
-export function etkinlikDavetMetni({ tur, kim, baslik, tarih, yer, baglanti }: DavetBilgisi): string {
-  const [emoji, acilis, kapanis] = DAVET_METINLERI[tur ?? ''] ?? DAVET_METINLERI.diger;
+const BITEN_ACILIS = 'Bu etkinlik tamamlandı.';
+const BITEN_KAPANIS = '{kim} ayrıntıları seninle paylaştı.';
+
+export function etkinlikDavetMetni({ tur, kim, baslik, tarih, yer, baglanti, bitti }: DavetBilgisi): string {
+  const [emoji, davetAcilis, davetKapanis] = DAVET_METINLERI[tur ?? ''] ?? DAVET_METINLERI.diger;
+  // Cenaze metninde davet yok, bitince de aynı kalır.
+  const [acilis, kapanis] = bitti && tur !== 'cenaze' ? [BITEN_ACILIS, BITEN_KAPANIS] : [davetAcilis, davetKapanis];
   const t = (s?: string) => (s ?? '').trim();
   // Emojisiz tür (cenaze): tarih ve yer de simgesiz yazılır.
   const simge = (s: string) => (emoji ? `${s} ` : '');

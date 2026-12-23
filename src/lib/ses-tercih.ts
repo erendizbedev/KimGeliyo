@@ -14,6 +14,7 @@ export type SesTercihKaynagi = {
 let acik = true;
 let kaynak: SesTercihKaynagi | null = null;
 let yuklendi: Promise<void> | null = null;
+let okundu = false;
 const dinleyiciler = new Set<(acik: boolean) => void>();
 
 function bildir() {
@@ -25,10 +26,16 @@ export function uygulamaSesleriAcikMi(): boolean {
   return acik;
 }
 
+/** Oturum yeni açıldıysa ilk okuma bitene kadar false: kapalı ses yanlışlıkla çalmasın. Okunamazsa varsayılan (açık) geçerlidir. */
+export function sesTercihiKesinMi(): boolean {
+  return !kaynak || okundu;
+}
+
 /** Oturum açılınca sunucu bağlanır; null = oturum kapandı (varsayılana döner). */
 export function sesTercihKaynaginiAyarla(yeni: SesTercihKaynagi | null): void {
   kaynak = yeni;
   yuklendi = null;
+  okundu = false;
   if (!yeni) {
     acik = true;
     bildir();
@@ -44,9 +51,11 @@ export function sesTercihiniYukle(): Promise<void> {
     .then((v) => {
       if (kaynak !== k) return;
       acik = v;
+      okundu = true;
       bildir();
     })
     .catch(() => {
+      if (kaynak === k) okundu = true;
       yuklendi = null;
     });
   return yuklendi;
@@ -64,6 +73,7 @@ export async function uygulamaSesleriniAyarla(deger: boolean): Promise<boolean> 
   if (!k) return true;
   try {
     acik = await k.yaz(deger);
+    okundu = true;
     bildir();
     return true;
   } catch {
@@ -85,5 +95,6 @@ export function sesTercihiniSifirla(): void {
   acik = true;
   kaynak = null;
   yuklendi = null;
+  okundu = false;
   dinleyiciler.clear();
 }

@@ -164,6 +164,36 @@ describe('sesCal', () => {
     expect(mockPlayer.play).toHaveBeenCalledTimes(1);
   });
 
+  it('giriş sesi hesabın ses ayarı okunmadan çalmaz: kapalıysa susar, açıksa ya da okunamazsa bir kez çalar', async () => {
+    const giris = async (oku: () => Promise<boolean>) => {
+      mockPlayer.play.mockClear();
+      tercih.sesTercihKaynaginiAyarla({ oku, yaz: async (v) => v });
+      void tercih.sesTercihiniYukle();
+      ses.sesCal('oldu');
+      expect(mockPlayer.play).not.toHaveBeenCalled();
+      await sakinles();
+      return mockPlayer.play.mock.calls.length;
+    };
+    expect(await giris(async () => false)).toBe(0);
+    expect(await giris(async () => true)).toBe(1);
+    expect(await giris(async () => Promise.reject(new Error('internet yok')))).toBe(1);
+  });
+
+  it('ses ayarı geç okunursa giriş sesi sonradan çalmaz', async () => {
+    let cevapla: (v: boolean) => void = () => {};
+    tercih.sesTercihKaynaginiAyarla({ oku: () => new Promise((r) => (cevapla = r)), yaz: async (v) => v });
+    const saat = jest.spyOn(Date, 'now').mockReturnValue(1000);
+    try {
+      ses.sesCal('oldu');
+      saat.mockReturnValue(5000);
+      cevapla(true);
+      await sakinles();
+    } finally {
+      saat.mockRestore();
+    }
+    expect(mockPlayer.play).not.toHaveBeenCalled();
+  });
+
   it('tercih sunucuda: oturum açılınca okunur; oturum yoksa ve kapanınca varsayılan açık', async () => {
     expect(tercih.uygulamaSesleriAcikMi()).toBe(true);
     const yazilan: boolean[] = [];

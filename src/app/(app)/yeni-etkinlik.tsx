@@ -230,7 +230,7 @@ export default function NewEventScreen() {
     try {
       const ev = await createEvent(input, gorsel?.base64 ?? null);
       dokunus('oldu');
-      router.replace({ pathname: '/etkinlik/[id]', params: { id: ev.id, yeni: '1' } });
+      router.replace({ pathname: '/etkinlik/[id]', params: { id: ev.id, yeni: '1', ...(gorsel && !ev.imageUrl ? { gorselHata: '1' } : {}) } });
     } catch (e) {
       setSaveError(errorToMessage(e, 'Kaydedilemedi.'));
       setSaving(false);
@@ -497,7 +497,7 @@ export default function NewEventScreen() {
                 Önce kişi bul, takip et
               </Text>
             ) : (
-              <Text style={[styles.alanDeger, !picked.length && styles.bos]} numberOfLines={1} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
+              <Text style={[styles.alanDeger, !picked.length && styles.bos]} numberOfLines={2} maxFontSizeMultiplier={FORM_YAZI_SINIRI}>
                 {picked.length ? `${picked.length} kişi seçildi` : 'Kişi seç'}
               </Text>
             )}

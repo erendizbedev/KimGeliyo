@@ -115,7 +115,7 @@ function SadeKart({ template, text, mini, locked }: KartOzellik) {
           {c.headline}
         </Text>
       </View>
-      <Text style={[styles.greeting, mini && { fontSize: Yazi.metin }, { color: ink }]} numberOfLines={2}>
+      <Text style={[styles.greeting, mini && { fontSize: Yazi.metin }, { color: ink }]} numberOfLines={4}>
         {c.greeting}
       </Text>
       {!mini ? <Text style={[styles.line, { color: ink }]}>{c.line}</Text> : null}
@@ -160,10 +160,10 @@ export function InviteCardOption({
       accessibilityLabel={`${template.name}: ${template.mood}${locked ? ', Premium' : ''}`}
       style={({ pressed }) => [styles.option, selected && styles.optionOn, pressed && { opacity: 0.85 }]}>
       <InviteCard template={template} text={text} mini locked={locked} />
-      <Text style={styles.optName} numberOfLines={1}>
+      <Text style={styles.optName} numberOfLines={2}>
         {template.name}
       </Text>
-      <Text style={styles.optMood} numberOfLines={2}>
+      <Text style={styles.optMood}>
         {template.mood}
       </Text>
     </Pressable>

@@ -57,6 +57,12 @@ describe('Bize ulaşın', () => {
     expect(await geriBildirimGonder({ baseUrl: 'x', fetch: kopuk, getToken: async () => 't' }, g)).toMatch(/Bağlantı/);
   });
 
+  it('bağlantı donarsa süre dolunca isteği keser ve uyarır', async () => {
+    const donuk = ((_u: string, init: RequestInit) =>
+      new Promise((_, red) => init.signal?.addEventListener('abort', () => red(new Error('Aborted'))))) as unknown as typeof fetch;
+    expect(await geriBildirimGonder({ baseUrl: 'x', fetch: donuk, getToken: async () => 't', timeoutMs: 10 }, g)).toMatch(/cevap gelmedi/);
+  });
+
   it('eki gövdeye koyar, ek reddedilirse anlaşılır uyarı verir', async () => {
     let govde = '';
     const f = (async (_u: string, init: RequestInit) => {

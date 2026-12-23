@@ -119,7 +119,7 @@ export function SayfaBasligi({
 export function BolumBasligi({ baslik, tumu = 'Tümü', onTumu, testID }: { baslik: string; tumu?: string; onTumu?: () => void; testID?: string }) {
   return (
     <View style={styles.bolum}>
-      <Text style={styles.bolumBaslik} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.25}>
+      <Text style={styles.bolumBaslik} accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={1.25}>
         {baslik}
       </Text>
       {onTumu ? (
