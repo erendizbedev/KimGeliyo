@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Defs, LinearGradient, Rect } from 'react-native-svg';
 
-import { pastelDuraklar, TamDolgu, useSvgId } from '@/components/sevdigim/arka-plan';
+import { PastelDolgu } from '@/components/sevdigim/arka-plan';
 import { Brand, BrandFonts, TOUCH_MIN } from '@/constants/brand';
 import { Bosluk, Kose } from '@/constants/olcu';
 import { Yazi } from '@/constants/yazi';
@@ -24,21 +23,6 @@ export const DugmeRenk = {
 } as const;
 
 const YAZI_RENGI: Record<DugmeTuru, string> = { ana: Brand.koyuYazi, ikinci: Brand.text, metin: Brand.lavanta, tehlike: Brand.pembe };
-
-/** Ana düğmenin pastel gradyan dolgusu. */
-function Gradyan() {
-  const id = useSvgId('dugme');
-  return (
-    <TamDolgu>
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-          {pastelDuraklar()}
-        </LinearGradient>
-      </Defs>
-      <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
-    </TamDolgu>
-  );
-}
 
 export function Dugme({
   etiket,
@@ -89,7 +73,7 @@ export function Dugme({
         pressed && tur !== 'ana' && stil.zeminBasili,
         style,
       ]}>
-      {tur === 'ana' && !kapali ? <Gradyan /> : null}
+      {tur === 'ana' && !kapali ? <PastelDolgu yon="yatay" yaricap={0} /> : null}
       {/* zIndex: web'de mutlak gradyan katmanı ikonun üstüne binmesin. */}
       {yukleniyor ? <ActivityIndicator color={yaziRengi} /> : ikon ? <View style={stil.ikon}>{ikon}</View> : null}
       <Text

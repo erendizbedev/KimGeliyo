@@ -10,6 +10,8 @@ export type RequestSeq = {
   bump(): void;
   /** Bu numaradan sonra ne yeni yenileme ne yerel değişiklik oldu mu? */
   isCurrent(token: number): boolean;
+  /** Şu anki sıra numarası. */
+  now(): number;
   /** Bu numaradan sonra daha yeni bir yenileme başladı mı? (O yazacak.) */
   superseded(token: number): boolean;
 };
@@ -22,6 +24,7 @@ export function createRequestSeq(): RequestSeq {
     bump: () => {
       version++;
     },
+    now: () => version,
     isCurrent: (token) => token === version,
     superseded: (token) => token !== lastStart,
   };
@@ -39,4 +42,24 @@ export async function loadLatest<T>(seq: RequestSeq, load: () => Promise<T>, tri
     if (seq.superseded(token)) return null;
     if (seq.isCurrent(token) || i >= tries) return { value };
   }
+}
+
+/**
+ * Aynı yenileme sürerken yeniden istenirse (açılışta ekran + sağlayıcı, uygulama öne gelince…) ikinci istek gitmez,
+ * süren yenilemenin sonucu beklenir. Arada yerel değişiklik olduysa ya da `anahtar` (kullanıcı) değiştiyse yeni istek gider.
+ */
+export function createJoiner<T>(seq: RequestSeq) {
+  let suren: { anahtar: string; sira: number; p: Promise<T> } | null = null;
+  return {
+    /** Süren ve hâlâ güncel yenileme; yoksa null. */
+    suren: (anahtar: string): Promise<T> | null => (suren && suren.anahtar === anahtar && suren.sira === seq.now() ? suren.p : null),
+    /** `yenile` hemen (eşzamanlı) seq.start() çağırmalı: loadLatest böyledir. */
+    calistir(anahtar: string, yenile: () => Promise<T>): Promise<T> {
+      const p = yenile().finally(() => {
+        if (suren?.p === p) suren = null;
+      });
+      suren = { anahtar, sira: seq.now(), p };
+      return p;
+    },
+  };
 }

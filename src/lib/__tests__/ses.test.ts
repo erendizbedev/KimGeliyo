@@ -5,7 +5,17 @@ import appJson from '../../../app.json';
 import { OLD_REMINDER_CHANNELS, REMINDER_PROFILES } from '@/lib/event-reminders';
 import { SESLER } from '@/lib/ses-katalog';
 
-const mockPlayer = { seekTo: jest.fn(async (_s: number) => {}), play: jest.fn((): void => {}), pause: jest.fn((): void => {}), remove: jest.fn((): void => {}) };
+let mockBitti: ((d: { didJustFinish: boolean }) => void) | null = null;
+const mockPlayer = {
+  addListener: jest.fn((_ad: string, f: (d: { didJustFinish: boolean }) => void) => {
+    mockBitti = f;
+    return { remove() {} };
+  }),
+  seekTo: jest.fn(async (_s: number) => {}),
+  play: jest.fn((): void => {}),
+  pause: jest.fn((): void => {}),
+  remove: jest.fn((): void => {}),
+};
 const mockCreate = jest.fn((..._a: unknown[]) => mockPlayer);
 const mockSetMode = jest.fn(async (..._a: unknown[]) => {});
 
@@ -81,19 +91,62 @@ describe('sesCal', () => {
     mockStore.clear();
     mockPlayer.seekTo.mockImplementation(async () => {});
     mockCreate.mockImplementation(() => mockPlayer);
+    mockBitti = null;
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     ses = require('@/lib/ses');
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     tercih = require('@/lib/ses-tercih');
   });
 
-  it('çalar: oynatıcı tembel yaratılır, tekrar çağrıda baştan çalar', () => {
+  const sakinles = async () => {
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+  };
+
+  it('ilk çalışta sarma yok, hemen çalar; üst üste basınca önce durur ve sarılır, sonra bir kez çalar', async () => {
     expect(mockCreate).not.toHaveBeenCalled();
     ses.sesCal('geliyorum');
+    expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+    expect(mockPlayer.seekTo).not.toHaveBeenCalled();
     ses.sesCal('geliyorum');
-    expect(mockCreate).toHaveBeenCalledTimes(1);
-    expect(mockPlayer.seekTo).toHaveBeenCalledWith(0);
+    ses.sesCal('geliyorum');
+    expect(mockPlayer.pause).toHaveBeenCalled();
+    expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+    await sakinles();
     expect(mockPlayer.play).toHaveBeenCalledTimes(2);
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it('ses bitince başa sarılıp hazır bekler: sonraki çalış sarma beklemez', async () => {
+    ses.sesCal('oldu');
+    mockBitti?.({ didJustFinish: true });
+    await sakinles();
+    expect(mockPlayer.seekTo).toHaveBeenCalledTimes(1);
+    ses.sesCal('oldu');
+    expect(mockPlayer.play).toHaveBeenCalledTimes(2);
+    expect(mockPlayer.seekTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('geç gelen bitiş haberi yeni istenen sesi susturmaz', async () => {
+    ses.sesCal('oldu');
+    ses.sesCal('oldu');
+    mockBitti?.({ didJustFinish: true });
+    await sakinles();
+    expect(mockPlayer.play).toHaveBeenCalledTimes(2);
+  });
+
+  it('sesleriHazirla: bütün sesler dokunmadan hazırlanır, hiçbiri çalmaz; sonra yeni oynatıcı açılmaz', () => {
+    jest.useFakeTimers();
+    try {
+      ses.sesleriHazirla();
+      jest.runAllTimers();
+    } finally {
+      jest.useRealTimers();
+    }
+    const adet = Object.keys(SESLER).length;
+    expect(mockCreate).toHaveBeenCalledTimes(adet);
+    expect(mockPlayer.play).not.toHaveBeenCalled();
+    for (let i = 0; i < 20; i++) ses.sesCal(i % 2 ? 'oldu' : 'dugme_tok');
+    expect(mockCreate).toHaveBeenCalledTimes(adet);
   });
 
   it('sessiz modda çalma kapalı ve diğer uygulamalarla karışır', () => {
