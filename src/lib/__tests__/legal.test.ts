@@ -25,9 +25,9 @@ describe('yasal metinler', () => {
     expect(JSON.stringify(LEGAL_SECTIONS)).toContain('6698');
   });
 
-  it('kurallarla tutarlı: ayda 2 buluşma, katılım ücretsiz, Premium ödemesi kapalı', () => {
+  it('kurallarla tutarlı: ayda 2 etkinlik, katılım ücretsiz, Premium ödemesi kapalı', () => {
     const all = JSON.stringify(LEGAL_SECTIONS);
-    expect(all).toContain('en fazla 2 buluşma');
+    expect(all).toContain('en fazla 2 etkinlik');
     expect(all).toContain('katılmak her zaman ücretsizdir');
     expect(all).toContain('ödeme alınmaz');
   });

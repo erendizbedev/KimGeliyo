@@ -23,7 +23,7 @@ export default function KimGeliyoScreen() {
     <Screen header={<AppHeader />}>
       <SayfaBasligi baslik="KimGeliyo? nedir" />
       <GradyanYazi boyut={Yazi.sayfa + 2}>Kim geliyor, hemen gör.</GradyanYazi>
-      <Text style={styles.lead}>Etkinliğini kur, arkadaşlarını davet et, kimin geleceği tek listede belli olsun.</Text>
+      <Text style={styles.lead}>Etkinliğini oluştur, arkadaşlarını davet et, kimin geleceği tek listede belli olsun.</Text>
       <BolumBasligi baslik="Nasıl çalışır?" />
       <View style={styles.liste}>
         {STEPS.map(([title, text], i) => {

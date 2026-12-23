@@ -37,7 +37,7 @@ export type LegalSection = {
 
 /** Sayfanın başındaki "Kısaca" kutusu. */
 export const LEGAL_SUMMARY: string[] = [
-  'Kim Geliyo buluşmayı kurmana yardım eder; buluşmanın kendisi sana ve arkadaşlarına aittir.',
+  'Kim Geliyo etkinliği oluşturmana yardım eder; etkinliğin kendisi sana ve arkadaşlarına aittir.',
   'Bilgilerin Kim Geliyo? sunucularında saklanır; telefonunda yalnızca oturumunu açık tutan anahtar durur.',
   'Davet ettiğin ve katıldığın kişilerle aranızdaki her şeyden siz sorumlusunuz.',
   'Haklarını KVKK verir; bize her zaman yazabilirsin.',
@@ -50,16 +50,16 @@ export const LEGAL_SECTIONS: LegalSection[] = [
     id: 'sorumluluk-reddi',
     title: 'Sorumluluk reddi',
     icon: 'scale',
-    summary: 'Biz davetiyeyi taşırız; buluşmanın kendisinden sorumlu değiliz.',
+    summary: 'Biz davetiyeyi taşırız; etkinliğin kendisinden sorumlu değiliz.',
     blocks: [
-      'Kim Geliyo bir organizasyon ve davet aracıdır. Buluşmaları biz düzenlemeyiz, buluşma yerlerini işletmeyiz, katılanları seçmeyiz.',
+      'Kim Geliyo bir organizasyon ve davet aracıdır. Etkinlikleri biz düzenlemeyiz, etkinlik yerlerini işletmeyiz, katılanları seçmeyiz.',
       {
         list: [
-          'Buluşmanın yapılıp yapılmaması, saati, yeri ve içeriği organizatöre aittir.',
-          'Buluşma yerinde yaşanan kaza, kayıp, hasar ya da anlaşmazlıktan Kim Geliyo sorumlu değildir.',
+          'Etkinliğin yapılıp yapılmaması, saati, yeri ve içeriği organizatöre aittir.',
+          'Etkinlik yerinde yaşanan kaza, kayıp, hasar ya da anlaşmazlıktan Kim Geliyo sorumlu değildir.',
           'Uygulamadaki harita bağlantıları ve paylaşım düğmeleri seni başka uygulamalara götürür; o uygulamaların içeriği ve kuralları onlara aittir.',
           'Sosyal puan ve rozetler eğlence amaçlı göstergelerdir. Bir kişinin güvenilirliği hakkında resmi bir değerlendirme değildir, parasal değeri yoktur.',
-          'Uygulama geliştirme aşamasındadır. Hatasız ve kesintisiz çalışacağını garanti etmeyiz; önemli bir buluşmayı yalnızca uygulamaya bırakma.',
+          'Uygulama geliştirme aşamasındadır. Hatasız ve kesintisiz çalışacağını garanti etmeyiz; önemli bir etkinliği yalnızca uygulamaya bırakma.',
         ],
       },
       'Kanunun izin verdiği ölçüde, uygulamanın kullanımından doğan dolaylı zararlardan sorumluluk kabul edilmez. Kanunen sınırlandırılamayan sorumluluklar saklıdır.',
@@ -97,11 +97,11 @@ export const LEGAL_SECTIONS: LegalSection[] = [
         list: [
           'Hesap: ad, kullanıcı adı ve şifre (şifre okunamayacak biçimde, özetlenerek saklanır).',
           'Profil: profil fotoğrafı, hakkında yazısı, doğum tarihi ve buna göre hesaplanan burç, profil gizlilik tercihi. Doğum tarihi ve fotoğraf isteğe bağlıdır.',
-          'Buluşmalar: sebep, başlık, tarih ve saat, yer bilgisi, notlar, davetliler, yanıtlar, yoklama, yorumlar ve tepkiler.',
-          'Sosyal puan, rozetler, takip ilişkileri, Premium durumu ve aylık buluşma sayacı.',
+          'Etkinlikler: sebep, başlık, tarih ve saat, yer bilgisi, notlar, davetliler, yanıtlar, yoklama, yorumlar ve tepkiler.',
+          'Sosyal puan, rozetler, takip ilişkileri, Premium durumu ve aylık etkinlik sayacı.',
         ],
       },
-      'Amaç: hesabını açmak, buluşma kurmanı ve davet etmeni sağlamak, hatırlatma göstermek, sosyal puanı hesaplamak ve uygulamanın güvenliğini korumak.',
+      'Amaç: hesabını açmak, etkinlik oluşturmanı ve davet etmeni sağlamak, hatırlatma göstermek, sosyal puanı hesaplamak ve uygulamanın güvenliğini korumak.',
       'Hukuki sebep: KVKK madde 5/2 (c) sözleşmenin kurulması ve ifası, (f) meşru menfaat; isteğe bağlı bilgiler için senin tercihin.',
       'Toplama yöntemi ve saklama: bilgileri uygulamaya sen girersin. Bilgilerin Kim Geliyo? sunucularında saklanır; telefonunda yalnızca oturumunu açık tutan anahtar durur. Bu yüzden telefon değiştirdiğinde ya da uygulamayı yeniden kurduğunda giriş yaparak kaldığın yerden devam edersin.',
       'Sunucu hizmet sağlayıcısı, saklama süreleri ve yurt dışına aktarım bilgileri, metin hukukçu kontrolünden geçerken buraya eklenecek.',
@@ -131,11 +131,11 @@ export const LEGAL_SECTIONS: LegalSection[] = [
         list: [
           'Profilini gizli yapabilirsin. Gizli profilde puanın, rozetlerin, hakkında yazın ve burcun görünmez.',
           'Fotoğraflarına yalnızca profil fotoğrafı seçtiğinde, senin onayınla erişilir. Seçtiğin fotoğraf küçültülüp sunucuya yüklenir ve profilinde görünür; istediğin zaman kaldırabilirsin.',
-          'Takip istekleri, davetler, yanıtlar ve yorum bildirimleri uygulamanın içinde (zil) görünür; telefonuna anlık bildirim (push) gönderilmez. Buluşma hatırlatmaları telefonunda oluşturulur.',
+          'Takip istekleri, davetler, yanıtlar ve yorum bildirimleri uygulamanın içinde (zil) görünür; telefonuna anlık bildirim (push) gönderilmez. Etkinlik hatırlatmaları telefonunda oluşturulur.',
           'Bir daveti WhatsApp ya da başka bir uygulamayla paylaştığında, metin senin isteğinle o uygulamaya geçer ve onun kurallarına tabidir.',
         ],
       },
-      'Davetlerin arkadaşlarına ulaşsın diye buluşmaların, takip ilişkilerin ve bildirimlerin Kim Geliyo? sunucusunda tutulur. Bir buluşmayı yalnızca onu kuran ve davet edilenler görür. Davet edebileceğin kişiler, takip isteğini kabul etmiş olanlardır.',
+      'Davetlerin arkadaşlarına ulaşsın diye etkinliklerin, takip ilişkilerin ve bildirimlerin Kim Geliyo? sunucusunda tutulur. Bir etkinliği yalnızca onu düzenleyen ve davet edilenler görür. Davet edebileceğin kişiler, takip isteğini kabul etmiş olanlardır.',
     ],
   },
   {
@@ -148,8 +148,8 @@ export const LEGAL_SECTIONS: LegalSection[] = [
       {
         list: [
           'Hesabının ve şifrenin güvenliğinden sen sorumlusun. Bilgilerin sunucuda durur; uygulamayı silmek ya da telefon değiştirmek hesabını silmez.',
-          'Ücretsiz planda her ay en fazla 2 buluşma kurabilirsin. Başkalarının buluşmalarına katılmak her zaman ücretsizdir.',
-          'Bazı buluşma sebepleri ve özel davet kartları Kim Geliyo Premium\'a özeldir.',
+          'Ücretsiz planda her ay en fazla 2 etkinlik oluşturabilirsin. Başkalarının etkinliklerine katılmak her zaman ücretsizdir.',
+          'Bazı etkinlik sebepleri ve özel davet kartları Kim Geliyo Premium\'a özeldir.',
           'Premium şu an açık değildir, ödeme alınmaz. Açıldığında fiyat, yenileme ve iptal koşulları burada ve Premium sayfasında yazılacaktır.',
           'Uygulamanın çalışmasını bozmaya yönelik girişimde bulunma.',
           'Özellikler değişebilir, eklenebilir ya da kaldırılabilir. Önemli değişiklikleri uygulamada duyururuz.',

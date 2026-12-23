@@ -4,7 +4,7 @@ import { DAVET_INDIRME_ADRESI, davetAdresleri, davetMetni } from '@/lib/davet';
 
 describe('Arkadaş daveti', () => {
   it('kullanıcı adı yoksa yalnızca indirme bağlantısı', () => {
-    const beklenen = `KimGeliyo?'da buluşmaları birlikte planlayalım. Uygulamayı indir: ${DAVET_INDIRME_ADRESI}`;
+    const beklenen = `KimGeliyo?'da etkinlikleri birlikte planlayalım. Uygulamayı indir: ${DAVET_INDIRME_ADRESI}`;
     expect(davetMetni()).toBe(beklenen);
     expect(davetMetni(null)).toBe(beklenen);
     expect(davetMetni('  ')).toBe(beklenen);
@@ -13,7 +13,7 @@ describe('Arkadaş daveti', () => {
 
   it('kullanıcı adı varsa sona eklenir, @ tekrarlanmaz', () => {
     expect(davetMetni('fambo')).toBe(
-      `KimGeliyo?'da buluşmaları birlikte planlayalım. Uygulamayı indir: ${DAVET_INDIRME_ADRESI} Kullanıcı adım: @fambo`,
+      `KimGeliyo?'da etkinlikleri birlikte planlayalım. Uygulamayı indir: ${DAVET_INDIRME_ADRESI} Kullanıcı adım: @fambo`,
     );
     expect(davetMetni(' @fambo ')).toMatch(/ Kullanıcı adım: @fambo$/);
   });
