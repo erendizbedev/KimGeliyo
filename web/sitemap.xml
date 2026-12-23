@@ -1,6 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://kimgeliyo.com/</loc><lastmod>2026-12-18</lastmod></url>
-  <url><loc>https://kimgeliyo.com/sss.html</loc><lastmod>2026-12-18</lastmod></url>
-  <url><loc>https://kimgeliyo.com/hakkimizda.html</loc><lastmod>2026-12-18</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://kimgeliyo.com/</loc><lastmod>2026-12-23</lastmod>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-01-acilis.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-02-giris.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-03-uye-ol.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-04-ana-sayfa.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-05-etkinlikler.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-06-etkinlik-olustur.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-07-etkinlik-sayfasi.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-08-bildirimler.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-09-arkadaslar.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-10-kisi-bul.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-11-kisi-sayfasi.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-12-takipciler.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-13-profil.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-14-sosyal-puan.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-15-premium.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-16-menu.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-17-ayarlar.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-18-kimgeliyo-nedir.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-19-sik-sorulanlar.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-20-bize-ulasin.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-21-telefonla-giris.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-22-sifremi-unuttum.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-23-yasal.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/yeni-24-bulunamayan-kisi.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/1-ana-sayfa.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/2-etkinlik-olustur.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/4-arkadaslar.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/3-etkinlikler.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/6-bildirimler.webp</image:loc></image:image>
+    <image:image><image:loc>https://kimgeliyo.com/assets/galeri/5-profil-rozetler.webp</image:loc></image:image>
+  </url>
+  <url><loc>https://kimgeliyo.com/sss.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kimgeliyo.com/hakkimizda.html</loc><lastmod>2026-12-23</lastmod></url>
 </urlset>
