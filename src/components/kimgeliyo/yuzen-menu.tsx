@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { createContext, useContext } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,11 +39,13 @@ export const LISTE_ALT_PAY = 24;
 /**
  * Kaydırılan içeriğin (ScrollView contentContainerStyle.paddingBottom) alt boşluğu.
  * Sekmede: menü + güvenli alan + "+" taşması + pay; böylece son satır menünün ve + düğmesinin altında kalmaz.
- * Sekme dışında: güvenli alan + pay. Screen (brand-ui) bunu kendiliğinden uygular; kendi ScrollView'u olan ekranlar bunu kullanır.
+ * Sekme dışında: güvenli alan + pay; `icMenu` (iç sayfada alt menü görünür) ise sekmedekiyle aynı. Screen (brand-ui) bunu kendiliğinden uygular;
+ * kendi ScrollView'u olan ekranlar bunu kullanır.
  */
-export function useListeAltBoslugu(): number {
-  const altMenu = useAltMenuBoslugu();
+export function useListeAltBoslugu(icMenu = false): number {
   const insets = useSafeAreaInsets();
+  const sekmede = useAltMenuBoslugu();
+  const altMenu = sekmede || (icMenu ? MENU_YUKSEKLIK + MENU_ALT_BOSLUK + insets.bottom : 0);
   return altMenu ? Math.ceil(altMenu + ORTA_TASMA * ETKIN_OLCEK + LISTE_ALT_PAY) : insets.bottom + LISTE_ALT_PAY + Bosluk.b8;
 }
 
@@ -117,21 +119,15 @@ function MenuOgesi({ testID, label, ikon, secili, nokta, onPress }: Oge) {
   );
 }
 
-export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
+type SekmeAdi = 'index' | 'etkinlikler' | 'arkadaslar' | 'profil';
+
+/** Sekmelerdeki ve iç sayfalardaki menünün ortak görünümü. `aktif` yoksa hiçbir öğe seçili görünmez. Klavye açıkken gizlenir. */
+function MenuCubugu({ aktif, git, altGuvenli }: { aktif?: string; git: (ad: SekmeAdi) => void; altGuvenli: number }) {
   const klavyeAcik = useKlavyeAcik();
   if (klavyeAcik) return null;
 
-  const aktif = state.routes[state.index]?.name;
-  const git = (ad: string) => {
-    const route = state.routes.find((r) => r.name === ad);
-    if (!route) return;
-    const secili = route.name === aktif;
-    const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-    if (!secili && !e.defaultPrevented) navigateToTab(route.key);
-  };
-
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: insets.bottom + MENU_ALT_BOSLUK }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: altGuvenli + MENU_ALT_BOSLUK }]}>
       <MenuGolgesi />
       <View style={styles.bar} accessibilityRole="tablist">
         <MenuOgesi testID="alt-menu-index" label="Ana Sayfa" ikon="ev" secili={aktif === 'index'} onPress={() => git('index')} />
@@ -142,6 +138,39 @@ export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBa
       </View>
     </View>
   );
+}
+
+export function YuzenMenu({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const aktif = state.routes[state.index]?.name;
+  const git = (ad: SekmeAdi) => {
+    const route = state.routes.find((r) => r.name === ad);
+    if (!route) return;
+    const secili = route.name === aktif;
+    const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+    if (!secili && !e.defaultPrevented) navigateToTab(route.key);
+  };
+
+  return <MenuCubugu aktif={aktif} git={git} altGuvenli={insets.bottom} />;
+}
+
+/** Sekmenin adresi. '/' giriş bölümünde de var; ana sayfa bu yüzden grup adıyla yazılır. */
+const SEKME_ADRESI = { index: '/(app)/(tabs)', etkinlikler: '/etkinlikler', arkadaslar: '/arkadaslar', profil: '/profil' } as const;
+
+/**
+ * İç sayfada alt menü görünsün mü? (Tasarım 913, Doktor 23 Ara 2026) Kendi alt düğmesi olan sayfalarda görünmez.
+ * Altta etkinlik formu açık bekliyorsa da görünmez: menüyle çıkınca yazılanlar sorulmadan silinirdi.
+ */
+export function useIcSayfaMenusu(altDugmeVar: boolean): boolean {
+  const sekmede = useAltMenuBoslugu() > 0;
+  const navigation = useNavigation();
+  if (sekmede || altDugmeVar) return false;
+  return !navigation.getState()?.routes.some((r) => r.name === 'yeni-etkinlik');
+}
+
+/** İç sayfalardaki alt menü: sekmelerdekiyle aynı görünüm, seçili öğe yok. Dokununca açık iç sayfalar kapanır, o sekmeye inilir. */
+export function IcSayfaMenusu() {
+  const insets = useSafeAreaInsets();
+  return <MenuCubugu git={(ad) => router.dismissTo(SEKME_ADRESI[ad])} altGuvenli={insets.bottom} />;
 }
 
 const styles = StyleSheet.create({

@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDrawer } from '@/components/drawer/drawer-menu';
 import { ZilDugmesi } from '@/components/kimgeliyo/zil-dugmesi';
-import { useListeAltBoslugu } from '@/components/kimgeliyo/yuzen-menu';
+import { IcSayfaMenusu, useIcSayfaMenusu, useListeAltBoslugu } from '@/components/kimgeliyo/yuzen-menu';
 import { AuroraArkaPlan, LogoYazi, YuvarlakIkonDugme } from '@/components/sevdigim';
 import { Dugme, DugmeRenk } from '@/components/ui/dugme';
 import { Brand, BrandFonts } from '@/constants/brand';
@@ -97,7 +97,7 @@ export function AppHeader({ right, back, zil }: { right?: ReactNode; back?: bool
 /** Üst çubuktaki logo yazısının boyu (Inter Bold). */
 const LOGO_BOYU = Yazi.sayfa + 2;
 
-/** Sayfa iskeleti: güvenli alan + başlık + kaydırılabilir içerik. */
+/** Sayfa iskeleti: güvenli alan + başlık + kaydırılabilir içerik. Alt şeridi olmayan iç sayfalarda altta sekmelerin menüsü de görünür (Tasarım 913). */
 /** `bareFooter`: alt şerit kendi arka planını ve güvenli alan boşluğunu çizer (ör. ana ekranın alt menüsü). */
 /** `onRefresh`: verilirse aşağı çekince yenilenir (sarı halka); verilmezse sayfa eskisi gibi. */
 export function Screen({
@@ -134,7 +134,8 @@ export function Screen({
     }
   }, [onRefresh]);
   // Alt boşluk: sekmede menü + güvenli alan + "+" taşması + pay (son satır menünün altında kalmaz).
-  const listeAlt = useListeAltBoslugu();
+  const icMenu = useIcSayfaMenusu(!!footer);
+  const listeAlt = useListeAltBoslugu(icMenu);
   const klavyeAcik = useKlavyeAcik();
   const [dinleyiciler] = useState(() => new Set<SonaYakinDinleyici>());
   const [abone] = useState(() => (fn: SonaYakinDinleyici) => {
@@ -197,6 +198,7 @@ export function Screen({
       </ScrollView>
       {/* Alt buton sabit şeritte: listenin üstüne binmez. */}
       {footer ? bareFooter ? footer : <View style={[styles.footer, { paddingBottom: (klavyeAcik ? 0 : insets.bottom) + 14 }]}>{footer}</View> : null}
+      {icMenu ? <IcSayfaMenusu /> : null}
     </KeyboardAvoidingView>
   );
 }

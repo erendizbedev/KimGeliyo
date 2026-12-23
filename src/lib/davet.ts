@@ -14,7 +14,7 @@ function temizKullaniciAdi(username: string | null | undefined): string | null {
 
 /** Paylaşılacak davet metni; kullanıcı adı varsa sona "Kullanıcı adım: @ad" eklenir. */
 export function davetMetni(username?: string | null, adres: string = DAVET_INDIRME_ADRESI): string {
-  const temel = `KimGeliyo?'da buluşmaları birlikte planlayalım. Uygulamayı indir: ${adres}`;
+  const temel = `KimGeliyo?'da etkinlikleri birlikte planlayalım. Uygulamayı indir: ${adres}`;
   const ad = temizKullaniciAdi(username);
   return ad ? `${temel} Kullanıcı adım: @${ad}` : temel;
 }

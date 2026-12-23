@@ -61,7 +61,7 @@ const BY_REASON: Record<string, EventStory> = {
 
 const BY_TIER: Record<PointTier, readonly string[]> = {
   evde: ['Kapı açık, çay hazır. 🏠☕', 'Beraber olunca ev daha sıcak. 🛋️'],
-  disarida: ['Dışarı çıkmak iyi gelir. 🚶‍♀️✨', 'Bu buluşma kaçmaz. 📍'],
+  disarida: ['Dışarı çıkmak iyi gelir. 🚶‍♀️✨', 'Bu etkinlik kaçmaz. 📍'],
   hareket: ['Hareket et, beraber güçlen. 💪', 'Temiz hava, iyi kafa. 🌳'],
   buyuk: ['Böyle günlerde yanında olmak her şeydir. 💛', 'Bu günü beraber hatırlayalım. 🤝'],
 };

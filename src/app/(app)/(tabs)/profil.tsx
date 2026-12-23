@@ -381,7 +381,7 @@ export default function ProfileScreen() {
               <BosDurumKarti
                 testID="profil-bos"
                 ikon="calendar-days"
-                baslik="İlk etkinliğini kur"
+                baslik="İlk etkinliğini oluştur"
                 aciklama="Arkadaşlarını topla. Biten etkinliklerin burada birikir, puanın ve rozetlerin büyür."
                 eylemler={<CizgiDugme testID="profil-etkinlik-olustur" etiket="Etkinlik oluştur" ikon="plus" yukseklik={52} onPress={() => router.push('/yeni-etkinlik')} />}
               />

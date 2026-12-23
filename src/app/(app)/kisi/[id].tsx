@@ -182,7 +182,7 @@ function ProfileDetails({
             testID="kisi-etkinlik-yok"
             ikon="calendar-days"
             baslik={kendi ? 'Henüz etkinliğin yok' : 'Henüz birlikte etkinliğiniz yok'}
-            aciklama={kendi ? 'İlk etkinliğini kur, arkadaşlarını topla.' : 'Birlikte bir etkinlikte buluşunca burada görünür.'}
+            aciklama={kendi ? 'İlk etkinliğini oluştur, arkadaşlarını topla.' : 'Birlikte bir etkinlikte buluşunca burada görünür.'}
             eylemler={
               <CizgiDugme testID="kisi-etkinlik-olustur" etiket="Etkinlik oluştur" ikon="plus" yukseklik={52} onPress={() => router.push('/yeni-etkinlik')} />
             }
