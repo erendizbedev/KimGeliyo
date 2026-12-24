@@ -1,5 +1,7 @@
 appId: com.kimgeliyo.app
 ---
+# Önceki akış alt menüsüz bir alt sayfada kalabiliyor; oturumu koruyarak yeniden aç
+- launchApp
 # Profil düzenleme formu: boş ad ve uzun bio denenir, kaydedilmez
 - tapOn:
     id: "alt-menu-profil"

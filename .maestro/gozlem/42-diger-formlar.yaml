@@ -1,5 +1,7 @@
 appId: com.kimgeliyo.app
 ---
+# Önceki akış alt menüsüz bir alt sayfada kalabiliyor; oturumu koruyarak yeniden aç
+- launchApp
 # Ayarlar, premium, kişi bul, yasal, bize ulaşın boş gönderim
 - tapOn:
     id: "alt-menu-profil"
