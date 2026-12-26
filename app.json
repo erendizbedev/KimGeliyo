@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kim Geliyo!",
     "slug": "kimgeliyo",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kimgeliyo",
@@ -20,7 +20,7 @@
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 29,
+      "versionCode": 30,
       "intentFilters": [
         {
           "action": "VIEW",
