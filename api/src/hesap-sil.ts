@@ -24,7 +24,7 @@ export async function checkPassword(c: Ctx, username: string, password: string, 
   if (wait > 0) return { ok: false, wait };
   const user = username
     ? await db
-        .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.privacy FROM users u WHERE u.username = ?`)
+        .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.profile_style, u.privacy FROM users u WHERE u.username = ?`)
         .bind(username)
         .first<UserRow>()
     : null;

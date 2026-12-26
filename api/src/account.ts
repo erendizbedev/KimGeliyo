@@ -2,9 +2,9 @@ import { Hono } from 'hono';
 
 import { DEFAULT_PUSH_CHANNEL, isPushChannel, MAX_TOKENS_PER_USER } from './push';
 import { AVATAR_V_COL, body, fail, originOf, toProfile, type Env, type UserRow } from './auth';
-import { authed, canSee, paramId, validId } from './people';
+import { authed, canSee, paramId, validId, viewerOf } from './people';
 import { FREE_MONTHLY_EVENT_LIMIT, nextPeriodStart, periodOf, premiumStatus, usedThisPeriod } from './premium';
-import { statsFor } from './stats';
+import { scoreHistory, statsFor } from './stats';
 import { CODE_TRIES_PER_HOUR, redeemCode } from './premium-kod';
 import { hitWindow } from './throttle';
 
@@ -62,7 +62,7 @@ async function readSettings(db: D1Database, userId: string) {
 
 async function freshUser(db: D1Database, id: string): Promise<UserRow> {
   return (await db
-    .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.privacy FROM users u WHERE u.id = ?`)
+    .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.profile_style, u.privacy FROM users u WHERE u.id = ?`)
     .bind(id)
     .first<UserRow>())!;
 }
@@ -208,6 +208,15 @@ export function accountRoutes(now: () => number = Date.now) {
   r.get(
     '/stats',
     auth(async (c, me) => c.json(await statsFor(c.env.DB, me.id))),
+  );
+
+  // Gelişmiş puan geçmişi (Premium): puanın hangi etkinlikten geldiği, aylar ve kişiler.
+  r.get(
+    '/score-history',
+    auth(async (c, me, t) => {
+      if (!(await premiumStatus(c.env.DB, me, t)).premium) return fail(c, 403, 'premium_required');
+      return c.json(await scoreHistory(c.env.DB, viewerOf(c, me)));
+    }),
   );
 
   return r;

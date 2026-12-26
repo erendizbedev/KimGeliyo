@@ -27,7 +27,10 @@ export function pushLater(c: Ctx, to: string | string[], kind: PushKind, payload
   if (!c.env.FCM_SERVICE_ACCOUNT) return;
   const ids = Array.isArray(to) ? to : [to];
   if (!ids.length) return;
-  const p = sendPush(c.env.DB, c.env.FCM_SERVICE_ACCOUNT, ids, kind, payload).catch((e) => console.error('push', e));
+  later(c, sendPush(c.env.DB, c.env.FCM_SERVICE_ACCOUNT, ids, kind, payload).catch((e) => console.error('push', e)));
+}
+
+export function later(c: Ctx, p: Promise<unknown>) {
   try {
     c.executionCtx.waitUntil(p);
   } catch {
@@ -35,7 +38,7 @@ export function pushLater(c: Ctx, to: string | string[], kind: PushKind, payload
   }
 }
 
-async function sendPush(db: D1Database, saJson: string, userIds: string[], kind: PushKind, payload: Record<string, string>) {
+export async function sendPush(db: D1Database, saJson: string, userIds: string[], kind: PushKind, payload: Record<string, string>, limit = MAX_PUSHES_PER_REQUEST) {
   // Önce herkesin en son kullandığı telefon; engelli kişiye gitmez.
   const tokens = (
     await db
@@ -45,7 +48,7 @@ async function sendPush(db: D1Database, saJson: string, userIds: string[], kind:
            FROM push_tokens p WHERE p.user_id IN (SELECT value FROM json_each(?1)) AND NOT ${blockedBetween('p.user_id', '?2')}
          ) ORDER BY sira, updated_at DESC LIMIT ?3`,
       )
-      .bind(JSON.stringify(userIds), actorOf(payload), MAX_PUSHES_PER_REQUEST)
+      .bind(JSON.stringify(userIds), actorOf(payload), limit)
       .all<{ token: string; channel: string }>()
   ).results;
   if (tokens.length === 0) return;

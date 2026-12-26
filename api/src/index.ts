@@ -9,6 +9,7 @@ import { hataRoutes } from './hata';
 import { geriBildirimRoutes } from './geri-bildirim';
 import { hesapSilRoutes } from './hesap-sil';
 import { meRoutes, userRoutes } from './people';
+import { runSeries } from './series';
 
 export type { Env } from './auth';
 
@@ -52,4 +53,10 @@ export function createApp(now: () => number = Date.now) {
 
 export const app = createApp();
 
-export default app;
+export default {
+  fetch: app.fetch,
+  /** Saatlik iş (wrangler.jsonc triggers.crons). */
+  async scheduled(_event, env) {
+    await runSeries(env, Date.now());
+  },
+} satisfies ExportedHandler<Env>;

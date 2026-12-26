@@ -146,6 +146,14 @@ async function doluHesap() {
   expect((await call('POST', '/geri-bildirim', ali.token, { konu: 'fikir', mesaj: 'uzunca bir mesaj' })).status).toBe(201);
   raw.prepare("INSERT INTO premium_kodlari (code_hash, days, created_at, used_by, used_at) VALUES ('ozet', 30, 0, ?, 5)").run(ali.id);
   raw.prepare("INSERT INTO entitlements VALUES (?, 'kod', NULL, 0)").run(ali.id);
+  // Tekrarlayan etkinlik (biri silinmiş: seride saklanan kopya), başkasının serisindeki davet ve profil süsü.
+  await createEvent(ali, [], { repeat: 'weekly' });
+  await call('DELETE', `/events/${(await createEvent(ali, [veli], { repeat: 'monthly' })).json.event.id}`, ali.token);
+  raw.prepare("DELETE FROM notifications WHERE type = 'event_cancelled'").run();
+  raw.prepare("INSERT INTO entitlements VALUES (?, 'premium', NULL, 0)").run(veli.id);
+  await call('DELETE', `/events/${(await createEvent(veli, [ali], { repeat: 'weekly' })).json.event.id}`, veli.token);
+  expect((await call('PATCH', '/auth/me', ali.token, { profile_style: { emblem: 'tac' } })).status).toBe(200);
+  expect(raw.prepare('SELECT COUNT(*) AS n FROM event_series_invitees').get()).toEqual({ n: 2 });
   await call('POST', '/auth/signin', undefined, { username: 'silinecek', password: 'yanlis-sifre' });
   return { ali, veli, can, velininki };
 }
@@ -157,6 +165,8 @@ describe('hesap silme (uygulama)', () => {
     const r = await call('DELETE', '/auth/me', ali.token, { password: PW });
     expect([r.status, r.json]).toEqual([200, { ok: true }]);
     expect(izler(ali.id, 'silinecek', 'yorumum', 'tel-ali', 'uzunca bir mesaj', 'patladı', 'Misafir')).toEqual([]);
+    expect(h.state.env.raw.prepare('SELECT owner_id FROM event_series').all()).toEqual([{ owner_id: veli.id }]);
+    expect(h.state.env.raw.prepare('SELECT * FROM event_series_invitees').all()).toEqual([]);
     expect(h.state.env.raw.prepare('SELECT used_by, used_at FROM premium_kodlari').get()).toMatchObject({ used_by: null, used_at: 5 });
     expect((await call('GET', '/auth/me', ali.token)).status).toBe(401);
     const n = (await notifications(veli)).notifications;

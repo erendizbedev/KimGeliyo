@@ -7,7 +7,8 @@ import { blockedBetween, notify, notifyStmt } from './bildirim';
 import { INVITE_CODE_RE, INVALID_CODES_PER_HOUR, inviteUrl, newInviteCode } from './davet';
 import { authed, PERSON_COLS, people, toSummary, validId, viewerOf, type PersonRow, type PersonSummary, type Viewer } from './people';
 import { EVENT_REASONS, findReason, FREE_MONTHLY_EVENT_LIMIT, isCardForReason, nextPeriodStart, periodOf, premiumStatus, reserveQuota } from './premium';
-import { pushLater } from './push';
+import { later, pushLater } from './push';
+import { insertSeriesStmt, isRepeat, keepTemplateStmts, nextAfterClose, nextOccurrence, pushInvites, trDay, type Repeat } from './series';
 import { clearAttempts, hitWindow, recordFailure, remainingLock, windowLeft } from './throttle';
 
 /**
@@ -73,11 +74,32 @@ type EventRow = {
   parola_hash: string | null;
   /** Etkinlik görselinin son değişme anı (event_images); görsel yoksa null. */
   image_v: number | null;
+  /** Tekrarlayan etkinlik: serisi ve kaçıncı tekrar olduğu; değilse null. */
+  series_id: string | null;
+  series_no: number | null;
+  /** Serinin durumu (JSON: SeriesState). */
+  series_state: string | null;
+  /** Kurulmuş bir sonraki tekrarın saati. */
+  series_next: number | null;
 };
 
 const EVENT_COLS = `e.id, e.owner_id, e.reason, e.title, e.starts_at, e.location_name, e.location_address, e.details, e.notes,
   e.created_at, e.closed_at, e.invite_card_id, e.helper_organizer_id, e.invite_code, e.parola_hash,
-  (SELECT updated_at FROM event_images WHERE event_id = e.id) AS image_v`;
+  (SELECT updated_at FROM event_images WHERE event_id = e.id) AS image_v, e.series_id, e.series_no,
+  (SELECT json_object('repeat', s.repeat, 'active', s.active, 'day', s.day, 'last_no', s.last_no, 'last_at', s.last_at) FROM event_series s WHERE s.id = e.series_id) AS series_state,
+  (SELECT n.starts_at FROM events n WHERE n.series_id = e.series_id AND n.series_no > e.series_no ORDER BY n.series_no LIMIT 1) AS series_next`;
+
+type SeriesState = { repeat: Repeat; active: number; day: number; last_no: number; last_at: number };
+export type SeriesJson = { id: string; repeat: Repeat; active: boolean; next_starts_at: number | null };
+
+const seriesState = (e: EventRow): SeriesState | null => (e.series_id && e.series_state ? (JSON.parse(e.series_state) as SeriesState) : null);
+
+/** next_starts_at: bu etkinlikten sonraki tekrar (kurulduysa onun, kurulmadıysa kurulacak olanın saati); seri durduysa null. */
+function seriesJson(e: EventRow, t: number): SeriesJson | null {
+  const s = seriesState(e);
+  if (!s) return null;
+  return { id: e.series_id!, repeat: s.repeat, active: !!s.active, next_starts_at: s.active ? (e.series_next ?? nextOccurrence(s.last_at, s.repeat, s.day, t)) : null };
+}
 
 /** Etkinlik görseli adresi (oturumla okunur, yalnızca etkinliği görebilene); ?v= yeni görselde önbelleği tazeler. */
 export function eventImageUrl(origin: string, id: string, version: number | null): string | null {
@@ -128,6 +150,8 @@ export type EventJson = {
   image_url: string | null;
   /** Bakan davetli parolayı girdi mi (sahip için hep false). */
   my_parola_ok: boolean;
+  /** Tekrarlayan etkinliğin serisi; tek seferlikse null. */
+  series: SeriesJson | null;
   invitees: EventInvitee[];
   counts: { going: number; not_going: number; pending: number };
   /** Davet bağlantısından uygulamasız yanıt verenler (puana ve yoklamaya girmez). */
@@ -146,6 +170,7 @@ export type EventJson = {
     can_edit: boolean;
     can_invite: boolean;
     can_dispute: boolean;
+    can_stop_series: boolean;
   };
 };
 
@@ -261,6 +286,7 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
     const guestList = guests.filter((g) => g.event_id === e.id);
     const guestsGoing = guestList.filter((g) => g.rsvp === 'going').length;
     const participant = isParticipant(e.owner_id, viewer.id, mine);
+    const series = seriesJson(e, t);
     return {
       id: e.id,
       owner: ownerById.get(e.owner_id)!,
@@ -281,6 +307,7 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
       has_parola: e.parola_hash !== null,
       image_url: eventImageUrl(viewer.origin, e.id, e.image_v),
       my_parola_ok: !isOwner && (mine?.parola_at ?? null) !== null,
+      series,
       invitees: list.map((i) => ({
         ...toSummary(viewer, i),
         rsvp: i.rsvp,
@@ -316,6 +343,7 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
         can_edit: isOwner && !closed && !started,
         can_invite: isOwner && !closed,
         can_dispute: !isOwner && closed && mine?.attended === 0 && mine.dispute === null && t <= e.closed_at! + DISPUTE_WINDOW_MS,
+        can_stop_series: isOwner && !!series?.active,
       },
     };
   });
@@ -400,6 +428,41 @@ async function allFollowed(db: D1Database, meId: string, ids: string[]): Promise
   return (row?.n ?? 0) === ids.length;
 }
 
+/** Grup geçmişinde en çok bu kadar tekrar (haftalık seride bir yıl). */
+export const SERIES_HISTORY_LIMIT = 52;
+
+const stopSeriesStmt = (db: D1Database, seriesId: string) => db.prepare('UPDATE event_series SET active = 0 WHERE id = ?').bind(seriesId);
+
+/** Etkinlik düzenlenirken serisinde olacaklar: durdurma, kural değişimi, seriye çevirme ya da yeni saate uyma. */
+function seriesEditStmts(db: D1Database, e: EventRow, startsAt: number, repeat: Repeat | null, stop: boolean, t: number): D1PreparedStatement[] {
+  if (stop) return [stopSeriesStmt(db, e.series_id!)];
+  if (e.series_id) {
+    // Sonraki tekrarlar son tekrarın saatini izler. Gün değişmedikçe aylık serinin asıl günü (ör. 31) korunur.
+    const day = repeat || trDay(startsAt) !== trDay(e.starts_at) ? trDay(startsAt) : null;
+    if (!repeat && startsAt === e.starts_at) return [];
+    return [
+      db
+        .prepare(
+          `UPDATE event_series SET repeat = COALESCE(?1, repeat), active = CASE WHEN ?1 IS NULL THEN active ELSE 1 END, day = COALESCE(?2, day), last_at = ?3, due_at = ?3
+           WHERE id = ?4 AND last_no = ?5`,
+        )
+        .bind(repeat, day, startsAt, e.series_id, e.series_no),
+    ];
+  }
+  if (!repeat) return [];
+  const id = crypto.randomUUID();
+  // Aynı anda iki istek: seri yalnızca etkinlik hâlâ tek seferlikse açılır.
+  return [
+    db
+      .prepare(
+        `INSERT INTO event_series (id, owner_id, repeat, active, day, last_no, last_at, due_at, created_at)
+         SELECT ?1, owner_id, ?2, 1, ?3, 1, ?4, ?4, ?5 FROM events WHERE id = ?6 AND series_id IS NULL AND closed_at IS NULL`,
+      )
+      .bind(id, repeat, trDay(startsAt), startsAt, t, e.id),
+    db.prepare('UPDATE events SET series_id = ?1, series_no = 1 WHERE id = ?2 AND EXISTS (SELECT 1 FROM event_series WHERE id = ?1)').bind(id, e.id),
+  ];
+}
+
 const eventId = (c: Ctx) => (c.req.param('id') ?? '').toLowerCase();
 
 export function eventRoutes(now: () => number = Date.now) {
@@ -436,6 +499,45 @@ export function eventRoutes(now: () => number = Date.now) {
       const a = await access(c.env.DB, eventId(c), me.id);
       if (!a) return fail(c, 404, 'event_not_found');
       return c.json({ event: (await buildEvents(c.env.DB, viewerOf(c, me), [a.event], t))[0] });
+    }),
+  );
+
+  // Grup geçmişi: serinin son tekrarları ve kapanmış olanlarda kim kaç kez geldi. Sahip ve bu etkinliğin davetlileri.
+  r.get(
+    '/:id/series',
+    auth(async (c, me, t) => {
+      const db = c.env.DB;
+      const a = await access(db, eventId(c), me.id);
+      if (!a) return fail(c, 404, 'event_not_found');
+      const series = seriesJson(a.event, t);
+      if (!series) return fail(c, 404, 'no_series');
+      const events = (
+        await db
+          .prepare(
+            `SELECT e.id, e.title, e.starts_at, e.closed_at,
+               (SELECT COUNT(*) FROM event_invitees i WHERE i.event_id = e.id AND i.rsvp = 'going' AND i.attended = 1) AS came,
+               (SELECT COUNT(*) FROM event_invitees i WHERE i.event_id = e.id AND i.rsvp = 'going') AS going
+             FROM events e WHERE e.series_id = ? ORDER BY e.series_no DESC LIMIT ?`,
+          )
+          .bind(series.id, SERIES_HISTORY_LIMIT)
+          .all<{ id: string; title: string; starts_at: number; closed_at: number | null; came: number; going: number }>()
+      ).results;
+      const viewer = viewerOf(c, me);
+      const rows = (await people(
+        db,
+        `SELECT ${PERSON_COLS}, x.invited, x.came, x.missed, x.declined FROM (
+           SELECT user_id, COUNT(*) AS invited, SUM(rsvp = 'going' AND attended IS 1) AS came,
+             SUM(rsvp = 'going' AND attended IS 0) AS missed, SUM(rsvp = 'notGoing') AS declined
+           FROM event_invitees WHERE event_id IN (SELECT value FROM json_each(?2)) GROUP BY user_id
+         ) x JOIN users u ON u.id = x.user_id ORDER BY x.came DESC, x.invited DESC, u.username`,
+        me.id,
+        JSON.stringify(events.filter((e) => e.closed_at !== null).map((e) => e.id)),
+      )) as (PersonRow & { invited: number; came: number; missed: number; declined: number })[];
+      return c.json({
+        series,
+        events,
+        people: rows.map((p) => ({ ...toSummary(viewer, p), invited: p.invited, came: p.came, missed: p.missed, declined: p.declined })),
+      });
     }),
   );
 
@@ -476,6 +578,10 @@ export function eventRoutes(now: () => number = Date.now) {
         if (parola.length > MAX_PAROLA) return fail(c, 400, 'parola_too_long');
       }
 
+      // Tekrar kuralı (Premium): null ya da yok → tek seferlik.
+      const repeat = b.repeat ?? null;
+      if (repeat !== null && !isRepeat(repeat)) return fail(c, 400, 'invalid_repeat');
+
       // Davetliler: geçerli kimlik, kendisi değil ve sahibin takip ettiği kişi.
       const invitees = checkInvitees(rawInvitees, me.id);
       if (!invitees.ok) return fail(c, 400, invitees.error);
@@ -487,7 +593,7 @@ export function eventRoutes(now: () => number = Date.now) {
       const cardId = cardRaw === undefined || cardRaw === null || cardRaw === '' ? null : str(cardRaw);
       if (cardRaw !== undefined && cardRaw !== null && cardRaw !== '' && typeof cardRaw !== 'string') return fail(c, 400, 'invalid_invite_card');
       const status = await premiumStatus(db, me, t);
-      if (!status.premium && (reason.premium || cardId !== null)) return fail(c, 403, 'premium_required');
+      if (!status.premium && (reason.premium || cardId !== null || repeat !== null)) return fail(c, 403, 'premium_required');
       if (cardId !== null && !isCardForReason(cardId, reason.key)) return fail(c, 400, 'invalid_invite_card');
 
       const wait = await hitWindow(db, `event:create:u:${me.id}`, t, EVENTS_PER_HOUR, 60 * 60_000);
@@ -501,14 +607,16 @@ export function eventRoutes(now: () => number = Date.now) {
 
       const id = crypto.randomUUID();
       const parolaHash = parola === null ? null : await hashPassword(parola, iterationsFrom(c.env.PBKDF2_ITERATIONS));
-      const stmts = [
+      const seriesId = repeat === null ? null : crypto.randomUUID();
+      const stmts = seriesId && repeat ? [insertSeriesStmt(db, { id: seriesId, ownerId: me.id, repeat, startsAt }, t)] : [];
+      stmts.push(
         db
           .prepare(
-            `INSERT INTO events (id, owner_id, reason, title, starts_at, location_name, location_address, details, notes, created_at, closed_at, invite_card_id, helper_organizer_id, invite_code, parola_hash)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, NULL, ?)`,
+            `INSERT INTO events (id, owner_id, reason, title, starts_at, location_name, location_address, details, notes, created_at, closed_at, invite_card_id, helper_organizer_id, invite_code, parola_hash, series_id, series_no)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, NULL, ?, ?, ?)`,
           )
-          .bind(id, me.id, reason.key, title || reason.label, startsAt, location?.name ?? null, location?.address ?? null, details, notes, t, cardId, parolaHash),
-      ];
+          .bind(id, me.id, reason.key, title || reason.label, startsAt, location?.name ?? null, location?.address ?? null, details, notes, t, cardId, parolaHash, seriesId, seriesId ? 1 : null),
+      );
       if (inviteeIds.length) {
         stmts.push(
           db
@@ -537,9 +645,18 @@ export function eventRoutes(now: () => number = Date.now) {
       const a = await access(db, eventId(c), me.id);
       if (!a) return fail(c, 404, 'event_not_found');
       if (a.role !== 'owner') return fail(c, 403, 'not_owner');
+      const b = await body(c);
+      const repeat = b.repeat;
+      if (repeat !== undefined && repeat !== null && !isRepeat(repeat)) return fail(c, 400, 'invalid_repeat');
+      const state = seriesState(a.event);
+      const stop = repeat === null && !!state?.active;
+      // Yalnızca durdurma: etkinlik başlamış ya da kapanmış olsa da olur, Premium gerekmez.
+      if (stop && Object.keys(b).length === 1) {
+        await stopSeriesStmt(db, a.event.series_id!).run();
+        return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
+      }
       if (a.event.closed_at !== null) return fail(c, 409, 'event_closed');
       if (a.event.starts_at <= t) return fail(c, 409, 'already_started');
-      const b = await body(c);
       const next = { ...a.event };
       if (b.starts_at !== undefined) {
         const v = checkStartsAt(b.starts_at, t);
@@ -569,16 +686,21 @@ export function eventRoutes(now: () => number = Date.now) {
       }
       const moved = next.starts_at !== a.event.starts_at || next.location_name !== a.event.location_name || next.location_address !== a.event.location_address;
       const changed = moved || next.title !== a.event.title || next.details !== a.event.details || next.notes !== a.event.notes;
-      if (changed) {
+      // Aynı kuralı yeniden göndermek değişiklik sayılmaz (düzenleme formu hep gönderebilir).
+      const newRepeat = repeat && !(state?.active && state.repeat === repeat) ? repeat : null;
+      if (newRepeat && !(await premiumStatus(db, me, t)).premium) return fail(c, 403, 'premium_required');
+      if (changed || newRepeat || stop) {
         const wait = await hitWindow(db, `event:edit:u:${me.id}`, t, EDITS_PER_HOUR, 60 * 60_000);
         if (wait > 0) return fail(c, 429, 'too_many_attempts', wait);
-        const res = await db
-          .prepare(
-            `UPDATE events SET title = ?, starts_at = ?, location_name = ?, location_address = ?, details = ?, notes = ?
-             WHERE id = ? AND closed_at IS NULL`,
-          )
-          .bind(next.title, next.starts_at, next.location_name, next.location_address, next.details, next.notes, a.event.id)
-          .run();
+        const [res] = await db.batch([
+          db
+            .prepare(
+              `UPDATE events SET title = ?, starts_at = ?, location_name = ?, location_address = ?, details = ?, notes = ?
+               WHERE id = ? AND closed_at IS NULL`,
+            )
+            .bind(next.title, next.starts_at, next.location_name, next.location_address, next.details, next.notes, a.event.id),
+          ...seriesEditStmts(db, a.event, next.starts_at, newRepeat, stop, t),
+        ]);
         if (res.meta.changes === 0) return fail(c, 409, 'event_closed');
       }
       if (moved) {
@@ -771,7 +893,9 @@ export function eventRoutes(now: () => number = Date.now) {
       const a = await access(db, eventId(c), me.id);
       if (!a) return fail(c, 404, 'event_not_found');
       if (a.role !== 'owner') return fail(c, 403, 'not_owner');
-      const stmts = [db.prepare('DELETE FROM events WHERE id = ?').bind(a.event.id)];
+      // Tek tekrar silinince seri sürer: son tekrarsa sonrakine kopyalanacaklar önce saklanır.
+      const stmts = a.event.series_id ? keepTemplateStmts(db, a.event.id, a.event.series_id, a.event.series_no!) : [];
+      stmts.push(db.prepare('DELETE FROM events WHERE id = ?').bind(a.event.id));
       let invitees: string[] = [];
       if (a.event.closed_at === null) {
         invitees = (await db.prepare('SELECT user_id FROM event_invitees WHERE event_id = ?').bind(a.event.id).all<{ user_id: string }>()).results.map((i) => i.user_id);
@@ -910,6 +1034,8 @@ export function eventRoutes(now: () => number = Date.now) {
           .all<{ user_id: string }>()
       ).results;
       await notify(db, came.map((p) => p.user_id), 'event_closed', { event: a.event.id, by: me.id }, t);
+      const made = a.event.series_id ? await nextAfterClose(db, a.event.series_id, t) : null;
+      if (made) later(c, pushInvites(c.env, made));
       return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
     }),
   );

@@ -56,6 +56,7 @@ Ortak kodlar: `401 not_signed_in`, `404 not_found` (bilinmeyen yol), `500 server
   "birth_date": "1995-04-12" | null,
   "city": "Bursa" | null,
   "favorite_reasons": ["kahve", "dogum-gunu"],
+  "profile_style": { "theme": string|null, "zodiac_style": string|null, "emblem": string|null },
   "privacy": "public" | "followers" | "private"
 }
 ```
@@ -84,9 +85,9 @@ Ortak kodlar: `401 not_signed_in`, `404 not_found` (bilinmeyen yol), `500 server
   `can_see_details=false` iken `username` null gelir (aramada hariç). Ad ve fotoğraf her zaman açıktır.
 - `follow_status`: bakan kişiden bu kişiye. `follows_me`: bu kişi bakanı (kabul edilmiş) takip ediyor mu.
 
-**PersonView** = PersonSummary + `{ "bio": string|null, "city": string|null, "favorite_reasons": string[]|null, "followers_count": number|null, "following_count": number|null, "blocked": boolean }`
+**PersonView** = PersonSummary + `{ "bio": string|null, "city": string|null, "favorite_reasons": string[]|null, "profile_style": object|null, "followers_count": number|null, "following_count": number|null, "blocked": boolean }`
 (`city` ve `favorite_reasons` de `bio` gibi yalnızca `can_see_details` ise dolu; değilse null.)
-(ayrıntılar gizliyse üçü de null).
+(ayrıntılar gizliyse üçü de null). `profile_style` yalnızca kişi şu an Premium ve `can_see_details` ise dolu; değilse null.
 
 ## 2. Sağlık
 
@@ -132,13 +133,16 @@ Gövde: `{ "username": string, "recovery_code": string, "new_password": string }
   5, IP başına 30 serbest hata; sayaçlar girişten ayrıdır).
 
 ### `PATCH /auth/me`
-Gövde (hepsi isteğe bağlı, snake_case): `{ "full_name"?, "username"?, "birth_date"?, "bio"?, "city"?, "favorite_reasons"?, "privacy"? }`
+Gövde (hepsi isteğe bağlı, snake_case): `{ "full_name"?, "username"?, "birth_date"?, "bio"?, "city"?, "favorite_reasons"?, "profile_style"?, "privacy"? }`
 → `200 { "user": Profile }`. Kurallar signup ile aynı; `birth_date`/`bio` null ya da "" ile silinir.
 - Hatalar: `400 missing_name`, `400 invalid_username`, `409 username_taken`, `400 invalid_birth_date`,
   `400 bio_too_long`, `400 invalid_privacy`, `400 invalid_city`, `400 invalid_favorite_reasons`.
 - `city`: signup ile aynı; null ya da boş metin siler. `favorite_reasons` (sevdiği etkinlikler): en çok 3,
   tekrarsız, geçerli sebep anahtarı (`POST /events` ile aynı liste); `[]` ya da null siler. Profile'da
   her zaman dizi döner (yoksa `[]`).
+- `profile_style`: `theme` gun-batimi|okyanus|orman|gece-moru|altin|kiraz, `zodiac_style` altin|neon|yildiz,
+  `emblem` tac|alev|elmas|yildiz. Gönderilmeyen alan kalır, null siler; `profile_style: null` hepsini siler.
+  `400 invalid_profile_style`; Premium değilse `403 premium_required` (hepsini temizlemek ve aynı değeri göndermek serbest).
 - Premium test kullanıcı adlarına (`fambo`, `fatih`, `kimgeliyo`; büyük/küçük harf fark etmez) sonradan geçilemez:
   ad zaten sizin değilse `409 username_taken` (sebep belirtilmez). Bu adlarla kayıt olmak serbesttir.
 
@@ -327,6 +331,22 @@ sözünü tuttuğu farklı sahip sayısı, `keep_rate = kept / (kept + broke)` (
 Rozetler: `sozune-sadik` (≥130 puan, ≥3 gelme), `kesin-gelir` (≥180, ≥8 gelme, oran ≥0.9),
 `gercek-dost` (≥250, ≥5 farklı sahip), `ortamin-aranani` (≥300, ≥20 davet).
 
+#### `GET /me/score-history` (Premium; değilse `403 premium_required`)
+```json
+{
+  "start": 100,
+  "items": [{ "event_id", "title", "reason", "at": ms, "role": "guest"|"organizer",
+              "outcome": "kept"|"broke"|"declined_with_excuse"|"declined_no_excuse"|"organized",
+              "delta", "score", "owner": PersonSummary | null }],
+  "months": [{ "month": "2026-12", "delta", "score" }],
+  "kept_for": [PersonSummary & { "count" }],
+  "came_to_me": [PersonSummary & { "count" }]
+}
+```
+`/me/stats` ile aynı hesap döngüsü: son `score` ona eşittir, `delta` 0 tabanı uygulanmış gerçek değişimdir.
+`items` yeni önce, en çok 200 (yanıtsız davet girmez; `owner` düzenleyicide null). `months` eski→yeni, Türkiye saati,
+yalnızca kaydı olan aylar, en çok 24. Kişi listeleri en çok 10; aramızda engel olanlar girmez.
+
 ### 6.5 Telefon bildirimi (push)
 
 #### `PUT /me/push-token`
@@ -390,6 +410,7 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
   "helper_organizer_id": null,
   "invite_code": null,
   "invite_url": null,
+  "series": null | { "id": "uuid", "repeat": "weekly"|"biweekly"|"monthly", "active": true, "next_starts_at": 1766062800000 | null },
   "has_parola": false,
   "my_parola_ok": false,
   "invitees": [
@@ -426,7 +447,8 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
     "can_react_to_comments": false,
     "can_edit": true,
     "can_invite": true,
-    "can_dispute": false
+    "can_dispute": false,
+    "can_stop_series": false
   }
 }
 ```
@@ -442,6 +464,7 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
 - `helper_organizer_id`: yer tutucu, şimdilik hep null.
 - `invite_code`, `invite_url` (`https://api.kimgeliyo.com/d/<kod>`): yalnızca sahibe; bağlantı yoksa ve diğerlerine null.
 - `guests`: bağlantıdan uygulamasız yanıt verenler; `counts`/`invitees`'a, puana ve yoklamaya girmez.
+- `series`: tek seferlikse null. `next_starts_at`: bu etkinlikten sonraki tekrar; seri durduysa null. `can_stop_series` = sahip ve seri sürüyor.
 - `invitees[].dispute`: yalnızca sahibe ve kişinin kendisine; diğerlerine null.
 - `permissions` (bakan kişiye göre, kolaylık için): `can_rsvp` = davetli ve kapanmamış;
   `can_mark_attendance` = `can_close` = sahip, kapanmamış ve saat gelmiş; `can_delete` = sahip;
@@ -501,6 +524,7 @@ Gövde:
   14. `429 too_many_attempts` — saatte 30 etkinlik (kişi başına)
   15. `403 monthly_limit_reached` (+`resets_at`) — ücretsizde bu ay 2 etkinlik kuruldu
 - Reddedilen istekler aylık hakkı tüketmez.
+- `repeat` (isteğe bağlı): `weekly`|`biweekly`|`monthly`|null; bkz. 7.4. `400 invalid_repeat`; Premium değilse `403 premium_required`.
 - `invite_card_id` (null, `""` ya da yok → kartsız). Kartlar (invite-cards.ts):
   `yastik-partisi`: `yastik-gece-yarisi`, `yastik-pamuk`, `yastik-kavga`, `yastik-film-gecesi`;
   `nisan`: `nisan-sampanya`; `dugun`: `dugun-fildisi`; `kina`: `kina-bordo`;
@@ -514,6 +538,15 @@ Gövde:
 Sahip, başlamadan. İsteğe bağlı `title`, `starts_at`, `location` (null siler), `details`, `notes`; doğrulama ve kodlar kurulumla aynı.
 Saat ya da yer gerçekten değişince davetlilere `event_updated`; yanıtlar korunur. → `200 { "event": Event }`
 - Hatalar: `404 event_not_found`, `403 not_owner`, `409 event_closed`, `409 already_started`, `429 too_many_attempts` (saatte 60).
+
+- `repeat`: kural seriyi değiştirir ya da tek etkinliği seriye çevirir (`400 invalid_repeat`, Premium değilse `403 premium_required`;
+  aynı kuralı yeniden göndermek serbest). `null` seriyi durdurur: Premium gerekmez; gövdede tek başına ise başlamış ya da kapanmış etkinlikte de olur.
+- Son tekrarın saati değişince sonraki tekrarlar yeni saati izler.
+
+#### `GET /events/:id/series`
+Sahip ve bu etkinliğin davetlileri. → `200 { "series", "events": [{ "id", "title", "starts_at", "closed_at": ms|null, "came", "going" }], "people": [PersonSummary & { "invited", "came", "missed", "declined" }] }`
+- `events` yeni önce, en çok 52 (açık tekrar da görünür); `people` yalnızca bunların kapanmış olanlarını sayar.
+- Hatalar: `404 event_not_found`, `404 no_series`.
 
 #### `POST /events/:id/invitees` `{ "invitee_ids": uuid[] }`
 Sahip, kapanmamış etkinliğe davetli ekler (takip kuralı aynı; zaten davetli olan yok sayılır); yenilere `event_invite`. → `200 { "event": Event }`
@@ -604,6 +637,14 @@ her kişi etkinliğe ve her yoruma bir kez tepki bırakır; değiştirme ya da g
 - `comment_id` var → yoruma: `409 event_not_closed`, `403 not_participant` (katılan değil),
   `404 comment_not_found`.
 - Ortak: `404 event_not_found`, `400 invalid_reaction`, `409 already_reacted` (önceden tepki bırakılmış).
+
+### 7.4 Tekrarlayan etkinlik (seri)
+- Sonraki tekrar, önceki kapatılınca hemen; kapatılmazsa saati geçtikten sonra saatlik işte (`scheduled`, çalışma başına en çok 5 seri) kurulur.
+- Aynı gün ve saat (Türkiye). Aylıkta gün o ayda yoksa ayın son günü; asıl gün saklanır (31 → 28 → 31). Geçmişte kalan tekrarlar atlanır.
+- Başlık, sebep, yer, detay, notlar, kart, parola ve davetliler (engel olanlar hariç) kopyalanır; yanıtlar `pending`, davetlilere `event_invite`.
+  Davet kodu, kapak görseli ve misafirler kopyalanmaz. Aylık haktan düşmez.
+- Tek tekrarı silmek seriyi durdurmaz: sonraki, silinenin saati geçince kurulur.
+- Sahip Premium değilse yeni tekrar kurulmaz (seri `active` kalır); Premium dönünce en geç birkaç saat içinde sürer.
 
 ## 8. Saatlik sınırlar (kişi başına, sabit pencere)
 

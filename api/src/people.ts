@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
 
-import { AVATAR_V_COL, avatarUrl, parseFavoriteReasons, currentUser, fail, originOf, type Ctx, type Env, type Privacy, type UserRow } from './auth';
+import { AVATAR_V_COL, avatarUrl, parseFavoriteReasons, parseProfileStyle, currentUser, fail, originOf, type Ctx, type Env, type Privacy, type ProfileStyle, type UserRow } from './auth';
 import { blockedBetween, hasBlock, notify } from './bildirim';
+import { hasEntitlement, isPremiumTestUsername } from './premium';
 import { pushLater } from './push';
 import { hitWindow } from './throttle';
 import { normalizeUsername, UUID_RE } from './validation';
@@ -42,6 +43,8 @@ export type PersonView = PersonSummary & {
   /** Şehir ve sevdiği etkinlikler: bio gibi yalnızca ayrıntıları görebilene; diğerlerine null. */
   city: string | null;
   favorite_reasons: string[] | null;
+  /** Profil süsleri: kişi şu an Premium ve ayrıntıları görünüyorsa; değilse null. */
+  profile_style: ProfileStyle | null;
   followers_count: number | null;
   following_count: number | null;
   /** Bu kişiyi engelledim (engeli kaldırabilmek için profil görünür kalır; ayrıntılar gizlidir). */
@@ -150,20 +153,20 @@ export function userRoutes(now: () => number = Date.now) {
 
   r.get(
     '/:id',
-    auth(async (c, me) => {
+    auth(async (c, me, t) => {
       const id = paramId(c);
       if (!validId(id)) return fail(c, 404, 'user_not_found');
       const row = await c.env.DB
         .prepare(
-          `SELECT ${PERSON_COLS}, u.bio, u.city, u.favorite_reasons,
+          `SELECT ${PERSON_COLS}, u.bio, u.city, u.favorite_reasons, u.profile_style, ${hasEntitlement('u.id', '?3')} AS entitled,
              (SELECT COUNT(*) FROM follows WHERE followee_id = u.id) AS followers_count,
              (SELECT COUNT(*) FROM follows WHERE follower_id = u.id) AS following_count,
              EXISTS (SELECT 1 FROM blocks WHERE blocker_id = ?1 AND blocked_id = u.id) AS i_blocked,
              EXISTS (SELECT 1 FROM blocks WHERE blocker_id = u.id AND blocked_id = ?1) AS blocked_me
            FROM users u WHERE u.id = ?2`,
         )
-        .bind(me.id, id)
-        .first<PersonRow & { bio: string | null; city: string | null; favorite_reasons: string | null; followers_count: number; following_count: number; i_blocked: number; blocked_me: number }>();
+        .bind(me.id, id, t)
+        .first<PersonRow & { profile_style: string | null; entitled: number; bio: string | null; city: string | null; favorite_reasons: string | null; followers_count: number; following_count: number; i_blocked: number; blocked_me: number }>();
       if (!row || (row.blocked_me && !row.i_blocked)) return fail(c, 404, 'user_not_found');
       const blocked = !!row.i_blocked;
       const summary = toSummary(viewerOf(c, me), row);
@@ -174,6 +177,7 @@ export function userRoutes(now: () => number = Date.now) {
         bio: see ? row.bio : null,
         city: see ? row.city : null,
         favorite_reasons: see ? parseFavoriteReasons(row.favorite_reasons) : null,
+        profile_style: see && (row.entitled || isPremiumTestUsername(row.username)) ? parseProfileStyle(row.profile_style) : null,
         followers_count: see ? row.followers_count : null,
         following_count: see ? row.following_count : null,
         blocked,
