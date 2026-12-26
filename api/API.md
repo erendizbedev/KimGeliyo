@@ -85,9 +85,9 @@ Ortak kodlar: `401 not_signed_in`, `404 not_found` (bilinmeyen yol), `500 server
   `can_see_details=false` iken `username` null gelir (aramada hariç). Ad ve fotoğraf her zaman açıktır.
 - `follow_status`: bakan kişiden bu kişiye. `follows_me`: bu kişi bakanı (kabul edilmiş) takip ediyor mu.
 
-**PersonView** = PersonSummary + `{ "bio": string|null, "city": string|null, "favorite_reasons": string[]|null, "profile_style": object|null, "followers_count": number|null, "following_count": number|null, "blocked": boolean }`
+**PersonView** = PersonSummary + `{ "bio": string|null, "city": string|null, "favorite_reasons": string[]|null, "profile_style": object|null, "zodiac": string|null, "followers_count": number|null, "following_count": number|null, "blocked": boolean }`
 (`city` ve `favorite_reasons` de `bio` gibi yalnızca `can_see_details` ise dolu; değilse null.)
-(ayrıntılar gizliyse üçü de null). `profile_style` yalnızca kişi şu an Premium ve `can_see_details` ise dolu; değilse null.
+(ayrıntılar gizliyse üçü de null). `zodiac` burç anahtarıdır (`leo` …); doğum tarihi başkasına gönderilmez. `profile_style` yalnızca kişi şu an Premium ve `can_see_details` ise dolu; değilse null.
 
 ## 2. Sağlık
 

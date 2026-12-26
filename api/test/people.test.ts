@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createApp } from '../src/index';
 import { FOLLOW_REQUESTS_PER_HOUR, FOLLOW_REQUESTS_PER_TARGET_PER_DAY, SEARCHES_PER_HOUR } from '../src/people';
+import { zodiacOf } from '../src/people';
 import { createTestDb } from './d1';
 
 let clock = Date.UTC(2026, 11, 11, 12);
@@ -490,5 +491,23 @@ describe('/auth/me gizlilik', () => {
     expect((await call('PATCH', '/auth/me', a.token, { bio: 'yeni' })).json.user.privacy).toBe('private');
     const signin = await call('POST', '/auth/signin', undefined, { username: 'ali', password: 'gizli-sifre1' });
     expect(signin.json.user.privacy).toBe('private');
+  });
+});
+
+describe('burç', () => {
+  it('sınır günleri; geçersiz tarih null', () => {
+    const cases = { '1990-01-19': 'capricorn', '1990-01-20': 'aquarius', '1992-02-29': 'pisces', '1990-07-23': 'leo', '1990-12-21': 'sagittarius', '1990-12-22': 'capricorn' };
+    for (const [d, z] of Object.entries(cases)) expect(zodiacOf(d)).toBe(z);
+    expect([zodiacOf(null), zodiacOf('x')]).toEqual([null, null]);
+  });
+
+  it('açık profilde yalnız burç görünür, doğum tarihi görünmez; gizlide ikisi de yok', async () => {
+    const a = await user('burcbakan');
+    const acik = await user('burcacik');
+    const gizli = await user('burcgizli', undefined, 'private');
+    const v = (await call('GET', `/users/${acik.id}`, a.token)).json.user;
+    expect(v.zodiac).toBe('capricorn');
+    expect(JSON.stringify(v)).not.toContain('1990-01-01');
+    expect((await call('GET', `/users/${gizli.id}`, a.token)).json.user.zodiac).toBeNull();
   });
 });

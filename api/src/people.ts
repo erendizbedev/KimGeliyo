@@ -45,6 +45,8 @@ export type PersonView = PersonSummary & {
   favorite_reasons: string[] | null;
   /** Profil süsleri: kişi şu an Premium ve ayrıntıları görünüyorsa; değilse null. */
   profile_style: ProfileStyle | null;
+  /** Burç anahtarı (ör. "leo"); doğum tarihinin kendisi gönderilmez. Tarih yoksa ya da gizliyse null. */
+  zodiac: string | null;
   followers_count: number | null;
   following_count: number | null;
   /** Bu kişiyi engelledim (engeli kaldırabilmek için profil görünür kalır; ayrıntılar gizlidir). */
@@ -66,6 +68,19 @@ export type PersonRow = {
 export type Viewer = { id: string; origin: string };
 
 /** Kişi sütunları; ?1 her zaman bakan kişinin kimliğidir. */
+/** Burçların bitiş günleri (ay × 100 + gün, dahil); uygulamadaki src/lib/zodiac.ts ile aynı. */
+const ZODIAC_ENDS: readonly [number, string][] = [
+  [119, 'capricorn'], [218, 'aquarius'], [320, 'pisces'], [419, 'aries'], [520, 'taurus'], [620, 'gemini'],
+  [722, 'cancer'], [822, 'leo'], [922, 'virgo'], [1022, 'libra'], [1121, 'scorpio'], [1221, 'sagittarius'], [1231, 'capricorn'],
+];
+
+export function zodiacOf(birthDate: string | null): string | null {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(birthDate ?? '');
+  if (!m) return null;
+  const day = Number(m[1]) * 100 + Number(m[2]);
+  return ZODIAC_ENDS.find(([end]) => day <= end)?.[1] ?? null;
+}
+
 export const PERSON_COLS = `u.id, u.username, u.display_name, ${AVATAR_V_COL}, u.privacy,
   EXISTS (SELECT 1 FROM follows WHERE follower_id = ?1 AND followee_id = u.id) AS i_follow,
   EXISTS (SELECT 1 FROM follow_requests WHERE requester_id = ?1 AND target_id = u.id) AS i_requested,
@@ -158,7 +173,7 @@ export function userRoutes(now: () => number = Date.now) {
       if (!validId(id)) return fail(c, 404, 'user_not_found');
       const row = await c.env.DB
         .prepare(
-          `SELECT ${PERSON_COLS}, u.bio, u.city, u.favorite_reasons, u.profile_style, ${hasEntitlement('u.id', '?3')} AS entitled,
+          `SELECT ${PERSON_COLS}, u.bio, u.city, u.favorite_reasons, u.profile_style, u.birth_date, ${hasEntitlement('u.id', '?3')} AS entitled,
              (SELECT COUNT(*) FROM follows WHERE followee_id = u.id) AS followers_count,
              (SELECT COUNT(*) FROM follows WHERE follower_id = u.id) AS following_count,
              EXISTS (SELECT 1 FROM blocks WHERE blocker_id = ?1 AND blocked_id = u.id) AS i_blocked,
@@ -166,7 +181,7 @@ export function userRoutes(now: () => number = Date.now) {
            FROM users u WHERE u.id = ?2`,
         )
         .bind(me.id, id, t)
-        .first<PersonRow & { profile_style: string | null; entitled: number; bio: string | null; city: string | null; favorite_reasons: string | null; followers_count: number; following_count: number; i_blocked: number; blocked_me: number }>();
+        .first<PersonRow & { profile_style: string | null; birth_date: string | null; entitled: number; bio: string | null; city: string | null; favorite_reasons: string | null; followers_count: number; following_count: number; i_blocked: number; blocked_me: number }>();
       if (!row || (row.blocked_me && !row.i_blocked)) return fail(c, 404, 'user_not_found');
       const blocked = !!row.i_blocked;
       const summary = toSummary(viewerOf(c, me), row);
@@ -178,6 +193,7 @@ export function userRoutes(now: () => number = Date.now) {
         city: see ? row.city : null,
         favorite_reasons: see ? parseFavoriteReasons(row.favorite_reasons) : null,
         profile_style: see && (row.entitled || isPremiumTestUsername(row.username)) ? parseProfileStyle(row.profile_style) : null,
+        zodiac: see ? zodiacOf(row.birth_date) : null,
         followers_count: see ? row.followers_count : null,
         following_count: see ? row.following_count : null,
         blocked,
