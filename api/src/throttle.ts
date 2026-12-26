@@ -62,3 +62,9 @@ export async function hitWindow(db: D1Database, key: string, now: number, limit:
     .run();
   return 0;
 }
+
+/** Sabit pencereli sayaç dolu mu (sayacı artırmaz); kalan bekleme ms, 0 ise serbest. */
+export async function windowLeft(db: D1Database, key: string, now: number, limit: number): Promise<number> {
+  const row = await db.prepare('SELECT attempts, locked_until, updated_at FROM login_attempts WHERE key = ?').bind(key).first<Row>();
+  return row && row.attempts >= limit ? Math.max(0, (row.locked_until ?? 0) - now) : 0;
+}

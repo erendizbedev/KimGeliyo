@@ -1,8 +1,9 @@
 import { Hono, type Context } from 'hono';
 
-import { findReason, isPremiumTestUsername } from './premium';
+import { findReason, isPremiumTestUsername, premiumStatus } from './premium';
 import { hashPassword, iterationsFrom, needsRehash, newToken, tokenId, verifyPassword } from './password';
 import { hashRecoveryCode, newRecoveryCode, verifyRecoveryCode } from './recovery';
+import { checkPassword, deleteAccount } from './hesap-sil';
 import { clearAttempts, hitWindow, recordFailure, remainingLock } from './throttle';
 import {
   BIO_MAX,
@@ -55,6 +56,8 @@ export type UserRow = {
   city: string | null;
   /** Sevdiği etkinlikler: sebep anahtarlarının JSON dizisi; yoksa null. */
   favorite_reasons: string | null;
+  /** Profil süsleri: JSON (ProfileStyle); yoksa null. */
+  profile_style: string | null;
   privacy: Privacy;
 };
 
@@ -67,6 +70,7 @@ export type Profile = {
   birth_date: string | null;
   city: string | null;
   favorite_reasons: string[];
+  profile_style: ProfileStyle;
   privacy: Privacy;
 };
 
@@ -93,8 +97,46 @@ export function toProfile(u: UserRow, origin: string): Profile {
     birth_date: u.birth_date,
     city: u.city ?? null,
     favorite_reasons: parseFavoriteReasons(u.favorite_reasons),
+    profile_style: parseProfileStyle(u.profile_style),
     privacy: u.privacy,
   };
+}
+
+/** Profil süsleri (Premium): alan → izinli değerler. */
+const PROFILE_STYLES = {
+  theme: ['gun-batimi', 'okyanus', 'orman', 'gece-moru', 'altin', 'kiraz'],
+  zodiac_style: ['altin', 'neon', 'yildiz'],
+  emblem: ['tac', 'alev', 'elmas', 'yildiz'],
+} as const;
+type StyleKey = keyof typeof PROFILE_STYLES;
+export type ProfileStyle = Record<StyleKey, string | null>;
+const STYLE_KEYS = Object.keys(PROFILE_STYLES) as StyleKey[];
+const isStyle = (key: StyleKey, v: unknown): v is string => typeof v === 'string' && (PROFILE_STYLES[key] as readonly string[]).includes(v);
+
+export function parseProfileStyle(stored: string | null | undefined): ProfileStyle {
+  let v: Partial<Record<StyleKey, unknown>> = {};
+  try {
+    v = JSON.parse(stored ?? '{}') ?? {};
+  } catch {
+    // Bozuk kayıt: süs yok sayılır.
+  }
+  const out: ProfileStyle = { theme: null, zodiac_style: null, emblem: null };
+  for (const key of STYLE_KEYS) if (isStyle(key, v[key])) out[key] = v[key] as string;
+  return out;
+}
+
+/** Gönderilen alanlar değişir, null siler, gönderilmeyen kalır; profile_style null hepsini siler. Saklanan biçim JSON. */
+function checkStyle(v: unknown, stored: string | null): Checked<string | null> {
+  if (v === null) return { ok: true, value: null };
+  if (typeof v !== 'object' || Array.isArray(v)) return { ok: false, error: 'invalid_profile_style' };
+  const next = parseProfileStyle(stored);
+  for (const key of STYLE_KEYS) {
+    const x = (v as Record<string, unknown>)[key];
+    if (x === undefined) continue;
+    if (x !== null && !isStyle(key, x)) return { ok: false, error: 'invalid_profile_style' };
+    next[key] = x;
+  }
+  return { ok: true, value: STYLE_KEYS.some((key) => next[key]) ? JSON.stringify(next) : null };
 }
 
 /** Saklanan JSON → geçerli sebep anahtarları (bozuk ya da bilinmeyen değerler atlanır). */
@@ -124,7 +166,7 @@ export async function body(c: Ctx): Promise<Record<string, unknown>> {
 }
 
 export const str = (v: unknown) => (typeof v === 'string' ? v : '');
-const clientIp = (c: Ctx) => c.req.header('CF-Connecting-IP') ?? 'bilinmiyor';
+export const clientIp = (c: Ctx) => c.req.header('CF-Connecting-IP') ?? 'bilinmiyor';
 
 async function startSession(db: D1Database, userId: string, now: number) {
   const token = newToken();
@@ -145,7 +187,7 @@ export async function currentUser(c: AuthCtx, now: number): Promise<{ user: User
   const sid = await tokenId(m[1]);
   const row = await c.env.DB
     .prepare(
-      `SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.privacy, s.expires_at
+      `SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.profile_style, u.privacy, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`,
     )
     .bind(sid)
@@ -245,7 +287,7 @@ export function authRoutes(now: () => number = Date.now) {
       throw e;
     }
     const token = await startSession(db, id, t);
-    const user: UserRow = { id, username, password_hash: hash, display_name: name.value, avatar_v: null, bio: bio.value, birth_date: birth.value, city: city.value, favorite_reasons: null, privacy: 'public' };
+    const user: UserRow = { id, username, password_hash: hash, display_name: name.value, avatar_v: null, bio: bio.value, birth_date: birth.value, city: city.value, favorite_reasons: null, profile_style: null, privacy: 'public' };
     return c.json({ token, user: toProfile(user, originOf(c)), recovery_code }, 201);
   });
 
@@ -255,24 +297,9 @@ export function authRoutes(now: () => number = Date.now) {
     const username = normalizeUsername(str(b.username));
     const password = str(b.password);
     const db = c.env.DB;
-    const userKey = `login:u:${username}`;
-    const ipKey = `login:ip:${clientIp(c)}`;
-    const wait = Math.max(await remainingLock(db, userKey, t), await remainingLock(db, ipKey, t));
-    if (wait > 0) return fail(c, 429, 'too_many_attempts', wait);
-
-    const user = username
-      ? await db
-          .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.privacy FROM users u WHERE u.username = ?`)
-          .bind(username)
-          .first<UserRow>()
-      : null;
-    const ok = password.length > 0 && password.length <= MAX_PASSWORD_LENGTH && (await verifyPassword(password.slice(0, MAX_PASSWORD_LENGTH), user?.password_hash ?? null));
-    if (!user || !ok) {
-      await recordFailure(db, userKey, t, USER_FREE_FAILS);
-      await recordFailure(db, ipKey, t, IP_FREE_FAILS);
-      return fail(c, 401, 'invalid_credentials');
-    }
-    await clearAttempts(db, userKey);
+    const checked = await checkPassword(c, username, password, t);
+    if (!checked.ok) return checked.wait ? fail(c, 429, 'too_many_attempts', checked.wait) : fail(c, 401, 'invalid_credentials');
+    const { user } = checked;
     const iterations = iterationsFrom(c.env.PBKDF2_ITERATIONS);
     if (needsRehash(user.password_hash, iterations)) {
       await db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(await hashPassword(password, iterations), user.id).run();
@@ -320,7 +347,7 @@ export function authRoutes(now: () => number = Date.now) {
     const user = username
       ? await db
           .prepare(
-            `SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.privacy, u.recovery_hash
+            `SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.profile_style, u.privacy, u.recovery_hash
              FROM users u WHERE u.username = ?`,
           )
           .bind(username)
@@ -396,20 +423,40 @@ export function authRoutes(now: () => number = Date.now) {
       if (!fav.ok) return fail(c, 400, fav.error);
       next.favorite_reasons = fav.value;
     }
+    if (b.profile_style !== undefined) {
+      const style = checkStyle(b.profile_style, cur.user.profile_style);
+      if (!style.ok) return fail(c, 400, style.error);
+      next.profile_style = style.value;
+    }
     if (b.privacy !== undefined) {
       if (!isPrivacy(b.privacy)) return fail(c, 400, 'invalid_privacy');
       next.privacy = b.privacy;
     }
+    // Süs takmak Premium ister; kaldırmak ve aynı değeri yeniden göndermek istemez.
+    if (next.profile_style !== null && next.profile_style !== cur.user.profile_style && !(await premiumStatus(c.env.DB, cur.user, t)).premium) {
+      return fail(c, 403, 'premium_required');
+    }
     try {
       await c.env.DB
-        .prepare('UPDATE users SET username = ?, display_name = ?, bio = ?, birth_date = ?, city = ?, favorite_reasons = ?, privacy = ? WHERE id = ?')
-        .bind(next.username, next.display_name, next.bio, next.birth_date, next.city, next.favorite_reasons, next.privacy, next.id)
+        .prepare('UPDATE users SET username = ?, display_name = ?, bio = ?, birth_date = ?, city = ?, favorite_reasons = ?, profile_style = ?, privacy = ? WHERE id = ?')
+        .bind(next.username, next.display_name, next.bio, next.birth_date, next.city, next.favorite_reasons, next.profile_style, next.privacy, next.id)
         .run();
     } catch (e) {
       if (String(e).includes('UNIQUE')) return fail(c, 409, 'username_taken');
       throw e;
     }
     return c.json({ user: toProfile(next, originOf(c)) });
+  });
+
+  /** Hesabı kalıcı olarak siler; şifre yeniden sorulur (hatalı deneme kısıtı girişle ortaktır). */
+  r.delete('/me', async (c) => {
+    const t = now();
+    const cur = await currentUser(c, t);
+    if (!cur) return fail(c, 401, 'not_signed_in');
+    const checked = await checkPassword(c, cur.user.username, str((await body(c)).password), t);
+    if (!checked.ok) return checked.wait ? fail(c, 429, 'too_many_attempts', checked.wait) : fail(c, 403, 'wrong_password');
+    await deleteAccount(c, checked.user, t);
+    return c.json({ ok: true });
   });
 
   r.post('/signout', async (c) => {

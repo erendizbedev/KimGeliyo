@@ -90,7 +90,7 @@ export function isPremiumTestUsername(username: string | null | undefined): bool
 }
 
 /** Türkiye saati (Europe/Istanbul, 2016'dan beri sabit UTC+3). */
-const TR_OFFSET_MS = 3 * 60 * 60_000;
+export const TR_OFFSET_MS = 3 * 60 * 60_000;
 
 /** Türkiye saatine göre "YYYY-AA" ay anahtarı. */
 export function periodOf(t: number): string {
@@ -104,6 +104,10 @@ export function nextPeriodStart(t: number): number {
 }
 
 export type PremiumSource = 'test' | 'store' | 'code' | 'none';
+
+/** SQL koşulu: kişinin süresi geçmemiş Premium hakkı var (test adları için isPremiumTestUsername'e de bakılır). */
+export const hasEntitlement = (user: string, t: string) =>
+  `EXISTS (SELECT 1 FROM entitlements WHERE user_id = ${user} AND (expires_at IS NULL OR expires_at > ${t}))`;
 
 export async function premiumStatus(db: D1Database, user: { id: string; username: string }, t: number): Promise<{ premium: boolean; source: PremiumSource }> {
   if (isPremiumTestUsername(user.username)) return { premium: true, source: 'test' };

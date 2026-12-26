@@ -2,9 +2,9 @@ import { Hono } from 'hono';
 
 import { DEFAULT_PUSH_CHANNEL, isPushChannel, MAX_TOKENS_PER_USER } from './push';
 import { AVATAR_V_COL, body, fail, originOf, toProfile, type Env, type UserRow } from './auth';
-import { authed, canSee, paramId, validId } from './people';
+import { authed, canSee, paramId, validId, viewerOf } from './people';
 import { FREE_MONTHLY_EVENT_LIMIT, nextPeriodStart, periodOf, premiumStatus, usedThisPeriod } from './premium';
-import { statsFor } from './stats';
+import { scoreHistory, statsFor } from './stats';
 import { CODE_TRIES_PER_HOUR, redeemCode } from './premium-kod';
 import { hitWindow } from './throttle';
 
@@ -62,7 +62,7 @@ async function readSettings(db: D1Database, userId: string) {
 
 async function freshUser(db: D1Database, id: string): Promise<UserRow> {
   return (await db
-    .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.privacy FROM users u WHERE u.id = ?`)
+    .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.profile_style, u.privacy FROM users u WHERE u.id = ?`)
     .bind(id)
     .first<UserRow>())!;
 }
@@ -210,6 +210,15 @@ export function accountRoutes(now: () => number = Date.now) {
     auth(async (c, me) => c.json(await statsFor(c.env.DB, me.id))),
   );
 
+  // Gelişmiş puan geçmişi (Premium): puanın hangi etkinlikten geldiği, aylar ve kişiler.
+  r.get(
+    '/score-history',
+    auth(async (c, me, t) => {
+      if (!(await premiumStatus(c.env.DB, me, t)).premium) return fail(c, 403, 'premium_required');
+      return c.json(await scoreHistory(c.env.DB, viewerOf(c, me)));
+    }),
+  );
+
   return r;
 }
 
@@ -224,13 +233,15 @@ export function userStatsRoutes(now: () => number = Date.now) {
       if (!validId(id)) return fail(c, 404, 'user_not_found');
       const row = await c.env.DB
         .prepare(
-          `SELECT u.id, u.privacy, EXISTS (SELECT 1 FROM follows WHERE follower_id = ?1 AND followee_id = u.id) AS i_follow
+          `SELECT u.id, u.privacy, EXISTS (SELECT 1 FROM follows WHERE follower_id = ?1 AND followee_id = u.id) AS i_follow,
+             EXISTS (SELECT 1 FROM blocks WHERE blocker_id = ?1 AND blocked_id = u.id) AS i_blocked,
+             EXISTS (SELECT 1 FROM blocks WHERE blocker_id = u.id AND blocked_id = ?1) AS blocked_me
            FROM users u WHERE u.id = ?2`,
         )
         .bind(me.id, id)
-        .first<{ id: string; privacy: 'public' | 'followers' | 'private'; i_follow: number }>();
-      if (!row) return fail(c, 404, 'user_not_found');
-      if (!canSee(me.id, row)) return fail(c, 403, 'profile_hidden');
+        .first<{ id: string; privacy: 'public' | 'followers' | 'private'; i_follow: number; i_blocked: number; blocked_me: number }>();
+      if (!row || (row.blocked_me && !row.i_blocked)) return fail(c, 404, 'user_not_found');
+      if (row.i_blocked || !canSee(me.id, row)) return fail(c, 403, 'profile_hidden');
       return c.json(await statsFor(c.env.DB, id));
     }),
   );
