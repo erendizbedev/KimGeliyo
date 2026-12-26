@@ -1,4 +1,5 @@
 import type { Ctx } from './auth';
+import { actorOf, blockedBetween } from './bildirim';
 
 /**
  * Telefon bildirimi (push), Firebase Cloud Messaging HTTP v1 ile. Uygulama içi bildirim (notify)
@@ -13,16 +14,20 @@ export const isPushChannel = (v: unknown): v is string => typeof v === 'string' 
 export const MAX_TOKENS_PER_USER = 10;
 
 type ServiceAccount = { project_id: string; client_email: string; private_key: string };
-type PushKind = 'follow_request' | 'follow_accepted' | 'event_reaction';
+/** Bir istekte en çok bu kadar telefona gönderilir (ücretsiz Worker'da istek başına 50 dış istek sınırı). */
+export const MAX_PUSHES_PER_REQUEST = 45;
+type PushKind = 'follow_request' | 'follow_accepted' | 'event_reaction' | 'event_invite' | 'event_rsvp' | 'event_cancelled' | 'event_updated';
 
 const REACTION_TEXT: Record<string, string> = { heart: 'kalp bıraktı ❤️', like: 'beğendi 👍', eyes: 'göz attı 👀' };
 
 let cachedToken: { value: string; exp: number; email: string } | null = null;
 
 /** İstek bittikten sonra da çalışsın; test ortamında (executionCtx yok) söz kendi başına sürer. */
-export function pushLater(c: Ctx, userId: string, kind: PushKind, payload: Record<string, string>) {
+export function pushLater(c: Ctx, to: string | string[], kind: PushKind, payload: Record<string, string>) {
   if (!c.env.FCM_SERVICE_ACCOUNT) return;
-  const p = sendPush(c.env.DB, c.env.FCM_SERVICE_ACCOUNT, userId, kind, payload).catch((e) => console.error('push', e));
+  const ids = Array.isArray(to) ? to : [to];
+  if (!ids.length) return;
+  const p = sendPush(c.env.DB, c.env.FCM_SERVICE_ACCOUNT, ids, kind, payload).catch((e) => console.error('push', e));
   try {
     c.executionCtx.waitUntil(p);
   } catch {
@@ -30,8 +35,19 @@ export function pushLater(c: Ctx, userId: string, kind: PushKind, payload: Recor
   }
 }
 
-async function sendPush(db: D1Database, saJson: string, userId: string, kind: PushKind, payload: Record<string, string>) {
-  const tokens = (await db.prepare('SELECT token, channel FROM push_tokens WHERE user_id = ?').bind(userId).all<{ token: string; channel: string }>()).results;
+async function sendPush(db: D1Database, saJson: string, userIds: string[], kind: PushKind, payload: Record<string, string>) {
+  // Önce herkesin en son kullandığı telefon; engelli kişiye gitmez.
+  const tokens = (
+    await db
+      .prepare(
+        `SELECT token, channel FROM (
+           SELECT p.token, p.channel, p.updated_at, ROW_NUMBER() OVER (PARTITION BY p.user_id ORDER BY p.updated_at DESC) AS sira
+           FROM push_tokens p WHERE p.user_id IN (SELECT value FROM json_each(?1)) AND NOT ${blockedBetween('p.user_id', '?2')}
+         ) ORDER BY sira, updated_at DESC LIMIT ?3`,
+      )
+      .bind(JSON.stringify(userIds), actorOf(payload), MAX_PUSHES_PER_REQUEST)
+      .all<{ token: string; channel: string }>()
+  ).results;
   if (tokens.length === 0) return;
   const msg = await messageFor(db, kind, payload);
   if (!msg) return;
@@ -66,20 +82,29 @@ async function sendPush(db: D1Database, saJson: string, userId: string, kind: Pu
 }
 
 async function messageFor(db: D1Database, kind: PushKind, payload: Record<string, string>) {
-  const actorId = kind === 'follow_request' ? payload.from : payload.by;
+  const title = 'KimGeliyo?';
+  // Etkinlik (hesap silmede sahibi de) artık yok: metin yalnızca başlıktan kurulur.
+  if (kind === 'event_cancelled') {
+    return payload.title
+      ? { title: payload.title, body: 'Etkinlik iptal edildi', data: { eventId: payload.event, open: 'bildirimler' } }
+      : { title, body: 'Davetli olduğun etkinlikler iptal edildi', data: { open: 'bildirimler' } };
+  }
   const actor = await db
     .prepare('SELECT display_name, username FROM users WHERE id = ?')
-    .bind(actorId)
+    .bind(actorOf(payload))
     .first<{ display_name: string | null; username: string }>();
   if (!actor) return null;
   const name = actor.display_name?.trim() || `@${actor.username}`;
-  const title = 'Kim Geliyo!';
   if (kind === 'follow_request') return { title, body: `${name} seni takip etmek istiyor`, data: { open: 'bildirimler' } };
   if (kind === 'follow_accepted') return { title, body: `${name} takip isteğini kabul etti`, data: { open: 'bildirimler' } };
   const ev = await db.prepare('SELECT title FROM events WHERE id = ?').bind(payload.event).first<{ title: string }>();
   if (!ev) return null;
+  const event = (body: string) => ({ title: ev.title, body, data: { eventId: payload.event } });
+  if (kind === 'event_invite') return event(`${name} seni davet etti`);
+  if (kind === 'event_rsvp') return event(payload.rsvp === 'going' ? `${name} geliyor` : `${name} gelemiyor`);
+  if (kind === 'event_updated') return event(`${name} etkinliğin saatini ya da yerini değiştirdi`);
   const what = REACTION_TEXT[payload.kind] ?? 'tepki verdi';
-  return { title: ev.title, body: `${name} etkinliğine ${what}`, data: { eventId: payload.event } };
+  return event(`${name} etkinliğine ${what}`);
 }
 
 /** Google OAuth erişim anahtarı (servis hesabı JWT, RS256); ~1 saat önbellekte. */

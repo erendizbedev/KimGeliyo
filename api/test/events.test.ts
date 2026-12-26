@@ -60,6 +60,9 @@ describe('etkinlik oluşturma', () => {
       invite_card_id: null,
       helper_organizer_id: null,
       invite_code: null,
+      invite_url: null,
+      guests: [],
+      guest_counts: { going: 0, not_going: 0 },
       my_role: 'owner',
       counts: { going: 0, not_going: 0, pending: 2 },
       reactions: { heart: { count: 0, mine: false, users: [] }, like: { count: 0, mine: false, users: [] }, eyes: { count: 0, mine: false, users: [] } },
@@ -95,8 +98,8 @@ describe('etkinlik oluşturma', () => {
     expect((await createEvent(owner, [ali], { starts_at: null })).json.error).toBe('invalid_starts_at');
     expect((await createEvent(owner, [ali], { starts_at: t - 61_000 })).json.error).toBe('starts_at_in_past');
     expect((await createEvent(owner, [ali], { starts_at: t - 59_000 })).status).toBe(201);
-    expect((await createEvent(owner, [], {})).json.error).toBe('missing_invitees');
-    expect((await createEvent(owner, [ali], { invitee_ids: 'x' })).json.error).toBe('missing_invitees');
+    expect((await createEvent(owner, [], {})).json.event.invitees).toEqual([]);
+    expect((await createEvent(owner, [ali], { invitee_ids: 'x' })).json.error).toBe('invalid_invitees');
     expect((await createEvent(owner, [ali], { title: 'a'.repeat(MAX_TITLE + 1) })).json.error).toBe('title_too_long');
     expect((await createEvent(owner, [ali], { title: 'a'.repeat(MAX_TITLE) })).status).toBe(201);
     expect((await createEvent(owner, [ali], { details: 'a'.repeat(2001) })).json.error).toBe('details_too_long');

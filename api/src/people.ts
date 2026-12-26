@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 
 import { AVATAR_V_COL, avatarUrl, parseFavoriteReasons, currentUser, fail, originOf, type Ctx, type Env, type Privacy, type UserRow } from './auth';
+import { blockedBetween, hasBlock, notify } from './bildirim';
 import { pushLater } from './push';
 import { hitWindow } from './throttle';
 import { normalizeUsername, UUID_RE } from './validation';
@@ -43,6 +44,8 @@ export type PersonView = PersonSummary & {
   favorite_reasons: string[] | null;
   followers_count: number | null;
   following_count: number | null;
+  /** Bu kişiyi engelledim (engeli kaldırabilmek için profil görünür kalır; ayrıntılar gizlidir). */
+  blocked: boolean;
 };
 
 export type PersonRow = {
@@ -113,13 +116,6 @@ export async function people(db: D1Database, sql: string, ...params: unknown[]):
   return (await db.prepare(sql).bind(...params).all<PersonRow>()).results;
 }
 
-export async function notify(db: D1Database, userId: string, type: string, payload: Record<string, string>, t: number) {
-  await db
-    .prepare('INSERT INTO notifications (id, user_id, type, payload, read_at, created_at) VALUES (?, ?, ?, ?, NULL, ?)')
-    .bind(crypto.randomUUID(), userId, type, JSON.stringify(payload), t)
-    .run();
-}
-
 /** /users: arama, profil ve takip isteği. */
 export function userRoutes(now: () => number = Date.now) {
   const r = new Hono<{ Bindings: Env }>();
@@ -139,6 +135,7 @@ export function userRoutes(now: () => number = Date.now) {
         c.env.DB,
         `SELECT ${PERSON_COLS} FROM users u
          WHERE u.id <> ?1 AND (u.username = ?2 OR (u.privacy = 'public' AND u.username LIKE ?3 ESCAPE '\\'))
+           AND NOT ${blockedBetween('?1', 'u.id')}
          ORDER BY (u.username = ?2) DESC, u.username
          LIMIT ?4`,
         me.id,
@@ -160,13 +157,17 @@ export function userRoutes(now: () => number = Date.now) {
         .prepare(
           `SELECT ${PERSON_COLS}, u.bio, u.city, u.favorite_reasons,
              (SELECT COUNT(*) FROM follows WHERE followee_id = u.id) AS followers_count,
-             (SELECT COUNT(*) FROM follows WHERE follower_id = u.id) AS following_count
+             (SELECT COUNT(*) FROM follows WHERE follower_id = u.id) AS following_count,
+             EXISTS (SELECT 1 FROM blocks WHERE blocker_id = ?1 AND blocked_id = u.id) AS i_blocked,
+             EXISTS (SELECT 1 FROM blocks WHERE blocker_id = u.id AND blocked_id = ?1) AS blocked_me
            FROM users u WHERE u.id = ?2`,
         )
         .bind(me.id, id)
-        .first<PersonRow & { bio: string | null; city: string | null; favorite_reasons: string | null; followers_count: number; following_count: number }>();
-      if (!row) return fail(c, 404, 'user_not_found');
+        .first<PersonRow & { bio: string | null; city: string | null; favorite_reasons: string | null; followers_count: number; following_count: number; i_blocked: number; blocked_me: number }>();
+      if (!row || (row.blocked_me && !row.i_blocked)) return fail(c, 404, 'user_not_found');
+      const blocked = !!row.i_blocked;
       const summary = toSummary(viewerOf(c, me), row);
+      if (blocked) summary.can_see_details = false;
       const see = summary.can_see_details;
       const user: PersonView = {
         ...summary,
@@ -175,6 +176,7 @@ export function userRoutes(now: () => number = Date.now) {
         favorite_reasons: see ? parseFavoriteReasons(row.favorite_reasons) : null,
         followers_count: see ? row.followers_count : null,
         following_count: see ? row.following_count : null,
+        blocked,
       };
       return c.json({ user });
     }),
@@ -198,7 +200,7 @@ export function userRoutes(now: () => number = Date.now) {
         )
         .bind(me.id, id)
         .first<{ i_follow: number; i_requested: number; privacy: Privacy }>();
-      if (!rel) return fail(c, 404, 'user_not_found');
+      if (!rel || (await hasBlock(db, me.id, id))) return fail(c, 404, 'user_not_found');
       if (rel.i_follow) return c.json({ follow_status: 'following' as FollowStatus });
       if (rel.i_requested) return c.json({ follow_status: 'requested' as FollowStatus });
 
@@ -255,7 +257,7 @@ export function userRoutes(now: () => number = Date.now) {
 type NotificationRow = { id: string; type: string; payload: string | null; read_at: number | null; created_at: number };
 
 /** Etkinlik bildirim türleri (events.ts üretir). */
-export const EVENT_NOTIFICATION_TYPES = ['event_invite', 'event_rsvp', 'event_cancelled', 'event_closed', 'event_comment', 'event_reaction'] as const;
+export const EVENT_NOTIFICATION_TYPES = ['event_invite', 'event_rsvp', 'event_cancelled', 'event_closed', 'event_comment', 'event_reaction', 'event_updated', 'event_dispute', 'event_dispute_result'] as const;
 
 /** Etkinliğe tepki bildiriminin fiili (tür başına). */
 export const REACTION_NOTIFICATION_VERBS: Record<string, string> = {
@@ -455,6 +457,7 @@ export function meRoutes(now: () => number = Date.now) {
           event,
           rsvp,
           ...(n.type === 'event_reaction' ? { reaction, text: reactionNotificationText(user?.full_name, reaction) } : {}),
+          ...(n.type === 'event_dispute_result' ? { accepted: p.accepted === true } : {}),
         };
       });
       return c.json({ notifications, unread: unread?.n ?? 0 });

@@ -224,13 +224,15 @@ export function userStatsRoutes(now: () => number = Date.now) {
       if (!validId(id)) return fail(c, 404, 'user_not_found');
       const row = await c.env.DB
         .prepare(
-          `SELECT u.id, u.privacy, EXISTS (SELECT 1 FROM follows WHERE follower_id = ?1 AND followee_id = u.id) AS i_follow
+          `SELECT u.id, u.privacy, EXISTS (SELECT 1 FROM follows WHERE follower_id = ?1 AND followee_id = u.id) AS i_follow,
+             EXISTS (SELECT 1 FROM blocks WHERE blocker_id = ?1 AND blocked_id = u.id) AS i_blocked,
+             EXISTS (SELECT 1 FROM blocks WHERE blocker_id = u.id AND blocked_id = ?1) AS blocked_me
            FROM users u WHERE u.id = ?2`,
         )
         .bind(me.id, id)
-        .first<{ id: string; privacy: 'public' | 'followers' | 'private'; i_follow: number }>();
-      if (!row) return fail(c, 404, 'user_not_found');
-      if (!canSee(me.id, row)) return fail(c, 403, 'profile_hidden');
+        .first<{ id: string; privacy: 'public' | 'followers' | 'private'; i_follow: number; i_blocked: number; blocked_me: number }>();
+      if (!row || (row.blocked_me && !row.i_blocked)) return fail(c, 404, 'user_not_found');
+      if (row.i_blocked || !canSee(me.id, row)) return fail(c, 403, 'profile_hidden');
       return c.json(await statsFor(c.env.DB, id));
     }),
   );

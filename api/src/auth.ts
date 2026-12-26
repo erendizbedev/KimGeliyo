@@ -3,6 +3,7 @@ import { Hono, type Context } from 'hono';
 import { findReason, isPremiumTestUsername } from './premium';
 import { hashPassword, iterationsFrom, needsRehash, newToken, tokenId, verifyPassword } from './password';
 import { hashRecoveryCode, newRecoveryCode, verifyRecoveryCode } from './recovery';
+import { checkPassword, deleteAccount } from './hesap-sil';
 import { clearAttempts, hitWindow, recordFailure, remainingLock } from './throttle';
 import {
   BIO_MAX,
@@ -124,7 +125,7 @@ export async function body(c: Ctx): Promise<Record<string, unknown>> {
 }
 
 export const str = (v: unknown) => (typeof v === 'string' ? v : '');
-const clientIp = (c: Ctx) => c.req.header('CF-Connecting-IP') ?? 'bilinmiyor';
+export const clientIp = (c: Ctx) => c.req.header('CF-Connecting-IP') ?? 'bilinmiyor';
 
 async function startSession(db: D1Database, userId: string, now: number) {
   const token = newToken();
@@ -255,24 +256,9 @@ export function authRoutes(now: () => number = Date.now) {
     const username = normalizeUsername(str(b.username));
     const password = str(b.password);
     const db = c.env.DB;
-    const userKey = `login:u:${username}`;
-    const ipKey = `login:ip:${clientIp(c)}`;
-    const wait = Math.max(await remainingLock(db, userKey, t), await remainingLock(db, ipKey, t));
-    if (wait > 0) return fail(c, 429, 'too_many_attempts', wait);
-
-    const user = username
-      ? await db
-          .prepare(`SELECT u.id, u.username, u.password_hash, u.display_name, ${AVATAR_V_COL}, u.bio, u.birth_date, u.city, u.favorite_reasons, u.privacy FROM users u WHERE u.username = ?`)
-          .bind(username)
-          .first<UserRow>()
-      : null;
-    const ok = password.length > 0 && password.length <= MAX_PASSWORD_LENGTH && (await verifyPassword(password.slice(0, MAX_PASSWORD_LENGTH), user?.password_hash ?? null));
-    if (!user || !ok) {
-      await recordFailure(db, userKey, t, USER_FREE_FAILS);
-      await recordFailure(db, ipKey, t, IP_FREE_FAILS);
-      return fail(c, 401, 'invalid_credentials');
-    }
-    await clearAttempts(db, userKey);
+    const checked = await checkPassword(c, username, password, t);
+    if (!checked.ok) return checked.wait ? fail(c, 429, 'too_many_attempts', checked.wait) : fail(c, 401, 'invalid_credentials');
+    const { user } = checked;
     const iterations = iterationsFrom(c.env.PBKDF2_ITERATIONS);
     if (needsRehash(user.password_hash, iterations)) {
       await db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(await hashPassword(password, iterations), user.id).run();
@@ -410,6 +396,17 @@ export function authRoutes(now: () => number = Date.now) {
       throw e;
     }
     return c.json({ user: toProfile(next, originOf(c)) });
+  });
+
+  /** Hesabı kalıcı olarak siler; şifre yeniden sorulur (hatalı deneme kısıtı girişle ortaktır). */
+  r.delete('/me', async (c) => {
+    const t = now();
+    const cur = await currentUser(c, t);
+    if (!cur) return fail(c, 401, 'not_signed_in');
+    const checked = await checkPassword(c, cur.user.username, str((await body(c)).password), t);
+    if (!checked.ok) return checked.wait ? fail(c, 429, 'too_many_attempts', checked.wait) : fail(c, 403, 'wrong_password');
+    await deleteAccount(c, checked.user, t);
+    return c.json({ ok: true });
   });
 
   r.post('/signout', async (c) => {
