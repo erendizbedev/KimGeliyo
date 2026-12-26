@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://kimgeliyo.com"><b>🌐 kimgeliyo.com</b></a>
   &nbsp;·&nbsp;
-  <a href="https://kimgeliyo.com/indir/KimGeliyo.apk"><b>⬇️ Uygulamayı indir (1.0.4)</b></a>
+  <a href="https://kimgeliyo.com/indir/KimGeliyo.apk"><b>⬇️ Uygulamayı indir (1.0.5)</b></a>
 </p>
 
 <p align="center">
@@ -72,7 +72,7 @@ Misyonumuz, proje sahibinin kendi sözleriyle:
 
 ## Durum
 
-- Yayındaki sürüm: **1.0.4**. Geliştirme sürüyor.
+- Yayındaki sürüm: **1.0.5**. Geliştirme sürüyor.
 - Uygulama şimdilik [kimgeliyo.com](https://kimgeliyo.com) üzerinden APK dosyası olarak dağıtılıyor (Android 7 ve üstü); Google Play'de henüz yok.
 - 1.0 öncesi bir sürüm kuruluysa önce onu kaldırın, sonra yenisini yükleyin.
 
