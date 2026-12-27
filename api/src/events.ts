@@ -313,7 +313,9 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
         rsvp: i.rsvp,
         // Mazeret yalnızca sahibe ve yazan kişiye görünür.
         excuse: isOwner || i.id === viewer.id ? i.excuse : null,
-        attended: toBool(i.attended),
+        // Kapı Girişi: etkinlik başladıysa parolayı girmeyen "geliyorum" gelmedi sayılır; girince ya da
+        // sahip "Geldi" işaretleyince düzelir. Kapanış aynı kuralı satıra yazar.
+        attended: i.rsvp === 'going' && i.attended === null && e.parola_hash !== null && i.parola_at === null && started ? false : toBool(i.attended),
         responded_at: i.responded_at,
         parola_ok: isOwner || i.id === viewer.id ? i.parola_at !== null : null,
         dispute: isOwner || i.id === viewer.id ? i.dispute : null,
@@ -1010,7 +1012,8 @@ export function eventRoutes(now: () => number = Date.now) {
     }),
   );
 
-  // Yoklamayı bitirir: "katılıyorum" deyip işaretlenmeyenler geldi sayılır. Kapanınca yanıt/yoklama donar.
+  // Yoklamayı bitirir: "katılıyorum" deyip işaretlenmeyenler geldi sayılır; parolalı etkinlikte parolayı
+  // girmemiş olan gelmedi sayılır. Kapanınca yanıt/yoklama donar.
   r.post(
     '/:id/close',
     auth(async (c, me, t) => {
@@ -1024,7 +1027,9 @@ export function eventRoutes(now: () => number = Date.now) {
       // yazım kapalı etkinlikte işaretsiz "katılıyorum" bırakmasın). Aynı anda iki kapatma: yalnızca biri geçer.
       const [res] = await db.batch([
         db.prepare('UPDATE events SET closed_at = ? WHERE id = ? AND closed_at IS NULL').bind(t, a.event.id),
-        db.prepare("UPDATE event_invitees SET attended = 1 WHERE event_id = ? AND rsvp = 'going' AND attended IS NULL").bind(a.event.id),
+        db
+          .prepare("UPDATE event_invitees SET attended = CASE WHEN ?2 = 1 AND parola_at IS NULL THEN 0 ELSE 1 END WHERE event_id = ?1 AND rsvp = 'going' AND attended IS NULL")
+          .bind(a.event.id, a.event.parola_hash === null ? 0 : 1),
       ]);
       if (res.meta.changes === 0) return fail(c, 409, 'event_closed');
       const came = (

@@ -388,6 +388,8 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
 - **Parola** (isteğe bağlı): sahip kurarken `parola` verir; sunucu yalnızca tuzlu PBKDF2 karmasını
   saklar, hiçbir uçta parola ya da karma dönmez (`has_parola`). Etkinlik başlayınca davetli parolayı
   `POST /events/:id/parola` ile girer; doğruysa girdiği an kaydedilir ve geldi işaretlenir.
+  Etkinlik başladıktan sonra parolayı girmemiş işaretsiz `going` **gelmedi** görünür (`attended: false`);
+  kapanana kadar parolayı girerse ya da sahip "geldi" işaretlerse düzelir.
 - **Premium**: kilitli sebep (`yastik-partisi`) ve davet kartı Premium ister; ücretsizde ayda 2 etkinlik.
 
 ### 7.2 Event nesnesi
@@ -612,7 +614,7 @@ Davetli, etkinlik başladıktan sonra parolayı girer. Gövde: `{ "parola": stri
   ikiye katlanır, en çok 15 dk), `403 wrong_parola`.
 
 #### `POST /events/:id/close`
-Yoklamayı bitirir: işaretsiz `going` → `attended: true`; `closed_at = şimdi`. Kapanışta geldi sayılan
+Yoklamayı bitirir: işaretsiz `going` → `attended: true` (parolalı etkinlikte parolayı girmemişse `false`); `closed_at = şimdi`. Kapanışta geldi sayılan
 her davetliye `event_closed` bildirimi. → `200 { "event": Event }`
 - Hatalar: `404 event_not_found`, `403 not_owner`, `409 event_closed`, `409 not_started`.
 

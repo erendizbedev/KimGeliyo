@@ -703,6 +703,39 @@ describe('etkinlik parolası', () => {
     expect((await parola(ali, e.id, { parola: 'kahve42' })).json.error).toBe('event_closed');
   });
 
+  it('başlayınca parolayı girmeyen "geliyorum" gelmedi sayılır; girince ya da sahip işaretleyince geldi olur', async () => {
+    const { owner, ali, ayse } = await setup();
+    const e = await newEvent(owner, [ali, ayse], { parola: 'kahve42' });
+    const plain = await newEvent(owner, [ali]);
+    await rsvp(ali, e.id, { rsvp: 'going' });
+    await rsvp(ayse, e.id, { rsvp: 'going' });
+    await rsvp(ali, plain.id, { rsvp: 'going' });
+    expect(invitee((await get(owner, e.id)).json.event, ali).attended).toBeNull();
+    h.state.clock += 2 * HOUR;
+    const now = (await get(owner, e.id)).json.event;
+    expect([invitee(now, ali).attended, invitee(now, ayse).attended]).toEqual([false, false]);
+    expect(invitee((await get(owner, plain.id)).json.event, ali).attended).toBeNull();
+    expect(invitee((await parola(ali, e.id, { parola: 'kahve42' })).json.event, ali).attended).toBe(true);
+    const marked = await call('POST', `/events/${e.id}/attendance`, owner.token, { user_id: ayse.id, attended: true });
+    expect(invitee(marked.json.event, ayse).attended).toBe(true);
+  });
+
+  it('kapanışta parolayı girmeyen gelmedi yazılır ve puan kazanmaz', async () => {
+    const { owner, ali, ayse } = await setup();
+    const e = await newEvent(owner, [ali, ayse], { parola: 'kahve42' });
+    await rsvp(ali, e.id, { rsvp: 'going' });
+    await rsvp(ayse, e.id, { rsvp: 'going' });
+    h.state.clock += 2 * HOUR;
+    await parola(ali, e.id, { parola: 'kahve42' });
+    const closed = (await close(owner, e.id)).json.event;
+    expect([invitee(closed, ali).attended, invitee(closed, ayse).attended]).toEqual([true, false]);
+    const stats = async (u: User) => (await call('GET', '/me/stats', u.token)).json.stats;
+    expect(await stats(ali)).toMatchObject({ kept: 1, broke: 0 });
+    expect(await stats(ayse)).toMatchObject({ kept: 0, broke: 1 });
+    expect((await stats(ayse)).score).toBeLessThan((await stats(ali)).score);
+    expect((await notifications(ayse)).notifications.some((n) => n.type === 'event_closed')).toBe(false);
+  });
+
   it('çok hatalı denemede bekletir', async () => {
     const { owner, ali } = await setup();
     const e = await newEvent(owner, [ali], { parola: 'kahve42' });
