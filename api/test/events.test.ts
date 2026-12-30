@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { COMMENTS_PER_HOUR, EVENTS_PER_HOUR, MAX_COMMENT, MAX_EXCUSE, MAX_PAROLA, MAX_TITLE, PAROLA_FREE_FAILS } from '../src/events';
+import { COMMENTS_PER_HOUR, EVENTS_PER_HOUR, MAX_COMMENT, MAX_EXCUSE, MAX_PAROLA, MAX_TITLE, PAROLA_FREE_FAILS, PAROLA_WINDOW_MS } from '../src/events';
 import { harness, HOUR, type Json, type User } from './helpers';
 
 const h = harness();
@@ -672,7 +672,7 @@ describe('etkinlik parolası', () => {
     const { owner, ali, ayse } = await setup();
     const e = await newEvent(owner, [ali, ayse], { parola: 'kahve42' });
     expect((await parola(ali, e.id, { parola: 'kahve42' })).json.error).toBe('not_started');
-    h.state.clock += 2 * HOUR;
+    h.state.clock += HOUR;
     expect((await parola(owner, e.id, { parola: 'kahve42' })).json.error).toBe('not_invited');
     expect((await parola(ali, e.id, {})).json.error).toBe('invalid_parola');
     const wrong = await parola(ali, e.id, { parola: 'yanlis' });
@@ -697,7 +697,7 @@ describe('etkinlik parolası', () => {
     const { owner, ali } = await setup();
     const plain = await newEvent(owner, [ali]);
     const e = await newEvent(owner, [ali], { parola: 'kahve42' });
-    h.state.clock += 2 * HOUR;
+    h.state.clock += HOUR;
     expect((await parola(ali, plain.id, { parola: 'kahve42' })).json.error).toBe('no_parola');
     expect((await close(owner, e.id)).status).toBe(200);
     expect((await parola(ali, e.id, { parola: 'kahve42' })).json.error).toBe('event_closed');
@@ -711,7 +711,7 @@ describe('etkinlik parolası', () => {
     await rsvp(ayse, e.id, { rsvp: 'going' });
     await rsvp(ali, plain.id, { rsvp: 'going' });
     expect(invitee((await get(owner, e.id)).json.event, ali).attended).toBeNull();
-    h.state.clock += 2 * HOUR;
+    h.state.clock += HOUR;
     const now = (await get(owner, e.id)).json.event;
     expect([invitee(now, ali).attended, invitee(now, ayse).attended]).toEqual([false, false]);
     expect(invitee((await get(owner, plain.id)).json.event, ali).attended).toBeNull();
@@ -720,12 +720,30 @@ describe('etkinlik parolası', () => {
     expect(invitee(marked.json.event, ayse).attended).toBe(true);
   });
 
+  it('parola girişi süre dolunca kapanır; giren geldi kalır, sahip elle düzeltebilir', async () => {
+    const { owner, ali, ayse } = await setup();
+    const e = await newEvent(owner, [ali, ayse], { parola: 'kahve42' });
+    expect(e.parola_closes_at).toBe(e.starts_at + PAROLA_WINDOW_MS);
+    expect((await newEvent(owner, [ali])).parola_closes_at).toBeNull();
+    await rsvp(ayse, e.id, { rsvp: 'going' });
+    h.state.clock = e.starts_at + PAROLA_WINDOW_MS - 1;
+    expect((await parola(ali, e.id, { parola: 'kahve42' })).status).toBe(200);
+    h.state.clock += 1;
+    const late = await parola(ayse, e.id, { parola: 'kahve42' });
+    expect([late.status, late.json.error]).toEqual([409, 'parola_closed']);
+    expect((await parola(ali, e.id, { parola: 'kahve42' })).status).toBe(200);
+    const now = (await get(owner, e.id)).json.event;
+    expect([invitee(now, ali).attended, invitee(now, ayse).attended]).toEqual([true, false]);
+    const fixed = await call('POST', `/events/${e.id}/attendance`, owner.token, { user_id: ayse.id, attended: true });
+    expect(invitee(fixed.json.event, ayse).attended).toBe(true);
+  });
+
   it('kapanışta parolayı girmeyen gelmedi yazılır ve puan kazanmaz', async () => {
     const { owner, ali, ayse } = await setup();
     const e = await newEvent(owner, [ali, ayse], { parola: 'kahve42' });
     await rsvp(ali, e.id, { rsvp: 'going' });
     await rsvp(ayse, e.id, { rsvp: 'going' });
-    h.state.clock += 2 * HOUR;
+    h.state.clock += HOUR;
     await parola(ali, e.id, { parola: 'kahve42' });
     const closed = (await close(owner, e.id)).json.event;
     expect([invitee(closed, ali).attended, invitee(closed, ayse).attended]).toEqual([true, false]);
@@ -739,7 +757,7 @@ describe('etkinlik parolası', () => {
   it('çok hatalı denemede bekletir', async () => {
     const { owner, ali } = await setup();
     const e = await newEvent(owner, [ali], { parola: 'kahve42' });
-    h.state.clock += 2 * HOUR;
+    h.state.clock += HOUR;
     for (let i = 0; i < PAROLA_FREE_FAILS; i++) expect((await parola(ali, e.id, { parola: `yanlis${i}` })).status).toBe(403);
     const locked = await parola(ali, e.id, { parola: 'kahve42' });
     expect(locked.status).toBe(429);

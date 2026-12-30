@@ -389,7 +389,8 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
   saklar, hiçbir uçta parola ya da karma dönmez (`has_parola`). Etkinlik başlayınca davetli parolayı
   `POST /events/:id/parola` ile girer; doğruysa girdiği an kaydedilir ve geldi işaretlenir.
   Etkinlik başladıktan sonra parolayı girmemiş işaretsiz `going` **gelmedi** görünür (`attended: false`);
-  kapanana kadar parolayı girerse ya da sahip "geldi" işaretlerse düzelir.
+  parolayı girerse ya da sahip "geldi" işaretlerse düzelir. Parola girişi başlangıçtan 30 dakika sonra
+  kapanır (`parola_closes_at`).
 - **Premium**: kilitli sebep (`yastik-partisi`) ve davet kartı Premium ister; ücretsizde ayda 2 etkinlik.
 
 ### 7.2 Event nesnesi
@@ -414,6 +415,7 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
   "invite_url": null,
   "series": null | { "id": "uuid", "repeat": "weekly"|"biweekly"|"monthly", "active": true, "next_starts_at": 1766062800000 | null },
   "has_parola": false,
+  "parola_closes_at": null,
   "my_parola_ok": false,
   "invitees": [
     PersonSummary & {
@@ -609,7 +611,7 @@ Davetli, etkinlik başladıktan sonra parolayı girer. Gövde: `{ "parola": stri
   `going` dememişse yanıtı `going` olur (mazeret silinir) ve sahibe `event_rsvp` bildirimi gider.
   Zaten girdiyse yine `200`. → `200 { "event": Event }`
 - Hatalar (bu sırayla): `404 event_not_found` (sahibi ya da davetlisi olmayan), `403 not_invited` (yalnız sahip), `409 no_parola`,
-  `409 event_closed`, `409 not_started`, `400 invalid_parola` (metin değil ya da boş),
+  `409 event_closed`, `409 not_started`, `409 parola_closed` (süre doldu), `400 invalid_parola` (metin değil ya da boş),
   `429 too_many_attempts` (+`retryAfterMs`; davetli başına 5 hatadan sonra bekleme 30 sn'den başlayıp
   ikiye katlanır, en çok 15 dk), `403 wrong_parola`.
 

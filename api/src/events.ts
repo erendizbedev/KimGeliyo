@@ -30,6 +30,8 @@ export const MAX_INVITEES = 200;
 /** Etkinlik parolası (kırpılmış): en az 4, en çok 64 karakter. */
 export const MIN_PAROLA = 4;
 export const MAX_PAROLA = 64;
+/** Yoklama parolası etkinlik başladıktan sonra bu kadar süre girilebilir; sonra giriş kapanır. */
+export const PAROLA_WINDOW_MS = 30 * 60_000;
 /** Davetli başına serbest hatalı parola denemesi; sonra bekleme ikiye katlanır (throttle.ts). */
 export const PAROLA_FREE_FAILS = 5;
 export const EVENT_LIST_LIMIT = 500;
@@ -146,6 +148,8 @@ export type EventJson = {
   invite_url: string | null;
   /** Etkinliğin parolası var mı (parolanın kendisi ya da karması asla dönmez). */
   has_parola: boolean;
+  /** Parola girişinin kapandığı an (parolasızsa null). */
+  parola_closes_at: number | null;
   /** Etkinlik görseli (kapak); yoksa null. */
   image_url: string | null;
   /** Bakan davetli parolayı girdi mi (sahip için hep false). */
@@ -305,6 +309,7 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
       invite_code: isOwner ? e.invite_code : null,
       invite_url: isOwner && e.invite_code ? inviteUrl(viewer.origin, e.invite_code) : null,
       has_parola: e.parola_hash !== null,
+      parola_closes_at: e.parola_hash !== null ? e.starts_at + PAROLA_WINDOW_MS : null,
       image_url: eventImageUrl(viewer.origin, e.id, e.image_v),
       my_parola_ok: !isOwner && (mine?.parola_at ?? null) !== null,
       series,
@@ -313,7 +318,7 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
         rsvp: i.rsvp,
         // Mazeret yalnızca sahibe ve yazan kişiye görünür.
         excuse: isOwner || i.id === viewer.id ? i.excuse : null,
-        // Kapı Girişi: etkinlik başladıysa parolayı girmeyen "geliyorum" gelmedi sayılır; girince ya da
+        // Kapı Girişi: etkinlik başladıysa parolayı girmeyen "geliyorum" gelmedi sayılır; süresi içinde (PAROLA_WINDOW_MS) girince ya da
         // sahip "Geldi" işaretleyince düzelir. Kapanış aynı kuralı satıra yazar.
         attended: i.rsvp === 'going' && i.attended === null && e.parola_hash !== null && i.parola_at === null && started ? false : toBool(i.attended),
         responded_at: i.responded_at,
@@ -985,6 +990,7 @@ export function eventRoutes(now: () => number = Date.now) {
       if (a.event.closed_at !== null) return fail(c, 409, 'event_closed');
       if (a.event.starts_at > t) return fail(c, 409, 'not_started');
       if (a.invite.parola_at !== null) return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
+      if (t >= a.event.starts_at + PAROLA_WINDOW_MS) return fail(c, 409, 'parola_closed');
       const b = await body(c);
       if (typeof b.parola !== 'string' || !b.parola.trim()) return fail(c, 400, 'invalid_parola');
       const key = `event:parola:${a.event.id}:${me.id}`;
