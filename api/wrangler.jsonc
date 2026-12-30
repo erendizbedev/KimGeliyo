@@ -6,8 +6,8 @@
   // Uygulama sunucuya bu adresten bağlanır (src/lib/api-config.ts). workers.dev adresi de açık kalır.
   "workers_dev": true,
   "routes": [{ "pattern": "api.kimgeliyo.com", "custom_domain": true }],
-  // Saatlik iş: tekrarlayan etkinliklerin sıradakini kurar (src/series.ts).
-  "triggers": { "crons": ["0 * * * *"] },
+  // Saatlik işler: saat başı tekrarlayan etkinliklerin sıradakini kurar (src/series.ts); buçukta açılan kapsülleri bildirir (src/kapsul.ts).
+  "triggers": { "crons": ["0 * * * *", "30 * * * *"] },
   "observability": { "enabled": true },
   "d1_databases": [
     {

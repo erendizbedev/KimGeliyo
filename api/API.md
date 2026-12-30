@@ -209,7 +209,7 @@ En yeni 50 bildirim ve okunmamış sayısı:
   "notifications": [
     {
       "id": "uuid",
-      "type": "follow_request" | "follow_accepted" | "event_invite" | "event_rsvp" | "event_cancelled" | "event_closed" | "event_comment" | "event_reaction" | "event_updated" | "event_dispute" | "event_dispute_result",
+      "type": "follow_request" | "follow_accepted" | "event_invite" | "event_rsvp" | "event_cancelled" | "event_closed" | "event_comment" | "event_reaction" | "event_updated" | "event_dispute" | "event_dispute_result" | "event_ring" | "event_capsule",
       "created_at": 1765454400000,
       "read": false,
       "user": PersonSummary | null,
@@ -232,6 +232,8 @@ En yeni 50 bildirim ve okunmamış sayısı:
 | `event_updated` | her davetli (saat ya da yer değişince) | sahip | `{id,title}` / null | null |
 | `event_dispute` | sahip (davetli yoklamaya itiraz edince) | itiraz eden | `{id,title}` / null | null |
 | `event_dispute_result` | itiraz eden; ek alan `accepted: boolean` | sahip | `{id,title}` / null | null |
+| `event_ring` | zili çalınan davetli | zili çalan | `{id,title}` / null | null |
+| `event_capsule` | kapsül açılınca sahip ve katılanlar | sahip | `{id,title}` / null | null |
 | `event_comment` | sahip ve diğer katılanlar (yazan hariç) | yorumu yazan | `{id,title}` / null | null |
 
 Bilinmeyen türler gelebilir; uygulama bilmediklerini göstermez. Kişi silinmişse `user` null olur.
@@ -358,9 +360,9 @@ Hata: `400 invalid_push_token`.
 #### `DELETE /me/push-token`
 Gövde: `{ "token": "..." }` → `200 { "ok": true }` (uygulama çıkıştan önce çağırır).
 
-`follow_request`, `follow_accepted`, `event_reaction`, `event_invite`, `event_rsvp`, `event_cancelled` ve `event_updated` bildirimleri uygulama içine yazıldıktan sonra
+`follow_request`, `follow_accepted`, `event_reaction`, `event_invite`, `event_rsvp`, `event_cancelled`, `event_updated`, `event_ring` ve `event_capsule` bildirimleri uygulama içine yazıldıktan sonra
 FCM HTTP v1 ile telefona da gönderilir (`ctx.waitUntil`, hata isteği bozmaz). Android kanalı
-anahtarla kaydedilen `channel`; `data`: etkinlikte `eventId`, takipte ve iptalde `open: "bildirimler"` (iptalde ikisi birden; hesap silmede birden çok etkinlik gittiyse yalnızca `open`). İstek başına en çok 45 telefon. Geçersiz anahtar silinir.
+anahtarla kaydedilen `channel` (`event_ring` her zaman `zil-v1`); `data`: etkinlikte `eventId`, takipte ve iptalde `open: "bildirimler"` (iptalde ikisi birden; hesap silmede birden çok etkinlik gittiyse yalnızca `open`). İstek başına en çok 45 telefon. Geçersiz anahtar silinir.
 Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push gönderilmez.
 
 ## 7. Etkinlikler (`/events`)
@@ -415,6 +417,7 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
   "invite_code": null,
   "invite_url": null,
   "series": null | { "id": "uuid", "repeat": "weekly"|"biweekly"|"monthly", "active": true, "next_starts_at": 1766062800000 | null },
+  "capsule": null | { "opens_at": 1796994000000, "add_until": 1766070000000, "count": 3, "mine": true, "open": false },
   "has_parola": false,
   "parola_closes_at": null,
   "my_parola_ok": false,
@@ -425,7 +428,9 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
       "attended": true | false | null,
       "responded_at": 1765455000000 | null,
       "parola_ok": true | false | null,
-      "dispute": null | "open" | "accepted" | "rejected"
+      "dispute": null | "open" | "accepted" | "rejected",
+      "can_ring": false,
+      "ring_next_at": 1765458300000 | null
     }
   ],
   "counts": { "going": 1, "not_going": 0, "pending": 1 },
@@ -453,7 +458,8 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
     "can_edit": true,
     "can_invite": true,
     "can_dispute": false,
-    "can_stop_series": false
+    "can_stop_series": false,
+    "can_add_capsule": false
   }
 }
 ```
@@ -470,6 +476,8 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
 - `invite_code`, `invite_url` (`https://api.kimgeliyo.com/d/<kod>`): yalnızca sahibe; bağlantı yoksa ve diğerlerine null.
 - `guests`: bağlantıdan uygulamasız yanıt verenler; `counts`/`invitees`'a, puana ve yoklamaya girmez.
 - `series`: tek seferlikse null. `next_starts_at`: bu etkinlikten sonraki tekrar; seri durduysa null. `can_stop_series` = sahip ve seri sürüyor.
+- `invitees[].can_ring`: bakan kişi bu davetlinin zilini çaldırabilir mi (ara hariç); `ring_next_at`: ara dolana kadar bekleme anı.
+- `capsule`: yalnızca kapanmış etkinliğin katılanlarına; fotoğraf yoksa ve bırakma süresi dolduysa null.
 - `invitees[].dispute`: yalnızca sahibe ve kişinin kendisine; diğerlerine null.
 - `permissions` (bakan kişiye göre, kolaylık için): `can_rsvp` = davetli ve kapanmamış;
   `can_mark_attendance` = `can_close` = sahip, kapanmamış ve saat gelmiş; `can_delete` = sahip;
@@ -616,6 +624,23 @@ Davetli, etkinlik başladıktan sonra parolayı girer. Gövde: `{ "parola": stri
   `429 too_many_attempts` (+`retryAfterMs`; davetli başına 5 hatadan sonra bekleme 30 sn'den başlayıp
   ikiye katlanır, en çok 15 dk), `403 wrong_parola`.
 
+#### `POST /events/:id/ring/:userId` → `200 { "event": Event }`
+Gecikenin zilini çaldırır: `going` deyip henüz geldi/gelmedi işaretlenmemiş davetliye `event_ring` bildirimi. Sahip ya da `going` diyen
+(parolalı etkinlikte parolayı girmiş) davetli çalar. Başlangıçtan sonraki 2 saat; kişi başına etkinlikte en çok 3 kez, 5 dakika arayla (kim çalarsa çalsın).
+- Hatalar (bu sırayla): `404 event_not_found`, `409 event_closed`, `409 not_started`, `409 ring_closed`, `403 cannot_ring`, `400 invalid_invitee`,
+  `409 not_going`, `409 not_late`, `409 ring_limit`, `429 ring_too_soon` (+`retryAfterMs`).
+
+#### `PUT /events/:id/capsule` `{ "data": "<base64 JPEG>" }` → `200 { "event": Event }`
+Fotoğraf kapsülü: kapanıştan sonra 7 gün içinde her katılan bir fotoğraf bırakır (yenisi eskisinin yerine geçer); en çok 250 KB, etkinlikte en çok 30.
+Kapsül etkinlikten bir yıl sonra aynı gün ve saatte (Türkiye) açılır; o zamana kadar bırakan dahil kimse göremez.
+- Hatalar: `404 event_not_found`, `409 event_not_closed`, `403 not_participant`, `409 capsule_closed`, `400 invalid_image`, `429 too_many_attempts`, `409 capsule_full`.
+
+#### `DELETE /events/:id/capsule` → `200 { "event": Event }` (kendi fotoğrafını geri alır; yoksa da 200)
+#### `GET /events/:id/capsule` → `200 { "photos": [{ "id", "by": PersonSummary, "url", "can_delete" }] }` · `403 not_participant` · `409 capsule_sealed`
+#### `GET /events/:id/capsule/:photoId` → `200 image/jpeg` (oturum gerekir) · aynı hatalar · `404 image_not_found`
+#### `DELETE /events/:id/capsule/:photoId` → `200 { "event": Event }` (açıldıktan sonra; bırakan ya da sahip)
+Açılış bildirimi (`event_capsule`) ayrı saatlik işte (buçukta, çalışma başına en çok 5 kapsül) yazılır. Etkinlik silinirse kapsülü de silinir.
+
 #### `POST /events/:id/close`
 Yoklamayı bitirir: işaretsiz `going` → `attended: true` (parolalı etkinlikte parolayı girmemişse `false`); `closed_at = şimdi`. Kapanışta geldi sayılan
 her davetliye `event_closed` bildirimi. → `200 { "event": Event }`
@@ -662,6 +687,7 @@ her kişi etkinliğe ve her yoruma bir kez tepki bırakır; değiştirme ya da g
 | Etkinlik oluşturma | 30 / saat | `429 too_many_attempts` |
 | Yorum | 60 / saat | `429 too_many_attempts` |
 | Profil fotoğrafı yükleme | 30 / saat | `429 too_many_attempts` |
+| Kapsül fotoğrafı yükleme | 30 / saat | `429 too_many_attempts` |
 | Etkinlik düzenleme | 60 / saat | `429 too_many_attempts` |
 | Bağlantıdan misafir yanıtı (IP başına) | 60 / saat | sayfada uyarı |
 | Geçersiz davet kodu (IP başına) | 60 / saat | `429 too_many_attempts` |
