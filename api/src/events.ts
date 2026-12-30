@@ -31,7 +31,7 @@ export const MAX_INVITEES = 200;
 export const MIN_PAROLA = 4;
 export const MAX_PAROLA = 64;
 /** Yoklama parolası etkinlik başladıktan sonra bu kadar süre girilebilir; sonra giriş kapanır. */
-export const PAROLA_WINDOW_MS = 30 * 60_000;
+export const PAROLA_WINDOW_MS = 15 * 60_000;
 /** Davetli başına serbest hatalı parola denemesi; sonra bekleme ikiye katlanır (throttle.ts). */
 export const PAROLA_FREE_FAILS = 5;
 export const EVENT_LIST_LIMIT = 500;

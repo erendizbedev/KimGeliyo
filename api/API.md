@@ -389,7 +389,7 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
   saklar, hiçbir uçta parola ya da karma dönmez (`has_parola`). Etkinlik başlayınca davetli parolayı
   `POST /events/:id/parola` ile girer; doğruysa girdiği an kaydedilir ve geldi işaretlenir.
   Etkinlik başladıktan sonra parolayı girmemiş işaretsiz `going` **gelmedi** görünür (`attended: false`);
-  parolayı girerse ya da sahip "geldi" işaretlerse düzelir. Parola girişi başlangıçtan 30 dakika sonra
+  parolayı girerse ya da sahip "geldi" işaretlerse düzelir. Parola girişi başlangıçtan 15 dakika sonra
   kapanır (`parola_closes_at`).
 - **Premium**: kilitli sebep (`yastik-partisi`) ve davet kartı Premium ister; ücretsizde ayda 2 etkinlik.
 
