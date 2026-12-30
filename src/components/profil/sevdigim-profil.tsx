@@ -217,6 +217,7 @@ function rozetEksikleri(b: BadgeRule, { stats: s }: StatsView): string[] {
     b.minKept > s.kept ? `${b.minKept - s.kept} katılım` : null,
     b.minOrganizers > s.organizers ? `${b.minOrganizers - s.organizers} farklı kişinin daveti` : null,
     b.minInvited > s.invited ? `${b.minInvited - s.invited} davet` : null,
+    b.minOrganized > s.organized ? `${b.minOrganized - s.organized} etkinlik kurman` : null,
     sozTutma ? `%${Math.round(b.minKeepRate * 100)} söz tutma` : null,
   ].filter((x) => x !== null);
 }
@@ -224,7 +225,7 @@ function rozetEksikleri(b: BadgeRule, { stats: s }: StatsView): string[] {
 const veIle = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} ve ${l[l.length - 1]}`);
 
 /**
- * Rozetler (tasarım 52): dört rozet gradyan halkada, adı iki dengeli satırda; kazanılmayan kilitli.
+ * Rozetler (tasarım 52): beş rozet, üçlü sırada, gradyan halkada, adı iki dengeli satırda; kazanılmayan kilitli.
  * `onPress` verilirse (kendi profilin) rozete dokununca alttaki satır o rozet için ne gerektiğini yazar
  * (başta sıradaki rozet); satıra dokununca Sosyal puan açılır.
  */
@@ -240,7 +241,7 @@ export function RozetSirasi({ view, onPress, testID }: { view: StatsView | null;
   if (view && bilgi) {
     const eksik = rozetEksikleri(bilgi, view);
     baslik = kazanilan.has(bilgi.key) ? `${bilgi.name} senin` : bilgi.key === siradaki?.key ? `Sıradaki: ${bilgi.name}` : bilgi.name;
-    aciklama = kazanilan.has(bilgi.key) ? 'Sözünü tuttukça sende kalır.' : eksik.length ? `${veIle(eksik)} kaldı.` : 'Koşullar tamam, birazdan açılır.';
+    aciklama = kazanilan.has(bilgi.key) ? (bilgi.minOrganized ? `${bilgi.minOrganized} etkinlik kurdun.` : 'Sözünü tuttukça sende kalır.') : eksik.length ? `${veIle(eksik)} kaldı.` : 'Koşullar tamam, birazdan açılır.';
   }
 
   return (
@@ -404,8 +405,8 @@ const styles = StyleSheet.create({
   sayi: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: TOUCH_MIN + 4 },
   sayiAyrac: { width: 1, height: 34, backgroundColor: Brand.line },
   sayiEtiket: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, color: Brand.text, textAlign: 'center' },
-  rozetler: { flexDirection: 'row', justifyContent: 'space-between', gap: Bosluk.b4 },
-  rozet: { flex: 1, alignItems: 'center', gap: Bosluk.b4 },
+  rozetler: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: Bosluk.b12 },
+  rozet: { width: '33%', alignItems: 'center', gap: Bosluk.b4 },
   rozetAd: { fontFamily: BrandFonts.bodySemiBold, fontSize: Yazi.metin, lineHeight: 17, color: Brand.text, textAlign: 'center' },
   rozetBilgi: {
     flexDirection: 'row',

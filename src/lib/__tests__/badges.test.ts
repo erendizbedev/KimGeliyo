@@ -14,9 +14,10 @@ const ev = (ownerId: string, startsAt: string, invitees: ServerInvitee[], closed
   )!;
 
 describe('rozet kataloğu', () => {
-  it('dört rozet, adları ve koşul açıklamaları var (sunucuyla aynı anahtarlar)', () => {
-    expect(BADGES.map((b) => b.name)).toEqual(['Sözüne Sadık', 'Kesin Gelir', 'Gerçek Dost', 'Ortamın Arananı']);
-    expect(BADGES.map((b) => b.key)).toEqual(['sozune-sadik', 'kesin-gelir', 'gercek-dost', 'ortamin-aranani']);
+  it('beş rozet, adları ve koşul açıklamaları var (sunucuyla aynı anahtarlar)', () => {
+    expect(BADGES.map((b) => b.name)).toEqual(['Sözüne Sadık', 'Kesin Gelir', 'Gerçek Dost', 'Ortamın Arananı', 'Organizatör']);
+    expect(BADGES.map((b) => b.key)).toEqual(['sozune-sadik', 'kesin-gelir', 'gercek-dost', 'ortamin-aranani', 'organizator']);
+    expect(BADGES[4]).toMatchObject({ minOrganized: 100, minScore: 0 });
     for (const b of BADGES) expect(b.condition.length).toBeGreaterThan(10);
   });
 });
@@ -39,7 +40,7 @@ describe('puan ve rozetler sunucudan (GET /me/stats, /users/:id/stats)', () => {
       next_badge: { ...badge, key: 'kesin-gelir', name: 'Kesin Gelir', min_score: 180, min_kept: 8, min_keep_rate: 0.9 },
     })!;
     expect(v.stats).toEqual({ score: 130, invited: 4, organized: 1, kept: 3, broke: 0, declinedWithExcuse: 1, declinedNoExcuse: 2, organizers: 1, keepRate: 1 });
-    expect(v.badges).toEqual([{ key: 'sozune-sadik', name: 'Sözüne Sadık', condition: badge.condition, minScore: 130, minKept: 3, minKeepRate: 0, minOrganizers: 0, minInvited: 0 }]);
+    expect(v.badges).toEqual([{ key: 'sozune-sadik', name: 'Sözüne Sadık', condition: badge.condition, minScore: 130, minKept: 3, minKeepRate: 0, minOrganizers: 0, minInvited: 0, minOrganized: 0 }]);
     expect(v.nextBadge).toMatchObject({ key: 'kesin-gelir', minScore: 180, minKeepRate: 0.9 });
   });
   it('eksik ya da bozuk değerler 0; oran en fazla 1; rozet yoksa boş', () => {
@@ -52,6 +53,9 @@ describe('puan ve rozetler sunucudan (GET /me/stats, /users/:id/stats)', () => {
     expect(parseBadge({ key: 'gercek-dost' })).toMatchObject({ name: 'Gerçek Dost', condition: BADGES[2].condition });
     expect(parseBadge({ name: 'Anahtarsız' })).toBeNull();
     expect(parseBadge(null)).toBeNull();
+  });
+  it('organizatör rozetinin etkinlik sayısı okunur', () => {
+    expect(parseBadge({ key: 'organizator', min_organized: 100 })).toMatchObject({ name: 'Organizatör', minOrganized: 100 });
   });
   it('stats yoksa null', () => {
     expect(parseStatsView({ badges: [] })).toBeNull();

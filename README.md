@@ -47,7 +47,7 @@ Bir buluşma ayarlamak çoğu zaman herkesi tek tek aramak, grupta cevap bekleme
 ## Öne çıkanlar
 
 - **Cevaplar tek ekranda:** kim geliyor, kim gelmiyor, kim henüz cevap vermedi
-- **Sosyal puan ve rozetler:** Sözüne Sadık, Kesin Gelir, Gerçek Dost, Ortamın Arananı
+- **Sosyal puan ve rozetler:** Sözüne Sadık, Kesin Gelir, Gerçek Dost, Ortamın Arananı, Organizatör
 - **Profil:** geçmiş etkinlikler, takip, açık ya da gizli profil, burç
 - **Rahat okuma:** ayarlardan yazı boyutu ve yüksek kontrast
 - **Ücretsiz kullanım:** ayda 2 etkinlik oluşturma

@@ -66,6 +66,7 @@ function rozeteKalan(b: BadgeRule, s: PersonStats): string {
     [b.minKept - s.kept, 'katılım'],
     [b.minOrganizers - s.organizers, 'farklı kişinin daveti'],
     [b.minInvited - s.invited, 'davet'],
+    [b.minOrganized - s.organized, 'etkinlik kurman'],
   ] as const;
   const parca = eksik.filter(([n]) => n > 0).map(([n, ad]) => `${n} ${ad}`);
   const oran = s.kept + s.broke > 0 && s.keepRate < b.minKeepRate ? `Gelme oranı hedefi %${Math.round(b.minKeepRate * 100)}.` : '';
@@ -140,8 +141,8 @@ export default function SosyalPuanScreen() {
   const earned = myStats.badges;
   const next = myStats.nextBadge;
   const earnedKeys = new Set(earned.map((b) => b.key));
-  const all = [...BADGES, ...earned.filter((b) => !BADGES.some((x) => x.key === b.key))].slice(0, 4);
-  const progress = next ? Math.min(1, stats.score / Math.max(1, next.minScore)) : 1;
+  const all = [...BADGES, ...earned.filter((b) => !BADGES.some((x) => x.key === b.key))];
+  const progress = next ? Math.min(1, next.minOrganized ? stats.organized / next.minOrganized : stats.score / Math.max(1, next.minScore)) : 1;
   const katildi = stats.kept + stats.broke > 0;
 
   // Yanıt bekleyen en yakın davet (alışkanlık döngüsü: puan kazanmanın yolu).
@@ -275,18 +276,19 @@ export default function SosyalPuanScreen() {
         {all.map((b) => {
           const on = earnedKeys.has(b.key);
           const sirada = !on && next?.key === b.key;
+          const [deger, hedef, birim] = b.minOrganized ? [stats.organized, b.minOrganized, 'etkinlik'] : [stats.score, b.minScore, 'puan'];
           return (
             <Pressable
               key={b.key}
               onPress={() => setAcik({ baslik: b.name, metin: b.condition })}
               accessibilityRole="button"
-              accessibilityLabel={`${b.name}: ${on ? 'alındı' : sirada ? `${stats.score} / ${b.minScore} puan` : 'kilitli'}. ${b.condition}`}
+              accessibilityLabel={`${b.name}: ${on ? 'alındı' : sirada ? `${deger} / ${hedef} ${birim}` : 'kilitli'}. ${b.condition}`}
               style={({ pressed }) => [styles.karo, sirada && styles.karoSirada, pressed && { backgroundColor: Brand.surfaceRaised }]}>
               <View style={styles.karoUst}>
                 <View style={!on && !sirada ? { opacity: 0.45 } : undefined}>
                   <BadgeIcon badgeKey={b.key} earned={on || sirada} size={40} />
                 </View>
-                <Hap etiket={on ? 'Alındı' : sirada ? `${Math.min(stats.score, b.minScore)}/${b.minScore}` : `${b.minScore} puan`} ton={on ? 'nane' : 'lavanta'} style={styles.rozetHap} />
+                <Hap etiket={on ? 'Alındı' : sirada ? `${Math.min(deger, hedef)}/${hedef}` : `${hedef} ${birim}`} ton={on ? 'nane' : 'lavanta'} style={styles.rozetHap} />
               </View>
               <Text style={[styles.karoAd, !on && !sirada && { color: Brand.textMuted }]} numberOfLines={2}>
                 {b.name}

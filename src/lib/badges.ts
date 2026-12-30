@@ -17,6 +17,8 @@ export type BadgeRule = {
   minOrganizers: number;
   /** Aldığı davet sayısı */
   minInvited: number;
+  /** Kurduğu etkinlik sayısı */
+  minOrganized: number;
 };
 
 export const BADGES: readonly BadgeRule[] = [
@@ -29,6 +31,7 @@ export const BADGES: readonly BadgeRule[] = [
     minKeepRate: 0,
     minOrganizers: 0,
     minInvited: 0,
+    minOrganized: 0,
   },
   {
     key: 'kesin-gelir',
@@ -39,6 +42,7 @@ export const BADGES: readonly BadgeRule[] = [
     minKeepRate: 0.9,
     minOrganizers: 0,
     minInvited: 0,
+    minOrganized: 0,
   },
   {
     key: 'gercek-dost',
@@ -49,6 +53,7 @@ export const BADGES: readonly BadgeRule[] = [
     minKeepRate: 0,
     minOrganizers: 5,
     minInvited: 0,
+    minOrganized: 0,
   },
   {
     key: 'ortamin-aranani',
@@ -59,6 +64,18 @@ export const BADGES: readonly BadgeRule[] = [
     minKeepRate: 0,
     minOrganizers: 0,
     minInvited: 20,
+    minOrganized: 0,
+  },
+  {
+    key: 'organizator',
+    name: 'Organizatör',
+    condition: 'En az 100 etkinlik kurmuş olmak.',
+    minScore: 0,
+    minKept: 0,
+    minKeepRate: 0,
+    minOrganizers: 0,
+    minInvited: 0,
+    minOrganized: 100,
   },
 ];
 
@@ -105,6 +122,7 @@ export function parseBadge(raw: unknown): BadgeRule | null {
     minKeepRate: num(r.min_keep_rate),
     minOrganizers: num(r.min_organizers),
     minInvited: num(r.min_invited),
+    minOrganized: num(r.min_organized),
   };
 }
 
