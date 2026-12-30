@@ -5,6 +5,7 @@ import { body, clientIp, fail, str, type Ctx, type Env } from './auth';
 import { hashPassword, iterationsFrom, verifyPassword } from './password';
 import { blockedBetween, notify, notifyStmt } from './bildirim';
 import { INVITE_CODE_RE, INVALID_CODES_PER_HOUR, inviteUrl, newInviteCode } from './davet';
+import { CAPSULE_ADD_MS, CAPSULE_MAX_BYTES, CAPSULE_MAX_PHOTOS, CAPSULE_UPLOADS_PER_HOUR, capsuleOpensAt } from './kapsul';
 import { authed, PERSON_COLS, people, toSummary, validId, viewerOf, type PersonRow, type PersonSummary, type Viewer } from './people';
 import { EVENT_REASONS, findReason, FREE_MONTHLY_EVENT_LIMIT, isCardForReason, nextPeriodStart, periodOf, premiumStatus, reserveQuota } from './premium';
 import { later, pushLater } from './push';
@@ -48,6 +49,11 @@ const PAST_GRACE_MS = 60_000;
 export const DISPUTE_WINDOW_MS = 7 * 24 * 60 * 60_000;
 /** Etkinlik düzenleme: her değişiklik davetlilere bildirim ürettiği için kişi başına saatte en çok bu kadar. */
 export const EDITS_PER_HOUR = 60;
+
+/** Zil: geciken davetliye başlangıçtan sonra bu süre içinde, en çok RING_MAX kez, en az RING_GAP_MS arayla çalınır (kim çalarsa çalsın). */
+export const RING_WINDOW_MS = 2 * 60 * 60_000;
+export const RING_GAP_MS = 5 * 60_000;
+export const RING_MAX = 3;
 
 /** Tepki türleri (uygulamadaki sırayla): kalp ❤️, beğeni 👍, bakıyorum 👀. */
 export const REACTION_KINDS = ['heart', 'like', 'eyes'] as const;
@@ -108,7 +114,7 @@ export function eventImageUrl(origin: string, id: string, version: number | null
   return version === null || version === undefined ? null : `${origin}/events/${id}/image?v=${version}`;
 }
 
-type InviteeRow = PersonRow & { event_id: string; rsvp: Rsvp; excuse: string | null; attended: number | null; responded_at: number | null; parola_at: number | null; dispute: Dispute | null };
+type InviteeRow = PersonRow & { event_id: string; rsvp: Rsvp; excuse: string | null; attended: number | null; responded_at: number | null; parola_at: number | null; dispute: Dispute | null; ring_count: number; ring_at: number | null };
 type GuestRow = { id: string; event_id: string; name: string; rsvp: 'going' | 'notGoing'; responded_at: number };
 type CommentRow = PersonRow & { comment_id: string; event_id: string; text: string; comment_created_at: number };
 type ReactionRow = { event_id: string; comment_id: string | null; kind: ReactionKind; n: number; mine: number };
@@ -126,7 +132,13 @@ export type EventInvitee = PersonSummary & {
   parola_ok: boolean | null;
   /** Yoklama itirazı: yalnızca sahibe ve kişinin kendisine; diğerlerine null. */
   dispute: Dispute | null;
+  /** Bakan kişi bu davetlinin zilini çaldırabilir mi; ring_next_at: ara dolana kadar bekleme anı, yoksa null. */
+  can_ring: boolean;
+  ring_next_at: number | null;
 };
+
+/** Fotoğraf kapsülü; yalnızca katılanlara, kapsül varsa ya da fotoğraf bırakılabiliyorsa. Kapalıyken fotoğraflar gelmez. */
+export type CapsuleJson = { opens_at: number; add_until: number; count: number; mine: boolean; open: boolean };
 
 export type EventJson = {
   id: string;
@@ -156,6 +168,7 @@ export type EventJson = {
   my_parola_ok: boolean;
   /** Tekrarlayan etkinliğin serisi; tek seferlikse null. */
   series: SeriesJson | null;
+  capsule: CapsuleJson | null;
   invitees: EventInvitee[];
   counts: { going: number; not_going: number; pending: number };
   /** Davet bağlantısından uygulamasız yanıt verenler (puana ve yoklamaya girmez). */
@@ -175,6 +188,7 @@ export type EventJson = {
     can_invite: boolean;
     can_dispute: boolean;
     can_stop_series: boolean;
+    can_add_capsule: boolean;
   };
 };
 
@@ -200,6 +214,15 @@ function canSupport(ownerId: string, userId: string, inv: { rsvp: string; attend
   return inv?.rsvp === 'going' && inv.attended !== 0;
 }
 
+/** Zili çalan yerinde sayılır: sahip ya da "geliyorum" diyen (parolalı etkinlikte parolayı girmiş). */
+function canRing(e: EventRow, userId: string, inv: { rsvp: string; attended: number | null; parola_at: number | null } | null | undefined, t: number): boolean {
+  if (e.closed_at !== null || e.starts_at > t || t >= e.starts_at + RING_WINDOW_MS) return false;
+  return userId === e.owner_id || (inv?.rsvp === 'going' && inv.attended !== 0 && (e.parola_hash === null || inv.parola_at !== null));
+}
+
+/** Kapsüle fotoğraf bırakma süresi açık mı (kapanıştan sonra 7 gün, açılış gününden önce). */
+const capsuleAddUntil = (e: EventRow) => Math.min(e.closed_at! + CAPSULE_ADD_MS, capsuleOpensAt(e.starts_at));
+
 /** Etkinlikleri arayüzün ihtiyaç duyduğu tam biçimde kurar (kişiler, davetliler, yorumlar, tepkiler). */
 async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: number): Promise<EventJson[]> {
   if (!rows.length) return [];
@@ -213,7 +236,7 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
   const ownerById = new Map(owners.map((o) => [o.id, toSummary(viewer, o)]));
   const invitees = (await people(
     db,
-    `SELECT ${PERSON_COLS}, i.event_id, i.rsvp, i.excuse, i.attended, i.responded_at, i.parola_at, i.dispute
+    `SELECT ${PERSON_COLS}, i.event_id, i.rsvp, i.excuse, i.attended, i.responded_at, i.parola_at, i.dispute, i.ring_count, i.ring_at
      FROM event_invitees i JOIN users u ON u.id = i.user_id
      WHERE i.event_id IN (SELECT value FROM json_each(?2))
      ORDER BY i.created_at, i.rowid`,
@@ -239,6 +262,17 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
       .bind(ids)
       .all<GuestRow>()
   ).results;
+  const capsules = new Map(
+    (
+      await db
+        .prepare(
+          `SELECT event_id, COUNT(*) AS n, MAX(user_id = ?1) AS mine FROM capsule_photos
+           WHERE event_id IN (SELECT value FROM json_each(?2)) AND NOT EXISTS (SELECT 1 FROM blocks WHERE blocker_id = ?1 AND blocked_id = user_id) GROUP BY event_id`,
+        )
+        .bind(viewer.id, ids)
+        .all<{ event_id: string; n: number; mine: number }>()
+    ).results.map((k) => [k.event_id, k]),
+  );
   const reactions = (
     await db
       .prepare(
@@ -291,6 +325,9 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
     const guestsGoing = guestList.filter((g) => g.rsvp === 'going').length;
     const participant = isParticipant(e.owner_id, viewer.id, mine);
     const series = seriesJson(e, t);
+    const ringer = canRing(e, viewer.id, mine, t);
+    const photos = capsules.get(e.id);
+    const canAddCapsule = closed && participant && t < capsuleAddUntil(e) && (!!photos?.mine || (photos?.n ?? 0) < CAPSULE_MAX_PHOTOS);
     return {
       id: e.id,
       owner: ownerById.get(e.owner_id)!,
@@ -313,6 +350,10 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
       image_url: eventImageUrl(viewer.origin, e.id, e.image_v),
       my_parola_ok: !isOwner && (mine?.parola_at ?? null) !== null,
       series,
+      capsule:
+        closed && participant && (photos || canAddCapsule)
+          ? { opens_at: capsuleOpensAt(e.starts_at), add_until: capsuleAddUntil(e), count: photos?.n ?? 0, mine: !!photos?.mine, open: t >= capsuleOpensAt(e.starts_at) }
+          : null,
       invitees: list.map((i) => ({
         ...toSummary(viewer, i),
         rsvp: i.rsvp,
@@ -324,6 +365,8 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
         responded_at: i.responded_at,
         parola_ok: isOwner || i.id === viewer.id ? i.parola_at !== null : null,
         dispute: isOwner || i.id === viewer.id ? i.dispute : null,
+        can_ring: ringer && i.id !== viewer.id && i.rsvp === 'going' && i.attended === null && i.ring_count < RING_MAX,
+        ring_next_at: i.ring_at !== null && i.ring_at + RING_GAP_MS > t ? i.ring_at + RING_GAP_MS : null,
       })),
       counts,
       guests: guestList.map(({ event_id: _, ...g }) => g),
@@ -351,6 +394,7 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
         can_invite: isOwner && !closed,
         can_dispute: !isOwner && closed && mine?.attended === 0 && mine.dispute === null && t <= e.closed_at! + DISPUTE_WINDOW_MS,
         can_stop_series: isOwner && !!series?.active,
+        can_add_capsule: canAddCapsule,
       },
     };
   });
@@ -976,6 +1020,160 @@ export function eventRoutes(now: () => number = Date.now) {
         .run();
       if (res.meta.changes === 0) return fail(c, 409, 'event_closed');
       return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
+    }),
+  );
+
+  // Gecikenin zilini çaldırır: "geliyorum" deyip gelmiş görünmeyen davetliye bildirim gider.
+  r.post(
+    '/:id/ring/:userId',
+    auth(async (c, me, t) => {
+      const db = c.env.DB;
+      const a = await access(db, eventId(c), me.id);
+      if (!a) return fail(c, 404, 'event_not_found');
+      if (a.event.closed_at !== null) return fail(c, 409, 'event_closed');
+      if (a.event.starts_at > t) return fail(c, 409, 'not_started');
+      if (t >= a.event.starts_at + RING_WINDOW_MS) return fail(c, 409, 'ring_closed');
+      if (!canRing(a.event, me.id, a.invite, t)) return fail(c, 403, 'cannot_ring');
+      const userId = (c.req.param('userId') ?? '').toLowerCase();
+      const inv =
+        validId(userId) && userId !== me.id
+          ? await db
+              .prepare('SELECT rsvp, attended, ring_count, ring_at FROM event_invitees WHERE event_id = ? AND user_id = ?')
+              .bind(a.event.id, userId)
+              .first<{ rsvp: Rsvp; attended: number | null; ring_count: number; ring_at: number | null }>()
+          : null;
+      if (!inv) return fail(c, 400, 'invalid_invitee');
+      if (inv.rsvp !== 'going') return fail(c, 409, 'not_going');
+      if (inv.attended !== null) return fail(c, 409, 'not_late');
+      if (inv.ring_count >= RING_MAX) return fail(c, 409, 'ring_limit');
+      const wait = inv.ring_at === null ? 0 : inv.ring_at + RING_GAP_MS - t;
+      if (wait > 0) return fail(c, 429, 'ring_too_soon', wait);
+      // Aynı anda iki kişi çalarsa yalnızca biri geçer.
+      const res = await db
+        .prepare(
+          `UPDATE event_invitees SET ring_count = ring_count + 1, ring_at = ?1
+           WHERE event_id = ?2 AND user_id = ?3 AND rsvp = 'going' AND attended IS NULL AND ring_count = ?4
+             AND (SELECT closed_at FROM events WHERE id = ?2) IS NULL`,
+        )
+        .bind(t, a.event.id, userId, inv.ring_count)
+        .run();
+      if (res.meta.changes === 0) return fail(c, 429, 'ring_too_soon', RING_GAP_MS);
+      await notify(db, userId, 'event_ring', { event: a.event.id, by: me.id }, t);
+      pushLater(c, userId, 'event_ring', { event: a.event.id, by: me.id });
+      return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
+    }),
+  );
+
+  // Fotoğraf kapsülü. Katılan, kapanıştan sonra 7 gün içinde bir fotoğraf bırakır (yenisi eskisinin yerine geçer).
+  r.put(
+    '/:id/capsule',
+    auth(async (c, me, t) => {
+      const db = c.env.DB;
+      const a = await access(db, eventId(c), me.id);
+      if (!a) return fail(c, 404, 'event_not_found');
+      if (a.event.closed_at === null) return fail(c, 409, 'event_not_closed');
+      if (!isParticipant(a.event.owner_id, me.id, a.invite)) return fail(c, 403, 'not_participant');
+      if (t >= capsuleAddUntil(a.event)) return fail(c, 409, 'capsule_closed');
+      const { data } = await body(c);
+      if (typeof data !== 'string' || data.length > Math.ceil((CAPSULE_MAX_BYTES * 4) / 3) + 64) return fail(c, 400, 'invalid_image');
+      const bytes = decodeBase64(data);
+      if (!bytes || !isJpeg(bytes) || bytes.length > CAPSULE_MAX_BYTES) return fail(c, 400, 'invalid_image');
+      const wait = await hitWindow(db, `capsule:u:${me.id}`, t, CAPSULE_UPLOADS_PER_HOUR, 60 * 60_000);
+      if (wait > 0) return fail(c, 429, 'too_many_attempts', wait);
+      const [res] = await db.batch([
+        db
+          .prepare(
+            `INSERT INTO capsule_photos (id, event_id, user_id, data, created_at)
+             SELECT ?1, ?2, ?3, ?4, ?5 WHERE (SELECT COUNT(*) FROM capsule_photos WHERE event_id = ?2 AND user_id <> ?3) < ?6
+             ON CONFLICT(event_id, user_id) DO UPDATE SET id = ?1, data = ?4, created_at = ?5`,
+          )
+          .bind(crypto.randomUUID(), a.event.id, me.id, bytesToBase64(bytes), t, CAPSULE_MAX_PHOTOS),
+        db.prepare('INSERT OR IGNORE INTO event_capsules (event_id, opens_at) VALUES (?, ?)').bind(a.event.id, capsuleOpensAt(a.event.starts_at)),
+      ]);
+      if (res.meta.changes === 0) return fail(c, 409, 'capsule_full');
+      return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
+    }),
+  );
+
+  // Kendi fotoğrafını geri alır (kapsül kapalıyken de açıkken de).
+  r.delete(
+    '/:id/capsule',
+    auth(async (c, me, t) => {
+      const db = c.env.DB;
+      const a = await access(db, eventId(c), me.id);
+      if (!a) return fail(c, 404, 'event_not_found');
+      await db.prepare('DELETE FROM capsule_photos WHERE event_id = ? AND user_id = ?').bind(a.event.id, me.id).run();
+      return c.json({ event: await loadOne(db, viewerOf(c, me), a.event.id, t) });
+    }),
+  );
+
+  /** Açılmış kapsülü yalnızca katılanlar görür. */
+  const openCapsule = async (c: Ctx, meId: string, t: number): Promise<{ a: Access } | { error: Response }> => {
+    const a = await access(c.env.DB, eventId(c), meId);
+    if (!a) return { error: fail(c, 404, 'event_not_found') };
+    if (!isParticipant(a.event.owner_id, meId, a.invite)) return { error: fail(c, 403, 'not_participant') };
+    if (t < capsuleOpensAt(a.event.starts_at)) return { error: fail(c, 409, 'capsule_sealed') };
+    return { a };
+  };
+
+  r.get(
+    '/:id/capsule',
+    auth(async (c, me, t) => {
+      const o = await openCapsule(c, me.id, t);
+      if ('error' in o) return o.error;
+      const viewer = viewerOf(c, me);
+      const rows = (await people(
+        c.env.DB,
+        `SELECT ${PERSON_COLS}, p.id AS photo_id FROM capsule_photos p JOIN users u ON u.id = p.user_id
+         WHERE p.event_id = ?2 AND NOT EXISTS (SELECT 1 FROM blocks WHERE blocker_id = ?1 AND blocked_id = p.user_id)
+         ORDER BY p.created_at, p.rowid`,
+        me.id,
+        o.a.event.id,
+      )) as (PersonRow & { photo_id: string })[];
+      return c.json({
+        photos: rows.map((p) => ({
+          id: p.photo_id,
+          by: toSummary(viewer, p),
+          url: `${viewer.origin}/events/${o.a.event.id}/capsule/${p.photo_id}`,
+          can_delete: p.id === me.id || o.a.role === 'owner',
+        })),
+      });
+    }),
+  );
+
+  r.get(
+    '/:id/capsule/:photoId',
+    auth(async (c, me, t) => {
+      const o = await openCapsule(c, me.id, t);
+      if ('error' in o) return o.error;
+      const row = await c.env.DB
+        .prepare(
+          `SELECT data FROM capsule_photos WHERE id = ?1 AND event_id = ?2
+           AND NOT EXISTS (SELECT 1 FROM blocks WHERE blocker_id = ?3 AND blocked_id = user_id)`,
+        )
+        .bind((c.req.param('photoId') ?? '').toLowerCase(), o.a.event.id, me.id)
+        .first<{ data: string }>();
+      if (!row) return fail(c, 404, 'image_not_found');
+      const bytes = decodeBase64(row.data)!;
+      return new Response(bytes, {
+        status: 200,
+        headers: { 'Content-Type': 'image/jpeg', 'Content-Length': String(bytes.length), 'Cache-Control': `private, max-age=${EVENT_IMAGE_CACHE_SECONDS}` },
+      });
+    }),
+  );
+
+  // Açılmış kapsülden fotoğrafı bırakan ya da etkinlik sahibi siler.
+  r.delete(
+    '/:id/capsule/:photoId',
+    auth(async (c, me, t) => {
+      const o = await openCapsule(c, me.id, t);
+      if ('error' in o) return o.error;
+      const res = await c.env.DB
+        .prepare('DELETE FROM capsule_photos WHERE id = ?1 AND event_id = ?2 AND (user_id = ?3 OR ?4 = 1)')
+        .bind((c.req.param('photoId') ?? '').toLowerCase(), o.a.event.id, me.id, o.a.role === 'owner' ? 1 : 0)
+        .run();
+      if (res.meta.changes === 0) return fail(c, 404, 'image_not_found');
+      return c.json({ event: await loadOne(c.env.DB, viewerOf(c, me), o.a.event.id, t) });
     }),
   );
 

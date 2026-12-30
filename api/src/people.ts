@@ -277,7 +277,7 @@ export function userRoutes(now: () => number = Date.now) {
 type NotificationRow = { id: string; type: string; payload: string | null; read_at: number | null; created_at: number };
 
 /** Etkinlik bildirim türleri (events.ts üretir). */
-export const EVENT_NOTIFICATION_TYPES = ['event_invite', 'event_rsvp', 'event_cancelled', 'event_closed', 'event_comment', 'event_reaction', 'event_updated', 'event_dispute', 'event_dispute_result'] as const;
+export const EVENT_NOTIFICATION_TYPES = ['event_invite', 'event_rsvp', 'event_cancelled', 'event_closed', 'event_comment', 'event_reaction', 'event_updated', 'event_dispute', 'event_dispute_result', 'event_ring', 'event_capsule'] as const;
 
 /** Etkinliğe tepki bildiriminin fiili (tür başına). */
 export const REACTION_NOTIFICATION_VERBS: Record<string, string> = {

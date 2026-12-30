@@ -88,7 +88,7 @@ const formPage = (c: Ctx, status: 200 | 400 | 403 | 429, username = '', error = 
       title: 'Hesabını sil · KimGeliyo?',
       body: `<div class="card"><h1>Hesabını sil</h1>
 <p class="muted gap">Hesabın ve sana ait her şey kalıcı olarak silinir. Geri alınamaz.</p>
-<ul><li>Profilin, fotoğrafın, takiplerin ve bildirimlerin</li><li>Kurduğun etkinlikler (sürenlerin davetlilerine iptal bildirimi gider)</li><li>Yanıtların, yorumların, tepkilerin ve puanın</li><li>Premium hakkın</li></ul></div>
+<ul><li>Profilin, fotoğrafın, takiplerin ve bildirimlerin</li><li>Kurduğun etkinlikler (sürenlerin davetlilerine iptal bildirimi gider)</li><li>Yanıtların, yorumların, tepkilerin, kapsül fotoğrafların ve puanın</li><li>Premium hakkın</li></ul></div>
 <form method="post" action="/hesap-sil">${error ? `<div class="error" role="alert">${esc(error)}</div>` : ''}
 <label for="u">Kullanıcı adı</label><input id="u" type="text" name="username" required maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(username)}">
 <label for="p">Şifre</label><input id="p" type="password" name="password" required maxlength="${MAX_PASSWORD_LENGTH}" autocomplete="current-password">

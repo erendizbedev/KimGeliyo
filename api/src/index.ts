@@ -8,6 +8,7 @@ import { eventRoutes } from './events';
 import { hataRoutes } from './hata';
 import { geriBildirimRoutes } from './geri-bildirim';
 import { hesapSilRoutes } from './hesap-sil';
+import { CAPSULE_CRON, runCapsules } from './kapsul';
 import { meRoutes, userRoutes } from './people';
 import { runSeries } from './series';
 
@@ -55,8 +56,9 @@ export const app = createApp();
 
 export default {
   fetch: app.fetch,
-  /** Saatlik iş (wrangler.jsonc triggers.crons). */
-  async scheduled(_event, env) {
-    await runSeries(env, Date.now());
+  /** Saatlik işler (wrangler.jsonc triggers.crons): başı tekrarlayan etkinlik, buçuğu fotoğraf kapsülü. */
+  async scheduled(event, env) {
+    if (event.cron === CAPSULE_CRON) await runCapsules(env, Date.now());
+    else await runSeries(env, Date.now());
   },
 } satisfies ExportedHandler<Env>;

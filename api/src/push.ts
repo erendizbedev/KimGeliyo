@@ -9,6 +9,8 @@ import { actorOf, blockedBetween } from './bildirim';
 
 /** Kanal göndermeyen eski uygulamanın Android kanalı. Yeni uygulama kendi kanalını anahtarla kaydeder (src/lib/push-native.ts PUSH_CHANNEL). */
 export const DEFAULT_PUSH_CHANNEL = 'sosyal-v1';
+/** Zilin kendi kanalı (uygulama: src/lib/push-native.ts ZIL_CHANNEL). Kanalı olmayan eski uygulamada Firebase varsayılan kanalı kullanır. */
+export const RING_CHANNEL = 'zil-v1';
 export const isPushChannel = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v);
 /** Bir hesapta en çok bu kadar telefon anahtarı tutulur (eskiler silinir). */
 export const MAX_TOKENS_PER_USER = 10;
@@ -16,7 +18,7 @@ export const MAX_TOKENS_PER_USER = 10;
 type ServiceAccount = { project_id: string; client_email: string; private_key: string };
 /** Bir istekte en çok bu kadar telefona gönderilir (ücretsiz Worker'da istek başına 50 dış istek sınırı). */
 export const MAX_PUSHES_PER_REQUEST = 45;
-type PushKind = 'follow_request' | 'follow_accepted' | 'event_reaction' | 'event_invite' | 'event_rsvp' | 'event_cancelled' | 'event_updated';
+type PushKind = 'follow_request' | 'follow_accepted' | 'event_reaction' | 'event_invite' | 'event_rsvp' | 'event_cancelled' | 'event_updated' | 'event_ring' | 'event_capsule';
 
 const REACTION_TEXT: Record<string, string> = { heart: 'kalp bıraktı ❤️', like: 'beğendi 👍', eyes: 'göz attı 👀' };
 
@@ -68,7 +70,7 @@ export async function sendPush(db: D1Database, saJson: string, userIds: string[]
             notification: { title: msg.title, body: msg.body },
             // Dokununca açılacak sayfa (uygulama: notification-opener.tsx).
             data: { ...msg.data, type: kind, body: JSON.stringify(msg.data) },
-            android: { priority: 'high', notification: { channel_id: channel } },
+            android: { priority: 'high', notification: { channel_id: kind === 'event_ring' ? RING_CHANNEL : channel } },
           },
         }),
       });
@@ -106,6 +108,8 @@ async function messageFor(db: D1Database, kind: PushKind, payload: Record<string
   if (kind === 'event_invite') return event(`${name} seni davet etti`);
   if (kind === 'event_rsvp') return event(payload.rsvp === 'going' ? `${name} geliyor` : `${name} gelemiyor`);
   if (kind === 'event_updated') return event(`${name} etkinliğin saatini ya da yerini değiştirdi`);
+  if (kind === 'event_ring') return event(`${name} zilini çalıyor: Nerede kaldın?`);
+  if (kind === 'event_capsule') return event('Fotoğraf kapsülünüz açıldı. Bir yıl önceye bakın.');
   const what = REACTION_TEXT[payload.kind] ?? 'tepki verdi';
   return event(`${name} etkinliğine ${what}`);
 }
