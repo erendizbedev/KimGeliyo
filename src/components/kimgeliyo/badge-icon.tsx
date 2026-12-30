@@ -1,4 +1,4 @@
-import Svg, { Circle, G, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 /**
  * Rozet ikonu, "Renkli madalyon" stili (Fambo seçti, 12 Aralık 2026; docs/tasarim/rozet-madalyon/):
@@ -49,6 +49,7 @@ export const BADGE_COLORS: Record<string, { fill: string; ring: string }> = {
   'kesin-gelir': { fill: '#4DA3FF', ring: '#A6D1FF' },
   'gercek-dost': { fill: '#FF6B95', ring: '#FFB5CA' },
   'ortamin-aranani': { fill: '#A983FF', ring: '#D4C1FF' },
+  organizator: { fill: '#F3C350', ring: '#FBE3A4' },
 };
 
 /** Katalogda olmayan rozetin rengi: marka vurgusu. */
@@ -76,6 +77,34 @@ function TablerIcon({ paths, color, x, y, size, sw = 2 }: { paths: readonly stri
   );
 }
 
+/** Organizatör: altın zeminde kraliyet tacı (Fambo seçti: Tasarım 1101, 30 Aralık 2026). */
+const ORGANIZATOR = 'organizator';
+const ALTIN = { ust: '#FFE394', alt: '#E9AE2E' };
+
+/** Kapalı kraliyet tacı; `color` tacın, `gap` kemer çizgileriyle taşların (zeminin) rengidir. */
+function KraliyetTaci({ color, gap }: { color: string; gap: string }) {
+  return (
+    <G transform="translate(24 25.4) scale(1.12)">
+      <Path d="M0 -12.4v4.4M-1.8 -10.6h3.6" fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round" />
+      <Circle cx={0} cy={-6.6} r={1.7} fill={color} />
+      <Path
+        d="M-8.6 4.6C-13 -1 -11.4 -6.4 -6.6 -6.4C-3.6 -6.4 -1.2 -5.4 0 -3.8C1.2 -5.4 3.6 -6.4 6.6 -6.4C11.4 -6.4 13 -1 8.6 4.6Z"
+        fill={color}
+      />
+      <Path
+        d="M0 -3.6V4.4M-4.6 4.4C-7.4 0 -7.2 -3.6 -5 -6M4.6 4.4C7.4 0 7.2 -3.6 5 -6"
+        fill="none"
+        stroke={gap}
+        strokeWidth={1.1}
+      />
+      <Rect x={-9.4} y={5.4} width={18.8} height={4.4} rx={1.3} fill={color} />
+      <Path d="M0 5.9L1.8 7.6L0 9.3L-1.8 7.6Z" fill={gap} />
+      <Circle cx={-5.6} cy={7.6} r={1.1} fill={gap} />
+      <Circle cx={5.6} cy={7.6} r={1.1} fill={gap} />
+    </G>
+  );
+}
+
 type Props = {
   badgeKey: string;
   earned: boolean;
@@ -89,8 +118,17 @@ export const BADGE_ICON_RATIO = 1;
 export function BadgeIcon({ badgeKey, earned, size }: Props) {
   const color = BADGE_COLORS[badgeKey] ?? DIGER_RENK;
   const paths = TABLER[badgeKey] ?? DIGER_IKON;
+  const tacli = badgeKey === ORGANIZATOR;
   return (
     <Svg width={size} height={size * BADGE_ICON_RATIO} viewBox="0 0 48 48" accessible={false}>
+      {tacli && earned ? (
+        <Defs>
+          <LinearGradient id="rozet-altin" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={ALTIN.ust} />
+            <Stop offset="1" stopColor={ALTIN.alt} />
+          </LinearGradient>
+        </Defs>
+      ) : null}
       {/* ince halka; dolguyla arasındaki 2 birimlik boşluk arkadaki koyu zemini gösterir */}
       <Circle
         cx={24}
@@ -101,8 +139,12 @@ export function BadgeIcon({ badgeKey, earned, size }: Props) {
         strokeWidth={2}
         strokeDasharray={earned ? undefined : '4 3'}
       />
-      <Circle cx={24} cy={24} r={19.5} fill={earned ? color.fill : KILITLI.fill} />
-      <TablerIcon paths={paths} color={earned ? IKON_KOYU : KILITLI.icon} x={13} y={13} size={22} />
+      <Circle cx={24} cy={24} r={19.5} fill={earned ? (tacli ? 'url(#rozet-altin)' : color.fill) : KILITLI.fill} />
+      {tacli ? (
+        <KraliyetTaci color={earned ? IKON_KOYU : KILITLI.icon} gap={earned ? color.fill : KILITLI.fill} />
+      ) : (
+        <TablerIcon paths={paths} color={earned ? IKON_KOYU : KILITLI.icon} x={13} y={13} size={22} />
+      )}
       {earned ? null : (
         <G>
           <Circle cx={39.5} cy={39.5} r={8} fill={KILITLI.lockBg} stroke={KILITLI.lockRing} strokeWidth={1} />
