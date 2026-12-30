@@ -374,7 +374,8 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
   (`/invitees`) ya da kişi bağlantıyla katılır (`/events/join`). Takip sonradan bırakılsa da
   mevcut davet geçerli kalır.
 - **Yanıt**: her davetli kendi yanıtını verir (`going` / `notGoing` + isteğe bağlı mazeret).
-  Sahip davetli adına yanıt vermez. Etkinlik saati geçse de kapanana kadar yanıt değişebilir.
+  Sahip davetli adına yanıt vermez. Etkinlik saati geçse de kapanana kadar yanıt değişebilir;
+  parolalı etkinlikte başlayınca kilitlenir (`409 rsvp_locked`, `can_rsvp: false`).
   `going` dışına geçince yoklama işareti silinir.
 - **Yoklama ve kapanış**: etkinlik saati geldikten sonra (`starts_at <= şimdi`) sahip "katılıyorum"
   diyenleri geldi/gelmedi işaretler ve etkinliği kapatır. Kapanışta işaretsiz `going` → geldi
@@ -388,6 +389,9 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
 - **Parola** (isteğe bağlı): sahip kurarken `parola` verir; sunucu yalnızca tuzlu PBKDF2 karmasını
   saklar, hiçbir uçta parola ya da karma dönmez (`has_parola`). Etkinlik başlayınca davetli parolayı
   `POST /events/:id/parola` ile girer; doğruysa girdiği an kaydedilir ve geldi işaretlenir.
+  Etkinlik başladıktan sonra parolayı girmemiş işaretsiz `going` **gelmedi** görünür (`attended: false`);
+  parolayı girerse ya da sahip "geldi" işaretlerse düzelir. Parola girişi başlangıçtan 15 dakika sonra
+  kapanır (`parola_closes_at`).
 - **Premium**: kilitli sebep (`yastik-partisi`) ve davet kartı Premium ister; ücretsizde ayda 2 etkinlik.
 
 ### 7.2 Event nesnesi
@@ -412,6 +416,7 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
   "invite_url": null,
   "series": null | { "id": "uuid", "repeat": "weekly"|"biweekly"|"monthly", "active": true, "next_starts_at": 1766062800000 | null },
   "has_parola": false,
+  "parola_closes_at": null,
   "my_parola_ok": false,
   "invitees": [
     PersonSummary & {
@@ -592,7 +597,7 @@ Gövde: `{ "rsvp": "going" | "notGoing", "excuse"?: string | null }`
 - Yanıt değiştiyse sahibe `event_rsvp` bildirimi (aynı yanıtı tekrar vermek bildirim üretmez).
 - → `200 { "event": Event }`
 - Hatalar (bu sırayla): `404 event_not_found` (etkinliği göremeyen, yani sahibi ya da davetlisi olmayan herkes), `403 not_invited` (yalnız sahip; kendi etkinliğine davetli değildir),
-  `409 event_closed`, `400 invalid_rsvp`, `400 invalid_excuse` (metin değil), `400 excuse_too_long`.
+  `409 event_closed`, `409 rsvp_locked` (parolalı etkinlik başladı), `400 invalid_rsvp`, `400 invalid_excuse` (metin değil), `400 excuse_too_long`.
 
 #### `POST /events/:id/attendance`
 Gövde: `{ "user_id": "uuid", "attended": true | false | null }` (null = işareti kaldır; alan zorunlu)
@@ -607,12 +612,12 @@ Davetli, etkinlik başladıktan sonra parolayı girer. Gövde: `{ "parola": stri
   `going` dememişse yanıtı `going` olur (mazeret silinir) ve sahibe `event_rsvp` bildirimi gider.
   Zaten girdiyse yine `200`. → `200 { "event": Event }`
 - Hatalar (bu sırayla): `404 event_not_found` (sahibi ya da davetlisi olmayan), `403 not_invited` (yalnız sahip), `409 no_parola`,
-  `409 event_closed`, `409 not_started`, `400 invalid_parola` (metin değil ya da boş),
+  `409 event_closed`, `409 not_started`, `409 parola_closed` (süre doldu), `400 invalid_parola` (metin değil ya da boş),
   `429 too_many_attempts` (+`retryAfterMs`; davetli başına 5 hatadan sonra bekleme 30 sn'den başlayıp
   ikiye katlanır, en çok 15 dk), `403 wrong_parola`.
 
 #### `POST /events/:id/close`
-Yoklamayı bitirir: işaretsiz `going` → `attended: true`; `closed_at = şimdi`. Kapanışta geldi sayılan
+Yoklamayı bitirir: işaretsiz `going` → `attended: true` (parolalı etkinlikte parolayı girmemişse `false`); `closed_at = şimdi`. Kapanışta geldi sayılan
 her davetliye `event_closed` bildirimi. → `200 { "event": Event }`
 - Hatalar: `404 event_not_found`, `403 not_owner`, `409 event_closed`, `409 not_started`.
 
