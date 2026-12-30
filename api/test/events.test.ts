@@ -720,6 +720,24 @@ describe('etkinlik parolası', () => {
     expect(invitee(marked.json.event, ayse).attended).toBe(true);
   });
 
+  it('parolalı etkinlik başlayınca yanıt kilitlenir; parolasızda kapanana kadar değişir', async () => {
+    const { owner, ali } = await setup();
+    const e = await newEvent(owner, [ali], { parola: 'kahve42' });
+    const plain = await newEvent(owner, [ali]);
+    for (const x of [e, plain]) await rsvp(ali, x.id, { rsvp: 'going' });
+    h.state.clock = e.starts_at - 1;
+    expect((await get(ali, e.id)).json.event.permissions.can_rsvp).toBe(true);
+    expect((await rsvp(ali, e.id, { rsvp: 'notGoing' })).status).toBe(200);
+    expect((await rsvp(ali, e.id, { rsvp: 'going' })).status).toBe(200);
+    h.state.clock = e.starts_at;
+    const late = await rsvp(ali, e.id, { rsvp: 'notGoing', excuse: 'Hastayım' });
+    expect([late.status, late.json.error]).toEqual([409, 'rsvp_locked']);
+    const now = (await get(ali, e.id)).json.event;
+    expect(now.permissions.can_rsvp).toBe(false);
+    expect(invitee(now, ali)).toMatchObject({ rsvp: 'going', attended: false });
+    expect((await rsvp(ali, plain.id, { rsvp: 'notGoing' })).status).toBe(200);
+  });
+
   it('parola girişi süre dolunca kapanır; giren geldi kalır, sahip elle düzeltebilir', async () => {
     const { owner, ali, ayse } = await setup();
     const e = await newEvent(owner, [ali, ayse], { parola: 'kahve42' });

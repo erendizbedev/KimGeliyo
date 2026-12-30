@@ -374,7 +374,8 @@ Gizli değer `FCM_SERVICE_ACCOUNT` (Firebase servis hesabı JSON'u) yoksa push g
   (`/invitees`) ya da kişi bağlantıyla katılır (`/events/join`). Takip sonradan bırakılsa da
   mevcut davet geçerli kalır.
 - **Yanıt**: her davetli kendi yanıtını verir (`going` / `notGoing` + isteğe bağlı mazeret).
-  Sahip davetli adına yanıt vermez. Etkinlik saati geçse de kapanana kadar yanıt değişebilir.
+  Sahip davetli adına yanıt vermez. Etkinlik saati geçse de kapanana kadar yanıt değişebilir;
+  parolalı etkinlikte başlayınca kilitlenir (`409 rsvp_locked`, `can_rsvp: false`).
   `going` dışına geçince yoklama işareti silinir.
 - **Yoklama ve kapanış**: etkinlik saati geldikten sonra (`starts_at <= şimdi`) sahip "katılıyorum"
   diyenleri geldi/gelmedi işaretler ve etkinliği kapatır. Kapanışta işaretsiz `going` → geldi
@@ -596,7 +597,7 @@ Gövde: `{ "rsvp": "going" | "notGoing", "excuse"?: string | null }`
 - Yanıt değiştiyse sahibe `event_rsvp` bildirimi (aynı yanıtı tekrar vermek bildirim üretmez).
 - → `200 { "event": Event }`
 - Hatalar (bu sırayla): `404 event_not_found` (etkinliği göremeyen, yani sahibi ya da davetlisi olmayan herkes), `403 not_invited` (yalnız sahip; kendi etkinliğine davetli değildir),
-  `409 event_closed`, `400 invalid_rsvp`, `400 invalid_excuse` (metin değil), `400 excuse_too_long`.
+  `409 event_closed`, `409 rsvp_locked` (parolalı etkinlik başladı), `400 invalid_rsvp`, `400 invalid_excuse` (metin değil), `400 excuse_too_long`.
 
 #### `POST /events/:id/attendance`
 Gövde: `{ "user_id": "uuid", "attended": true | false | null }` (null = işareti kaldır; alan zorunlu)

@@ -340,7 +340,7 @@ async function buildEvents(db: D1Database, viewer: Viewer, rows: EventRow[], t: 
           can_delete: isOwner || c.id === viewer.id,
         })),
       permissions: {
-        can_rsvp: !isOwner && !closed,
+        can_rsvp: !isOwner && !closed && !(started && e.parola_hash !== null),
         can_mark_attendance: isOwner && !closed && started,
         can_close: isOwner && !closed && started,
         can_delete: isOwner,
@@ -914,7 +914,8 @@ export function eventRoutes(now: () => number = Date.now) {
     }),
   );
 
-  // Davetli kendi yanıtını verir. Kapanınca değişmez.
+  // Davetli kendi yanıtını verir. Kapanınca değişmez; parolalı etkinlikte başlayınca kilitlenir (yoklama
+  // cezasından "Gelemem" diyerek kaçılmasın; gelen parolayı girer).
   r.post(
     '/:id/rsvp',
     auth(async (c, me, t) => {
@@ -923,6 +924,7 @@ export function eventRoutes(now: () => number = Date.now) {
       if (!a) return fail(c, 404, 'event_not_found');
       if (a.role !== 'invitee' || !a.invite) return fail(c, 403, 'not_invited');
       if (a.event.closed_at !== null) return fail(c, 409, 'event_closed');
+      if (a.event.parola_hash !== null && a.event.starts_at <= t) return fail(c, 409, 'rsvp_locked');
       const b = await body(c);
       const rsvp = b.rsvp;
       if (rsvp !== 'going' && rsvp !== 'notGoing') return fail(c, 400, 'invalid_rsvp');
